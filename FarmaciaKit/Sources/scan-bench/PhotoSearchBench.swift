@@ -36,10 +36,21 @@ private func read(_ image: CGImage) -> Read {
     return Read(lines: PhotoText.lines(subject), vector: FeaturePrinter.vector(subject))
 }
 
+/// The catalog image, downloaded once into `cache` (keyed by product id).
+private func referenceImage(_ product: PhotoBench.Product, cache: URL) -> CGImage? {
+    guard let urlString = product.imageUrl, let url = URL(string: urlString) else { return nil }
+    let file = cache.appendingPathComponent(product.id)
+    if !FileManager.default.fileExists(atPath: file.path) {
+        guard let data = try? Data(contentsOf: url) else { print("skipped (download failed): \(product.name)"); return nil }
+        try? data.write(to: file)
+    }
+    return load(file)
+}
+
 func photoSearchBench(_ args: [String]) {
-    let folders = args.filter { !$0.hasPrefix("-") && !$0.contains(",") }
-    guard folders.count == 2 else {
-        print("usage: swift run scan-bench --photo-search <refs> <queries> [--weights text,image,floor]")
+    let paths = args.filter { !$0.hasPrefix("-") && !$0.contains(",") }
+    guard paths.count == 2 else {
+        print("usage: swift run scan-bench --photo-search <catalog.json> <queries> [--weights text,image,floor]")
         exit(2)
     }
     var weights = PhotoSearch.Weights.standard
@@ -49,28 +60,30 @@ func photoSearchBench(_ args: [String]) {
         weights = .init(text: w[0], image: w[1], unrelatedFloor: w[2])
     }
 
-    var candidates: [PhotoSearch.Candidate] = []
-    for url in photos(in: folders[0]) {
-        guard let image = load(url) else { print("skipped (unreadable): \(url.lastPathComponent)"); continue }
-        let name = PhotoBench.referenceName(fromFilename: url.lastPathComponent)
-        candidates.append(.init(id: name, name: name, vector: read(image).vector))
+    let catalogURL = URL(fileURLWithPath: paths[0])
+    guard let data = try? Data(contentsOf: catalogURL),
+          let rows = try? JSONDecoder().decode([PhotoBench.CatalogRow].self, from: data) else {
+        print("can't read \(paths[0]) as a product export"); exit(1)
     }
+    let cache = catalogURL.deletingLastPathComponent().appendingPathComponent("catalog-images")
+    try? FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
 
-    let namesFile = URL(fileURLWithPath: folders[0]).appendingPathComponent("names.txt")
-    if let text = try? String(contentsOf: namesFile, encoding: .utf8) {
-        for name in PhotoBench.namesWithoutPhoto(text, photographed: Set(candidates.map(\.id))) {
-            candidates.append(.init(id: name, name: name, vector: nil))
-        }
+    // The app's candidates: every sin-código product, with its catalog photo's vector
+    // when it has one (else text only).
+    let candidates = PhotoBench.sinCodigo(rows).map { product in
+        PhotoSearch.Candidate(id: product.id, name: product.name,
+                              vector: referenceImage(product, cache: cache).flatMap { read($0).vector })
     }
+    let names = Dictionary(uniqueKeysWithValues: candidates.map { ($0.id, $0.name) })
 
     var results: (text: [PhotoBench.Result], looks: [PhotoBench.Result], both: [PhotoBench.Result]) = ([], [], [])
     print("query,expected,both rank,same cos,best other cos,best other")
-    for url in photos(in: folders[1]) {
+    for url in photos(in: paths[1]) {
         guard let expected = PhotoBench.expected(fromFilename: url.lastPathComponent) else {
-            print("skipped (no _<product> in name): \(url.lastPathComponent)"); continue
+            print("skipped (no _<product id> in name): \(url.lastPathComponent)"); continue
         }
-        guard candidates.contains(where: { $0.id == expected }) else {
-            print("skipped (no reference named \(expected)): \(url.lastPathComponent)"); continue
+        guard names[expected] != nil else {
+            print("skipped (\(expected) isn't a sin-código product in the catalog): \(url.lastPathComponent)"); continue
         }
         guard let image = load(url) else { print("skipped (unreadable): \(url.lastPathComponent)"); continue }
         let query = read(image)
@@ -87,8 +100,9 @@ func photoSearchBench(_ args: [String]) {
         let same = cos.first { $0.0 == expected }?.1
         let other = cos.filter { $0.0 != expected }.compactMap { id, s in s.map { (id, $0) } }.max { $0.1 < $1.1 }
         let position = (both.ranked.firstIndex(of: expected) ?? -1) + 1
-        print([url.lastPathComponent, expected, String(position),
-               same.map { String(format: "%.3f", $0) } ?? "", other.map { String(format: "%.3f", $0.1) } ?? "", other?.0 ?? ""]
+        print([url.lastPathComponent, names[expected] ?? expected, String(position),
+               same.map { String(format: "%.3f", $0) } ?? "", other.map { String(format: "%.3f", $0.1) } ?? "",
+               other.flatMap { names[$0.0] } ?? ""]
             .map(ScanMetrics.csvField).joined(separator: ","))
     }
 
@@ -98,7 +112,8 @@ func photoSearchBench(_ args: [String]) {
     }
     print("""
 
-    \(candidates.count) candidates (\(candidates.filter { $0.vector == nil }.count) without a photo), \(results.both.count) queries; weights text \(weights.text), image \(weights.image), floor \(weights.unrelatedFloor)
+    \(candidates.count) sin-código candidates (\(candidates.filter { $0.vector == nil }.count) without a photo), \(results.both.count) queries
+    weights text \(weights.text), image \(weights.image), floor \(weights.unrelatedFloor)
     signal    top 1    top 5
     \(row("text", results.text))
     \(row("looks", results.looks))

@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import FarmaciaKit
 
@@ -267,15 +268,8 @@ struct PhotoBenchTests {
         #expect(PhotoBench.hitRate([], top: 5) == 0)
     }
 
-    @Test("given a reference filename, should use its name as the product", arguments: [
-        ("Jabón neutro.jpg", "Jabón neutro"), ("Chupón azul.HEIC", "Chupón azul"),
-    ])
-    func referenceName(file: String, name: String) {
-        #expect(PhotoBench.referenceName(fromFilename: file) == name)
-    }
-
-    @Test("given a query filename, should take the product after the last underscore", arguments: [
-        ("IMG_5770_Jabón neutro.HEIC", "Jabón neutro"), ("counter_Chupón azul.jpg", "Chupón azul"),
+    @Test("given a query filename, should take the product id after the last underscore", arguments: [
+        ("IMG_5770_3f2a9c.HEIC", "3f2a9c"), ("01_counter_b7e1.jpg", "b7e1"),
     ])
     func queryExpected(file: String, name: String?) {
         #expect(PhotoBench.expected(fromFilename: file) == name)
@@ -287,10 +281,25 @@ struct PhotoBenchTests {
     }
 }
 
-struct PhotoBenchNamesTests {
-    @Test("given names.txt, should list each product without a photo once, skipping blanks and ones that have a photo")
-    func names() {
-        let text = "Jabón neutro\n\n  Chupón azul  \nVenda\nJabón neutro\n"
-        #expect(PhotoBench.namesWithoutPhoto(text, photographed: ["Venda"]) == ["Jabón neutro", "Chupón azul"])
+struct PhotoBenchCatalogTests {
+    static let json = """
+    [
+      {"id": "p1", "name": "Jabón", "squareProductName": "Jabón neutro", "squareVariationName": "Regular",
+       "squareImageUrl": "https://img/p1.jpg", "sku": "JAB-01", "gtin": null, "tracksInventory": true},
+      {"id": "p2", "name": "Paracetamol", "squareProductName": "Paracetamol", "squareVariationName": "500 mg",
+       "squareImageUrl": null, "sku": "7501234567890", "gtin": null, "tracksInventory": true},
+      {"id": "p3", "name": "Recarga", "sku": "TAE", "tracksInventory": false},
+      {"id": "p4", "name": "Buscapina", "squareProductName": "Buscapina", "squareVariationName": "10 mg 12 tab",
+       "gtin": "  ", "sku": null}
+    ]
+    """
+
+    @Test("given the catalog export, should keep only sin-código products, named as the app names them")
+    func candidates() throws {
+        let rows = try JSONDecoder().decode([PhotoBench.CatalogRow].self, from: Data(Self.json.utf8))
+        let candidates = PhotoBench.sinCodigo(rows)
+        #expect(candidates.map(\.id) == ["p1", "p4"])
+        #expect(candidates.map(\.name) == ["Jabón neutro", "Buscapina (10 mg 12 tab)"])
+        #expect(candidates.map(\.imageUrl) == ["https://img/p1.jpg", nil])
     }
 }

@@ -96,7 +96,8 @@ The full "sin código" grid is always the fallback: a photo that reads no text a
    - given two different fixtures, similarity should be lower than for the same one
 
 8. **Bench before any UI: `scan-bench --photo-search <refs> <queries> [--weights text,image,floor]`**
-   - *As built:* reference photos are named after the product (`Jabón neutro.jpg`), not its id, so the name is both the candidate's id and its text. Each photo is downsampled to 1024 px, lifted (or used whole), then OCR'd (`FarmaciaScan.PhotoText`) and feature-printed. Output: one CSV row per query (rank, the right product's cosine, and the closest wrong one with its cosine, for tuning the floor), then top-1 and top-5 for text, looks and both. `PhotoSearch.Weights` (`.standard` = 0.6 / 0.4 / 0.5) lets the bench try weights without code edits. Hit rate and filename rules are tested in `PhotoBench`.
+   - *As built:* `scan-bench --photo-search <catalog.json> <queries> [--weights text,image,floor]`. The catalog is a product export (`PhotoBench.CatalogRow`: id, name, square names, `squareImageUrl`, sku, gtin, tracksInventory). The bench applies `PhotoSearch.isSinCodigo` itself (`PhotoBench.sinCodigo`) and names candidates with `ProductName.full`, the name step 10 must also pass to `rank`. Products with no catalog photo are text-only candidates, as in the app. Catalog images are downloaded once into `catalog-images/` beside the JSON. Query photos end with `_<product id>`. Each photo is downsampled to 1024 px, lifted (or used whole), then OCR'd (`FarmaciaScan.PhotoText`) and feature-printed. Output: one CSV row per query (rank, the right product's cosine, and the closest wrong one with its cosine), then top-1 and top-5 for text, looks and both. `PhotoSearch.Weights` (`.standard` = 0.6 / 0.4 / 0.5) lets the bench try weights without code edits.
+   - The gate needs the **production** catalog (~4,000 products; the local sandbox has 46, with 13 sin código).
    - Reference photos are named `<productId>.jpg`, downloaded from `squareImageUrl`. Query photos are new phone photos named `<anything>_<productId>.jpg`.
    - It runs lift, OCR, vector and `rank`, then prints top-1 and top-5 hit rates for text only, image only, and both.
    - Run it on about 30 real "sin código" products, with old Square photos (background) and newer app photos (lifted) reported separately.
@@ -114,6 +115,7 @@ The full "sin código" grid is always the fallback: a photo that reads no text a
 10. **Search screen.** "Buscar por foto" on the scanner opens the camera through the existing `.productPhotoFlow` (camera → crop). The photo is lifted, then OCR and vector run in parallel off the main actor (`@concurrent`, like `ProductPhotoReader.read`), then `rank`.
     - A grid of thumbnails, each with name + presentation.
     - Header: "N productos sin código", plus "Indexando fotos… x / N" while step 9 runs.
+    - Candidate names are `Product.fullName` (`ProductName.full`), the same as the bench.
     - Tapping a product goes through `route(.matched, product:)`, so Consultar, Recibir and Contar behave as they do for a scan.
     - The grid also works with no photo taken: a plain scrollable list.
     - **Simulator smoke:** scanner → Buscar por foto → library photo → pick → product opens (Consultar) / receive form opens (Recibir).

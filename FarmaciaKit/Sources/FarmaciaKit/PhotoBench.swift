@@ -2,15 +2,14 @@ import Foundation
 
 // MARK: - Photo search benchmark
 //
-// `swift run scan-bench --photo-search <refs> <queries>` (tasks/photo-search-epic.md,
-// step 8). Reference photos are named after their product ("Jabón neutro.jpg");
-// query photos end with the product they show after the last underscore
-// ("IMG_5770_Jabón neutro.HEIC").
+// `swift run scan-bench --photo-search <catalog.json> <queries>` (tasks/photo-search-epic.md,
+// step 8). The catalog is a product export (CatalogRow); query photos end with the id
+// of the product they show, after the last underscore ("IMG_5770_3f2a9c.HEIC").
 
 public enum PhotoBench {
     public struct Result: Equatable, Sendable {
         public let expected: String
-        /// Product names, best first.
+        /// Product ids, best first.
         public let ranked: [String]
         public init(expected: String, ranked: [String]) {
             self.expected = expected
@@ -25,10 +24,6 @@ public enum PhotoBench {
         return Double(hits) / Double(results.count)
     }
 
-    public static func referenceName(fromFilename name: String) -> String {
-        (name as NSString).deletingPathExtension
-    }
-
     public static func expected(fromFilename name: String) -> String? {
         let stem = (name as NSString).deletingPathExtension
         guard let underscore = stem.lastIndex(of: "_") else { return nil }
@@ -38,12 +33,29 @@ public enum PhotoBench {
 }
 
 extension PhotoBench {
-    /// refs/names.txt: sin-código products with no catalog photo, one per line. They're
-    /// candidates on text alone, as in the app.
-    public static func namesWithoutPhoto(_ text: String, photographed: Set<String>) -> [String] {
-        var seen = photographed
-        return text.split(whereSeparator: \.isNewline)
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty && seen.insert($0).inserted }
+    public struct CatalogRow: Decodable, Sendable {
+        public let id: String
+        public let name: String
+        public let squareProductName: String?
+        public let squareVariationName: String?
+        public let squareImageUrl: String?
+        public let sku: String?
+        public let gtin: String?
+        public let tracksInventory: Bool?
+    }
+
+    public struct Product: Equatable, Sendable {
+        public let id: String
+        public let name: String
+        public let imageUrl: String?
+    }
+
+    /// The app's photo-search candidates: sin-código rows (`PhotoSearch.isSinCodigo`),
+    /// named like a product row (`ProductName.full`, so variations tell apart).
+    public static func sinCodigo(_ rows: [CatalogRow]) -> [Product] {
+        rows.filter { PhotoSearch.isSinCodigo(sku: $0.sku, gtin: $0.gtin, tracksInventory: $0.tracksInventory) }
+            .map { Product(id: $0.id,
+                           name: ProductName.full(name: $0.name, item: $0.squareProductName, variation: $0.squareVariationName),
+                           imageUrl: $0.squareImageUrl) }
     }
 }
