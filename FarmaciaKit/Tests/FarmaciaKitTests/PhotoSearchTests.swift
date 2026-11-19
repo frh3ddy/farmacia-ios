@@ -286,3 +286,11 @@ struct PhotoBenchTests {
         #expect(PhotoBench.expected(fromFilename: "IMG5770.HEIC") == nil)
     }
 }
+
+struct PhotoBenchNamesTests {
+    @Test("given names.txt, should list each product without a photo once, skipping blanks and ones that have a photo")
+    func names() {
+        let text = "Jabón neutro\n\n  Chupón azul  \nVenda\nJabón neutro\n"
+        #expect(PhotoBench.namesWithoutPhoto(text, photographed: ["Venda"]) == ["Jabón neutro", "Chupón azul"])
+    }
+}

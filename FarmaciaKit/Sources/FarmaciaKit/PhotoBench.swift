@@ -36,3 +36,14 @@ public enum PhotoBench {
         return product.isEmpty ? nil : product
     }
 }
+
+extension PhotoBench {
+    /// refs/names.txt: sin-código products with no catalog photo, one per line. They're
+    /// candidates on text alone, as in the app.
+    public static func namesWithoutPhoto(_ text: String, photographed: Set<String>) -> [String] {
+        var seen = photographed
+        return text.split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty && seen.insert($0).inserted }
+    }
+}

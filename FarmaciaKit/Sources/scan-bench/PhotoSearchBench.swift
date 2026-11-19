@@ -56,6 +56,13 @@ func photoSearchBench(_ args: [String]) {
         candidates.append(.init(id: name, name: name, vector: read(image).vector))
     }
 
+    let namesFile = URL(fileURLWithPath: folders[0]).appendingPathComponent("names.txt")
+    if let text = try? String(contentsOf: namesFile, encoding: .utf8) {
+        for name in PhotoBench.namesWithoutPhoto(text, photographed: Set(candidates.map(\.id))) {
+            candidates.append(.init(id: name, name: name, vector: nil))
+        }
+    }
+
     var results: (text: [PhotoBench.Result], looks: [PhotoBench.Result], both: [PhotoBench.Result]) = ([], [], [])
     print("query,expected,both rank,same cos,best other cos,best other")
     for url in photos(in: folders[1]) {
@@ -91,7 +98,7 @@ func photoSearchBench(_ args: [String]) {
     }
     print("""
 
-    \(candidates.count) references, \(results.both.count) queries; weights text \(weights.text), image \(weights.image), floor \(weights.unrelatedFloor)
+    \(candidates.count) candidates (\(candidates.filter { $0.vector == nil }.count) without a photo), \(results.both.count) queries; weights text \(weights.text), image \(weights.image), floor \(weights.unrelatedFloor)
     signal    top 1    top 5
     \(row("text", results.text))
     \(row("looks", results.looks))
