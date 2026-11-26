@@ -98,9 +98,7 @@ struct SettingsView: View {
                 }
             }
 
-            if authManager.isOwner {
-                OpeningCountSection()
-            }
+            // Conteo inicial lives in the Inventario tab (S0 D4).
 
             // Session Info Section
             Section("Sesión") {

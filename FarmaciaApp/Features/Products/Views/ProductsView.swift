@@ -149,6 +149,7 @@ struct ProductsView: View {
                 }
             }
             .navigationTitle("Productos")
+            .storeSwitcherToolbar()
             .toolbar {
                 // Activity history (left)
                 ToolbarItem(placement: .topBarLeading) {

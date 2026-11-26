@@ -37,19 +37,7 @@ struct MoreView: View {
                     }
                 }
 
-                if authManager.isManager {
-                    NavigationLink {
-                        SueltosView()
-                    } label: {
-                        Label("Sueltos", systemImage: "shippingbox.and.arrow.backward")
-                    }
-
-                    NavigationLink {
-                        TransfersView()
-                    } label: {
-                        Label("Transferencias", systemImage: "arrow.left.arrow.right")
-                    }
-                }
+                // Sueltos and Transferencias live in the Inventario tab (S0 D4).
 
                 if authManager.canManageEmployees {
                     NavigationLink {
@@ -66,6 +54,7 @@ struct MoreView: View {
                 }
             }
             .navigationTitle("Más")
+            .storeSwitcherToolbar()
         }
     }
 }
