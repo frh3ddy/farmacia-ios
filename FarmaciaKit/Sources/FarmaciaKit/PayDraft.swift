@@ -70,8 +70,9 @@ public struct PayDraft: Sendable {
 
     // MARK: Header
 
-    public var occurrenceId: String { "" }
-    public var occurrenceName: String { "" }
+    public var occurrenceId: String { occurrence.id }
+    /// The bill's own name ("Renta", "Nómina"), for the toast.
+    public var occurrenceName: String { occurrence.name }
 
     private var isPayroll: Bool { occurrence.kind == .payroll }
 
