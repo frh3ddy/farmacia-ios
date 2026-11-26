@@ -107,6 +107,8 @@ struct StoreSwitcherSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Listo") { dismiss() }
                         .foregroundStyle(Color.ds.ink)
+                        // Closing mid-switch would hide a failure
+                        .disabled(switchingId != nil)
                 }
             }
         }
@@ -138,6 +140,7 @@ struct StoreSwitcherSheet: View {
                 Spacer(minLength: 0)
                 if switchingId == row.id {
                     ProgressView()
+                        .accessibilityLabel("Cambiando de sucursal")
                 } else {
                     radio(isOn: row.isSelected)
                 }
@@ -168,6 +171,8 @@ struct StoreSwitcherSheet: View {
     }
 
     private func pick(_ row: StoreSwitcher.Row) async {
+        // A second tap can queue its Task before the first one disables the rows
+        guard switchingId == nil else { return }
         guard !row.isSelected else {
             dismiss()
             return
