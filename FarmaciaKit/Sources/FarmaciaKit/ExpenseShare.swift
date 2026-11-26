@@ -61,7 +61,6 @@ public enum ExpenseShare {
 
     /// Each covered day with its cents.
     private static func cents(type: ExpenseCategory, amount: Decimal, covering period: ClosedRange<StoreDay>) -> [(day: StoreDay, cents: Int)] {
-        return []
         var months: [[StoreDay]] = []
         var day = period.lowerBound
         while day <= period.upperBound {
