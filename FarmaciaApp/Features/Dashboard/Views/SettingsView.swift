@@ -98,9 +98,7 @@ struct SettingsView: View {
                 }
             }
 
-            if authManager.isOwner {
-                OpeningCountSection()
-            }
+            // Conteo inicial lives in the Inventario tab (S0 D4).
 
             // Session Info Section
             Section("Sesión") {
@@ -157,7 +155,7 @@ struct SettingsView: View {
                     Label("Desactivar Dispositivo", systemImage: "xmark.shield")
                 }
 
-                Text("Desactivar eliminará este dispositivo de Farmacia. Necesitarás credenciales de dueño o gerente para reactivarlo.")
+                Text("Desactivar eliminará este dispositivo de Farmacia. Necesitarás credenciales de dueño o encargado para reactivarlo.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

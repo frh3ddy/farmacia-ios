@@ -67,7 +67,7 @@ struct DeviceManagementView: View {
                 Task { await viewModel.deactivate() }
             }
         } message: {
-            Text("\"\(viewModel.pendingDevice?.name ?? "")\" cerrará sesión y necesitará credenciales de dueño/gerente para reactivarse.")
+            Text("\"\(viewModel.pendingDevice?.name ?? "")\" cerrará sesión y necesitará credenciales de dueño/encargado para reactivarse.")
         }
         .alert("Error", isPresented: $viewModel.showError) {
             Button("OK", role: .cancel) {}

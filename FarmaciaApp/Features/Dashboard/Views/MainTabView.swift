@@ -2,9 +2,14 @@ import SwiftUI
 import FarmaciaKit
 
 // MARK: - Main Tab View
-// Architecture: Products tab is the unified hub for product catalog + inventory operations.
-// The standalone Inventory tab has been merged into Products to eliminate context switching.
-// Users search once, see product info, and perform receive/adjust actions in the same context.
+//
+// The canvas tab bar (S0): Inicio, Productos, Inventario, Alertas, Más for owner
+// and manager; cashier and accountant get the four without Inventario
+// (`AppTabs.visible(for:)`). Five tabs is still under the six that make iOS fold
+// the rest into its own "More" screen (a UINavigationController of its own, which
+// double-nests navigation bars for any pushed view that owns a NavigationStack),
+// so Expenses/Payroll/Reports/Employees/Settings keep living in the hand-built
+// "Más" tab.
 
 struct MainTabView<SyncStatus: View>: View {
     /// The offline/sync status, shown as the tab bar accessory on iOS 26.1+
@@ -13,73 +18,80 @@ struct MainTabView<SyncStatus: View>: View {
     let showsSyncStatus: Bool
 
     @EnvironmentObject var authManager: AuthManager
-    @State private var selectedTab: Tab = .dashboard
-    
+    @State private var selectedTab: AppTab = .inicio
+
     /// Bumped every time a tab is selected; observed by child views to trigger a re-fetch.
     @State private var refreshTrigger: UUID = UUID()
 
     /// Each tab's identity. A new token rebuilds that tab at its root with fresh
     /// view models, so nothing loaded for the previous store or role survives a switch.
-    @State private var tabTokens: [Tab: UUID] = [:]
-    
-    /// At most 4 direct tabs, always — Expenses/Payroll/Reports/Employees/
-    /// Settings live inside `.more` instead of being individual tags. Beyond
-    /// 5 tabs, iOS folds the rest into its own automatic "More" screen (its
-    /// own UINavigationController), which double-nests navigation bars for
-    /// any pushed view that also owns a NavigationStack. Keeping a hand-built
-    /// "Más" tab avoids that entirely, regardless of permission combination.
-    enum Tab: Hashable, CaseIterable {
-        case dashboard
-        case products
-        case alerts
-        case more
-    }
+    @State private var tabTokens: [AppTab: UUID] = [:]
+
+    /// Where the next store switch comes from. The store switcher sheet sets
+    /// `.sheet` before it switches; `LocationSwitchView` leaves the default.
+    @State private var switchSource: TabReset.Source = .switchScreen
+
+    private var tabs: [AppTab] { AppTabs.visible(for: authManager.currentEmployee?.role) }
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            // Dashboard
-            DashboardView()
-                .id(tabTokens[.dashboard])
-                .tabItem {
-                    Label("Inicio", systemImage: "chart.bar.xaxis")
-                }
-                .tag(Tab.dashboard)
-
-            // Products (unified: catalog + inventory operations)
-            ProductsView(refreshTrigger: refreshTrigger)
-                .id(tabTokens[.products])
-                .tabItem {
-                    Label("Productos", systemImage: "shippingbox.fill")
-                }
-                .tag(Tab.products)
-
-            // Alerts (stock warnings, expiring products, actionable signals)
-            AlertsView()
-                .id(tabTokens[.alerts])
-                .tabItem {
-                    Label("Alertas", systemImage: "exclamationmark.triangle.fill")
-                }
-                .tag(Tab.alerts)
-
-            // Gastos, Nómina, Reportes, Empleados, Ajustes
-            MoreView()
-                .id(tabTokens[.more])
-                .tabItem {
-                    Label("Más", systemImage: "ellipsis")
-                }
-                .tag(Tab.more)
+            ForEach(tabs, id: \.self) { tab in
+                content(for: tab)
+                    .id(tabTokens[tab])
+                    .tabItem { Label(tab.title, systemImage: tab.systemImage) }
+                    .tag(tab)
+            }
         }
-        .accentColor(.blue)
+        .tint(Color.ds.sel)
+        .environment(\.markStoreSwitchSource) { switchSource = $0 }
         .syncStatusAccessory(isEnabled: showsSyncStatus) { syncStatus }
         .onChange(of: selectedTab) { _, _ in
             // Bump trigger so the newly-selected tab re-fetches fresh data
             refreshTrigger = UUID()
         }
         .onChange(of: authManager.currentLocation?.id) {
-            // The selected tab hosts the switch screen; the rest may hold the old store's screens
-            for tab in TabReset.tabsToReset(all: Tab.allCases, selected: selectedTab) {
+            for tab in TabReset.tabsToReset(all: AppTab.allCases, selected: selectedTab, source: switchSource) {
                 tabTokens[tab] = UUID()
             }
+            switchSource = .switchScreen
+        }
+        .onChange(of: tabs) { _, visible in
+            // The new store's role may not have the selected tab (Inventario)
+            if !visible.contains(selectedTab) { selectedTab = .inicio }
+        }
+    }
+
+    @ViewBuilder
+    private func content(for tab: AppTab) -> some View {
+        switch tab {
+        case .inicio: DashboardView()
+        case .productos: ProductsView(refreshTrigger: refreshTrigger)
+        case .inventario: InventoryHubView()
+        case .alertas: AlertsView()
+        case .mas: MoreView()
+        }
+    }
+}
+
+private extension AppTab {
+    var title: String {
+        switch self {
+        case .inicio: "Inicio"
+        case .productos: "Productos"
+        case .inventario: "Inventario"
+        case .alertas: "Alertas"
+        case .mas: "Más"
+        }
+    }
+
+    /// Close to the boards' icons (bars, box, list with a plus, triangle, dots).
+    var systemImage: String {
+        switch self {
+        case .inicio: "chart.bar.xaxis"
+        case .productos: "shippingbox"
+        case .inventario: "text.badge.plus"
+        case .alertas: "exclamationmark.triangle"
+        case .mas: "ellipsis"
         }
     }
 }

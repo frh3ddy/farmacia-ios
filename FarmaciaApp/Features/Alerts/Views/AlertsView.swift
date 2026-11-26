@@ -41,6 +41,7 @@ struct AlertsView: View {
                 await loadAll()
             }
             .navigationTitle("Alertas")
+            .storeSwitcherToolbar()
             .task {
                 await loadAll()
             }

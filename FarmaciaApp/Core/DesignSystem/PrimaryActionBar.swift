@@ -42,7 +42,7 @@ struct PrimaryActionBar: View {
                 Group {
                     if isSubmitting {
                         ProgressView()
-                            .tint(.white)
+                            .tint(Color.ds.selInk)
                             .accessibilityLabel("Guardando")
                     } else if isDone {
                         Label(doneTitle, systemImage: "checkmark")

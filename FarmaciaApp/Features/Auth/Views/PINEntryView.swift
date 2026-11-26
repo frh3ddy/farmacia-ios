@@ -52,7 +52,7 @@ struct PINEntryView: View {
                     authManager.deactivateDevice()
                 }
             } message: {
-                Text("Esto eliminará este dispositivo de Farmacia. Necesitarás credenciales de dueño/gerente para reactivarlo.")
+                Text("Esto eliminará este dispositivo de Farmacia. Necesitarás credenciales de dueño/encargado para reactivarlo.")
             }
         }
     }

@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		DD00000100000AC2 /* InventoryHubView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD00000200000AC2 /* InventoryHubView.swift */; };
+		DD00000100000AC1 /* StoreSwitcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD00000200000AC1 /* StoreSwitcher.swift */; };
+		DD00000100000AC0 /* CanvasComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD00000200000AC0 /* CanvasComponents.swift */; };
 		BA00000100000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BA00000200000001 /* Assets.xcassets */; };
 		02991013D48CA916CD28FB6C /* ProductActivityFullView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AF0652B989018922F154F43 /* ProductActivityFullView.swift */; };
 		81F1A65B432049666628D345 /* SquareSyncRetry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F9FC2FE062800625B91B0BC /* SquareSyncRetry.swift */; };
@@ -144,6 +147,9 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		DD00000200000AC2 /* InventoryHubView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InventoryHubView.swift; sourceTree = "<group>"; };
+		DD00000200000AC1 /* StoreSwitcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreSwitcher.swift; sourceTree = "<group>"; };
+		DD00000200000AC0 /* CanvasComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasComponents.swift; sourceTree = "<group>"; };
 		BA00000200000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		0F15BF3D21F89E5EBF003160 /* ExpiringProductsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpiringProductsViewModel.swift; sourceTree = "<group>"; };
 		2F07F452947561CD91FFF44E /* ProductsAgingViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductsAgingViewModel.swift; sourceTree = "<group>"; };
@@ -434,6 +440,8 @@
 				DD0000020000000A /* StatusLabel.swift */,
 				DD000002000000F7 /* StoreStrip.swift */,
 				DD0000020000000B /* ToneBadge.swift */,
+				DD00000200000AC1 /* StoreSwitcher.swift */,
+				DD00000200000AC0 /* CanvasComponents.swift */,
 				DD00000200000009 /* ProductSummaryRow.swift */,
 				DD00000200000002 /* AmountField.swift */,
 				DD00000200000004 /* AmountValue.swift */,
@@ -581,6 +589,7 @@
 				F100000100000057 /* DeviceManagementView.swift */,
 				F100000100000058 /* OpeningCountSection.swift */,
 				F100000100000056 /* MoreView.swift */,
+				DD00000200000AC2 /* InventoryHubView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -847,6 +856,9 @@
 				DD00000100000002 /* AmountField.swift in Sources */,
 				DD00000100000004 /* AmountValue.swift in Sources */,
 				DD00000100000001 /* DesignSystem.swift in Sources */,
+				DD00000100000AC2 /* InventoryHubView.swift in Sources */,
+				DD00000100000AC1 /* StoreSwitcher.swift in Sources */,
+				DD00000100000AC0 /* CanvasComponents.swift in Sources */,
 				EE00000100000007 /* BackgroundTask.swift in Sources */,
 				EE00000100000008 /* SubjectLifter.swift in Sources */,
 				DD000001000000F9 /* ModelProductNamer.swift in Sources */,

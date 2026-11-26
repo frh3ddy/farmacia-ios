@@ -189,7 +189,7 @@ struct AddEmployeeView: View {
     @State private var name = ""
     @State private var email = ""
     @State private var pin = ""
-    @State private var selectedRole: EmployeeRole = .cashier
+    @State private var selectedRole: StaffRole = .cashier
     @State private var isSubmitting = false
     @State private var showPINField = false
     
@@ -212,7 +212,7 @@ struct AddEmployeeView: View {
                 Section("Rol") {
                     Picker("Rol", selection: $selectedRole) {
                         // Don't allow creating other Owners
-                        ForEach([EmployeeRole.manager, .cashier, .accountant], id: \.self) { role in
+                        ForEach([StaffRole.manager, .cashier, .accountant], id: \.self) { role in
                             Text(role.displayName).tag(role)
                         }
                     }
@@ -292,6 +292,8 @@ struct AddEmployeeView: View {
             return "Solo puede ver inventario"
         case .accountant:
             return "Puede gestionar gastos y ver todos los reportes"
+        case .unknown:
+            return "Rol no reconocido: sin acceso"
         }
     }
     
@@ -602,7 +604,7 @@ class EmployeesViewModel: ObservableObject {
     
     // MARK: - Create Employee
     
-    func createEmployee(name: String, email: String?, pin: String?, locationId: String, role: EmployeeRole) async -> Bool {
+    func createEmployee(name: String, email: String?, pin: String?, locationId: String, role: StaffRole) async -> Bool {
         do {
             let request = CreateEmployeeRequest(
                 name: name,

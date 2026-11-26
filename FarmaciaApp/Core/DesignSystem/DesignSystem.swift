@@ -4,9 +4,11 @@ import FarmaciaKit
 // MARK: - Design System
 //
 // Three layers (the /design-system skill's model, written in Swift):
-//   1. Raw values — SwiftUI's system colors and the numbers below. These are
-//      the values the app already used; nothing here changes how it looks.
-//   2. Purpose — `DS.Spacing`, `DS.Radius`, `Tone.color`. Screens use these.
+//   1. Raw values — the canvas palette (`Palette` in FarmaciaKit, from
+//      docs/design/tokens.json) and the numbers below.
+//   2. Purpose — `Color.ds`, `DS.Space`/`DS.Radius` (canvas), `Tone.color`.
+//      Screens use these. The older `DS.Spacing` and `DS.Radius.s…xl` stay
+//      until each screen moves to the canvas (S1–S38).
 //   3. Components — `AmountField`, `.formKeyboard(…)`, built from layer 2.
 //
 // Rules (swiftui-pro design guidance):
@@ -45,32 +47,104 @@ enum DS {
         static let l: CGFloat = 12
         /// Large tiles (e.g. the product photo).
         static let xl: CGFloat = 16
+
+        // Canvas radius (tokens.json `radius`).
+        /// Row card (cómodo), detail cards, 46 pt bottom-bar buttons.
+        static let card: CGFloat = 12
+        /// Row card (compacto), detail thumbnail.
+        static let cardSm: CGFloat = 10
+        /// 44 pt buttons, search field, price inputs, row thumbnail.
+        static let ctl: CGFloat = 11
+        /// Filter chip.
+        static let chip: CGFloat = 8.5
+        /// Bottom sheet top corners.
+        static let sheet: CGFloat = 22
     }
+
+    /// Canvas spacing (tokens.json `spacing`). Screens on the canvas look use
+    /// these; `Spacing` stays for the screens not moved yet.
+    enum Space {
+        /// Glyph to label inside a badge.
+        static let s1: CGFloat = 3
+        /// Chip row gap; zone B and D gaps in a row.
+        static let s2: CGFloat = 5
+        /// Icon gap in search; between detail cards.
+        static let s3: CGFloat = 7
+        /// Gap above the filter chips.
+        static let s4: CGFloat = 9
+        /// Thumb-to-text gap in a row; card horizontal padding.
+        static let s5: CGFloat = 12
+        /// Large separations.
+        static let s6: CGFloat = 16
+        static let s7: CGFloat = 24
+        /// Side gutter on list screens.
+        static let gutterList: CGFloat = 16
+        /// Side gutter in a detail body.
+        static let gutterDetail: CGFloat = 12
+        /// Vertical gap between row cards.
+        static let rowGap: CGFloat = 7
+    }
+
+    /// Elevation is a hairline (tokens.json `shadow.hairline`).
+    static let hairline: CGFloat = 0.5
 
     /// Apple's minimum tap target.
     static let minTapSize: CGFloat = 44
 }
 
 extension Tone {
+    /// The canvas state color (S0 D3): positive → ok, caution → low,
+    /// critical → out, info → sel, neutral → muted. Piedra in light mode,
+    /// Noche in dark.
     var color: Color {
-        switch self {
-        case .positive: .accessibleGreen
-        case .caution: .orange
-        case .critical: .red
-        case .info: .blue
-        case .neutral: .secondary
-        }
+        Color(light: Palette.piedra[self], dark: Palette.noche[self])
     }
 }
 
+// MARK: - Canvas colors
+//
+// `Color.ds.<token>`: the canvas palette (docs/design/tokens.json via
+// `Palette` in FarmaciaKit), Piedra in light mode and Noche in dark. Views
+// use these, never hex values.
+
 extension Color {
-    /// Text-safe green: `#0F7B3F` (5.35:1 on white) in light mode; systemGreen
-    /// in dark, where it already clears 4.5:1. systemGreen on white is 2.22:1.
-    static let accessibleGreen = Color(UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? .systemGreen
-            : UIColor(red: 0x0F / 255, green: 0x7B / 255, blue: 0x3F / 255, alpha: 1)
-    })
+    static let ds = DSColors()
+
+    /// A color that follows the phone's light/dark setting.
+    init(light: RGBA, dark: RGBA) {
+        self.init(UIColor { traits in
+            UIColor(traits.userInterfaceStyle == .dark ? dark : light)
+        })
+    }
+}
+
+struct DSColors: Sendable {
+    let paper = token(\.paper)
+    let card = token(\.card)
+    let ink = token(\.ink)
+    let ink2 = token(\.ink2)
+    let muted = token(\.muted)
+    let faint = token(\.faint)
+    let line = token(\.line)
+    let line2 = token(\.line2)
+    let ok = token(\.ok)
+    let low = token(\.low)
+    let out = token(\.out)
+    let sel = token(\.sel)
+    let selInk = token(\.selInk)
+    let thumb = token(\.thumb)
+    let glass = token(\.glass)
+    let alertWash = token(\.alertWash)
+
+    private static func token(_ keyPath: KeyPath<Palette, RGBA> & Sendable) -> Color {
+        Color(light: Palette.piedra[keyPath: keyPath], dark: Palette.noche[keyPath: keyPath])
+    }
+}
+
+private extension UIColor {
+    convenience init(_ color: RGBA) {
+        self.init(red: color.red / 255, green: color.green / 255, blue: color.blue / 255, alpha: color.alpha)
+    }
 }
 
 // MARK: - Money Text

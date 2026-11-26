@@ -131,7 +131,7 @@ struct DeviceActivationView: View {
             
             Divider()
             
-            Text("Credenciales de Dueño/Gerente")
+            Text("Credenciales de Dueño/Encargado")
                 .font(.headline)
                 .frame(maxWidth: .infinity, alignment: .leading)
             
@@ -226,7 +226,7 @@ struct DeviceActivationView: View {
             
             HStack(spacing: 4) {
                 Image(systemName: "lock.shield")
-                Text("Solo dueños y gerentes pueden activar dispositivos")
+                Text("Solo dueños y encargados pueden activar dispositivos")
             }
             .font(.caption)
             .foregroundStyle(.secondary)
