@@ -37,6 +37,8 @@ public struct DueRow: Equatable, Sendable, Identifiable {
     public let action: Action
     public let subLines: [SubLine]
     public let isGeneral: Bool
+    /// Payroll whose amount couldn't be read because Square is down.
+    public let isPayrollUnavailable: Bool
 
     /// The server books an unpaid autoPaid bill by itself for this many days after it's due (ops AUTO_PAY_CATCH_UP_DAYS).
     static let autoCatchUpDays = 7
@@ -79,7 +81,7 @@ public struct DueRow: Equatable, Sendable, Identifiable {
             action: action,
             subLines: people.map { SubLine(text: "\(shortName($0.name)) · \($0.mode == .fixed ? "fijo" : ExpenseFormat.hours(minutes: $0.minutes))",
                                            amountText: ExpenseFormat.money($0.amount)) },
-            isGeneral: u.locationId == nil)
+            isGeneral: u.locationId == nil, isPayrollUnavailable: squareDown)
     }
 
     private static func whenText(days: Int, due: StoreDay, booksItself: Bool) -> String {
@@ -208,9 +210,24 @@ public struct DueHeader: Equatable, Sendable {
     public let state: State
 
     public static func make(rows: [DueRow], hasRules: Bool) -> DueHeader {
-        DueHeader(count: 0, total: 0, text: "x", state: .rows)
+        guard !rows.isEmpty else {
+            return DueHeader(count: 0, total: 0, text: nil, state: hasRules ? .nothingDue : .addFixedExpenses)
+        }
+        let total = rows.reduce(Decimal(0)) { $0 + ($1.amount ?? 0) }
+        let payrollMissing = rows.contains { $0.isPayrollUnavailable }
+        let text = "\(rows.count) · \(ExpenseFormat.money(total))" + (payrollMissing ? " + nómina" : "")
+        return DueHeader(count: rows.count, total: total, text: text, state: .rows)
     }
 
     /// The store's bills by due date, then the general ones by due date (D8); equal dates keep the API's order.
-    public static func ordered(_ rows: [DueRow]) -> [DueRow] { rows }
+    public static func ordered(_ rows: [DueRow]) -> [DueRow] {
+        // Swift's sort isn't guaranteed stable, so the API's position breaks ties.
+        rows.enumerated()
+            .sorted { a, b in
+                if a.element.isGeneral != b.element.isGeneral { return !a.element.isGeneral }
+                if a.element.dueDate != b.element.dueDate { return a.element.dueDate < b.element.dueDate }
+                return a.offset < b.offset
+            }
+            .map(\.element)
+    }
 }
