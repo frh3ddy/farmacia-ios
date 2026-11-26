@@ -19,7 +19,7 @@ enum AuthState: Equatable {
 struct SessionEmployee: Equatable {
     let id: String
     let name: String
-    let role: EmployeeRole
+    let role: StaffRole
 }
 
 extension SessionEmployee {
@@ -34,9 +34,9 @@ extension SessionEmployee {
 struct SessionLocation: Equatable, Identifiable {
     let id: String
     let name: String
-    let role: EmployeeRole
+    let role: StaffRole
     
-    init(id: String, name: String, role: EmployeeRole) {
+    init(id: String, name: String, role: StaffRole) {
         self.id = id
         self.name = name
         self.role = role
@@ -45,7 +45,7 @@ struct SessionLocation: Equatable, Identifiable {
     init(from pinLocation: PINLoginLocation) {
         self.id = pinLocation.locationId
         self.name = pinLocation.locationName
-        self.role = EmployeeRole(rawValue: pinLocation.role) ?? .cashier
+        self.role = StaffRole(rawValue: pinLocation.role)
     }
 }
 
@@ -188,13 +188,13 @@ final class AuthManager: ObservableObject {
             let currentLoc = response.currentLocation.map { SessionLocation(from: $0) }
             
             // Determine role - use current location role or first accessible location role
-            let employeeRole: EmployeeRole
+            let employeeRole: StaffRole
             if let loc = currentLoc {
                 employeeRole = loc.role
             } else if let firstLocation = response.accessibleLocations.first {
-                employeeRole = EmployeeRole(rawValue: firstLocation.role) ?? .cashier
+                employeeRole = StaffRole(rawValue: firstLocation.role)
             } else {
-                employeeRole = .cashier
+                employeeRole = .unknown
             }
             
             // Update state
@@ -416,13 +416,12 @@ final class AuthManager: ObservableObject {
     }
     
     var canViewReports: Bool {
-        currentEmployee?.role != .cashier
+        [.owner, .manager, .accountant].contains(currentEmployee?.role)
     }
     
     /// Purchase costs, supplier costs and cost history: never a cashier (the API refuses them too).
     var canViewCosts: Bool {
-        guard let role = currentEmployee?.role else { return false }
-        return role != .cashier
+        [.owner, .manager, .accountant].contains(currentEmployee?.role)
     }
     
     var canManageExpenses: Bool {

@@ -1,22 +1,12 @@
 import SwiftUI
+import FarmaciaKit
 
 // MARK: - Employee Role
+//
+// The role itself (raw values, `.unknown`, display names) is `StaffRole` in
+// FarmaciaKit. Only UI and permission members live here.
 
-enum EmployeeRole: String, Codable, CaseIterable {
-    case owner = "OWNER"
-    case manager = "MANAGER"
-    case cashier = "CASHIER"
-    case accountant = "ACCOUNTANT"
-
-    var displayName: String {
-        switch self {
-        case .owner: return "Dueño"
-        case .manager: return "Gerente"
-        case .cashier: return "Cajero"
-        case .accountant: return "Contador"
-        }
-    }
-
+extension StaffRole {
     /// Single source of truth for role badge color — previously duplicated
     /// (and inconsistently) across EmployeesView, LocationSwitchView, and
     /// SettingsView, which let cashier/accountant colors drift out of sync
@@ -27,6 +17,7 @@ enum EmployeeRole: String, Codable, CaseIterable {
         case .manager: return .blue
         case .accountant: return .green
         case .cashier: return .orange
+        case .unknown: return .gray
         }
     }
 
@@ -37,6 +28,7 @@ enum EmployeeRole: String, Codable, CaseIterable {
         case .manager: return "person.badge.key.fill"
         case .accountant: return "dollarsign.circle.fill"
         case .cashier: return "cart.fill"
+        case .unknown: return "person.fill.questionmark"
         }
     }
 
@@ -59,6 +51,9 @@ enum EmployeeRole: String, Codable, CaseIterable {
                 .createExpense, .readExpense, .updateExpense, .deleteExpense,
                 .viewAllReports
             ]
+        case .unknown:
+            // A role this build doesn't know gets the least access.
+            return []
         }
     }
 }
@@ -112,7 +107,7 @@ struct Employee: Codable, Identifiable, Equatable {
     }
     
     // Get the primary role from assignments
-    var primaryRole: EmployeeRole {
+    var primaryRole: StaffRole {
         // Return highest role from assignments
         if let assignments = assignments, !assignments.isEmpty {
             if assignments.contains(where: { $0.role == .owner }) { return .owner }
@@ -133,7 +128,7 @@ struct Employee: Codable, Identifiable, Equatable {
 struct EmployeeAssignment: Codable, Identifiable, Equatable {
     let locationId: String
     let locationName: String
-    let role: EmployeeRole
+    let role: StaffRole
     
     var id: String { locationId }
 }
@@ -171,7 +166,7 @@ struct EmployeeDetail: Codable, Identifiable, Equatable {
         return false
     }
     
-    var primaryRole: EmployeeRole {
+    var primaryRole: StaffRole {
         if let first = assignments.first {
             return first.role
         }
@@ -185,7 +180,7 @@ struct EmployeeDetailAssignment: Codable, Identifiable, Equatable {
     let id: String
     let locationId: String
     let locationName: String
-    let role: EmployeeRole
+    let role: StaffRole
     let isActive: Bool
     let assignedAt: Date
 }
@@ -207,7 +202,7 @@ struct CreateEmployeeRequest: Encodable {
     let email: String?
     let pin: String?
     let locationId: String
-    let role: EmployeeRole
+    let role: StaffRole
 }
 
 struct UpdateEmployeeRequest: Encodable {
@@ -251,7 +246,7 @@ struct CreatedEmployee: Decodable {
 struct CreatedEmployeeAssignment: Decodable {
     let locationId: String
     let locationName: String
-    let role: EmployeeRole
+    let role: StaffRole
     let isActive: Bool
 }
 

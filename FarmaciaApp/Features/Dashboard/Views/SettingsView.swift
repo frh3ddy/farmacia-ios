@@ -157,7 +157,7 @@ struct SettingsView: View {
                     Label("Desactivar Dispositivo", systemImage: "xmark.shield")
                 }
 
-                Text("Desactivar eliminará este dispositivo de Farmacia. Necesitarás credenciales de dueño o gerente para reactivarlo.")
+                Text("Desactivar eliminará este dispositivo de Farmacia. Necesitarás credenciales de dueño o encargado para reactivarlo.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
