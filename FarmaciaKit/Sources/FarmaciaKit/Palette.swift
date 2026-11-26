@@ -72,6 +72,17 @@ public struct Palette: Sendable, Equatable {
         }
     }
 
+    /// The state color for a tone (S0 D3).
+    public subscript(tone: Tone) -> RGBA {
+        switch tone {
+        case .positive: ok
+        case .caution: low
+        case .critical: out
+        case .info: sel
+        case .neutral: muted
+        }
+    }
+
     /// Light mode.
     public static let piedra = Palette(
         paper: RGBA(0xef, 0xf0, 0xf2),

@@ -69,7 +69,7 @@ struct MainTabView<SyncStatus: View>: View {
                 }
                 .tag(Tab.more)
         }
-        .accentColor(.blue)
+        .tint(Color.ds.sel)
         .syncStatusAccessory(isEnabled: showsSyncStatus) { syncStatus }
         .onChange(of: selectedTab) { _, _ in
             // Bump trigger so the newly-selected tab re-fetches fresh data

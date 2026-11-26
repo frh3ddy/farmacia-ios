@@ -66,6 +66,15 @@ struct PaletteTests {
     // Documented, not asserted: `faint` misses 4.5:1 on `card` (2.65:1 in Piedra), so it is only for small
     // uppercase labels and metadata, never body text (tokens.json, `faint.usage`).
 
+    // MARK: Tones (D3)
+
+    @Test("given each tone, should map to its canvas state token",
+          arguments: [(Tone.positive, "ok"), (.caution, "low"), (.critical, "out"), (.info, "sel"), (.neutral, "muted")])
+    func toneTokens(tone: Tone, name: String) {
+        #expect(Palette.piedra[tone] == Palette.piedra[name])
+        #expect(Palette.noche[tone] == Palette.noche[name])
+    }
+
     // MARK: Helpers
 
     struct Token: Decodable {
