@@ -40,3 +40,18 @@ func rule(
     """
     return try! JSONDecoder().decode(RecurringRule.self, from: Data(json.utf8))
 }
+
+/// An expense as GET /expenses sends it. `date` is the payment instant; period days are date-only.
+func expense(
+    _ id: String, type: String = "OTHER", amount: String, date: String, periodStart: String? = nil, periodEnd: String? = nil,
+    paid: Bool = true, recurring: String? = nil, location: String? = "loc-oriente", who: String? = nil,
+    description: String? = nil, vendor: String? = nil, team: String? = nil
+) -> ExpenseRecord {
+    let json = """
+    {"id":"\(id)","locationId":\(q(location)),"type":"\(type)","amount":"\(amount)","date":"\(date)",
+     "periodStart":\(q(periodStart.map { "\($0)T00:00:00.000Z" })),"periodEnd":\(q(periodEnd.map { "\($0)T00:00:00.000Z" })),
+     "teamMemberId":\(q(team)),"recurringExpenseId":\(q(recurring)),"occurrenceDate":null,
+     "description":\(q(description)),"vendor":\(q(vendor)),"isPaid":\(paid),"createdByName":\(q(who))}
+    """
+    return try! JSONDecoder().decode(ExpenseRecord.self, from: Data(json.utf8))
+}
