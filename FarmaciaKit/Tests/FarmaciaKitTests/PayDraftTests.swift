@@ -342,3 +342,13 @@ struct PayDraftRetryTests {
         #expect(d.requests[0].clientRequestId == first)
     }
 }
+
+struct PayDraftIdentityTests {
+    @Test("should expose the occurrence id for the URL and its short name for the toast")
+    func identity() {
+        let u = upcoming("Renta", type: "RENT", due: "2026-12-01", amount: "8500", ruleId: "r1")
+        let d = PayDraft(u, rule: rule("r1"), storeName: "Oriente", today: StoreDay(year: 2026, month: 11, day: 23), canJoinOtherStores: false)
+        #expect(d.occurrenceId == "r1:2026-12-01")
+        #expect(d.occurrenceName == "Renta")
+    }
+}

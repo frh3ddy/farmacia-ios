@@ -70,6 +70,9 @@ public struct PayDraft: Sendable {
 
     // MARK: Header
 
+    public var occurrenceId: String { "" }
+    public var occurrenceName: String { "" }
+
     private var isPayroll: Bool { occurrence.kind == .payroll }
 
     public var title: String {
