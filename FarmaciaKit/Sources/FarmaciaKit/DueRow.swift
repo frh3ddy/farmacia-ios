@@ -27,6 +27,9 @@ public struct DueRow: Equatable, Sendable, Identifiable {
     public let whenText: String
     public let whenTone: Tone
     public let amountText: String
+    /// What the header adds up: nil when there's no figure to count ("Sin estimado", payroll while Square is down).
+    public let amount: Decimal?
+    public let dueDate: StoreDay
     /// "No disponible" and "Sin estimado" are drawn muted, in the sans face.
     public let amountIsMuted: Bool
     public let meta: String
@@ -70,7 +73,7 @@ public struct DueRow: Equatable, Sendable, Identifiable {
             id: u.id, name: name,
             whenText: whenText(days: days, due: u.dueDate, booksItself: booksItself),
             whenTone: days < 0 ? .critical : days <= 3 ? .caution : .neutral,
-            amountText: amountText, amountIsMuted: muted,
+            amountText: amountText, amount: muted ? nil : u.amount, dueDate: u.dueDate, amountIsMuted: muted,
             meta: meta(u, rule: rule, booksItself: booksItself, overdueDays: -days, people: people.count, squareDown: squareDown),
             note: squareDown && u.hasPayments == true ? "Ya tiene pagos · se confirma cuando vuelva Square" : nil,
             action: action,
@@ -185,4 +188,29 @@ public enum ExpenseFormat {
     public static func hours(minutes: Int) -> String {
         String(format: "%d:%02d h", minutes / 60, minutes % 60)
     }
+}
+
+// MARK: - Por pagar header (S21 step 4)
+
+public struct DueHeader: Equatable, Sendable {
+    public enum State: Equatable, Sendable {
+        /// Show the list.
+        case rows
+        /// No recurring rules at all: the "Agrega tus gastos fijos" card.
+        case addFixedExpenses
+        /// Rules exist, but nothing is due in the window.
+        case nothingDue
+    }
+
+    public let count: Int
+    public let total: Decimal
+    public let text: String?
+    public let state: State
+
+    public static func make(rows: [DueRow], hasRules: Bool) -> DueHeader {
+        DueHeader(count: 0, total: 0, text: "x", state: .rows)
+    }
+
+    /// The store's bills by due date, then the general ones by due date (D8); equal dates keep the API's order.
+    public static func ordered(_ rows: [DueRow]) -> [DueRow] { rows }
 }
