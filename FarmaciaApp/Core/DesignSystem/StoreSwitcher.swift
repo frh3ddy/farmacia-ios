@@ -63,6 +63,9 @@ struct StoreSwitcherSheet: View {
     @Environment(\.markStoreSwitchSource) private var markStoreSwitchSource
     @State private var switchingId: String?
     @State private var errorMessage: String?
+    /// Store icon and radio grow with Dynamic Type (D6).
+    @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = 38
+    @ScaledMetric(relativeTo: .body) private var radioSize: CGFloat = 22
 
     private var locations: [StoreSwitcher.Location] {
         authManager.availableLocations.map { StoreSwitcher.Location(id: $0.id, name: $0.name, role: $0.role) }
@@ -121,7 +124,7 @@ struct StoreSwitcherSheet: View {
                 Image(systemName: "building.2")
                     .font(.body)
                     .foregroundStyle(Color.ds.ink2)
-                    .frame(width: 38, height: 38)
+                    .frame(width: iconSize, height: iconSize)
                     .background(Color.ds.line2, in: .circle)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: DS.Space.s1) {
@@ -160,7 +163,7 @@ struct StoreSwitcherSheet: View {
                 Circle().strokeBorder(Color.ds.line, lineWidth: 1.5)
             }
         }
-        .frame(width: 22, height: 22)
+        .frame(width: radioSize, height: radioSize)
         .accessibilityHidden(true)
     }
 
@@ -177,6 +180,7 @@ struct StoreSwitcherSheet: View {
             try await authManager.switchLocation(to: row.id)
             dismiss()
         } catch {
+            // No location change, so MainTabView won't clear it: put the default back
             markStoreSwitchSource(.switchScreen)
             errorMessage = (error as? NetworkError)?.errorDescription ?? "No se pudo cambiar de sucursal"
         }
