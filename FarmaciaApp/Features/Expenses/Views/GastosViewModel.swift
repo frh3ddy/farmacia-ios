@@ -90,8 +90,11 @@ final class GastosViewModel {
                 guard !Task.isCancelled, store == self.storeId else { return }
                 self.upcoming = result.upcoming
                 self.payrollUnavailable = result.unavailable
-                self.due = .loaded(self.makeDueList(rules: result.rules))
                 self.rules = result.rules
+                self.due = .loaded(self.makeDueList(rules: result.rules))
+                // "Falta pagar del mes" reads the same upcoming list. The month request can finish first,
+                // or before a payment is reflected, so rebuild it whenever Por pagar lands.
+                if case .loaded = self.monthLoad { self.monthLoad = .loaded(self.makeMonth()) }
             } catch {
                 guard !Task.isCancelled, store == self.storeId else { return }
                 self.due = .failed(Self.message(error, fallback: "No pudimos cargar lo que hay por pagar."))
