@@ -13,4 +13,14 @@ struct TabResetTests {
     func dashboardSelected() {
         #expect(TabReset.tabsToReset(all: Tab.allCases, selected: .dashboard) == [.products, .alerts, .more])
     }
+
+    @Test("given a switch from a tab root's sheet, should reset every tab, the selected one too (its root shows the old store)")
+    func fromSheet() {
+        #expect(TabReset.tabsToReset(all: Tab.allCases, selected: .products, source: .sheet) == Tab.allCases)
+    }
+
+    @Test("given a switch from LocationSwitchView, should reset every tab but the selected one")
+    func fromSwitchScreen() {
+        #expect(TabReset.tabsToReset(all: Tab.allCases, selected: .more, source: .switchScreen) == [.dashboard, .products, .alerts])
+    }
 }
