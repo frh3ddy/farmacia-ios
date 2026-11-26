@@ -1,4 +1,5 @@
 import Foundation
+import FarmaciaKit
 
 // MARK: - HTTP Method
 
@@ -82,6 +83,12 @@ enum APIEndpoint {
     case deleteExpense(id: String)
     case expenseSummary
     case expenseTypes
+    case upcomingExpenses
+    case payUpcomingExpense(id: String)
+    case recurringExpenses
+    case createRecurringExpense
+    case updateRecurringExpense(id: String)
+    case deleteRecurringExpense(id: String)
     
     // MARK: - Labor / Payroll Endpoints (Square Team + Labor API)
     case laborTeamMembers
@@ -220,6 +227,10 @@ enum APIEndpoint {
         case .getExpense(let id), .updateExpense(let id), .deleteExpense(let id): return "/expenses/\(id)"
         case .expenseSummary: return "/expenses/summary/report"
         case .expenseTypes: return "/expenses/types/list"
+        case .upcomingExpenses: return "/expenses/upcoming"
+        case .payUpcomingExpense(let id): return ExpenseQuery.payPath(occurrenceId: id)
+        case .recurringExpenses, .createRecurringExpense: return "/expenses/recurring"
+        case .updateRecurringExpense(let id), .deleteRecurringExpense(let id): return "/expenses/recurring/\(id)"
             
         // Labor / Payroll
         case .laborTeamMembers: return "/labor/team-members"
@@ -334,13 +345,13 @@ enum APIEndpoint {
             return .post
             
         // Expenses
-        case .createExpense:
+        case .createExpense, .payUpcomingExpense, .createRecurringExpense:
             return .post
-        case .listExpenses, .getExpense, .expenseSummary, .expenseTypes:
+        case .listExpenses, .getExpense, .expenseSummary, .expenseTypes, .upcomingExpenses, .recurringExpenses:
             return .get
-        case .updateExpense:
+        case .updateExpense, .updateRecurringExpense:
             return .put
-        case .deleteExpense:
+        case .deleteExpense, .deleteRecurringExpense:
             return .delete
             
         // Labor / Payroll
