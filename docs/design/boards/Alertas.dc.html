@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<title>Alertas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{opacity:.8}
+.tnum{font-variant-numeric:tabular-nums}
+.num{font-family:'Geist Mono',ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+.cap{font-size:11px;line-height:1.1;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.card{background:var(--card);border-radius:12px;box-shadow:0 0 0 .5px var(--line)}
+.scroll::-webkit-scrollbar{display:none}
+.scroll>*{flex-shrink:0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.sechead{display:flex;align-items:center;gap:8px;padding:16px 20px 7px}
+.row{min-height:56px;padding:9px 12px;box-sizing:border-box;display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+</style>
+</helmet>
+<div style="{{themeVars}}; width: 402px; height: 874px; overflow: hidden; position: relative; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font-family: -apple-system, 'SF Pro Text', BlinkMacSystemFont, 'Instrument Sans', 'Helvetica Neue', system-ui, sans-serif; -webkit-font-smoothing: antialiased">
+
+<div class="scroll" style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; padding: 0 0 120px">
+
+<!-- Title + session store -->
+<div style="padding: 66px 16px 4px; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px">
+<h1 style="margin: 0; font-size: 28px; line-height: 1.06; font-weight: 700; letter-spacing: -0.035em">Alertas</h1>
+<button onClick="{{swOpen}}" aria-label="{{swAria}}" aria-haspopup="dialog" style="min-height: 44px; display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; color: var(--ink2)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--muted)"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.4"></circle></svg>{{storeName}}<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--muted)"><path d="M6 9l6 6 6-6"></path></svg></button>
+</div>
+<div style="padding: 0 16px; font-size: 11.5px; line-height: 1.4; color: var(--muted)">{{intro}}</div>
+
+<!-- Act on: stock and expiry -->
+<div class="sechead"><span class="cap">Por atender</span><span style="flex: 1; height: .5px; background: var(--line)"></span></div>
+<div class="card" style="margin: 0 16px; display: flex; flex-direction: column">
+<sc-for list="{{lists}}" as="l" hint-placeholder-count="4">
+<!-- Por pedir is its own screen; the other lists push inside Alertas -->
+<sc-if value="{{l.isLink}}" hint-placeholder-val="{{ true }}">
+<a class="row" href="{{l.href}}" style="{{l.sep}}">
+<span style="{{l.dot}}; width: 8px; height: 8px; flex: none; border-radius: 999px"></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 14px; font-weight: 600">{{l.label}}</span>
+<span class="tnum" style="{{l.metaStyle}}; font-size: 11px">{{l.meta}}</span>
+</span>
+<span class="num" style="{{l.figStyle}}; font-size: 20px; font-weight: 500; letter-spacing: -0.04em">{{l.n}}</span>
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--faint)"><path d="M9 18l6-6-6-6"></path></svg>
+</a>
+</sc-if>
+<sc-if value="{{l.isPush}}" hint-placeholder-val="{{ false }}">
+<button class="row" onClick="{{l.open}}" style="{{l.sep}}; width: 100%">
+<span style="{{l.dot}}; width: 8px; height: 8px; flex: none; border-radius: 999px"></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 14px; font-weight: 600">{{l.label}}</span>
+<span class="tnum" style="{{l.metaStyle}}; font-size: 11px">{{l.meta}}</span>
+</span>
+<span class="num" style="{{l.figStyle}}; font-size: 20px; font-weight: 500; letter-spacing: -0.04em">{{l.n}}</span>
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--faint)"><path d="M9 18l6-6-6-6"></path></svg>
+</button>
+</sc-if>
+</sc-for>
+</div>
+
+<!-- Pause suggestions (O7): encargado and dueño, hidden at 0 -->
+<sc-if value="{{showSug}}" hint-placeholder-val="{{ true }}">
+<div class="sechead"><span class="cap">Para revisar</span><span style="flex: 1; height: .5px; background: var(--line)"></span></div>
+<a href="Sugerencias.dc.html" class="card" style="margin: 0 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: var(--ink)">
+<span style="display: flex; align-items: center; gap: 10px">
+<span style="width: 30px; height: 30px; flex: none; border-radius: 9px; background: var(--line2); display: flex; align-items: center; justify-content: center; color: var(--ink)" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 14px; font-weight: 600">Sugerencias para pausar</span>
+<span style="font-size: 11px; color: var(--muted)">{{sugLine}}</span>
+</span>
+<span class="num" style="font-size: 20px; font-weight: 500; letter-spacing: -0.04em">{{sugN}}</span>
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--faint)"><path d="M9 18l6-6-6-6"></path></svg>
+</span>
+<span class="tnum" style="padding: 7px 9px; border-radius: 8px; background: var(--line2); font-size: 11px; line-height: 1.4; color: var(--ink2)">{{sugKinds}}</span>
+</a>
+</sc-if>
+
+<!-- Money sitting on the shelf: today's "Acción requerida" (GET /inventory/aging/signals), in Spanish -->
+<sc-if value="{{isManager}}" hint-placeholder-val="{{ true }}">
+<div class="sechead"><span class="cap">Dinero detenido</span><span style="flex: 1; height: .5px; background: var(--line)"></span><span class="tnum" style="font-size: 11px; color: var(--muted)">{{agingTotal}}</span></div>
+<div class="card" style="margin: 0 16px; display: flex; flex-direction: column">
+<sc-for list="{{aging}}" as="g" hint-placeholder-count="2">
+<a class="row" href="Main.dc.html" style="{{g.sep}}; align-items: flex-start">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<span style="display: flex; align-items: center; gap: 6px"><span style="font-size: 13px; font-weight: 600">{{g.name}}</span><span style="{{g.tagStyle}}; padding: 2px 5px; border-radius: 4px; font-size: 11px; font-weight: 650; letter-spacing: .03em">{{g.tag}}</span></span>
+<span class="tnum" style="font-size: 11px; color: var(--muted)">{{g.meta}}</span>
+<span style="font-size: 11px; color: var(--ink2)">{{g.action}}</span>
+</span>
+<span class="num" style="font-size: 14px; font-weight: 500; color: var(--ink)">{{g.cash}}</span>
+</a>
+</sc-for>
+<button onClick="{{openAging}}" style="width: 100%; min-height: 44px; padding: 0 12px; border-top: .5px solid var(--line2); display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; font-weight: 600; color: var(--ink)">Ver todas · {{agingN}}<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></button>
+</div>
+</sc-if>
+
+<!-- Paused: quiet, at the end -->
+<div class="sechead"><span class="cap">Sin alertas a propósito</span><span style="flex: 1; height: .5px; background: var(--line)"></span></div>
+<button onClick="{{openPaused}}" class="card row" style="margin: 0 16px">
+<span style="width: 8px; height: 8px; flex: none; border-radius: 999px; background: var(--faint)"></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 14px; font-weight: 600">Pausados</span>
+<span style="font-size: 11px; color: var(--muted)">{{pausedLine}}</span>
+</span>
+<span class="num" style="font-size: 20px; font-weight: 500; letter-spacing: -0.04em; color: var(--muted)">{{pausedN}}</span>
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--faint)"><path d="M9 18l6-6-6-6"></path></svg>
+</button>
+
+</div>
+
+<!-- Pushed list (inside Alertas): one of Faltan, Vencidos y por vencer, Margen bajo, Dinero detenido, Pausados. The tab bar stays on top. -->
+<sc-if value="{{pushShow}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 4; background: var(--paper); display: flex; flex-direction: column">
+<div style="flex: none; padding: 54px 12px 6px 8px; display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 4px">
+<button onClick="{{pushClose}}" aria-label="Volver a Alertas" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">
+<span style="width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; background: var(--card); border-radius: 999px; box-shadow: 0 0 0 .5px var(--line); color: var(--ink)">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></span></button>
+<span></span>
+<span></span>
+</div>
+<div class="scroll" style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 0 16px 120px; display: flex; flex-direction: column">
+<h1 style="margin: 0; padding: 2px 0 4px; font-size: 26px; line-height: 1.1; font-weight: 700; letter-spacing: -0.035em">{{push.title}}</h1>
+<div style="display: flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; color: var(--ink2)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--muted)"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.4"></circle></svg>{{storeName}}</div>
+<div class="tnum" style="margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--ink)">{{push.total}}</div>
+<p style="margin: 6px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--muted)">{{push.intro}}</p>
+<sc-for list="{{push.sections}}" as="sec" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column">
+<div style="padding: 16px 4px 7px; display: flex; align-items: center; gap: 8px"><span class="cap">{{sec.label}}</span><span style="flex: 1; height: .5px; background: var(--line)"></span><span class="num" style="font-size: 11px; color: var(--muted)">{{sec.n}}</span></div>
+<div class="card" style="display: flex; flex-direction: column">
+<sc-for list="{{sec.rows}}" as="r" hint-placeholder-count="2">
+<a class="row" href="Main.dc.html" style="{{r.sep}}; align-items: flex-start">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<span style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap"><span style="font-size: 13.5px; font-weight: 600">{{r.name}}</span>
+<sc-if value="{{r.hasTag}}" hint-placeholder-val="{{ false }}"><span style="{{r.tagStyle}}; padding: 2px 5px; border-radius: 4px; font-size: 11px; font-weight: 650; letter-spacing: .03em">{{r.tag}}</span></sc-if></span>
+<span class="tnum" style="{{r.metaStyle}}; font-size: 11px; line-height: 1.35">{{r.meta}}</span>
+<sc-if value="{{r.hasNote}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; line-height: 1.35; color: var(--ink2)">{{r.note}}</span></sc-if>
+</span>
+<span style="flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px">
+<span class="num" style="{{r.figStyle}}; font-size: 14px; font-weight: 500">{{r.fig}}</span>
+<span class="tnum" style="font-size: 11px; color: var(--muted)">{{r.figSub}}</span>
+</span>
+</a>
+</sc-for>
+<sc-if value="{{sec.hasMore}}" hint-placeholder-val="{{ false }}">
+<div class="tnum" style="min-height: 44px; padding: 0 12px; border-top: .5px solid var(--line2); display: flex; align-items: center; font-size: 11.5px; color: var(--muted)">{{sec.more}}</div>
+</sc-if>
+</div>
+</div>
+</sc-for>
+<p style="margin: 12px 4px 0; font-size: 11.5px; line-height: 1.45; color: var(--muted)">{{push.foot}}</p>
+</div>
+</div>
+</sc-if>
+
+<!-- Tab bar (dueño y encargado): on every tab root and pushed screen, never on sheets -->
+<div style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; padding: 0 16px 26px">
+<nav aria-label="Principal" style="height: 54px; border-radius: 20px; background: var(--glass); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.18), inset 0 0 0 0.5px rgba(0, 0, 0, 0.07); display: grid; {{tabCols}}">
+<a href="Inicio.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 20V12M10 20V5M15 20v-9M20 20V8"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Inicio</span></a>
+<a href="Productos.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"></path><path d="M3 8v8l9 5 9-5V8"></path><path d="M12 13v8"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Productos</span></a>
+<sc-if value="{{tabInv}}" hint-placeholder-val="{{ true }}">
+<a href="Inventario.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"></path><path d="M18 15v6M15 18h6"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Inventario</span></a>
+</sc-if>
+<a href="#" aria-current="page" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--ink)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9.5 17h-19z"></path><path d="M12 10v4M12 17h.01"></path></svg>
+<span style="font-size: 11px; font-weight: 650">Alertas</span></a>
+<a href="Mas.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg>
+<span style="font-size: 11px; font-weight: 550">Más</span></a>
+</nav>
+</div>
+
+
+<!-- Store switcher: same sheet on every tab (one store per session) -->
+<sc-if value="{{swShow}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 20">
+<button aria-label="Cerrar" onClick="{{swClose}}" style="position: absolute; inset: 0; background: rgba(0, 0, 0, 0.32)"></button>
+<div role="dialog" aria-modal="true" aria-label="Cambiar de sucursal" style="position: absolute; left: 0; right: 0; bottom: 0; background: var(--card); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.22); padding: 8px 16px 34px; display: flex; flex-direction: column">
+<span style="align-self: center; width: 36px; height: 5px; border-radius: 999px; background: var(--line)"></span>
+<div style="display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 6px 0 10px">
+<span></span>
+<span style="font-size: 16px; font-weight: 650; letter-spacing: -0.03em">Cambiar de sucursal</span>
+<button onClick="{{swClose}}" style="justify-self: end; min-height: 44px; font-size: 13px; font-weight: 600; color: var(--ink)">Listo</button>
+</div>
+<sc-for list="{{swRows}}" as="o" hint-placeholder-count="2">
+<button onClick="{{o.pick}}" role="radio" aria-checked="{{o.on}}" style="{{o.rowStyle}}; width: 100%; min-height: 60px; padding: 8px 0; display: flex; align-items: center; gap: 12px">
+<span style="width: 38px; height: 38px; flex: none; border-radius: 999px; background: var(--line2); display: flex; align-items: center; justify-content: center; color: var(--ink2)">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16"></path><path d="M15 10h4a1 1 0 0 1 1 1v10"></path><path d="M3 21h18"></path><path d="M8 8h3M8 12h3M8 16h3"></path></svg>
+</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 15px; font-weight: 600; letter-spacing: -0.012em; color: var(--ink)">{{o.name}}</span>
+<span style="font-size: 12px; color: var(--muted)">{{o.sub}}</span>
+</span>
+<span style="{{o.radio}}; width: 22px; height: 22px; flex: none; border-radius: 999px; display: flex; align-items: center; justify-content: center; color: var(--selInk)">
+<sc-if value="{{o.on}}" hint-placeholder-val="{{ false }}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
+</span>
+</button>
+</sc-for>
+<p style="margin: 10px 0 0; font-size: 12px; line-height: 1.4; color: var(--muted)">{{swFoot}}</p>
+</div>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;piedra&quot;,&quot;nieve&quot;,&quot;noche&quot;],&quot;default&quot;:&quot;piedra&quot;},&quot;rol&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;encargado&quot;,&quot;dueño&quot;,&quot;cajero&quot;],&quot;default&quot;:&quot;dueño&quot;},&quot;sucursal&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;oriente&quot;,&quot;lolita&quot;],&quot;default&quot;:&quot;oriente&quot;},&quot;sugerencias&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;5&quot;,&quot;0&quot;],&quot;default&quot;:&quot;5&quot;},&quot;$preview&quot;:{&quot;width&quot;:402,&quot;height&quot;:874}}">
+class Component extends DCLogic {
+  renderVals() {
+    var v = Object.assign(this.renderBase(), this.swVals(), this.tabVals());
+    return Object.assign(v, this.pushVals(v));
+  }
+
+  // Lists pushed inside Alertas (state.push). Rows open the product detail.
+  pushVals(v) {
+    var self = this, s = this.state || {};
+    function open(id) { return function () { self.setState({ push: id }); }; }
+    function sep(rows) { rows.forEach(function (r, i) { r.sep = i ? 'border-top: .5px solid var(--line2)' : 'border-top: 0';
+      r.hasTag = !!r.tag; r.hasNote = !!r.note; r.tag = r.tag || ''; r.note = r.note || ''; r.tagStyle = r.tagStyle || '';
+      r.metaStyle = r.metaStyle || 'color: var(--muted)'; r.figStyle = r.figStyle || 'color: var(--ink)'; r.fig = r.fig || ''; r.figSub = r.figSub || ''; }); return rows; }
+    function sec(label, rows, more) { return { label: label, n: String(more ? more.n : rows.length), rows: sep(rows), hasMore: !!more, more: more ? more.text : '' }; }
+    var RED = 'background: color-mix(in oklab, var(--out) 11%, var(--card)); color: var(--out)';
+    var AMBER = 'background: color-mix(in oklab, var(--low) 12%, var(--card)); color: var(--low)';
+    var mgr = v.isManager, lol = v.storeName === 'Farmacia Lolita';
+    var P = {};
+
+    // Cajero: the same alerting products as Por pedir (GET /products?filter=outAlert, then lowAlert), no costs, no ordering.
+    P.faltan = { title: 'Faltan', total: '3 sin stock · 1 con poco',
+      intro: 'Productos que se venden seguido y se acabaron o están por acabarse. Primero los que más ventas pierden.',
+      sections: [
+        sec('Sin stock', [
+          { name: 'Tempra paracetamol 500 mg c/24', meta: 'Vende ~6 a la semana', fig: 'Agotado', figStyle: 'color: var(--out)', figSub: 'hace 5 días' },
+          { name: 'Amoxicilina 875 mg c/14', meta: 'Vende ~3 a la semana', fig: 'Agotado', figStyle: 'color: var(--out)', figSub: 'hace 22 días' },
+          { name: 'Metoprolol 100 mg c/20', meta: 'Vende ~2 a la semana', fig: 'Agotado', figStyle: 'color: var(--out)', figSub: 'hace 40 días' }
+        ]),
+        sec('Con poco', [
+          { name: 'Gasa estéril 7.5x5 cm', meta: 'Vende ~3 a la semana · alcanza para ~9 días', fig: 'Quedan 4', figStyle: 'color: var(--low)' }
+        ])
+      ],
+      foot: 'Si un cliente pide uno de estos, avisa a quien hace los pedidos. Tú no tienes que pedir nada.' };
+
+    // GET /inventory/aging/expiring?includeExpired=true. Cajero sees no costs.
+    P.vencidos = { title: 'Vencidos y por vencer', total: mgr ? '3 uds vencidas · $123.00 a costo · 6 vencen en 18 d' : '3 uds vencidas · 6 vencen en 18 d',
+      intro: 'Lotes con caducidad en esta sucursal. Los vencidos no se pueden vender.',
+      sections: [
+        sec('Vencidos', [
+          { name: 'Ambroxol jarabe 120 ml', meta: '3 uds · venció el 31 oct', note: 'Regístralos como merma desde el producto.', fig: mgr ? '$123.00' : '3 uds', figStyle: 'color: var(--out)', figSub: mgr ? 'a costo' : '' }
+        ]),
+        sec('Por vencer · 60 días', [
+          { name: 'Aspirina efervescente 500 mg c/10', meta: '6 uds · vence el 11 dic, en 18 días', note: 'Véndelos primero.', fig: mgr ? '$189.00' : '6 uds', figStyle: 'color: var(--low)', figSub: mgr ? 'a costo' : '' }
+        ])
+      ],
+      foot: 'El que vence antes va primero.' };
+
+    // GET /products?filter=lowMargin. Limit = the store's lowMarginPct (Ajustes, default 20%).
+    P.margen = { title: 'Margen bajo', total: '2 productos ganan menos de 20%',
+      intro: 'Ganan menos de 20% del precio de venta, con el costo promedio de lo que tienes. Revisa el precio o busca otro proveedor.',
+      sections: [
+        sec('Menos de 20%', [
+          { name: 'Pilas AA Duracell c/2', meta: 'Precio $58.00 · costo $47.00', fig: '19.0%', figStyle: 'color: var(--low)', figSub: 'gana $11.00' },
+          { name: 'Vitamina C 1 g efervescente c/10', meta: 'Precio $89.00 · costo $72.00', fig: '19.1%', figStyle: 'color: var(--low)', figSub: 'gana $17.00' }
+        ])
+      ],
+      foot: 'El margen es (precio − costo) ÷ precio. Cambia el precio desde el producto.' };
+
+    // Dinero detenido: every aging signal, CRITICAL/HIGH first, then cash at risk.
+    P.detenido = { title: 'Dinero detenido', total: v.agingN + ' productos · ' + v.agingTotal,
+      intro: 'Productos con existencia que llevan mucho tiempo sin venderse. Primero los de más riesgo, luego los de más dinero.',
+      sections: [sec('Acción requerida', v.agingAll.map(function (g) {
+        return { name: g.name, tag: g.tag, tagStyle: g.tagStyle, meta: g.meta, note: g.action, fig: g.cash, figSub: 'a costo' };
+      }))],
+      foot: 'Los montos son a costo. Toca un producto para abrirlo.' };
+
+    // GET /products?filter=paused. Manual pauses first, then the 21 nov clean-up.
+    var manual = lol
+      ? [{ name: 'Clonixinato de lisina 100 mg iny.', meta: 'Pausado a mano el 12 nov · Se vende poco aquí', note: 'Se reanuda solo al recibirlo.', fig: '0 uds', figStyle: 'color: var(--muted)' }]
+      : [{ name: 'Esponja de baño', meta: 'Pausado a mano el 15 oct · Proveedor sin surtido', note: 'Se reanuda solo al recibirlo.', fig: '0 uds', figStyle: 'color: var(--muted)' }];
+    var cleanN = lol ? 1028 : 721;
+    P.pausados = { title: 'Pausados', total: v.pausedN + ' productos sin alertas',
+      intro: 'No alertan en esta sucursal. Se reanudan solos al recibir mercancía, o desde el producto con Reanudar.',
+      sections: [
+        sec('Pausado a mano', manual),
+        sec('Limpieza del 21 nov', [
+          { name: 'Ampicilina 500 mg c/20', meta: 'Sin ventas desde mar 2023', fig: '0 uds', figStyle: 'color: var(--muted)' },
+          { name: 'Bolsa para agua caliente', meta: 'Sin ventas desde nov 2022', fig: '0 uds', figStyle: 'color: var(--muted)' },
+          { name: 'Gotas oftálmicas 15 ml', meta: 'Sin ventas desde ago 2022', fig: '0 uds', figStyle: 'color: var(--muted)' }
+        ], { n: cleanN.toLocaleString('en-US'), text: 'Y ' + (cleanN - 3).toLocaleString('en-US') + ' más · se cargan de 50 en 50 al bajar' })
+      ],
+      foot: 'En cero y sin ventas en más de 2 años. Pausarlos solo quita las alertas: el producto sigue en el catálogo.' };
+
+    var id = s.push && P[s.push] ? s.push : null;
+    if (id === 'faltan' && mgr) id = null;
+    if (id === 'margen' && !mgr) id = null;
+    if (id === 'detenido' && !mgr) id = null;
+    return {
+      pushShow: !!id, push: id ? P[id] : { title: '', total: '', intro: '', sections: [], foot: '' },
+      pushClose: function () { self.setState({ push: null }); },
+      openAging: open('detenido'), openPaused: open('pausados'),
+      lists: v.lists.map(function (l) { l.isLink = !!l.href; l.isPush = !l.href; l.open = l.push ? open(l.push) : null; l.href = l.href || ''; return l; })
+    };
+  }
+
+  // Tab bar: five tabs for dueño and encargado; cajero and contador don't get Inventario.
+  tabVals() {
+    var r = this.props.rol, noInv = r === 'cajero' || r === 'contador' || r === 'empleado';
+    return { tabInv: !noInv, tabCols: 'grid-template-columns: repeat(' + (noInv ? 4 : 5) + ', minmax(0, 1fr))' };
+  }
+
+
+  // Store switcher (shared by the tab roots): picking a store switches the whole app to it.
+  swVals() {
+    var self = this, s = this.state || {}, p = this.props;
+    var cur = s.suc || p.sucursal || p.trabajo || 'oriente';
+    var rol = p.rol === 'empleado' ? 'cajero' : (p.rol || 'dueño');
+    var NAME = { oriente: 'Oriente', lolita: 'Farmacia Lolita' };
+    var ROLE = { 'dueño': 'Dueño', encargado: 'Encargada', cajero: 'Cajera', contador: 'Contador' };
+    var ids = rol === 'dueño' || rol === 'contador' ? ['oriente', 'lolita'] : [cur];
+    return {
+      swShow: !!s.sw, swAria: 'Sucursal: ' + NAME[cur] + '. Cambiar de sucursal',
+      swOpen: function () { self.setState({ sw: true }); },
+      swClose: function () { self.setState({ sw: false }); },
+      swRows: ids.map(function (id, i) {
+        var on = id === cur;
+        return { name: NAME[id], sub: ROLE[rol], on: on, rowStyle: i ? 'border-top: .5px solid var(--line2)' : 'border-top: 0',
+          radio: on ? 'background: var(--sel)' : 'box-shadow: inset 0 0 0 1.5px var(--line)',
+          pick: function () { self.setState({ suc: id, sw: false }); } };
+      }),
+      swFoot: ids.length > 1 ? 'Toda la app cambia a la sucursal que elijas: listas, alertas y movimientos.' : 'Solo tienes acceso a ' + NAME[cur] + '. El dueño da acceso a otras sucursales.'
+    };
+  }
+  renderBase() {
+    var THEMES = {
+      piedra: { paper:'#eff0f2', card:'#ffffff', ink:'#101114', ink2:'#33363b', muted:'#6e7178', faint:'#9c9fa6', line:'#dfe0e3', line2:'#ecedef', ok:'#1a7a52', low:'#9a5f06', out:'#b02a17', sel:'#0a64d8', selInk:'#ffffff', glass:'rgba(239, 240, 242, 0.78)' },
+      nieve:  { paper:'#f4f3f0', card:'#ffffff', ink:'#17181a', ink2:'#3a3c3f', muted:'#74736f', faint:'#a3a19b', line:'#e3e1db', line2:'#eeede8', ok:'#22694b', low:'#9a5f06', out:'#ac2f1c', sel:'#17181a', selInk:'#ffffff', glass:'rgba(244, 243, 240, 0.82)' },
+      noche:  { paper:'#101113', card:'#1b1d20', ink:'#f2f3f4', ink2:'#d3d5d8', muted:'#96999f', faint:'#73767c', line:'#2c2f33', line2:'#232629', ok:'#57c297', low:'#e0a34a', out:'#ef7a63', sel:'#f2f3f4', selInk:'#101113', glass:'rgba(16, 17, 19, 0.76)' }
+    };
+    var t = THEMES[this.props.theme] || THEMES.piedra;
+    var themeVars = Object.keys(t).map(function (k) { return '--' + k + ':' + t[k]; }).join(';');
+
+    var rol = this.props.rol || 'encargado';
+    var isManager = rol !== 'cajero';
+    var store = ((this.state && this.state.suc) || this.props.sucursal) === 'lolita' ? 'Farmacia Lolita' : 'Oriente';
+    // Production, 22 nov 2026 (ops): 729 suggestions at Oriente and 646 at Lolita, with the 180-day rule and "slow needs a sale".
+    // Count = GET /inventory/pause-suggestions?limit=1 → totalCount (not in /products/counts).
+    var lol = ((this.state && this.state.suc) || this.props.sucursal) === 'lolita';
+    var sugN = isManager && this.props.sugerencias !== '0' ? (lol ? 646 : 729) : 0;
+
+    // Each list opens inside Alertas (the ranked O6 lists), never jumps to Productos.
+    // Counts: GET /products/counts (outAlert, lowStock, lowMargin, paused) and the expiring list. Same rules as Productos.
+    // Por pedir = the alerting products (Sin stock among regular sellers + Stock bajo) with what to order; it replaces both rows.
+    // Cajero can't order or see costs: they get the same products as a read-only "Faltan" list.
+    var lists = [
+      isManager
+        ? { label: 'Por pedir', n: ((this.state && this.state.suc) || this.props.sucursal) === 'lolita' ? 3 : 4, meta: ((this.state && this.state.suc) || this.props.sucursal) === 'lolita' ? 'Oriente envía 1 producto y pide 2 · aquí no se pide al proveedor' : '3 sin stock · 1 con poco · ~$1,260.80 · incluye $180 para Lolita', metaStyle: 'color: var(--ink2)', dot: 'background: var(--out)', figStyle: 'color: var(--out)', href: 'PorPedir.dc.html' }
+        : { label: 'Faltan', n: 4, meta: '3 sin stock · 1 con poco', metaStyle: 'color: var(--ink2)', dot: 'background: var(--out)', figStyle: 'color: var(--out)', push: 'faltan' },
+      { label: 'Vencidos y por vencer', n: 2, meta: isManager ? '3 uds vencidas · $123.00 a costo · 6 vencen en 18 d' : '3 uds vencidas · 6 vencen en 18 d', metaStyle: 'color: var(--muted)', dot: 'background: var(--out)', figStyle: 'color: var(--ink)', push: 'vencidos' }
+    ];
+    if (isManager) lists.push({ label: 'Margen bajo', n: 2, meta: 'Ganan menos de 20% del precio · se ajusta en Ajustes', metaStyle: 'color: var(--muted)', dot: 'background: var(--low)', figStyle: 'color: var(--ink)', push: 'margen' });
+    lists.forEach(function (l, i) { l.sep = i ? 'border-top: .5px solid var(--line2)' : 'border-top: 0'; l.n = String(l.n); });
+
+    // Aging signals: the API sends English messages and actions today; the app shows them in Spanish.
+    // Full list (Ver todas) in the server's order: EN RIESGO before LENTO, then cash at risk. The card shows the first 2.
+    var RISK = 'background: color-mix(in oklab, var(--out) 11%, var(--card)); color: var(--out)', SLOW = 'background: color-mix(in oklab, var(--low) 12%, var(--card)); color: var(--low)';
+    var agingAll = [
+      { name: 'Termómetro digital', tag: 'EN RIESGO', tagStyle: RISK, meta: '210 días en anaquel · 3 uds', action: 'Baja el precio', cash: '$255.00' },
+      { name: 'Faja postparto talla M', tag: 'EN RIESGO', tagStyle: RISK, meta: '180 días en anaquel · 1 ud', action: 'Baja el precio y deja de pedirlo', cash: '$240.00' },
+      { name: 'Crema antiarrugas 50 g', tag: 'EN RIESGO', tagStyle: RISK, meta: '124 días en anaquel · 2 uds', action: 'Deja de pedirlo', cash: '$220.00' },
+      { name: 'Peluche osito 25 cm', tag: 'EN RIESGO', tagStyle: RISK, meta: '140 días en anaquel · 2 uds', action: 'Baja el precio o traspásalo a Farmacia Lolita', cash: '$190.00' },
+      { name: 'Vasos entrenadores c/2', tag: 'LENTO', tagStyle: SLOW, meta: '101 días en anaquel · 2 uds', action: 'Revisa el precio', cash: '$205.00' },
+      { name: 'Perfume infantil fresa 100 ml', tag: 'LENTO', tagStyle: SLOW, meta: '96 días en anaquel · 1 ud', action: 'Revisa el precio', cash: '$130.00' }
+    ];
+    var aging = agingAll.slice(0, 2).map(function (g, i) { return Object.assign({}, g, { sep: i ? 'border-top: .5px solid var(--line2)' : 'border-top: 0' }); });
+
+    var tabsDef = [
+      { label: 'Inicio', href: 'Inicio.dc.html', iHome: true },
+      { label: 'Productos', href: 'Productos.dc.html', iProd: true },
+      { label: 'Inventario', href: 'Inventario.dc.html', iInv: true, manager: true },
+      { label: 'Alertas', href: '#', iAlert: true, on: true },
+      { label: 'Más', href: '#', iMore: true }
+    ].filter(function (x) { return isManager || !x.manager; });
+    var tabs = tabsDef.map(function (x) {
+      return { label: x.label, href: x.href, iHome: !!x.iHome, iProd: !!x.iProd, iInv: !!x.iInv, iAlert: !!x.iAlert, iMore: !!x.iMore,
+        current: x.on ? 'page' : 'false', style: x.on ? 'color: var(--ink)' : 'color: var(--muted)', labelStyle: x.on ? 'font-weight: 650' : 'font-weight: 550' };
+    });
+
+    return {
+      themeVars: themeVars, isManager: isManager, storeName: store, storeAria: 'Sucursal: ' + store,
+      intro: 'Lo que pide atención hoy en ' + store + '. Los productos que se venden poco no alertan.',
+      lists: lists,
+      showSug: sugN > 0, sugN: sugN.toLocaleString('en-US'), sugLine: 'Productos que podrías dejar de vigilar en ' + store,
+      sugKinds: 'Van en orden: primero los que tienen un equivalente que sí se vende, luego los que nadie compra, al final los que se venden poco. Revisa de 50 en 50.',
+      aging: aging, agingAll: agingAll, agingN: String(agingAll.length), agingTotal: '$1,240 a costo',
+      pausedN: (lol ? 1029 : 722).toLocaleString('en-US'), pausedLine: (lol ? '1,028' : '721') + ' de la limpieza del 21 nov: en cero y sin ventas en más de 2 años. Se reanudan solos al recibirlos.',
+      tabs: tabs, tabCols: 'grid-template-columns: repeat(' + tabs.length + ', minmax(0, 1fr))'
+    };
+  }
+}
+</script>
+</body>
+</html>

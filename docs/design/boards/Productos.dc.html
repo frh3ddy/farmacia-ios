@@ -1,0 +1,1014 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<title>Productos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{opacity:.8}
+.tnum{font-variant-numeric:tabular-nums}
+.num{font-family:'Geist Mono',ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+.cap{font-size:11px;line-height:1.1;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.card{background:var(--card);border-radius:12px;box-shadow:0 0 0 .5px var(--line)}
+.scroll::-webkit-scrollbar,.hscroll::-webkit-scrollbar{display:none}
+.scroll>*{flex-shrink:0}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+input::placeholder{color:var(--faint)}
+.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{height:32px;padding:0 11px;border-radius:8.5px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;white-space:nowrap;transition:background-color 180ms,color 180ms}
+</style>
+</helmet>
+<div style="{{themeVars}}; width: 402px; height: 874px; overflow: hidden; position: relative; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font-family: -apple-system, 'SF Pro Text', BlinkMacSystemFont, 'Instrument Sans', 'Helvetica Neue', system-ui, sans-serif; -webkit-font-smoothing: antialiased">
+
+
+<!-- Sync strip: only when it has something to say -->
+<sc-if value="{{syncOn}}" hint-placeholder-val="{{ true }}">
+<div role="status" style="position: absolute; left: 16px; right: 16px; bottom: 88px; z-index: 3; padding: 7px 8px 7px 12px; border-radius: 12px; background: var(--glass); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); box-shadow: 0 4px 16px -6px rgba(0, 0, 0, 0.18), inset 0 0 0 .5px var(--line); display: flex; flex-direction: column; gap: 5px">
+<div style="display: flex; align-items: center; gap: 8px; min-height: 26px; font-size: 11.5px; color: var(--ink2)">
+<span style="{{syncDot}}; width: 7px; height: 7px; border-radius: 999px; flex: none"></span>
+<span class="tnum" style="flex: 1; min-width: 0">{{syncText}}</span>
+<sc-if value="{{syncRetry}}" hint-placeholder-val="{{ false }}">
+<button style="height: 30px; padding: 0 10px; border-radius: 8px; background: var(--card); box-shadow: inset 0 0 0 .5px var(--line); font-size: 12px; font-weight: 600">Reintentar</button>
+</sc-if>
+</div>
+<sc-if value="{{syncBar}}" hint-placeholder-val="{{ true }}">
+<span style="height: 3px; border-radius: 999px; background: var(--line); overflow: hidden"><span style="display: block; height: 100%; width: 18%; border-radius: 999px; background: var(--sel)"></span></span>
+</sc-if>
+</div>
+</sc-if>
+
+<!-- Toast after creating from the scanner -->
+<sc-if value="{{hasCreated}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="position: absolute; left: 12px; right: 12px; top: 358px; z-index: 12; min-height: 48px; padding: 4px 4px 4px 14px; border-radius: 12px; background: var(--ink); color: var(--card); display: flex; align-items: center; gap: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.2)">
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12.5px; font-weight: 600">{{createdText}}</span><span class="tnum" style="font-size: 11px; opacity: .7">{{createdSub}}</span></span>
+<button onClick="{{closeCreated}}" aria-label="Cerrar aviso" style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; color: var(--card)">×</button>
+</div>
+</sc-if>
+
+<!-- Product quick sheet: medium (list stays usable) → large (scroll or "Ver todo") -->
+<sc-if value="{{sheetOpen}}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{sheetLarge}}" hint-placeholder-val="{{ false }}">
+<button aria-label="Reducir" onClick="{{collapse}}" style="position: absolute; inset: 0; z-index: 9; background: rgba(0, 0, 0, 0.32)"></button>
+</sc-if>
+<div role="dialog" aria-label="{{sv.name}}" style="{{sheetTop}}; position: absolute; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--paper); border-radius: 22px 22px 0 0; box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.2), 0 0 0 .5px var(--line); display: flex; flex-direction: column; overflow: hidden; transition: top 260ms cubic-bezier(.2,.8,.2,1)">
+<button onClick="{{toggleDetent}}" aria-label="{{detentLabel}}" style="align-self: stretch; height: 18px; display: flex; justify-content: center; padding-top: 7px"><span style="width: 36px; height: 5px; border-radius: 999px; background: var(--line)"></span></button>
+<div style="padding: 0 10px 2px; display: flex; align-items: center; gap: 4px">
+<button onClick="{{prev}}" aria-label="Anterior" style="{{prevStyle}}; width: 40px; height: 40px; border-radius: 999px; display: flex; align-items: center; justify-content: center; color: var(--ink)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button>
+<span class="num" style="font-size: 11px; color: var(--muted)">{{sPos}}</span>
+<button onClick="{{next}}" aria-label="Siguiente" style="{{nextStyle}}; width: 40px; height: 40px; border-radius: 999px; display: flex; align-items: center; justify-content: center; color: var(--ink)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></button>
+<span style="flex: 1"></span>
+<button onClick="{{toggleDetent}}" style="min-height: 40px; padding: 0 8px; display: flex; align-items: center; font-size: 12.5px; font-weight: 600; color: var(--ink)">{{detentText}}</button>
+<button onClick="{{closeSheet}}" aria-label="Cerrar" style="width: 36px; height: 36px; border-radius: 999px; background: var(--line2); display: flex; align-items: center; justify-content: center; color: var(--muted)">
+<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"></path></svg></button>
+</div>
+
+<div class="scroll" onScroll="{{sheetScroll}}" style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 2px 16px 12px; display: flex; flex-direction: column; gap: 9px">
+<div style="display: flex; flex-direction: column; gap: 5px">
+<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 10px">
+<span style="font-size: 18px; line-height: 1.2; font-weight: 650; letter-spacing: -0.025em">{{sv.name}}</span>
+<span style="flex: none; display: flex; align-items: baseline; gap: 3px; white-space: nowrap">
+<sc-if value="{{sv.hasPre}}" hint-placeholder-val="{{ false }}"><span style="{{sv.hStyle}}; font-size: 11px; font-weight: 500">{{sv.hPre}}</span></sc-if>
+<span class="num" style="{{sv.hStyle}}; font-size: 20px; line-height: 1; font-weight: 500; letter-spacing: -0.04em">{{sv.hBig}}</span>
+<span style="font-size: 11px; color: var(--muted)">{{sv.hUnit}}</span></span>
+</div>
+<sc-if value="{{sv.hasTags}}" hint-placeholder-val="{{ false }}">
+<span style="display: flex; flex-wrap: wrap; gap: 3px"><sc-for list="{{sv.tags}}" as="t" hint-placeholder-count="3"><span class="tnum" style="padding: 1px 6px; border-radius: 5px; box-shadow: inset 0 0 0 .5px var(--line); font-size: 11px; font-weight: 400; color: var(--muted)">{{t}}</span></sc-for></span>
+</sc-if>
+<span class="tnum" style="font-size: 11px; color: var(--muted)">{{sv.codeHead}}<span style="font-weight: 600; color: var(--ink2)">{{sv.codeTail}}</span>{{sv.skuTxt}} · {{sv.monthly}}</span>
+<sc-if value="{{sv.hasCtx}}" hint-placeholder-val="{{ false }}">
+<span class="tnum" style="{{sv.ctxStyle}}; font-size: 11.5px; line-height: 1.35; font-weight: 500">{{sv.ctx}}</span>
+</sc-if>
+</div>
+
+<div class="card" style="overflow: hidden">
+<div style="padding: 9px 12px 4px; display: flex; justify-content: space-between; align-items: baseline"><span class="cap">Existencias por sucursal</span><span class="tnum" style="font-size: 11px; color: var(--muted)">{{sTotal}}</span></div>
+<sc-for list="{{sBranches}}" as="b" hint-placeholder-count="2">
+<div style="{{b.sep}}; {{b.bg}}; min-height: 42px; padding: 6px 12px; display: flex; align-items: center; gap: 8px">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap"><span style="font-size: 13px; font-weight: 550; color: var(--ink)">{{b.name}}</span>
+<sc-if value="{{b.here}}" hint-placeholder-val="{{ false }}"><span style="padding: 2px 5px; border-radius: 4px; background: var(--ink); color: var(--card); font-size: 11px; font-weight: 700; letter-spacing: .08em">TRABAJAS AQUÍ</span></sc-if>
+</span>
+<span class="tnum" style="font-size: 11px; color: var(--muted)">{{b.meta}}</span>
+</span>
+<span class="num" style="{{b.style}}; font-size: 14px; font-weight: 500">{{b.stock}}</span>
+</div>
+</sc-for>
+</div>
+
+<sc-if value="{{isManager}}" hint-placeholder-val="{{ true }}">
+<div class="card" style="padding: 9px 12px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+<span style="display: flex; flex-direction: column; gap: 3px"><span class="cap">Precio</span><span class="num" style="font-size: 14px; font-weight: 500">{{sPrice}}</span></span>
+<span style="display: flex; flex-direction: column; gap: 3px"><span class="cap">Costo</span><span class="num" style="font-size: 14px; font-weight: 500">{{sCost}}</span></span>
+<span style="display: flex; flex-direction: column; gap: 3px"><span class="cap">Margen</span><span class="num" style="{{sMarginStyle}}; font-size: 14px; font-weight: 500">{{sMargin}}</span></span>
+<span class="tnum" style="grid-column: 1 / -1; font-size: 11px; color: var(--muted)">{{sSupLine}}</span>
+</div>
+</sc-if>
+
+<sc-if value="{{sheetLarge}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 6px">
+<span class="cap">Lotes</span>
+<sc-for list="{{sLots}}" as="l" hint-placeholder-count="2"><span class="num" style="{{l.style}}; font-size: 11.5px">{{l.t}}</span></sc-for>
+</div>
+<div class="card" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 6px">
+<span class="cap">Actividad reciente</span>
+<sc-for list="{{sActivity}}" as="a" hint-placeholder-count="3"><span class="num" style="font-size: 11.5px; color: var(--ink2)">{{a}}</span></sc-for>
+</div>
+<a href="Main.dc.html" style="align-self: center; min-height: 44px; display: flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--ink); text-decoration: none">Abrir producto completo<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></a>
+</sc-if>
+<sc-if value="{{sheetMedium}}" hint-placeholder-val="{{ true }}">
+<span style="align-self: center; font-size: 11px; color: var(--faint)">Desliza hacia arriba para ver lotes y actividad</span>
+</sc-if>
+</div>
+
+<div style="padding: 8px 12px 30px; background: var(--card); box-shadow: 0 -0.5px 0 var(--line); display: flex; flex-direction: column; gap: 7px">
+<div style="{{wkStripStyle}}; min-height: 32px; padding: 6px 10px; border-radius: 9px; display: flex; align-items: center; gap: 6px; font-size: 11.5px; line-height: 1.35; color: var(--ink2)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; color: var(--muted)"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.4"></circle></svg>
+<span>{{wkStripText}}</span></div>
+<sc-if value="{{isManager}}" hint-placeholder-val="{{ true }}">
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 8px">
+<a href="{{actB.href}}" style="height: 46px; border-radius: 12px; background: var(--line2); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: var(--ink); text-decoration: none">{{actB.label}}</a>
+<a href="{{actA.href}}" style="height: 46px; padding: 0 8px; border-radius: 12px; background: var(--ink); color: var(--card); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; text-decoration: none; text-align: center">{{actA.label}}</a>
+</div>
+</sc-if>
+</div>
+</div>
+</sc-if>
+
+<!-- Compact bar: appears once the large title scrolls away -->
+<sc-if value="{{compact}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 0; right: 0; top: 0; z-index: 4; height: 92px; box-sizing: border-box; padding: 46px 16px 0; background: var(--paper); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center">
+<span></span>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 1px">
+<span style="font-size: 15px; font-weight: 650; letter-spacing: -0.02em">Productos</span>
+<span style="font-size: 11px; color: var(--muted)">{{scopeName}}</span></div>
+<div style="justify-self: end; height: 40px; display: flex; gap: 6px">
+<a href="Escanear.dc.html" aria-label="Escanear para buscar" style="width: 40px; height: 40px; border-radius: 999px; background: var(--card); box-shadow: 0 0 0 .5px var(--line); display: flex; align-items: center; justify-content: center">
+<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M8 8v8M11 8v8M14 8v8M17 8v8"></path></svg></a>
+<sc-if value="{{isManager}}" hint-placeholder-val="{{ true }}">
+<a href="NewProduct.dc.html" aria-label="Nuevo producto" style="width: 40px; height: 40px; border-radius: 999px; background: var(--ink); color: var(--card); display: flex; align-items: center; justify-content: center">
+<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></a>
+</sc-if>
+</div>
+</div>
+</sc-if>
+
+<!-- Tab bar (dueño y encargado): on every tab root and pushed screen, never on sheets -->
+<div style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; padding: 0 16px 26px">
+<nav aria-label="Principal" style="height: 54px; border-radius: 20px; background: var(--glass); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.18), inset 0 0 0 0.5px rgba(0, 0, 0, 0.07); display: grid; {{tabCols}}">
+<a href="Inicio.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 20V12M10 20V5M15 20v-9M20 20V8"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Inicio</span></a>
+<a href="#" aria-current="page" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--ink)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"></path><path d="M3 8v8l9 5 9-5V8"></path><path d="M12 13v8"></path></svg>
+<span style="font-size: 11px; font-weight: 650">Productos</span></a>
+<sc-if value="{{tabInv}}" hint-placeholder-val="{{ true }}">
+<a href="Inventario.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"></path><path d="M18 15v6M15 18h6"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Inventario</span></a>
+</sc-if>
+<a href="Alertas.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9.5 17h-19z"></path><path d="M12 10v4M12 17h.01"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Alertas</span></a>
+<a href="Mas.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg>
+<span style="font-size: 11px; font-weight: 550">Más</span></a>
+</nav>
+</div>
+
+<!-- Filters sheet -->
+<sc-if value="{{filtersOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 20">
+<button aria-label="Cerrar" onClick="{{closeSheets}}" style="position: absolute; inset: 0; background: rgba(0, 0, 0, 0.32)"></button>
+<div role="dialog" aria-modal="true" aria-labelledby="f-title" style="position: absolute; left: 0; right: 0; bottom: 0; max-height: 760px; background: var(--paper); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.22); display: flex; flex-direction: column; overflow: hidden">
+<span style="align-self: center; margin-top: 8px; width: 36px; height: 5px; border-radius: 999px; background: var(--line)"></span>
+<div style="padding: 4px 8px 4px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center">
+<button onClick="{{clearFilters}}" style="justify-self: start; min-height: 44px; padding: 0 8px; font-size: 14px; font-weight: 500">Limpiar</button>
+<h2 id="f-title" style="margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -0.03em">Filtros</h2>
+<span></span>
+</div>
+<div class="scroll" style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 4px 12px 14px; display: flex; flex-direction: column; gap: 10px">
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span class="cap" style="padding: 0 4px">Estado en {{scopeName}}</span>
+<div class="card">
+<sc-for list="{{chips}}" as="c" hint-placeholder-count="7">
+<button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="{{c.sep}}; width: 100%; min-height: 44px; padding: 0 12px; display: flex; align-items: center; gap: 10px">
+<span style="{{c.radio}}; width: 18px; height: 18px; flex: none; border-radius: 999px; box-sizing: border-box"></span>
+<span style="{{c.toneDot}}; width: 7px; height: 7px; flex: none; border-radius: 999px"></span>
+<span style="flex: 1; font-size: 13.5px; font-weight: 500">{{c.label}}</span>
+<span class="num" style="font-size: 11px; color: var(--muted)">{{c.count}}</span>
+</button>
+</sc-for>
+</div>
+<span style="padding: 0 4px; font-size: 11px; line-height: 1.35; color: var(--muted)">Para actuar (qué pedir, qué vence, qué pausar) usa Alertas.</span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span class="cap" style="padding: 0 4px">Categoría</span>
+<div class="card">
+<sc-for list="{{cats}}" as="c" hint-placeholder-count="5">
+<button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="{{c.sep}}; width: 100%; min-height: 44px; padding: 0 12px; display: flex; align-items: center; gap: 10px">
+<span style="{{c.dot}}; width: 18px; height: 18px; flex: none; border-radius: 999px; box-sizing: border-box"></span>
+<span style="flex: 1; font-size: 13.5px; font-weight: 500">{{c.label}}</span>
+<span class="num" style="font-size: 11px; color: var(--muted)">{{c.count}}</span>
+</button>
+</sc-for>
+</div>
+</div>
+
+<sc-if value="{{hasCat}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span class="cap" style="padding: 0 4px">Subcategoría · {{catName}}</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{subs}}" as="s" hint-placeholder-count="3">
+<button onClick="{{s.pick}}" aria-pressed="{{s.on}}" style="height: 40px; display: flex; align-items: center"><span class="chip" style="{{s.style}}; gap: 6px">{{s.label}}<span class="num" style="font-size: 11px; font-weight: 500; opacity: .7">{{s.count}}</span></span></button>
+</sc-for>
+</div>
+</div>
+<sc-for list="{{attrGroups}}" as="g" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span class="cap" style="padding: 0 4px">{{g.label}}</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{g.vals}}" as="v" hint-placeholder-count="3">
+<button onClick="{{v.pick}}" aria-pressed="{{v.on}}" style="height: 40px; display: flex; align-items: center"><span class="chip" style="{{v.style}}">{{v.label}}</span></button>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</sc-if>
+<sc-if value="{{noCat}}" hint-placeholder-val="{{ true }}">
+<span style="padding: 0 4px; font-size: 11px; line-height: 1.35; color: var(--muted)">Elige una categoría para filtrar por sus atributos (forma, medida, color…).</span>
+</sc-if>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span class="cap" style="padding: 0 4px">Proveedor</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{sups}}" as="s" hint-placeholder-count="4">
+<button onClick="{{s.pick}}" aria-pressed="{{s.on}}" style="height: 40px; display: flex; align-items: center"><span class="chip" style="{{s.style}}">{{s.label}}</span></button>
+</sc-for>
+</div>
+</div>
+</div>
+<div style="padding: 8px 12px 34px; background: var(--card); box-shadow: 0 -0.5px 0 var(--line)">
+<button onClick="{{closeSheets}}" style="width: 100%; height: 46px; border-radius: 12px; background: var(--ink); color: var(--card); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600">{{seeLabel}}</button>
+</div>
+</div>
+</div>
+</sc-if>
+
+<!-- Sort sheet -->
+<sc-if value="{{sortOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 20">
+<button aria-label="Cerrar" onClick="{{closeSheets}}" style="position: absolute; inset: 0; background: rgba(0, 0, 0, 0.32)"></button>
+<div role="dialog" aria-modal="true" aria-label="Ordenar" style="position: absolute; left: 0; right: 0; bottom: 0; background: var(--card); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.22); padding: 8px 16px 34px; display: flex; flex-direction: column">
+<span style="align-self: center; width: 36px; height: 5px; border-radius: 999px; background: var(--line)"></span>
+<span class="cap" style="padding: 14px 0 6px">Ordenar por</span>
+<sc-for list="{{sorts}}" as="o" hint-placeholder-count="5">
+<button onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="{{o.sep}}; width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 10px">
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14.5px; font-weight: 550">{{o.label}}</span><span style="font-size: 11px; color: var(--muted)">{{o.hint}}</span></span>
+<sc-if value="{{o.on}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sel)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
+</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<!-- Supplier sheet (Compra) -->
+<sc-if value="{{supOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 20">
+<button aria-label="Cerrar" onClick="{{closeSheets}}" style="position: absolute; inset: 0; background: rgba(0, 0, 0, 0.32)"></button>
+<div role="dialog" aria-modal="true" aria-label="Proveedor" style="position: absolute; left: 0; right: 0; bottom: 0; background: var(--card); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.22); padding: 8px 16px 34px; display: flex; flex-direction: column">
+<span style="align-self: center; width: 36px; height: 5px; border-radius: 999px; background: var(--line)"></span>
+<span class="cap" style="padding: 14px 0 6px">¿A quién le compras?</span>
+<sc-for list="{{supOpts}}" as="o" hint-placeholder-count="4">
+<button onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="{{o.sep}}; width: 100%; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 10px">
+<span style="min-width: 0; display: flex; flex-direction: column; gap: 2px"><span class="ell" style="font-size: 14.5px; font-weight: 550">{{o.label}}</span><span class="num" style="font-size: 11px; color: var(--muted)">{{o.hint}}</span></span>
+<sc-if value="{{o.on}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sel)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
+</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<div class="scroll" onScroll="{{onScroll}}" style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column">
+
+<!-- Header -->
+<div style="padding: 54px 16px 0; display: flex; align-items: center; justify-content: space-between">
+<span></span>
+<div style="height: 44px; border-radius: 999px; background: var(--card); box-shadow: 0 0 0 .5px var(--line); display: flex">
+<a href="Escanear.dc.html" aria-label="Escanear para buscar" style="width: 50px; display: flex; align-items: center; justify-content: center">
+<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M8 8v8M11 8v8M14 8v8M17 8v8"></path></svg></a>
+<sc-if value="{{isManager}}" hint-placeholder-val="{{ true }}">
+<a href="NewProduct.dc.html" aria-label="Nuevo producto" style="width: 50px; display: flex; align-items: center; justify-content: center">
+<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></a>
+</sc-if>
+</div>
+</div>
+
+<!-- Title + session store (one store per session; tap it to switch) -->
+<div style="padding: 12px 16px 10px; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px">
+<h1 style="margin: 0; font-size: 28px; line-height: 1.06; font-weight: 700; letter-spacing: -0.035em">Productos</h1>
+<button onClick="{{swOpen}}" aria-label="{{swAria}}" aria-haspopup="dialog" style="min-height: 44px; display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; color: var(--ink2)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--muted)"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.4"></circle></svg>{{scopeName}}<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--muted)"><path d="M6 9l6 6 6-6"></path></svg></button>
+</div>
+
+<!-- Sticky: search (with Filtros) + the active row -->
+<div style="{{stickyStyle}}; position: sticky; top: 92px; z-index: 2; flex: none; padding-top: 2px; background: var(--paper); transition: box-shadow 180ms">
+<!-- Search -->
+<div style="padding: 0 16px">
+<label style="height: 42px; padding: 0 6px 0 12px; border-radius: 12px; background: var(--card); box-shadow: 0 0 0 .5px var(--line); display: flex; align-items: center; gap: 8px">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="flex: none; color: var(--muted)"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+<input aria-label="Buscar productos" type="search" value="{{q}}" onInput="{{setQ}}" placeholder="Nombre, sustancia, código o últimos dígitos" style="flex: 1; min-width: 0; border: 0; outline: none; background: transparent; padding: 0; font-size: 14px">
+<sc-if value="{{hasQ}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{clearQ}}" aria-label="Borrar búsqueda" style="width: 34px; height: 40px; display: flex; align-items: center; justify-content: center; color: var(--faint)">
+<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"></circle><path d="M8.5 8.5l7 7M15.5 8.5l-7 7" stroke="var(--card)" stroke-width="2" stroke-linecap="round"></path></svg></button>
+</sc-if>
+<span aria-hidden="true" style="width: .5px; height: 22px; flex: none; background: var(--line)"></span>
+<button onClick="{{openFilters}}" aria-label="{{filterAria}}" style="position: relative; width: 38px; height: 40px; flex: none; display: flex; align-items: center; justify-content: center; color: var(--ink)">
+<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"></path></svg>
+<sc-if value="{{hasFilters}}" hint-placeholder-val="{{ false }}"><span class="num" aria-hidden="true" style="position: absolute; top: 4px; right: 3px; min-width: 15px; height: 15px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: var(--card); color: var(--ink); font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center">{{filterN}}</span></sc-if>
+</button>
+</label>
+</div>
+<sc-if value="{{buy}}" hint-placeholder-val="{{ false }}">
+<div style="margin: 6px 16px 0; display: flex; align-items: center; gap: 4px">
+<button onClick="{{openSup}}" aria-label="Cambiar proveedor" style="flex: 1; min-width: 0; height: 38px; padding: 0 10px; border-radius: 10px; background: {{supBg}}; box-shadow: 0 0 0 .5px var(--line); display: flex; align-items: center; gap: 7px">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; color: var(--muted)"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16"></path><path d="M15 10h4a1 1 0 0 1 1 1v10"></path><path d="M3 21h18"></path><path d="M8 8h3M8 12h3M8 16h3"></path></svg>
+<span style="flex: none; font-size: 11.5px; color: var(--muted)">{{supVerb}}</span>
+<span class="ell" style="flex: 1; min-width: 0; font-size: 13px; font-weight: 600; color: var(--ink)">{{supName}}</span>
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; color: var(--muted)"><path d="M6 9l6 6 6-6"></path></svg></button>
+<sc-if value="{{hasSup}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{clearSup}}" aria-label="Todos los proveedores" style="width: 36px; height: 38px; flex: none; display: flex; align-items: center; justify-content: center; color: var(--faint)">
+<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"></circle><path d="M8.5 8.5l7 7M15.5 8.5l-7 7" stroke="var(--paper)" stroke-width="2" stroke-linecap="round"></path></svg></button>
+</sc-if>
+</div>
+</sc-if>
+<!-- Active row: only what is applied (status first, then filters). Status itself lives in Filtros → Estado. -->
+<sc-if value="{{hasPills}}" hint-placeholder-val="{{ false }}">
+<div class="hscroll" role="group" aria-label="Filtros activos" style="flex: none; margin-top: 2px; padding: 0 16px; display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none">
+<sc-for list="{{pills}}" as="p" hint-placeholder-count="2">
+<button onClick="{{p.remove}}" aria-label="{{p.aria}}" style="height: 44px; flex: none; display: flex; align-items: center"><span class="chip" style="background: var(--ink); color: var(--card); gap: 6px; padding: 0 9px 0 11px">
+<sc-if value="{{p.hasDot}}" hint-placeholder-val="{{ false }}"><span style="{{p.dot}}; width: 7px; height: 7px; border-radius: 999px; flex: none"></span></sc-if>{{p.label}}
+<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true" style="opacity: .85"><path d="M7 7l10 10M17 7L7 17"></path></svg></span></button>
+</sc-for>
+<span style="width: 10px; flex: none"></span>
+</div>
+</sc-if>
+</div>
+
+
+<div style="{{listPad}}; padding-top: 6px; padding-left: 16px; padding-right: 16px; display: flex; flex-direction: column; gap: 7px">
+
+<!-- Resting: recents + browse by category, no full catalog list -->
+<sc-if value="{{restView}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; align-items: center; gap: 8px; padding: 6px 4px 0"><span class="cap">Recientes</span><span style="flex: 1; height: .5px; background: var(--line)"></span></div>
+<div class="card" style="overflow: hidden">
+<sc-for list="{{recentRows}}" as="r" hint-placeholder-count="5">
+<button onClick="{{r.open}}" style="{{r.sep}}; {{r.selBg}}; box-shadow: inset 3px 0 0 {{r.edge}}; width: 100%; padding: 11px 12px 11px 14px; display: flex; align-items: flex-start; gap: 11px; text-align: left; transition: background-color 180ms">
+<span style="{{r.thumbStyle}}; width: 40px; height: 40px; flex: none; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 650">{{r.initials}}</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px">
+<span style="min-width: 0; font-size: 14px; line-height: 1.25; font-weight: 600; letter-spacing: -0.012em; color: var(--ink)">{{r.name}}<sc-if value="{{r.paused}}" hint-placeholder-val="{{ false }}"> <span style="padding: 2px 4px; border-radius: 4px; background: var(--line2); font-size: 11px; font-weight: 650; letter-spacing: .03em; color: var(--muted); vertical-align: 2px">PAUSADO</span></sc-if></span>
+<sc-if value="{{r.hasTags}}" hint-placeholder-val="{{ false }}">
+<span style="display: flex; flex-wrap: wrap; gap: 3px">
+<sc-for list="{{r.tags}}" as="t" hint-placeholder-count="3"><span class="tnum" style="padding: 1px 5px; border-radius: 5px; box-shadow: inset 0 0 0 .5px var(--line); font-size: 11px; font-weight: 400; color: var(--muted)">{{t}}</span></sc-for>
+</span>
+</sc-if>
+<span class="tnum" style="{{r.dStyle}}; font-size: 11px; line-height: 1.35"><sc-if value="{{r.dBar}}" hint-placeholder-val="{{ true }}"><svg width="11" height="9" viewBox="0 0 11 9" aria-hidden="true" style="flex: none; margin-right: 5px; color: var(--faint); vertical-align: 0"><path d="M.5 0v9M2.5 0v9M3.5 0v9M5.5 0v9M7 0v9M8 0v9M10.5 0v9" stroke="currentColor" stroke-width=".9"></path></svg></sc-if>{{r.dHead}}<span style="font-weight: 600; color: var(--ink2)">{{r.dTail}}</span><span style="{{r.dRestStyle}}">{{r.dRest}}</span></span>
+</span>
+<span style="flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; padding-top: 1px">
+<span style="flex: none; display: flex; align-items: baseline; gap: 3px; white-space: nowrap">
+<sc-if value="{{r.hasPre}}" hint-placeholder-val="{{ false }}"><span style="{{r.hStyle}}; font-size: 11px; font-weight: 500">{{r.hPre}}</span></sc-if>
+<span class="num" style="{{r.hStyle}}; font-size: 17px; line-height: 1; font-weight: 500; letter-spacing: -0.04em">{{r.hBig}}</span>
+<span style="font-size: 11px; color: var(--muted)">{{r.hUnit}}</span>
+</span>
+<sc-if value="{{r.showPrice}}" hint-placeholder-val="{{ false }}">
+<span class="num" style="font-size: 12.5px; font-weight: 500; color: var(--ink)">{{r.priceTxt}}</span>
+</sc-if>
+<sc-if value="{{r.showCost}}" hint-placeholder-val="{{ true }}">
+<span class="tnum" style="{{r.costStyle}}; font-size: 11px">{{r.costTxt}}</span>
+</sc-if>
+</span>
+</button>
+</sc-for>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 10px 4px 0"><span class="cap">Explorar por categoría</span><span style="flex: 1; height: .5px; background: var(--line)"></span></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{catTiles}}" as="c" hint-placeholder-count="8">
+<button onClick="{{c.pick}}" class="card" style="min-height: 52px; padding: 8px 11px; display: flex; flex-direction: column; justify-content: center; gap: 3px">
+<span class="ell" style="font-size: 13px; font-weight: 600; color: var(--ink)">{{c.label}}</span>
+<span class="tnum" style="font-size: 11px; color: var(--muted)">{{c.count}}</span>
+</button>
+</sc-for>
+</div>
+<button onClick="{{showAll}}" style="align-self: center; min-height: 44px; padding: 0 8px; display: flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--ink)">Ver todo el catálogo · <span class="num" style="font-weight: 500">3,389</span>
+<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></button>
+</sc-if>
+
+<sc-if value="{{showResults}}" hint-placeholder-val="{{ false }}">
+<!-- Results header: what the order is + count -->
+<div style="padding: 2px 4px 0; display: flex; flex-direction: column; gap: 3px">
+<div style="display: flex; align-items: center; gap: 8px">
+<button onClick="{{openSort}}" aria-label="Cambiar orden" style="flex: none; min-height: 36px; display: flex; align-items: center; gap: 4px">
+<span class="cap" style="color: var(--muted)">{{sortPhrase}}</span>
+<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--muted)"><path d="M6 9l6 6 6-6"></path></svg></button>
+<span style="flex: 1; height: .5px; background: var(--line)"></span>
+<sc-if value="{{hasClear}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{clearAll}}" style="min-height: 36px; font-size: 12px; font-weight: 600; color: var(--sel)">Limpiar</button>
+</sc-if>
+<span class="num" style="font-size: 11px; color: var(--muted)">{{countTxt}}</span>
+</div>
+<sc-if value="{{hasExplain}}" hint-placeholder-val="{{ false }}">
+<span style="font-size: 11px; line-height: 1.35; color: var(--muted)">{{explain}}</span>
+</sc-if>
+</div>
+<!-- Buy-mode summary -->
+<sc-if value="{{buySummary}}" hint-placeholder-val="{{ false }}">
+<div style="min-height: 38px; padding: 0 12px; border-radius: 10px; background: var(--line2); display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--ink2)">
+<span><span style="font-weight: 600; color: var(--ink)">Por pedir</span> · {{buyCount}}</span>
+<span class="num" style="font-weight: 600; color: var(--ink)">{{buyCost}}</span>
+</div>
+</sc-if>
+<!-- List -->
+<sc-if value="{{hasRows}}" hint-placeholder-val="{{ true }}">
+<div class="card" style="overflow: hidden">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+<button onClick="{{r.open}}" style="{{r.sep}}; {{r.selBg}}; box-shadow: inset 3px 0 0 {{r.edge}}; width: 100%; padding: 11px 12px 11px 14px; display: flex; align-items: flex-start; gap: 11px; text-align: left; transition: background-color 180ms">
+<span style="{{r.thumbStyle}}; width: 40px; height: 40px; flex: none; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 650">{{r.initials}}</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px">
+<span style="min-width: 0; font-size: 14px; line-height: 1.25; font-weight: 600; letter-spacing: -0.012em; color: var(--ink)">{{r.name}}<sc-if value="{{r.paused}}" hint-placeholder-val="{{ false }}"> <span style="padding: 2px 4px; border-radius: 4px; background: var(--line2); font-size: 11px; font-weight: 650; letter-spacing: .03em; color: var(--muted); vertical-align: 2px">PAUSADO</span></sc-if></span>
+<sc-if value="{{r.hasTags}}" hint-placeholder-val="{{ false }}">
+<span style="display: flex; flex-wrap: wrap; gap: 3px">
+<sc-for list="{{r.tags}}" as="t" hint-placeholder-count="3"><span class="tnum" style="padding: 1px 5px; border-radius: 5px; box-shadow: inset 0 0 0 .5px var(--line); font-size: 11px; font-weight: 400; color: var(--muted)">{{t}}</span></sc-for>
+</span>
+</sc-if>
+<span class="tnum" style="{{r.dStyle}}; font-size: 11px; line-height: 1.35"><sc-if value="{{r.dBar}}" hint-placeholder-val="{{ true }}"><svg width="11" height="9" viewBox="0 0 11 9" aria-hidden="true" style="flex: none; margin-right: 5px; color: var(--faint); vertical-align: 0"><path d="M.5 0v9M2.5 0v9M3.5 0v9M5.5 0v9M7 0v9M8 0v9M10.5 0v9" stroke="currentColor" stroke-width=".9"></path></svg></sc-if>{{r.dHead}}<span style="font-weight: 600; color: var(--ink2)">{{r.dTail}}</span><span style="{{r.dRestStyle}}">{{r.dRest}}</span></span>
+</span>
+<span style="flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; padding-top: 1px">
+<span style="flex: none; display: flex; align-items: baseline; gap: 3px; white-space: nowrap">
+<sc-if value="{{r.hasPre}}" hint-placeholder-val="{{ false }}"><span style="{{r.hStyle}}; font-size: 11px; font-weight: 500">{{r.hPre}}</span></sc-if>
+<span class="num" style="{{r.hStyle}}; font-size: 17px; line-height: 1; font-weight: 500; letter-spacing: -0.04em">{{r.hBig}}</span>
+<span style="font-size: 11px; color: var(--muted)">{{r.hUnit}}</span>
+</span>
+<sc-if value="{{r.showPrice}}" hint-placeholder-val="{{ false }}">
+<span class="num" style="font-size: 12.5px; font-weight: 500; color: var(--ink)">{{r.priceTxt}}</span>
+</sc-if>
+<sc-if value="{{r.showCost}}" hint-placeholder-val="{{ true }}">
+<span class="tnum" style="{{r.costStyle}}; font-size: 11px">{{r.costTxt}}</span>
+</sc-if>
+</span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+<!-- Search found more outside the active chip -->
+<sc-if value="{{hasFallback}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{fallbackGo}}" style="min-height: 44px; padding: 0 12px; border-radius: 10px; background: var(--line2); display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--ink2)">
+<span>{{fallbackText}}</span>
+<span style="display: flex; align-items: center; gap: 3px; font-weight: 600; color: var(--ink)">Ver<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></span></button>
+</sc-if>
+<!-- No results -->
+<sc-if value="{{noRows}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="padding: 18px 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center">
+<span style="font-size: 14px; font-weight: 600">{{emptyTitle}}</span>
+<span style="font-size: 11.5px; line-height: 1.4; color: var(--muted)">Revisa la ortografía, busca por sustancia activa o escanea el código.</span>
+<div style="display: flex; gap: 6px; margin-top: 4px">
+<button onClick="{{resetAll}}" style="height: 40px; padding: 0 12px; border-radius: 10px; background: var(--line2); font-size: 12.5px; font-weight: 600">Quitar filtros</button>
+<sc-if value="{{isManager}}" hint-placeholder-val="{{ true }}">
+<a href="NewProduct.dc.html" style="height: 40px; padding: 0 12px; border-radius: 10px; background: var(--ink); color: var(--card); display: flex; align-items: center; font-size: 12.5px; font-weight: 600; text-decoration: none">Dar de alta</a>
+</sc-if>
+</div>
+</div>
+</sc-if>
+</sc-if>
+</div>
+</div>
+
+<!-- Store switcher: same sheet on every tab (one store per session) -->
+<sc-if value="{{swShow}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 20">
+<button aria-label="Cerrar" onClick="{{swClose}}" style="position: absolute; inset: 0; background: rgba(0, 0, 0, 0.32)"></button>
+<div role="dialog" aria-modal="true" aria-label="Cambiar de sucursal" style="position: absolute; left: 0; right: 0; bottom: 0; background: var(--card); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.22); padding: 8px 16px 34px; display: flex; flex-direction: column">
+<span style="align-self: center; width: 36px; height: 5px; border-radius: 999px; background: var(--line)"></span>
+<div style="display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 6px 0 10px">
+<span></span>
+<span style="font-size: 16px; font-weight: 650; letter-spacing: -0.03em">Cambiar de sucursal</span>
+<button onClick="{{swClose}}" style="justify-self: end; min-height: 44px; font-size: 13px; font-weight: 600; color: var(--ink)">Listo</button>
+</div>
+<sc-for list="{{swRows}}" as="o" hint-placeholder-count="2">
+<button onClick="{{o.pick}}" role="radio" aria-checked="{{o.on}}" style="{{o.rowStyle}}; width: 100%; min-height: 60px; padding: 8px 0; display: flex; align-items: center; gap: 12px">
+<span style="width: 38px; height: 38px; flex: none; border-radius: 999px; background: var(--line2); display: flex; align-items: center; justify-content: center; color: var(--ink2)">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16"></path><path d="M15 10h4a1 1 0 0 1 1 1v10"></path><path d="M3 21h18"></path><path d="M8 8h3M8 12h3M8 16h3"></path></svg>
+</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 15px; font-weight: 600; letter-spacing: -0.012em; color: var(--ink)">{{o.name}}</span>
+<span style="font-size: 12px; color: var(--muted)">{{o.sub}}</span>
+</span>
+<span style="{{o.radio}}; width: 22px; height: 22px; flex: none; border-radius: 999px; display: flex; align-items: center; justify-content: center; color: var(--selInk)">
+<sc-if value="{{o.on}}" hint-placeholder-val="{{ false }}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
+</span>
+</button>
+</sc-for>
+<p style="margin: 10px 0 0; font-size: 12px; line-height: 1.4; color: var(--muted)">{{swFoot}}</p>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;piedra&quot;,&quot;nieve&quot;,&quot;noche&quot;],&quot;default&quot;:&quot;piedra&quot;},&quot;rol&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;encargado&quot;,&quot;cajero&quot;,&quot;dueño&quot;],&quot;default&quot;:&quot;dueño&quot;},&quot;estado&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;ninguno&quot;,&quot;vencidos&quot;,&quot;porvencer&quot;,&quot;sinstock&quot;,&quot;bajo&quot;,&quot;riesgo&quot;,&quot;margen&quot;,&quot;pausados&quot;],&quot;default&quot;:&quot;vencidos&quot;},&quot;trabajo&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;oriente&quot;,&quot;lolita&quot;],&quot;default&quot;:&quot;oriente&quot;},&quot;regreso&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;ninguno&quot;,&quot;producto creado&quot;],&quot;default&quot;:&quot;producto creado&quot;},&quot;sync&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;sincronizando&quot;,&quot;aldia&quot;,&quot;sinconexion&quot;,&quot;error&quot;],&quot;default&quot;:&quot;aldia&quot;},&quot;$preview&quot;:{&quot;width&quot;:402,&quot;height&quot;:874}}">
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { sel: null, detent: 'medium', okSupply: {}, bchip: 'pedir', compact: false, all: false, q: '', chip: null, cat: null, sub: null, attrs: {}, sup: null, supB: null, sort: 'rel', buy: false, sheet: null };
+    // Back from Escanear after Dar de alta: the list as it was (the search that found nothing), the new product's sheet open.
+    if (props.regreso === 'producto creado') Object.assign(this.state, { q: 'suero', sel: 'Suero oral sabor coco 625 ml', created: true });
+  }
+  renderVals() { return Object.assign(this.renderBase(), this.swVals(), this.tabVals()); }
+
+  // Tab bar: five tabs for dueño and encargado; cajero and contador don't get Inventario.
+  tabVals() {
+    var r = this.props.rol, noInv = r === 'cajero' || r === 'contador' || r === 'empleado';
+    return { tabInv: !noInv, tabCols: 'grid-template-columns: repeat(' + (noInv ? 4 : 5) + ', minmax(0, 1fr))' };
+  }
+
+
+  // Store switcher (shared by the tab roots): picking a store switches the whole app to it.
+  swVals() {
+    var self = this, s = this.state || {}, p = this.props;
+    var cur = s.suc || p.sucursal || p.trabajo || 'oriente';
+    var rol = p.rol === 'empleado' ? 'cajero' : (p.rol || 'dueño');
+    var NAME = { oriente: 'Oriente', lolita: 'Farmacia Lolita' };
+    var ROLE = { 'dueño': 'Dueño', encargado: 'Encargada', cajero: 'Cajera', contador: 'Contador' };
+    var ids = rol === 'dueño' || rol === 'contador' ? ['oriente', 'lolita'] : [cur];
+    return {
+      swShow: !!s.sw, swAria: 'Sucursal: ' + NAME[cur] + '. Cambiar de sucursal',
+      swOpen: function () { self.setState({ sw: true }); },
+      swClose: function () { self.setState({ sw: false }); },
+      swRows: ids.map(function (id, i) {
+        var on = id === cur;
+        return { name: NAME[id], sub: ROLE[rol], on: on, rowStyle: i ? 'border-top: .5px solid var(--line2)' : 'border-top: 0',
+          radio: on ? 'background: var(--sel)' : 'box-shadow: inset 0 0 0 1.5px var(--line)',
+          pick: function () { self.setState({ suc: id, sw: false }); } };
+      }),
+      swFoot: ids.length > 1 ? 'Toda la app cambia a la sucursal que elijas: listas, alertas y movimientos.' : 'Solo tienes acceso a ' + NAME[cur] + '. El dueño da acceso a otras sucursales.'
+    };
+  }
+  renderBase() {
+    var THEMES = {
+      piedra: { paper:'#eff0f2', card:'#ffffff', ink:'#101114', ink2:'#33363b', muted:'#6e7178', faint:'#9c9fa6', line:'#dfe0e3', line2:'#ecedef', ok:'#1a7a52', low:'#9a5f06', out:'#b02a17', sel:'#0a64d8', selInk:'#ffffff', thumb:'#f1f2f4', glass:'rgba(239, 240, 242, 0.78)' },
+      nieve:  { paper:'#f4f3f0', card:'#ffffff', ink:'#17181a', ink2:'#3a3c3f', muted:'#74736f', faint:'#a3a19b', line:'#e3e1db', line2:'#eeede8', ok:'#22694b', low:'#9a5f06', out:'#ac2f1c', sel:'#17181a', selInk:'#ffffff', thumb:'#f0eee9', glass:'rgba(244, 243, 240, 0.82)' },
+      noche:  { paper:'#101113', card:'#1b1d20', ink:'#f2f3f4', ink2:'#d3d5d8', muted:'#96999f', faint:'#73767c', line:'#2c2f33', line2:'#232629', ok:'#57c297', low:'#e0a34a', out:'#ef7a63', sel:'#f2f3f4', selInk:'#101113', thumb:'#262a2e', glass:'rgba(16, 17, 19, 0.76)' }
+    };
+    var t = THEMES[this.props.theme] || THEMES.piedra;
+    var themeVars = Object.keys(t).map(function (k) { return '--' + k + ':' + t[k]; }).join(';');
+    var self = this, s = this.state;
+    function money(n) { return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function norm(x) { return String(x).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+    function chipStyle(on) { return on ? 'background: var(--ink); color: var(--card)' : 'background: var(--card); color: var(--ink2); box-shadow: inset 0 0 0 .5px var(--line)'; }
+    function rate(v) { return v >= 1 ? '~' + Math.round(v) + '/sem' : (v > 0 ? '~' + Math.max(1, Math.round(v * 4.3)) + '/mes' : 'sin ventas'); }
+
+    // Roles (API): OWNER and MANAGER move stock; CASHIER is read-only.
+    var rol = this.props.rol === 'empleado' ? 'cajero' : (this.props.rol || 'encargado');
+    var isOwner = rol === 'dueño';
+    var isManager = rol === 'encargado' || isOwner;
+    // Supplier is remembered per view: the one picked in Compra belongs to that buying trip.
+    var supKey = isManager && s.buy ? 'supB' : 'sup';
+    var supF = s[supKey] || null;
+    function supSet(v, extra) { var o = Object.assign({}, extra || {}); o[supKey] = v; return o; }
+    var BR = { oriente: { key: 'o', name: 'Oriente' }, lolita: { key: 'l', name: 'Farmacia Lolita' } };
+    var ALL = Object.keys(BR).map(function (id) { return BR[id].key; });
+    var SHORT = { o: 'Oriente', l: 'Lolita' };
+    var FULL = { o: 'Oriente', l: 'Farmacia Lolita' };
+    // One store per session, for every role (the app's model): lists, alerts and movements all use it.
+    // Other stores appear only in the sheet's Existencias por sucursal, read-only. To change it, switch store in Inicio.
+    var wk = (((this.state && this.state.suc) || this.props.trabajo) === 'lolita') ? 'l' : 'o';
+    var scope = wk === 'l' ? 'lolita' : 'oriente';
+    var keys = [wk];
+
+    // Test data. st = stock, par = typicalOnHand (median end-of-day stock on days > 0), vel = units sold per week,
+    // out = days at 0 (zeroSince), idle = days since last sale, exp = expired uds, soon = {days, qty} expiring within 60 d.
+    var P = [
+      { name: 'Gasa 10x10 c/10', base: 'Gasa', tags: ['10x10 cm', 'Estéril', '10 pz'], sust: '', code: '7503003406051', cat: 'Curación', sub: 'Gasas y vendas', attrs: { 'Estéril': 'Sí', 'Medida': '10x10 cm' }, sku: 'GAS-1010-10', sup: 'Mx', price: 20, cost: 11.22, last: '19 nov', st: { o: 26, l: 7 }, par: { o: 20, l: 6 }, vel: { o: 4, l: 2 }, idle: { o: 0, l: 1 }, recent: true },
+      { name: 'Gasa estéril 7.5x5 cm', base: 'Gasa', tags: ['7.5x5 cm', 'Estéril'], sust: '', code: '7503003406129', cat: 'Curación', sub: 'Gasas y vendas', attrs: { 'Estéril': 'Sí', 'Medida': '7.5x5 cm' }, sup: 'Mx', price: 15, cost: 8.4, last: '2 oct', st: { o: 4, l: 4 }, par: { o: 10, l: 4 }, vel: { o: 3, l: 1 }, idle: { o: 1, l: 4 }, recent: true },
+      { name: 'Clonixinato de lisina 100 mg iny.', base: 'Clonixinato de lisina', tags: ['100 mg', 'Inyectable', 'Doltrix'], sust: 'clonixinato doltrix', code: '7502009741326', cat: 'Medicamentos', sub: 'Analgésicos', attrs: { 'Forma': 'Inyectable' }, sup: 'Marzam', price: 135, cost: 92, last: '28 ago', st: { o: 1, l: 0 }, par: { o: 1, l: 1 }, vel: { o: 0.3, l: 0.25 }, idle: { o: 12, l: 9 }, out: { l: 9 }, rx: { every: 30, last: { o: 20, l: 20 } }, recent: true },
+      { name: 'Aspirina efervescente 500 mg c/10', base: 'Aspirina', tags: ['500 mg', 'Efervescente', '10 tab'], sust: 'acido acetilsalicilico', code: '7501008490112', cat: 'Medicamentos', sub: 'Analgésicos', attrs: { 'Forma': 'Efervescente' }, sup: 'Nadro', price: 48, cost: 31.5, last: '1 nov', st: { o: 12, l: 8 }, par: { o: 10, l: 6 }, vel: { o: 3, l: 2 }, idle: { o: 0, l: 2 }, recent: true, soon: { o: { days: 18, qty: 6 } } },
+      { name: 'Tempra paracetamol 500 mg c/24', base: 'Paracetamol', tags: ['500 mg', '24 tab', 'Tempra'], sust: 'paracetamol', code: '7501058617439', cat: 'Medicamentos', sub: 'Analgésicos', attrs: { 'Forma': 'Tabletas' }, sup: 'Nadro', price: 62, cost: 38, last: '30 oct', st: { o: 0, l: 3 }, par: { o: 8, l: 4 }, vel: { o: 6, l: 2 }, idle: { o: 5, l: 0 }, out: { o: 5 }, rx: { every: 7, last: { o: 12, l: 6 } } },
+      { name: 'Metoprolol 100 mg c/20', base: 'Metoprolol', tags: ['100 mg', '20 tab'], sust: 'metoprolol', code: '7500263987012', cat: 'Medicamentos', sub: 'Cardiovascular', attrs: { 'Forma': 'Tabletas' }, sup: 'Nadro', price: 118, cost: 71, last: '16 ago', st: { o: 0, l: 0 }, par: { o: 6, l: 3 }, vel: { o: 2, l: 1 }, idle: { o: 40, l: 35 }, out: { o: 40, l: 35 }, rx: { every: 14, last: { o: 96, l: 96 } } },
+      { name: 'Amoxicilina 875 mg c/14', base: 'Amoxicilina', tags: ['875 mg', '14 tab'], sust: 'amoxicilina', code: '7502209831905', cat: 'Medicamentos', sub: 'Antibióticos', attrs: { 'Forma': 'Tabletas' }, sup: 'Marzam', price: 96, cost: 54, last: '13 sep', st: { o: 0, l: 4 }, par: { o: 6, l: 4 }, vel: { o: 3, l: 1 }, idle: { o: 22, l: 2 }, out: { o: 22 }, rx: { every: 21, last: { o: 68, l: 10 } } },
+      { name: 'Vitamina C 1 g efervescente c/10', base: 'Vitamina C', tags: ['1 g', 'Efervescente', '10 tab'], sust: 'acido ascorbico', code: '7501300412305', cat: 'Medicamentos', sub: 'Vitaminas', attrs: { 'Forma': 'Efervescente' }, sup: 'Marzam', price: 89, cost: 72, last: '12 nov', st: { o: 5, l: 3 }, par: { o: 4, l: 2 }, vel: { o: 1.5, l: 1 }, idle: { o: 3, l: 6 } },
+      { name: 'Ambroxol jarabe 120 ml', base: 'Ambroxol', tags: ['Jarabe', '120 ml'], sust: 'ambroxol', code: '7502216800117', cat: 'Medicamentos', sub: 'Respiratorio', attrs: { 'Forma': 'Jarabe' }, sup: 'Nadro', price: 75, cost: 41, last: '3 sep', st: { o: 5, l: 2 }, par: { o: 4, l: 2 }, vel: { o: 1, l: 0.5 }, idle: { o: 8, l: 15 }, exp: { o: 3 } },
+      { name: 'Omeprazol 20 mg c/14', base: 'Omeprazol', tags: ['20 mg', '14 cáps'], sust: 'omeprazol', code: '7501125104527', cat: 'Medicamentos', sub: 'Gastrointestinal', attrs: { 'Forma': 'Cápsulas' }, sup: 'Fármacos Nacionales', price: 95, cost: 28, last: 'hoy', st: { o: 41, l: 2 }, par: { o: 12, l: 8 }, vel: { o: 8, l: 5 }, idle: { o: 0, l: 0 }, recent: true },
+      { name: 'Peluche osito 25 cm', base: 'Peluche osito', tags: ['25 cm', 'Café'], sust: '', code: '7509912000341', cat: 'Juguetes y regalos', sub: 'Peluches', attrs: { 'Color': 'Café', 'Tamaño': '25 cm' }, sup: 'Regalos Puebla', price: 180, cost: 95, last: '2 jun', st: { o: 2, l: 1 }, par: { o: 1, l: 1 }, vel: { o: 0, l: 0 }, idle: { o: 140, l: 96 } },
+      { name: 'Perfume infantil fresa 100 ml', sust: '', code: '', sku: 'PERF-FRE-100', cat: 'Perfumería', sub: 'Infantil', attrs: { 'Aroma': 'Fresa' }, sup: 'Regalos Puebla', price: 220, cost: 130, last: '20 jul', st: { o: 1, l: 1 }, par: { o: 1, l: 1 }, vel: { o: 0, l: 0.25 }, idle: { o: 96, l: 30 } },
+      { name: 'Condones Sico clásico c/3', base: 'Condones Sico', tags: ['Clásico', '3 pz'], sust: '', code: '7501234560017', cat: 'Salud sexual', sub: 'Condones', attrs: { 'Tipo': 'Clásico' }, sup: 'Nadro', price: 65, cost: 39, last: '5 nov', st: { o: 6, l: 4 }, par: { o: 6, l: 3 }, vel: { o: 2, l: 1 }, idle: { o: 1, l: 3 } },
+      { name: 'Pilas AA Duracell c/2', base: 'Pilas Duracell', tags: ['AA', '2 pz'], sust: '', code: '0041333424019', cat: 'Pilas y otros', sub: 'Pilas', attrs: { 'Tamaño': 'AA' }, sku: 'PIL-AA-2', sup: 'Marzam', price: 58, cost: 47, last: '8 nov', st: { o: 8, l: 4 }, par: { o: 6, l: 4 }, vel: { o: 1.5, l: 1 }, idle: { o: 2, l: 5 } },
+      { name: 'Esponja de baño', sust: '', code: '7506339300158', cat: 'Higiene personal', sub: 'Baño', attrs: { 'Color': 'Azul' }, sup: 'Regalos Puebla', price: 35, cost: 18, last: '10 abr', st: { o: 0, l: 2 }, par: { o: 2, l: 1 }, vel: { o: 0.5, l: 0.25 }, idle: { o: 40, l: 61 }, out: { o: 38 }, paused: { o: 'Proveedor sin surtido' } },
+      { name: 'Cepillo dental Colgate suave', base: 'Cepillo dental Colgate', tags: ['Suave', 'Azul'], sust: '', code: '7891024134702', cat: 'Higiene personal', sub: 'Bucal', attrs: { 'Dureza': 'Suave', 'Color': 'Azul' }, sup: 'Marzam', price: 32, cost: 17.5, last: '14 oct', st: { o: 1, l: 1 }, par: { o: 1, l: 1 }, vel: { o: 0.25, l: 0.25 }, idle: { o: 20, l: 11 } }
+    ];
+
+    if (this.props.regreso === 'producto creado') P.push({ name: 'Suero oral sabor coco 625 ml', base: 'Suero oral', tags: ['Coco', '625 ml'], sust: 'electrolitos orales', code: '7501234999990', cat: 'Medicamentos', sub: 'Hidratación', attrs: { 'Sabor': 'Coco' }, sup: 'Nadro', price: 38, cost: 24.5, last: 'hoy', st: { o: 6, l: 0 }, par: { o: 6, l: 6 }, vel: { o: 0, l: 0 }, idle: { o: 0, l: 0 }, isNew: true });
+    function sumK(o) { return keys.reduce(function (a, k) { return a + ((o && o[k]) || 0); }, 0); }
+    // Rules from the API (stock-alerts O4, StockAlertSettings defaults): window 90 d, cover 14 d, regular = sold in ≥ 4 weeks.
+    function paused(p, k) { return !!(p.paused && p.paused[k]); }
+    function regular(p, k) { return Math.min(13, Math.round((p.vel[k] || 0) * 13)) >= 4; }
+    function cover(p, k) { return Math.ceil((p.vel[k] || 0) / 7 * 14); }
+    function isOut(p, k) { return p.st[k] <= 0 && !paused(p, k); }                       // Sin stock: a stock state
+    function outAlert(p, k) { return isOut(p, k) && regular(p, k); }                     // alerts only for regular sellers
+    function isLow(p, k) { return !paused(p, k) && regular(p, k) && p.st[k] > 0 && p.st[k] < cover(p, k) && p.st[k] < p.par[k]; }
+    function sumK(o) { return keys.reduce(function (a, k) { return a + ((o && o[k]) || 0); }, 0); }
+    var items = P.map(function (p) {
+      var k = wk;
+      var st = p.st[k], par = p.par[k], vel = p.vel[k];
+      var exp = sumK(p.exp);
+      var soonDays = null, soonQty = 0;
+      if (p.soon && p.soon[k]) { soonQty = p.soon[k].qty; soonDays = p.soon[k].days; }
+      var out = isOut(p, k), alertOut = outAlert(p, k), low = isLow(p, k), reg = regular(p, k);
+      var outDays = out ? ((p.out && p.out[k]) || 60) : 0;
+      var lostU = alertOut ? vel / 7 * outDays : 0;
+      var idle = st > 0 ? p.idle[k] : 0;
+      var margin = (p.price - p.cost) / p.price;
+      var coverDays = vel > 0 ? Math.round(st / (vel / 7)) : null;
+      // Por pedir: what brings an alerting product back to 14 days of sales.
+      var need = (alertOut || low) ? Math.max(0, cover(p, k) - st) : 0;
+      return { p: p, st: st, par: par, vel: vel, exp: exp, soonDays: soonDays, soonQty: soonQty, margin: margin, need: need, idle: idle,
+        lostU: lostU, lost: lostU * p.price, outDays: outDays, coverDays: coverDays, reg: reg, alertOut: alertOut, low: low,
+        pauseReason: paused(p, k) ? p.paused[k] : '',
+        f: { vencidos: exp > 0, porvencer: soonQty > 0, sinstock: out, bajo: low, riesgo: !paused(p, k) && idle >= 90, margen: margin < 0.20, pausados: paused(p, k) } };
+    });
+
+    var CHIPS = [
+      { id: 'vencidos', label: 'Vencidos', tone: 'out', explain: 'No se pueden vender. Regístralos como merma desde el producto.' },
+      { id: 'porvencer', label: 'Por vencer', tone: 'low', explain: 'Caducan en los próximos 60 días · el que vence antes, primero.' },
+      { id: 'sinstock', label: 'Sin existencia', tone: 'out', explain: 'En cero en esta sucursal, sin contar los pausados · el que se agotó más reciente, primero. Los que se venden seguido están en Alertas › Por pedir.' },
+      { id: 'bajo', label: 'Stock bajo', tone: 'low', explain: 'Les quedan menos de 2 semanas de venta y menos de lo que normalmente tienes. Los que se venden poco no entran: tener 1 de uno lento no es stock bajo.' },
+      { id: 'riesgo', label: 'Sin venta en 90 días', tone: 'low', explain: 'Con existencia y sin ventas en 90 días o más.' },
+      { id: 'margen', label: 'Margen bajo', tone: 'low', explain: 'Ganan menos de 20% del precio de venta (el límite de esta sucursal, en Ajustes). Revisa el precio o busca otro proveedor.', manager: true },
+      { id: 'pausados', label: 'Pausados', tone: 'mute', explain: 'Dejan de alertar en esta sucursal. Se reanudan solos al recibir mercancía, o desde el producto.' }
+    ].filter(function (c) { return isManager || !c.manager; });
+    var propChip = this.props.estado && this.props.estado !== 'ninguno' ? this.props.estado : null;
+    var chip = s.chip === null ? propChip : (s.chip === '' ? null : s.chip);
+    if (chip && !CHIPS.some(function (c) { return c.id === chip; })) chip = null;
+    var chipObj = CHIPS.filter(function (c) { return c.id === chip; })[0];
+
+    // Filtering
+    var qn = norm(s.q.trim());
+    function matchQ(it) {
+      if (!qn) return true;
+      var p = it.p;
+      if (/^\d+$/.test(qn)) return p.code.indexOf(qn) >= 0;
+      var hay = norm([p.name, p.base || '', (p.tags || []).join(' '), p.sust, p.sub, p.cat, p.sup].concat(Object.keys(p.attrs).map(function (k) { return p.attrs[k]; })).join(' '));
+      return qn.split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
+    }
+    function matchF(it, skip) {
+      var p = it.p;
+      if (skip !== 'cat' && s.cat && p.cat !== s.cat) return false;
+      if (skip !== 'sub' && s.sub && p.sub !== s.sub) return false;
+      if (supF && skip !== 'sup' && p.sup !== supF) return false;
+      for (var k in s.attrs) if (s.attrs[k] && p.attrs[k] !== s.attrs[k]) return false;
+      return true;
+    }
+    var base = items.filter(function (it) { return matchQ(it) && matchF(it); });
+    // Compra moved to Inventario → Por pedir (decided 21 nov 2026): Productos only looks up.
+    var buy = false;
+    // Compra has its own status set; each view remembers its own selection.
+    var BUY_CHIPS = [
+      { id: 'pedir', label: 'Por pedir', tone: 'sel', test: function (it) { return it.need > 0; }, explain: '«Pedir» completa 2 semanas de venta de lo que se vende seguido. Los pausados no entran.' },
+      { id: 'sinstock', label: 'Sin stock', tone: 'out', test: function (it) { return it.alertOut; }, explain: 'En cero y se venden seguido.' },
+      { id: 'bajo', label: 'Stock bajo', tone: 'low', test: function (it) { return it.low; }, explain: 'Menos de 2 semanas de venta.' },
+      { id: 'todo', label: 'Todo', tone: 'mute', test: function () { return true; }, explain: 'Todos, para comparar costos aunque no hagan falta.' }
+    ];
+    var bchip = s.bchip || 'pedir';
+    var bObj = BUY_CHIPS.filter(function (c) { return c.id === bchip; })[0];
+    var activeLabel = buy ? (bchip === 'todo' ? '' : bObj.label) : (chipObj ? chipObj.label : '');
+    var list = base.filter(function (it) { return buy ? bObj.test(it) : (!chip || it.f[chip]); });
+    var outside = base.length - list.length;
+
+    // Sorting: "Relevancia" uses the order that makes sense for the active chip.
+    var SORTS = [
+      { id: 'rel', label: 'Relevancia', hint: 'Según el filtro activo' },
+      { id: 'lost', label: 'Más venta perdida', hint: 'Lo que se dejó de vender mientras estuvo en cero' },
+      { id: 'vendidos', label: 'Más vendidos', hint: 'Unidades por mes' },
+      { id: 'stock', label: 'Menos días de venta', hint: 'Existencia entre venta diaria' },
+      { id: 'caduca', label: 'Caduca antes', hint: 'Lotes más próximos a vencer' },
+      { id: 'idle', label: 'Más tiempo sin venta', hint: 'Días desde la última venta' }
+    ].concat(isManager ? [{ id: 'margen', label: 'Menor margen', hint: 'Precio contra costo' }] : []);
+    var sort = s.sort;
+    var REL = { vencidos: 'exp', porvencer: 'caduca', sinstock: 'zero', bajo: 'stock', riesgo: 'idle', margen: 'margen' };
+    var eff = sort === 'rel' ? (buy ? 'need' : (REL[chip] || 'name')) : sort;
+    var cmp = {
+      name: function (a, b) { return a.p.name.localeCompare(b.p.name); },
+      lost: function (a, b) { return b.lost - a.lost; },
+      need: function (a, b) { return (b.need * b.p.cost) - (a.need * a.p.cost) || b.vel - a.vel; },
+      exp: function (a, b) { return b.exp - a.exp; },
+      vendidos: function (a, b) { return b.vel - a.vel; },
+      stock: function (a, b) { return (a.coverDays === null ? 9999 : a.coverDays) - (b.coverDays === null ? 9999 : b.coverDays); },
+      zero: function (a, b) { return (a.outDays || 9999) - (b.outDays || 9999); },
+      caduca: function (a, b) { return (a.soonDays === null ? 999 : a.soonDays) - (b.soonDays === null ? 999 : b.soonDays); },
+      idle: function (a, b) { return b.idle - a.idle; },
+      margen: function (a, b) { return a.margin - b.margin; }
+    }[eff];
+    list = list.slice().sort(cmp);
+    var PHRASE = { name: 'Nombre A–Z', lost: 'Más venta perdida primero', need: 'Más dinero por pedir primero', exp: 'Más unidades vencidas primero', vendidos: 'Más vendidos primero', stock: 'Menos días de venta primero', zero: 'Se agotó más reciente primero', caduca: 'Vence antes primero', idle: 'Más tiempo sin venta primero', margen: 'Margen más bajo primero' };
+
+    var anyFilter = !!qn || !!chip || !!s.cat || !!supF || Object.keys(s.attrs).some(function (k) { return s.attrs[k]; });
+    var scopeName = FULL[wk];
+
+    function monthly(v) { var m = v * 4.3; return m >= 1 ? Math.round(m) + '/mes' : (m > 0 ? '<1/mes' : 'sin ventas'); }
+    // The headline answers the active chip's question; the detail line explains it.
+    function headline(it, which) {
+      var p = it.p;
+      switch (which) {
+        case 'vencidos': return { big: it.exp, unit: it.exp === 1 ? 'ud vencida' : 'uds vencidas', c: 'out' };
+        case 'porvencer': return { big: it.soonDays, unit: 'd para vencer', c: 'low' };
+        case 'sinstock': return { big: it.outDays, unit: 'd en cero', c: it.alertOut ? 'out' : 'ink' };
+        case 'bajo': return { big: it.coverDays, unit: it.coverDays === 1 ? 'día de venta' : 'días de venta', c: 'low' };
+        case 'riesgo': return { big: it.idle, unit: 'd sin venta', c: 'low' };
+        case 'margen': return { big: Math.round(it.margin * 100) + '%', unit: '', c: 'low' };
+      }
+      return { big: money(p.price), unit: '', c: 'ink' };
+    }
+    function context(it, which) {
+      var p = it.p;
+      switch (which) {
+        case 'vencidos': return { t: isManager ? money(it.exp * p.cost) + ' a costo · no vendibles' : 'No vendibles · regístralos como merma', c: 'out' };
+        case 'porvencer': return { t: it.soonQty + ' uds vencen en ' + it.soonDays + ' d', c: 'low' };
+        case 'sinstock': return it.alertOut ? { t: 'Venta perdida ' + money(it.lost) + ' · ≈' + Math.max(1, Math.round(it.lostU)) + (Math.max(1, Math.round(it.lostU)) === 1 ? ' ud' : ' uds'), c: 'out' } : { t: 'Se vende poco · no alerta', c: 'muted' };
+        case 'bajo': return { t: 'Quedan ' + it.st + ' · normalmente tienes ' + it.par, c: 'low' };
+        case 'riesgo': return { t: isManager ? money(it.st * p.cost) + ' detenido a costo' : it.st + ' uds sin moverse', c: 'low' };
+        case 'margen': return { t: 'Costo ' + money(p.cost) + ' · precio ' + money(p.price), c: 'low' };
+        case 'pausados': return { t: 'Pausado · ' + it.pauseReason, c: 'muted' };
+      }
+      return null;
+    }
+    var ORDER = ['vencidos', 'pausados', 'sinstock', 'porvencer', 'bajo', 'riesgo', 'margen'];
+    // Rail only for urgent states (design system: expired, out, exp0, low).
+    var EDGE = { vencidos: 'var(--out)', sinstock: 'var(--out)', porvencer: 'var(--low)', bajo: 'var(--low)' };
+
+    function buildRows(arr) { return arr.map(function (it, i) {
+      var p = it.p;
+      var top = ORDER.filter(function (id) { return it.f[id] && (isManager || id !== 'margen') && (id !== 'sinstock' || it.alertOut); })[0];
+      var which = buy ? null : (chip || top);
+      var h = buy ? (it.need > 0 ? { pre: 'pedir', big: it.need, unit: it.need === 1 ? 'ud' : 'uds', c: 'low' } : { big: it.st, unit: it.st === 1 ? 'ud' : 'uds', c: 'ink' }) : headline(it, chip);
+      var ctx = buy ? { t: (it.st <= 0 ? 'Sin stock' : 'Alcanza ' + it.coverDays + ' d') + ' · ' + p.sup + ' · últ. compra ' + p.last, c: 'ink2' } : (which ? context(it, which) : null);
+      // Branch stock on one line: this store first, colored by its own status; other stores muted.
+      function tone(k, strong) { return outAlert(p, k) ? 'color: var(--out); font-weight: 600' : (isLow(p, k) ? 'color: var(--low); font-weight: 600' : (strong ? 'color: var(--ink2)' : 'color: var(--muted)')); }
+      var br;
+      if (ALL.length <= 2) {
+        br = [wk].concat(ALL.filter(function (k) { return k !== wk; })).map(function (k, bi) { return { txt: (bi ? ' · ' : '') + SHORT[k] + ' ' + p.st[k], style: tone(k, k === wk) }; });
+      } else {
+        var oSum = ALL.filter(function (k) { return k !== wk; }).reduce(function (a, k) { return a + p.st[k]; }, 0);
+        br = [{ txt: SHORT[wk] + ' ' + p.st[wk], style: tone(wk, true) }, { txt: ' · otras ' + oSum, style: 'color: var(--muted)' }];
+      }
+      var mPct = Math.round(it.margin * 100);
+      var priceShown = h.big === money(p.price);
+      var words = (p.base || p.name).replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ ]/g, ' ').trim().split(/\s+/);
+      var code = p.code || '';
+      return {
+        name: p.base || p.name, tags: p.tags || [], hasTags: !!(p.tags && p.tags.length), paused: !!p.paused, initials: (words[0][0] + (words[1] ? words[1][0] : '')).toUpperCase(),
+        thumbStyle: 'background: var(--thumb); color: var(--muted); box-shadow: inset 0 0 0 .5px var(--line)',
+        edge: top && EDGE[top] ? EDGE[top] : 'transparent',
+        hasPre: !!h.pre, hPre: h.pre || '', hBig: String(h.big), hUnit: h.unit, hStyle: 'color: var(--' + h.c + ')',
+        codeHead: code ? code.slice(0, -5) : '', codeTail: code ? code.slice(-5) : (p.sku ? 'SKU ' + p.sku : 'Sin código'),
+        skuTxt: code && p.sku ? ' · SKU ' + p.sku : '', monthly: monthly(it.vel),
+        hasCtx: !!ctx, ctx: ctx ? ctx.t : '', ctxStyle: ctx ? 'color: var(--' + (ctx.c === 'muted' ? 'muted' : ctx.c) + ')' : '',
+        br: br,
+        // The list shows one detail line: why it's here (chip/Compra) or, with no chip, code + stock.
+        dBar: !buy && !chip,
+        dHead: buy ? (it.st <= 0 ? 'Sin stock' : 'Alcanza ' + it.coverDays + ' d') + ' · ' + p.sup
+          : chip ? (ctx ? ctx.t : '') : (code ? code.slice(0, -5) : ''),
+        dTail: !buy && !chip ? (code ? code.slice(-5) : (p.sku ? 'SKU ' + p.sku : '')) : '',
+        dRest: !buy && !chip ? ' · ' + SHORT[wk] + ' ' + it.st + (it.st === 1 ? ' ud' : ' uds') : '',
+        // Price and cost are always visible: price under the headline when the headline is something else.
+        showPrice: !priceShown, priceTxt: money(p.price),
+        showCost: isManager, costTxt: 'costo ' + money(p.cost) + (mPct < 20 && chip !== 'margen' ? ' · ' + mPct + '%' : ''),
+        costStyle: mPct < 20 ? 'color: var(--low); font-weight: 600' : 'color: var(--muted)',
+        dRestStyle: it.alertOut ? 'color: var(--out); font-weight: 600' : (it.low ? 'color: var(--low); font-weight: 600' : ''),
+        dStyle: buy ? 'color: var(--ink2)' : (chip && ctx ? 'font-weight: 500; ' + (ctx.c === 'muted' ? 'color: var(--muted)' : 'color: var(--' + ctx.c + ')') : 'color: var(--muted)'),
+        moneyA: isManager ? (priceShown ? '' : money(p.price) + ' · ') + 'costo ' + money(p.cost) + ' · ' : (priceShown ? '' : money(p.price)),
+        marginTxt: isManager ? mPct + '%' : '', marginStyle: mPct < 20 ? 'color: var(--low); font-weight: 600' : '',
+        sep: i ? 'border-top: .5px solid var(--line2)' : '',
+        selBg: s.sel === p.name ? 'background: color-mix(in oklab, var(--sel) 8%, var(--card))' : 'background: transparent',
+        open: function () { self.setState({ sel: p.name, detent: 'medium' }); },
+        _it: it
+      };
+    }); }
+    var rows = buildRows(list);
+    var recentRows = buildRows(items.filter(function (it) { return it.p.recent; }));
+    // ---- Quick sheet ----
+    var navRows = (!anyFilter && !s.all && !buy) ? recentRows : rows;
+    var selIdx = -1;
+    navRows.forEach(function (r, i) { if (r._it.p.name === s.sel) selIdx = i; });
+    var sv = null;
+    if (s.sel) {
+      sv = selIdx >= 0 ? navRows[selIdx] : (buildRows(items.filter(function (it) { return it.p.name === s.sel; }))[0] || null);
+    }
+    var sPos = selIdx >= 0 ? (selIdx + 1) + ' de ' + navRows.length : '';
+    function go(d) { return function () { var r = navRows[selIdx + d]; if (r) self.setState({ sel: r._it.p.name }); }; }
+    var prev = go(-1), next = go(1);
+    var sTotal = '', sBranches = [], sPrice = '', sCost = '', sMargin = '', sMarginStyle = '', sSupLine = '', sLots = [], sActivity = [];
+    var wkStripStyle = '', wkStripText = '', actA = { label: '', href: '#' }, actB = { label: '', href: '#' };
+    if (sv) {
+      var sp = sv._it.p, sit = sv._it;
+      // Every store, this session's store first (read-only for the others).
+      var orderK = [wk].concat(ALL.filter(function (k) { return k !== wk; }));
+      var total = orderK.reduce(function (a, k) { return a + sp.st[k]; }, 0);
+      sTotal = 'Total ' + total + (total === 1 ? ' ud' : ' uds');
+      sBranches = orderK.map(function (k, i) {
+        var n = sp.st[k];
+        var st = outAlert(sp, k) ? 'color: var(--out); font-weight: 600' : (isLow(sp, k) ? 'color: var(--low); font-weight: 600' : 'color: var(--ink)');
+        var why = paused(sp, k) ? ' · pausado' : (n <= 0 && sp.out && sp.out[k] ? ' · en cero ' + sp.out[k] + ' d' : '');
+        return { name: FULL[k], here: !isOwner && k === wk, stock: n + (n === 1 ? ' ud' : ' uds'), style: st,
+          meta: sp.isNew ? 'nuevo · sin historial de ventas' : (regular(sp, k) ? 'normalmente ' + sp.par[k] + ' · ' : 'se vende poco · ') + monthly(sp.vel[k]) + why,
+          sep: i ? 'border-top: .5px solid var(--line2)' : '',
+          bg: k === wk ? 'background: color-mix(in oklab, var(--ink) 3%, var(--card))' : '' };
+      });
+      var mp = Math.round(sit.margin * 100);
+      sPrice = money(sp.price); sCost = money(sp.cost); sMargin = mp + '%'; sMarginStyle = mp < 20 ? 'color: var(--low)' : '';
+      sSupLine = sp.sup + ' · última compra ' + sp.last;
+      sLots = (sp.exp && sp.exp.o ? [{ t: 'L-2308 · ' + sp.exp.o + ' uds · VENCIDO oct 2026', style: 'color: var(--out)' }] : [])
+        .concat(sp.soon && sp.soon.o ? [{ t: 'L-2402 · ' + sp.soon.o.qty + ' uds · vence en ' + sp.soon.o.days + ' d', style: 'color: var(--low)' }] : [])
+        .concat([{ t: 'L-2405 · ' + Math.max(0, sp.st[wk]) + ' uds · cad. jun 2027 · ' + money(sp.cost), style: 'color: var(--ink2)' }]);
+      sActivity = ['Venta · 2 uds · ' + FULL[wk] + ' · hoy', 'Recepción · 12 uds · ' + sp.sup + ' · ' + sp.last, 'Ajuste · −1 dañado · ' + FULL[wk] + ' · 2 nov'];
+      // Movements always go to the session's store, and the strip and buttons say so.
+      wkStripStyle = 'background: var(--line2)';
+      wkStripText = isManager ? 'Los movimientos se registran en ' + FULL[wk] + '. Para otra sucursal, toca su nombre arriba.' : 'Existencias y alertas de ' + FULL[wk] + '.';
+      var which = buy ? (sit.need > 0 ? 'pedir' : null) : (chip || ['vencidos', 'sinstock', 'bajo', 'margen'].filter(function (id) { return sit.f[id] && (id !== 'sinstock' || sit.alertOut); })[0]);
+      var W = SHORT[wk];
+      actB = { label: 'Ajustar', href: 'Ajustar.dc.html' };
+      if (which === 'vencidos') actA = { label: W ? 'Registrar merma en ' + W : 'Registrar merma…', href: 'Ajustar.dc.html' };
+      else if (which === 'margen' && isManager) actA = { label: 'Editar precio', href: 'Precio.dc.html' };
+      else actA = { label: W ? 'Recibir en ' + W : 'Recibir…', href: 'Recibir.dc.html' };
+    }
+
+
+    // Buy-mode summary of what is below the usual stock.
+    var toBuy = list.filter(function (it) { return it.need > 0; });
+    var buyCost = toBuy.reduce(function (a, it) { return a + it.need * it.p.cost; }, 0);
+
+    // Facets
+    var catList = []; items.forEach(function (it) { if (catList.indexOf(it.p.cat) < 0) catList.push(it.p.cat); });
+    catList.sort();
+    var forCat = items.filter(function (it) { return matchQ(it) && matchF(it, 'cat'); });
+    var cats = catList.map(function (c, i) {
+      var on = s.cat === c;
+      return { label: c, on: on, count: forCat.filter(function (it) { return it.p.cat === c; }).length, sep: i ? 'border-top: .5px solid var(--line2)' : '',
+        dot: on ? 'border: 5.5px solid var(--sel)' : 'border: 1.5px solid var(--line)',
+        pick: function () { self.setState({ cat: on ? null : c, sub: null, attrs: {} }); } };
+    });
+    var inCat = items.filter(function (it) { return it.p.cat === s.cat; });
+    var subList = []; inCat.forEach(function (it) { if (subList.indexOf(it.p.sub) < 0) subList.push(it.p.sub); });
+    var subs = subList.map(function (x) {
+      var on = s.sub === x;
+      return { label: x, on: on, style: chipStyle(on), count: inCat.filter(function (it) { return it.p.sub === x && matchQ(it); }).length, pick: function () { self.setState({ sub: on ? null : x }); } };
+    });
+    var groups = {};
+    inCat.filter(function (it) { return !s.sub || it.p.sub === s.sub; }).forEach(function (it) {
+      Object.keys(it.p.attrs).forEach(function (k) { groups[k] = groups[k] || []; if (groups[k].indexOf(it.p.attrs[k]) < 0) groups[k].push(it.p.attrs[k]); });
+    });
+    var attrGroups = Object.keys(groups).filter(function (k) { return groups[k].length > 1 || s.attrs[k]; }).map(function (k) {
+      return { label: k, vals: groups[k].map(function (v) {
+        var on = s.attrs[k] === v;
+        return { label: v, on: on, style: chipStyle(on), pick: function () { var a = Object.assign({}, self.state.attrs); a[k] = on ? null : v; self.setState({ attrs: a }); } };
+      }) };
+    });
+    var supList = []; items.forEach(function (it) { if (supList.indexOf(it.p.sup) < 0) supList.push(it.p.sup); });
+    var sups = supList.map(function (x) { var on = supF === x; return { label: x, on: on, style: chipStyle(on), pick: function () { self.setState(supSet(on ? null : x)); } }; });
+
+    var pills = [];
+    if (!buy && chipObj) pills.push({ label: chipObj.label, aria: 'Quitar ' + chipObj.label, hasDot: true, dot: 'background: var(--selInk)', remove: function () { self.setState({ chip: '' }); } });
+    if (s.cat) pills.push({ label: s.cat + (s.sub ? ' › ' + s.sub : ''), aria: 'Quitar categoría', remove: function () { self.setState({ cat: null, sub: null, attrs: {} }); } });
+    Object.keys(s.attrs).forEach(function (k) { if (s.attrs[k]) pills.push({ label: k + ': ' + s.attrs[k], aria: 'Quitar ' + k, remove: function () { var a = Object.assign({}, self.state.attrs); a[k] = null; self.setState({ attrs: a }); } }); });
+    if (supF && !buy) pills.push({ label: 'Proveedor ' + supF, aria: 'Quitar proveedor', remove: function () { self.setState(supSet(null)); } });
+    var fCount = pills.length;
+    if (s.all) pills.push({ label: 'Todo el catálogo', aria: 'Volver', remove: function () { self.setState({ all: false }); } });
+
+    var resting = !anyFilter && !s.all;
+    var restView = resting && !buy;
+    // Display counts for the real catalog (test data holds only a sample).
+    var CAT_N = { 'Medicamentos': 1240, 'Curación': 310, 'Higiene personal': 280, 'Perfumería': 140, 'Juguetes y regalos': 85, 'Salud sexual': 60, 'Pilas y otros': 45 };
+    var TONE = { out: 'var(--out)', low: 'var(--low)', mute: 'var(--faint)' };
+
+    var syncMode = this.props.sync || 'sincronizando';
+    var SYNC = {
+      sincronizando: { on: true, text: 'Sincronizando catálogo · 600 de 3,389', dot: 'background: var(--sel)', bar: true },
+      aldia: { on: false },
+      sinconexion: { on: true, text: 'Sin conexión · catálogo de hace 2 h. La búsqueda sigue funcionando.', dot: 'background: var(--low)' },
+      error: { on: true, text: 'No se pudo sincronizar con Square', dot: 'background: var(--out)', retry: true }
+    }[syncMode];
+
+    return {
+      themeVars: themeVars, isManager: isManager,
+      scopeName: scopeName, scopeAria: 'Sucursal: ' + scopeName,
+      hasCreated: !!s.created && !!sv, createdText: 'Producto creado', createdSub: 'Suero oral sabor coco 625 ml · entraron 6 a ' + FULL[wk],
+      closeCreated: function () { self.setState({ created: false }); },
+      q: s.q, hasQ: !!s.q, setQ: function (e) { self.setState({ q: e.target.value }); }, clearQ: function () { self.setState({ q: '' }); },
+
+      chips: buy ? BUY_CHIPS.map(function (c) {
+        var n = base.filter(c.test).length, on = c.id === bchip;
+        return { label: c.label, count: String(n), on: on,
+          style: on ? 'background: var(--ink); color: var(--card)' : 'background: var(--card); color: var(--ink2); box-shadow: inset 0 0 0 .5px var(--line)',
+          dot: 'background: ' + (on ? 'var(--selInk)' : ({ sel: 'var(--sel)', out: 'var(--out)', low: 'var(--low)', mute: 'var(--faint)' })[c.tone]),
+          countStyle: on ? 'opacity: .85' : 'color: var(--muted)',
+          x: on && c.id !== 'pedir',
+          stick: on && c.id !== 'pedir' ? 'position: sticky; left: 0; right: 0; z-index: 1; background: var(--paper); padding: 0 4px; margin: 0 -4px' : '', aria: on ? c.label + ', quitar' : c.label,
+          pick: function () { self.setState({ bchip: on ? 'pedir' : c.id }); } };
+      }) : CHIPS.map(function (c) {
+        var n = base.filter(function (it) { return it.f[c.id]; }).length;
+        var on = c.id === chip;
+        return { label: c.label, count: String(n), on: on,
+          style: on ? 'background: var(--ink); color: var(--card)' : (n ? 'background: var(--card); color: var(--ink2); box-shadow: inset 0 0 0 .5px var(--line)' : 'background: transparent; color: var(--faint); box-shadow: 0 0 0 .5px var(--line)'),
+          dot: 'background: ' + (on ? 'var(--selInk)' : (n ? TONE[c.tone] : 'var(--line)')),
+          countStyle: on ? 'opacity: .85' : 'color: var(--muted)',
+          x: on,
+          stick: on ? 'position: sticky; left: 0; right: 0; z-index: 1; background: var(--paper); padding: 0 4px; margin: 0 -4px' : '', aria: on ? c.label + ', quitar filtro' : c.label,
+          toneDot: 'background: ' + (n ? TONE[c.tone] : 'var(--line)'), radio: on ? 'border: 5.5px solid var(--sel)' : 'border: 1.5px solid var(--line)',
+          sep: CHIPS.indexOf(c) ? 'border-top: .5px solid var(--line2)' : 'border-top: 0',
+          pick: function () { self.setState({ chip: on ? '' : c.id }); } };
+      }),
+
+      openFilters: function () { self.setState({ sheet: 'filters' }); },
+      hasFilters: fCount > 0, filterN: String(fCount), filterAria: fCount ? 'Filtros, ' + fCount + (fCount === 1 ? ' activo' : ' activos') : 'Filtros',
+      filterCount: fCount ? ' · ' + fCount : '', filterBtnStyle: fCount ? 'background: var(--ink); color: var(--card)' : 'background: var(--card); color: var(--ink2); box-shadow: inset 0 0 0 .5px var(--line)',
+      openSort: function () { self.setState({ sheet: 'sort' }); },
+      sortLabel: SORTS.filter(function (o) { return o.id === sort; })[0].label,
+      buy: buy, toggleBuy: function () { var st = self.state; self.setState(!st.buy && !st.supB && st.sup ? { buy: true, supB: st.sup } : { buy: !st.buy }); }, buyStyle: chipStyle(buy),
+      hasPills: pills.length > 0, pills: pills,
+
+      buySummary: buy && bchip !== 'todo' && toBuy.length > 0, buyCount: toBuy.length + (toBuy.length === 1 ? ' producto con menos de 2 semanas' : ' productos con menos de 2 semanas'), buyCost: '~' + money(buyCost) + ' a costo',
+      restView: restView, showResults: !restView,
+      recentRows: recentRows,
+      catTiles: Object.keys(CAT_N).map(function (c) { return { label: c, count: CAT_N[c].toLocaleString('en-US') + ' productos', pick: function () { self.setState({ cat: c, sub: null, attrs: {} }); } }; }),
+      showAll: function () { self.setState({ all: true }); },
+      compact: !!s.compact,
+      listPad: 'padding-bottom: ' + (s.sel ? 470 : 150) + 'px',
+      sheetOpen: !!sv, sheetLarge: !!sv && s.detent === 'large', sheetMedium: !!sv && s.detent !== 'large',
+      sheetTop: s.detent === 'large' ? 'top: 56px' : 'top: 420px',
+      toggleDetent: function () { self.setState({ detent: self.state.detent === 'large' ? 'medium' : 'large' }); },
+      detentLabel: s.detent === 'large' ? 'Reducir' : 'Ampliar',
+      detentText: s.detent === 'large' ? 'Ver menos' : 'Ver todo',
+      collapse: function () { self.setState({ detent: 'medium' }); },
+      sheetScroll: function (e) { if (self.state.detent !== 'large' && e.target.scrollTop > 6) self.setState({ detent: 'large' }); },
+      closeSheet: function () { self.setState({ sel: null, detent: 'medium' }); },
+      sv: sv || {}, sPos: sPos, prev: prev, next: next,
+      prevStyle: selIdx > 0 ? 'opacity: 1' : 'opacity: .3; pointer-events: none',
+      nextStyle: selIdx >= 0 && selIdx < navRows.length - 1 ? 'opacity: 1' : 'opacity: .3; pointer-events: none',
+      sTotal: sTotal, sBranches: sBranches, sPrice: sPrice, sCost: sCost, sMargin: sMargin, sMarginStyle: sMarginStyle, sSupLine: sSupLine,
+      sLots: sLots, sActivity: sActivity,
+      wkStripStyle: wkStripStyle, wkStripText: wkStripText, actA: actA, actB: actB,
+      onScroll: function (e) { var c = e.target.scrollTop > 56; if (c !== !!self.state.compact) self.setState({ compact: c }); },
+      stickyStyle: s.compact ? 'box-shadow: 0 .5px 0 var(--line)' : 'box-shadow: none',
+      recents: items.filter(function (it) { return it.p.recent; }).map(function (it) { return { name: it.p.name, price: money(it.p.price), stock: it.st + ' uds' }; }),
+
+      resultTitle: (function () {
+        var parts = [];
+        if (activeLabel) parts.push(activeLabel);
+        if (qn) parts.push('«' + s.q.trim() + '»');
+        if (s.cat) parts.push(s.sub || s.cat);
+        if (supF) parts.push(supF);
+        var n = list.length + (list.length === 1 ? ' producto' : ' productos');
+        if (!parts.length) return s.all && !buy ? 'Todo el catálogo · 3,389' : n;
+        return parts.join(' · ') + ' — ' + n;
+      })(),
+      sortPhrase: sort === 'rel' || PHRASE[eff] ? PHRASE[eff] : '', countTxt: s.all && !anyFilter && !buy ? '3,389' : String(list.length),
+      hasClear: [activeLabel, qn, s.cat, supF].filter(Boolean).length >= 2,
+      clearAll: function () { self.setState(supSet(null, { q: '', chip: '', bchip: 'pedir', cat: null, sub: null, attrs: {} })); },
+      hasFallback: !!qn && !!activeLabel && outside > 0,
+      fallbackText: outside + (outside === 1 ? ' más fuera de ' : ' más fuera de ') + activeLabel,
+      fallbackGo: function () { self.setState(buy ? { bchip: 'todo' } : { chip: '' }); },
+      supBg: supF ? 'color-mix(in oklab, var(--sel) 8%, var(--card))' : 'var(--card)',
+      supVerb: supF ? 'Comprando a' : 'Proveedor',
+      supName: supF || 'Todos',
+      hasSup: !!supF, clearSup: function () { self.setState(supSet(null)); },
+      openSup: function () { self.setState({ sheet: 'sup' }); },
+      supOpen: s.sheet === 'sup',
+      supOpts: [null].concat(supList).map(function (x, i) {
+        var pool = items.filter(function (it) { return matchQ(it) && matchF(it, 'sup') && (!x || it.p.sup === x) && it.need > 0; });
+        var on = (supF || null) === x;
+        return { label: x || 'Todos los proveedores', on: on, sep: i ? 'border-top: .5px solid var(--line2)' : '',
+          hint: pool.length ? pool.length + ' por pedir · ~' + money(pool.reduce(function (a, it) { return a + it.need * it.p.cost; }, 0)) : 'Nada por pedir',
+          pick: function () { self.setState(supSet(x, { sheet: null })); } };
+      }),
+      hasExplain: buy || !!chipObj, explain: buy ? bObj.explain : (chipObj ? chipObj.explain : ''),
+      rows: rows, hasRows: rows.length > 0, noRows: rows.length === 0,
+      emptyTitle: qn ? 'Sin resultados para «' + s.q.trim() + '»' : 'Nada con estos filtros',
+      resetAll: function () { self.setState(supSet(null, { q: '', chip: '', cat: null, sub: null, attrs: {} })); },
+
+      syncOn: !!SYNC.on, syncText: SYNC.text || '', syncDot: SYNC.dot || '', syncBar: !!SYNC.bar, syncRetry: !!SYNC.retry,
+
+      filtersOpen: s.sheet === 'filters', sortOpen: s.sheet === 'sort',
+      closeSheets: function () { self.setState({ sheet: null }); },
+      clearFilters: function () { self.setState(supSet(null, { cat: null, sub: null, attrs: {} })); },
+      cats: cats, hasCat: !!s.cat, noCat: !s.cat, catName: s.cat || '', subs: subs, attrGroups: attrGroups, sups: sups,
+      seeLabel: 'Ver ' + list.length + (list.length === 1 ? ' producto' : ' productos'),
+      sorts: SORTS.map(function (o, i) { var on = o.id === sort; return { label: o.label, hint: o.hint, on: on, sep: i ? 'border-top: .5px solid var(--line2)' : '', pick: function () { self.setState({ sort: o.id, sheet: null }); } }; })
+    };
+  }
+}
+</script>
+</body>
+</html>
