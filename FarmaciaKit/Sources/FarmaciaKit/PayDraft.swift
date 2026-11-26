@@ -74,7 +74,7 @@ public struct PayDraft: Sendable {
     /// The bill's own name ("Renta", "Nómina"), for the toast.
     public var occurrenceName: String { occurrence.name }
 
-    private var isPayroll: Bool { occurrence.kind == .payroll }
+    public var isPayroll: Bool { occurrence.kind == .payroll }
 
     public var title: String {
         if isPayroll { return "Pagar nómina" }

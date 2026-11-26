@@ -17,7 +17,13 @@
 		EF2BA2F01F33EBE2E9F5403D /* AdjustmentRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 383E46FC29408F8852C796C3 /* AdjustmentRow.swift */; };
 		7BBE7156191797A1D07BEAE3 /* ReceivingRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D0C57A4A003A2A20B5377FE /* ReceivingRow.swift */; };
 		37E697342F32AC3200F6CB5D /* ExpenseFormView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37E697302F32AC3200F6CB5D /* ExpenseFormView.swift */; };
-		37E697352F32AC3200F6CB5D /* ExpensesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37E697312F32AC3200F6CB5D /* ExpensesView.swift */; };
+		D21000000000000000000100 /* ExpensesViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000100 /* ExpensesViewModel.swift */; };
+		D21000000000000000000101 /* GastosView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000101 /* GastosView.swift */; };
+		D21000000000000000000102 /* DueCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000102 /* DueCard.swift */; };
+		D21000000000000000000103 /* MonthSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000103 /* MonthSection.swift */; };
+		D21000000000000000000104 /* PaySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000104 /* PaySheet.swift */; };
+		D21000000000000000000105 /* GastosViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000105 /* GastosViewModel.swift */; };
+		D21000000000000000000106 /* SnoozeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000106 /* SnoozeStore.swift */; };
 		37E697362F32AC3200F6CB5D /* ExpenseDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37E6972F2F32AC3200F6CB5D /* ExpenseDetailView.swift */; };
 		37E6973C2F32F2A400F6CB5D /* ProductDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37E697382F32F2A400F6CB5D /* ProductDetailView.swift */; };
 		37E6973D2F32F2A400F6CB5D /* ProductsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37E697392F32F2A400F6CB5D /* ProductsView.swift */; };
@@ -155,7 +161,13 @@
 		2F07F452947561CD91FFF44E /* ProductsAgingViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductsAgingViewModel.swift; sourceTree = "<group>"; };
 		37E6972F2F32AC3200F6CB5D /* ExpenseDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseDetailView.swift; sourceTree = "<group>"; };
 		37E697302F32AC3200F6CB5D /* ExpenseFormView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseFormView.swift; sourceTree = "<group>"; };
-		37E697312F32AC3200F6CB5D /* ExpensesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpensesView.swift; sourceTree = "<group>"; };
+		D21100000000000000000100 /* ExpensesViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpensesViewModel.swift; sourceTree = "<group>"; };
+		D21100000000000000000101 /* GastosView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GastosView.swift; sourceTree = "<group>"; };
+		D21100000000000000000102 /* DueCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DueCard.swift; sourceTree = "<group>"; };
+		D21100000000000000000103 /* MonthSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonthSection.swift; sourceTree = "<group>"; };
+		D21100000000000000000104 /* PaySheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaySheet.swift; sourceTree = "<group>"; };
+		D21100000000000000000105 /* GastosViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GastosViewModel.swift; sourceTree = "<group>"; };
+		D21100000000000000000106 /* SnoozeStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnoozeStore.swift; sourceTree = "<group>"; };
 		37E697372F32F2A400F6CB5D /* CreateProductView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreateProductView.swift; sourceTree = "<group>"; };
 		DD00000200000005 /* CreateProductViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreateProductViewModel.swift; sourceTree = "<group>"; };
 		37E697382F32F2A400F6CB5D /* ProductDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductDetailView.swift; sourceTree = "<group>"; };
@@ -304,7 +316,13 @@
 			children = (
 				37E6972F2F32AC3200F6CB5D /* ExpenseDetailView.swift */,
 				37E697302F32AC3200F6CB5D /* ExpenseFormView.swift */,
-				37E697312F32AC3200F6CB5D /* ExpensesView.swift */,
+				D21100000000000000000100 /* ExpensesViewModel.swift */,
+				D21100000000000000000101 /* GastosView.swift */,
+				D21100000000000000000102 /* DueCard.swift */,
+				D21100000000000000000103 /* MonthSection.swift */,
+				D21100000000000000000104 /* PaySheet.swift */,
+				D21100000000000000000105 /* GastosViewModel.swift */,
+				D21100000000000000000106 /* SnoozeStore.swift */,
 				GG00000200000002 /* PayrollView.swift */,
 				GG00000200000003 /* PayrollViewModel.swift */,
 			);
@@ -828,7 +846,13 @@
 				DD00000100000008 /* ImageUploadResponse.swift in Sources */,
 				F000000100000021 /* Inventory.swift in Sources */,
 				37E697342F32AC3200F6CB5D /* ExpenseFormView.swift in Sources */,
-				37E697352F32AC3200F6CB5D /* ExpensesView.swift in Sources */,
+				D21000000000000000000100 /* ExpensesViewModel.swift in Sources */,
+				D21000000000000000000101 /* GastosView.swift in Sources */,
+				D21000000000000000000102 /* DueCard.swift in Sources */,
+				D21000000000000000000103 /* MonthSection.swift in Sources */,
+				D21000000000000000000104 /* PaySheet.swift in Sources */,
+				D21000000000000000000105 /* GastosViewModel.swift in Sources */,
+				D21000000000000000000106 /* SnoozeStore.swift in Sources */,
 				37E697362F32AC3200F6CB5D /* ExpenseDetailView.swift in Sources */,
 				F000000100000022 /* Adjustment.swift in Sources */,
 				F000000100000023 /* Expense.swift in Sources */,
