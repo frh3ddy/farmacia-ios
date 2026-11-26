@@ -40,6 +40,7 @@ struct GastosView: View {
             }
         }
         .overlay(alignment: .bottom) { ToastBanner(model: model) }
+        .animation(.default, value: model.toast)
         .sheet(isPresented: $showAddExpense, onDismiss: { Task { await model.reload() } }) {
             ExpenseFormView(viewModel: legacy, expense: nil)
         }

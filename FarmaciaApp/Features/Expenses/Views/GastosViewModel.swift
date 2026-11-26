@@ -106,7 +106,6 @@ final class GastosViewModel {
         let store = storeId
         let wanted = month
         let general = canSeeGeneral
-        monthLoad = .loading
         let task = Task { [weak self] in
             guard let self else { return }
             do {
@@ -127,6 +126,7 @@ final class GastosViewModel {
 
     func goToMonth(_ target: MonthYear) async {
         month = target
+        monthLoad = .loading
         await loadMonth()
     }
 
