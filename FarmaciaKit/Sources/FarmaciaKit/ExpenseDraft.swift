@@ -35,6 +35,8 @@ public struct ExpenseDraft: Sendable {
     public var notes = ""
     /// "Corresponde a": nil means the month of the date.
     public var countsIn: MonthYear?
+    /// Payroll only: the week being paid (Monday to Sunday).
+    public var payrollWeek: ClosedRange<StoreDay>?
 
     public private(set) var paidDate: StoreDay
     public var dueDate: StoreDay
@@ -98,8 +100,35 @@ public struct ExpenseDraft: Sendable {
         return parts.joined(separator: " · ")
     }
 
+    // MARK: Month (D5)
+
+    private var dateMonth: MonthYear { MonthYear(year: date.year, month: date.month) }
+
     /// The month the expense counts in.
-    public var countedMonth: MonthYear { countsIn ?? MonthYear(year: date.year, month: date.month) }
+    public var countedMonth: MonthYear { countsIn ?? dateMonth }
+
+    /// The menu: the date's month, the 3 before and the 2 after.
+    public var monthOptions: [MonthYear] { (-3...2).map { dateMonth.adding(months: $0) } }
+
+    /// Payroll counts in its week, so the month isn't chosen.
+    public var monthIsReadOnly: Bool { type == .payroll && payrollWeek != nil }
+
+    /// What to send as periodStart/periodEnd: the week, a whole other month, or nothing.
+    public var period: (start: StoreDay, end: StoreDay)? {
+        if monthIsReadOnly, let week = payrollWeek { return (week.lowerBound, week.upperBound) }
+        guard let month = countsIn, month != dateMonth else { return nil }
+        return (month.days.lowerBound, month.days.upperBound)
+    }
+
+    public var monthHint: String {
+        if monthIsReadOnly, let week = payrollWeek { return "La semana \(week.lowerBound.rangeText(to: week.upperBound))" }
+        guard let month = countsIn, month != dateMonth else { return "El mes en el que se usó o se consumió" }
+        let counts = MonthYear.monthNames[month.month - 1].lowercased()
+        if dateMonth < month {
+            return "Pagado antes: cuenta en \(counts), no en \(MonthYear.monthNames[dateMonth.month - 1].lowercased())"
+        }
+        return "Pagado tarde: cuenta en el mes que se usó"
+    }
 
     private static func chipLabel(_ type: ExpenseCategory) -> String {
         chips.first { $0.type == type }?.label ?? type.title

@@ -141,3 +141,63 @@ struct ExpenseDraftTests {
         #expect(ExpenseDraft.chips.first?.type == .payroll)
     }
 }
+
+struct ExpenseDraftMonthTests {
+    @Test("given paid 23 nov counted in noviembre, should send no period")
+    func sameMonth() {
+        var d = draft()
+        d.type = .rent
+        #expect(d.period == nil)
+        d.countsIn = MonthYear(year: 2026, month: 11)
+        #expect(d.period == nil)
+    }
+
+    @Test("given counted in diciembre, should send 1 to 31 dic and the early-payment hint")
+    func nextMonth() {
+        var d = draft()
+        d.type = .rent
+        d.countsIn = MonthYear(year: 2026, month: 12)
+        #expect(d.period?.start == StoreDay(year: 2026, month: 12, day: 1))
+        #expect(d.period?.end == StoreDay(year: 2026, month: 12, day: 31))
+        #expect(d.monthHint == "Pagado antes: cuenta en diciembre, no en noviembre")
+    }
+
+    @Test("given counted in octubre, should hint paid late")
+    func lateMonth() {
+        var d = draft()
+        d.countsIn = MonthYear(year: 2026, month: 10)
+        #expect(d.monthHint == "Pagado tarde: cuenta en el mes que se usó")
+        #expect(d.period?.end == StoreDay(year: 2026, month: 10, day: 31))
+    }
+
+    @Test("given no override, should hint the month it was used")
+    func defaultHint() {
+        #expect(draft().monthHint == "El mes en el que se usó o se consumió")
+    }
+
+    @Test("given the date, should offer 3 months before and 2 after, in order")
+    func options() {
+        let names = draft().monthOptions.map { $0.month }
+        #expect(names == [8, 9, 10, 11, 12, 1])
+        #expect(draft().monthOptions.last?.year == 2027)
+    }
+
+    @Test("given the date moves to another month, should keep the month override relative to nothing: default follows the date")
+    func followsDate() {
+        var d = draft()
+        d.setPaidDate(StoreDay(year: 2026, month: 11, day: 1))
+        #expect(d.countedMonth == MonthYear(year: 2026, month: 11))
+    }
+
+    @Test("given payroll for 16 – 22 nov, should use the week as the period and the month read only")
+    func payrollWeek() {
+        var d = draft()
+        d.type = .payroll
+        d.payrollWeek = StoreDay(year: 2026, month: 11, day: 16)...StoreDay(year: 2026, month: 11, day: 22)
+        d.countsIn = MonthYear(year: 2026, month: 12)
+        #expect(d.period?.start == StoreDay(year: 2026, month: 11, day: 16))
+        #expect(d.period?.end == StoreDay(year: 2026, month: 11, day: 22))
+        #expect(d.monthIsReadOnly)
+        #expect(d.monthHint == "La semana 16 – 22 nov")
+    }
+}
