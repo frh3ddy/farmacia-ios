@@ -35,6 +35,7 @@ final class GastoNuevoViewModel {
     private var lastTask: Task<Void, Never>?
     private var payrollTask: Task<Void, Never>?
     private var createdRule: RecurringRule?
+    private var peopleLoading = false
 
     init(role: StaffRole, storeId: String, storeName: String, today: StoreDay = .today()) {
         self.storeId = storeId
@@ -50,12 +51,23 @@ final class GastoNuevoViewModel {
     // MARK: Type
 
     func pick(_ type: ExpenseCategory) {
+        let wasPayroll = draft.type == .payroll
         draft.type = type
         if type == .payroll {
             draft.isGeneral = false
             draft.repeats = false
+            // Payroll is booked as paid; the paid/owed choice is hidden for it.
+            draft.isPaid = true
             Task { await loadPeople() }
         } else {
+            if wasPayroll, entry != nil {
+                // Don't carry a person's pay into another type.
+                draft.amountText = ""
+                draft.what = ""
+                draft.vendor = ""
+            }
+            payrollTask?.cancel()
+            payrollLoading = false
             entry = nil
             selectedPersonId = nil
             loadLast()
@@ -85,7 +97,9 @@ final class GastoNuevoViewModel {
     // MARK: Payroll
 
     func loadPeople() async {
-        guard people.isEmpty, !draft.isOffline else { return }
+        guard people.isEmpty, !draft.isOffline, !peopleLoading else { return }
+        peopleLoading = true
+        defer { peopleLoading = false }
         payrollError = nil
         do {
             async let members = client.teamMembers()
