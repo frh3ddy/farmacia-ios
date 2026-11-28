@@ -35,6 +35,15 @@ public struct ExpenseDraft: Sendable {
     public var notes = ""
     /// "Corresponde a": nil means the month of the date.
     public var countsIn: MonthYear?
+    /// "Se repite" (owner, accountant, not payroll).
+    public var repeats = false
+    public var repeatFreq: RecurringFrequency = .monthly
+    /// Day of the month for Mensual, Cada 2 meses and Anual; nil means the date's day.
+    public var repeatDay: Int?
+    /// 0 = domingo … 6, for Semanal and Quincenal; nil means the date's weekday.
+    public var repeatWeekday: Int?
+    /// "Aviso": 0, 1, 3 or 7 days before; nil is Sin aviso.
+    public var remindDaysBefore: Int? = 3
     /// Payroll only: the week being paid (Monday to Sunday).
     public var payrollWeek: ClosedRange<StoreDay>?
 
