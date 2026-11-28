@@ -1,0 +1,267 @@
+import Foundation
+import Observation
+import FarmaciaKit
+
+// MARK: - Gastos view model (S21)
+//
+// Fetches Por pagar (store, plus general for owner and accountant) and one month
+// of expenses, then hands the raw data to FarmaciaKit (`DueList`, `ExpenseMonth`,
+// `PayDraft`, `PayToast`) which decides every word and number on screen. This
+// class only does the network, the loading states and the pay flow.
+
+@MainActor
+@Observable
+final class GastosViewModel {
+    enum Load<Value> {
+        case loading
+        case loaded(Value)
+        case failed(String)
+    }
+
+    // MARK: Who and where
+
+    private(set) var storeId = ""
+    private(set) var storeName = "Sucursal"
+    private(set) var canSeeGeneral = false
+    private(set) var canJoinOtherStores = false
+    private(set) var locationNames: [String: String] = [:]
+
+    // MARK: Por pagar
+
+    private(set) var due: Load<DueList> = .loading
+    private var upcoming: [UpcomingExpense] = []
+    private var payrollUnavailable = false
+
+    // MARK: Month
+
+    private(set) var month = MonthYear(date: .now, timeZone: TimeZone(identifier: "America/Mexico_City")!)
+    private(set) var monthLoad: Load<ExpenseMonth> = .loading
+
+    // MARK: Pay sheet
+
+    var draft: PayDraft?
+    private(set) var isPaying = false
+    private(set) var payError: String?
+
+    // MARK: Toast
+
+    private(set) var toast: String?
+
+    private let client = APIClient.shared
+    private let snoozes: SnoozeStore
+    private var dueTask: Task<Void, Never>?
+    private var monthTask: Task<Void, Never>?
+    private var toastTask: Task<Void, Never>?
+
+    init(snoozes: SnoozeStore? = nil) {
+        self.snoozes = snoozes ?? .shared
+    }
+
+    // MARK: - Session
+
+    /// Reads who is signed in and where. Returns true when the store changed, so the caller reloads.
+    func configure(role: StaffRole?, store: SessionLocation?, locations: [SessionLocation]) -> Bool {
+        let changed = store?.id != storeId
+        storeId = store?.id ?? ""
+        storeName = store?.name ?? "Sucursal"
+        // D6: the encargado never sees general rows. Contador gets the owner's view.
+        canSeeGeneral = role == .owner || role == .accountant
+        canJoinOtherStores = locations.count > 1
+        locationNames = Dictionary(locations.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+        return changed
+    }
+
+    // MARK: - Loading
+
+    func reload() async {
+        async let a: Void = loadDue()
+        async let b: Void = loadMonth()
+        _ = await (a, b)
+    }
+
+    func loadDue() async {
+        dueTask?.cancel()
+        let store = storeId
+        let general = canSeeGeneral
+        let task = Task { [weak self] in
+            guard let self else { return }
+            do {
+                let result = try await self.fetchDue(store: store, general: general)
+                guard !Task.isCancelled, store == self.storeId else { return }
+                self.upcoming = result.upcoming
+                self.payrollUnavailable = result.unavailable
+                self.rules = result.rules
+                self.due = .loaded(self.makeDueList(rules: result.rules))
+                // "Falta pagar del mes" reads the same upcoming list. The month request can finish first,
+                // or before a payment is reflected, so rebuild it whenever Por pagar lands.
+                if case .loaded = self.monthLoad { self.monthLoad = .loaded(self.makeMonth()) }
+            } catch {
+                guard !Task.isCancelled, store == self.storeId else { return }
+                self.due = .failed(Self.message(error, fallback: "No pudimos cargar lo que hay por pagar."))
+            }
+        }
+        dueTask = task
+        await task.value
+    }
+
+    func loadMonth() async {
+        monthTask?.cancel()
+        let store = storeId
+        let wanted = month
+        let general = canSeeGeneral
+        let task = Task { [weak self] in
+            guard let self else { return }
+            do {
+                let result = try await self.fetchMonth(wanted, store: store, general: general)
+                // A newer month or another store was asked for while this was in flight.
+                guard !Task.isCancelled, store == self.storeId, wanted == self.month else { return }
+                self.expenses = result.store
+                self.generalExpenses = result.general
+                self.monthLoad = .loaded(self.makeMonth())
+            } catch {
+                guard !Task.isCancelled, store == self.storeId, wanted == self.month else { return }
+                self.monthLoad = .failed(Self.message(error, fallback: "No pudimos cargar los gastos del mes."))
+            }
+        }
+        monthTask = task
+        await task.value
+    }
+
+    func goToMonth(_ target: MonthYear) async {
+        month = target
+        monthLoad = .loading
+        await loadMonth()
+    }
+
+    // MARK: Fetch
+
+    private var rules: [RecurringRule] = []
+    private var expenses: [ExpenseRecord] = []
+    private var generalExpenses: [ExpenseRecord] = []
+
+    private func fetchDue(store: String, general: Bool) async throws -> (upcoming: [UpcomingExpense], unavailable: Bool, rules: [RecurringRule]) {
+        async let own: UpcomingResponse = client.request(endpoint: .upcomingExpenses, queryParams: ExpenseQuery.upcoming(locationId: store))
+        async let ownRules: RecurringRulesEnvelope = client.request(endpoint: .recurringExpenses, queryParams: ExpenseQuery.rules(locationId: store))
+        var all = try await own
+        var rules = try await ownRules.data
+        var items = all.data
+        var unavailable = all.payrollUnavailable
+        if general {
+            // D8: the business's own bills, listed after the store's.
+            async let more: UpcomingResponse = client.request(endpoint: .upcomingExpenses, queryParams: ExpenseQuery.upcoming(locationId: nil, general: true))
+            async let moreRules: RecurringRulesEnvelope = client.request(endpoint: .recurringExpenses, queryParams: ExpenseQuery.rules(locationId: nil, general: true))
+            all = try await more
+            items += all.data
+            rules += try await moreRules.data
+            unavailable = unavailable || all.payrollUnavailable
+        }
+        return (items, unavailable, rules)
+    }
+
+    private func fetchMonth(_ month: MonthYear, store: String, general: Bool) async throws -> (store: [ExpenseRecord], general: [ExpenseRecord]) {
+        async let own: ExpenseListEnvelope = client.request(endpoint: .listExpenses, queryParams: ExpenseQuery.month(month, locationId: store))
+        guard general else { return (try await own.data, []) }
+        async let shared: ExpenseListEnvelope = client.request(endpoint: .listExpenses, queryParams: ExpenseQuery.month(month, locationId: nil, general: true))
+        return (try await own.data, try await shared.data)
+    }
+
+    // MARK: Build
+
+    private var today: StoreDay { StoreDay.today() }
+
+    private func makeDueList(rules: [RecurringRule]) -> DueList {
+        let store = upcoming.filter { $0.locationId != nil }
+        let general = upcoming.filter { $0.locationId == nil }
+        return DueList.make(store: store, general: general, rules: rules, payrollUnavailable: payrollUnavailable,
+                            snoozes: snoozes.snoozes, storeName: storeName, today: today, now: .now)
+    }
+
+    private func makeMonth() -> ExpenseMonth {
+        ExpenseMonth.make(expenses: expenses, general: generalExpenses, upcoming: upcoming, payrollUnavailable: payrollUnavailable,
+                          month: month, today: today, storeName: storeName, canSeeGeneral: canSeeGeneral)
+    }
+
+    // MARK: - Snooze
+
+    func snooze(_ rowId: String) async {
+        guard case .loaded(let list) = due, let row = list.rows.first(where: { $0.id == rowId }) else { return }
+        let scheduled = await snoozes.snooze(rowId, name: row.name)
+        due = .loaded(makeDueList(rules: rules))
+        show(scheduled ? Snoozes.toast(for: row.name) : "Lo ocultamos hasta mañana a las 9:00 a.m. Activa las notificaciones para que te avisemos.")
+    }
+
+    // MARK: - Pay
+
+    func openPay(_ rowId: String) {
+        guard case .loaded(let list) = due, let occurrence = list.occurrence(id: rowId) else { return }
+        payError = nil
+        draft = PayDraft(occurrence, rule: list.rule(for: rowId), storeName: storeName, today: today, canJoinOtherStores: canJoinOtherStores)
+    }
+
+    func closePay() {
+        draft = nil
+        payError = nil
+    }
+
+    /// Books the payment. Returns true when the sheet can close.
+    /// Each request carries a `clientRequestId` made when the sheet opened, so a retry after a
+    /// timeout or a half-finished payroll replays instead of booking twice.
+    func pay() async -> Bool {
+        guard let draft, draft.canPay, !isPaying, case .loaded = due else { return false }
+        let occurrenceId = draft.occurrenceId
+        let name = draft.occurrenceName
+        isPaying = true
+        payError = nil
+        defer { isPaying = false }
+
+        var booked: [ExpenseRecord] = []
+        var alreadyRegistered = false
+        for request in draft.requests {
+            do {
+                let response: PayResponse = try await client.request(endpoint: .payUpcomingExpense(id: occurrenceId), body: request)
+                booked += response.data.expenses
+            } catch let error as NetworkError where error.isAlreadyRegistered {
+                // It went through the first time (a retry); carry on with any request not yet made.
+                alreadyRegistered = true
+            } catch {
+                payError = Self.message(error, fallback: "No pudimos registrar el pago.")
+                if !booked.isEmpty { payError = (payError ?? "") + " Una parte ya quedó registrada: al reintentar no se repite." }
+                await reload()
+                return false
+            }
+        }
+
+        snoozes.cancel(occurrenceId)
+        self.draft = nil
+        show(booked.isEmpty && alreadyRegistered
+             ? "Este pago ya se registró."
+             : PayToast.text(name: name, booked: booked, storeId: storeId, locationNames: locationNames))
+        await reload()
+        return true
+    }
+
+    // MARK: - Toast
+
+    func show(_ text: String) {
+        toast = text
+        toastTask?.cancel()
+        toastTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(6))
+            guard !Task.isCancelled else { return }
+            self?.toast = nil
+        }
+    }
+
+    func dismissToast() {
+        toastTask?.cancel()
+        toast = nil
+    }
+
+    // MARK: - Errors
+
+    /// The API's own Spanish message when it sent one, else `fallback`.
+    private static func message(_ error: Error, fallback: String) -> String {
+        if let network = error as? NetworkError, let text = network.errorDescription, !text.isEmpty { return text }
+        return fallback
+    }
+}

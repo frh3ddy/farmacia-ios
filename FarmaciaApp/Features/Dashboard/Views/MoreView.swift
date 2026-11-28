@@ -17,7 +17,7 @@ struct MoreView: View {
             List {
                 if authManager.canManageExpenses {
                     NavigationLink {
-                        ExpensesView()
+                        GastosView()
                     } label: {
                         Label("Gastos", systemImage: "creditcard")
                     }

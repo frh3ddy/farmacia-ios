@@ -1,0 +1,83 @@
+import SwiftUI
+import FarmaciaKit
+
+// MARK: - Gastos (S21)
+//
+// The Gastos board: Por pagar on top (what's due now, one tap to pay), then one
+// month of expenses with its totals, chips and rows. Every word and number comes
+// from FarmaciaKit through `GastosViewModel`; this file only lays them out with
+// the S0 tokens (docs/design/boards/Gastos.dc.html).
+
+struct GastosView: View {
+    @EnvironmentObject private var authManager: AuthManager
+    @State private var model = GastosViewModel()
+    @State private var chip: ExpenseMonth.Chip = .all
+    @State private var showAddExpense = false
+    @State private var selectedExpenseId: String?
+    @State private var legacy = ExpensesViewModel()
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                Text("Lo que registres aquí es gasto de \(model.storeName).")
+                    .font(.footnote)
+                    .foregroundStyle(Color.ds.muted)
+                    .padding(.horizontal, DS.Space.gutterList)
+                    .padding(.top, DS.Space.s3)
+
+                DueCard(model: model)
+                MonthSection(model: model, chip: $chip)
+            }
+            .padding(.bottom, DS.Space.s7)
+        }
+        .background(Color.ds.paper)
+        .navigationTitle("Gastos")
+        .navigationBarTitleDisplayMode(.large)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                // D5: "+" opens today's form until S22 replaces it.
+                Button("Agregar gasto", systemImage: "plus") { showAddExpense = true }
+            }
+        }
+        .overlay(alignment: .bottom) { ToastBanner(model: model) }
+        .animation(.default, value: model.toast)
+        .sheet(isPresented: $showAddExpense, onDismiss: { Task { await model.reload() } }) {
+            ExpenseFormView(viewModel: legacy, expense: nil)
+        }
+        .sheet(isPresented: Binding(get: { model.draft != nil }, set: { if !$0 { model.closePay() } })) {
+            PaySheet(model: model)
+        }
+        .refreshable { await model.reload() }
+        .task(id: authManager.currentLocation?.id) {
+            _ = model.configure(role: authManager.currentEmployee?.role, store: authManager.currentLocation,
+                                locations: authManager.availableLocations)
+            await model.reload()
+        }
+    }
+}
+
+// MARK: - Toast
+
+private struct ToastBanner: View {
+    let model: GastosViewModel
+
+    var body: some View {
+        if let text = model.toast {
+            Button(action: model.dismissToast) {
+                Label(text, systemImage: "checkmark.circle.fill")
+                    .font(.footnote.weight(.semibold))
+                    .multilineTextAlignment(.leading)
+                    .foregroundStyle(Color.ds.paper)
+                    .padding(DS.Space.s5)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.ds.ink, in: .rect(cornerRadius: DS.Radius.card))
+            }
+            .buttonStyle(.plain)
+            .padding(.horizontal, DS.Space.gutterList)
+            .padding(.bottom, DS.Space.s6)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+            .accessibilityHint("Toca para cerrar")
+            .onAppear { UIAccessibility.post(notification: .announcement, argument: text) }
+        }
+    }
+}
