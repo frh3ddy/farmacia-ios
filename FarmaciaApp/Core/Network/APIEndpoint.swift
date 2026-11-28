@@ -77,6 +77,7 @@ enum APIEndpoint {
     
     // MARK: - Expense Endpoints
     case createExpense
+    case createPayrollExpense
     case listExpenses
     case getExpense(id: String)
     case updateExpense(id: String)
@@ -224,6 +225,7 @@ enum APIEndpoint {
             
         // Expenses
         case .createExpense, .listExpenses: return "/expenses"
+        case .createPayrollExpense: return "/expenses/payroll"
         case .getExpense(let id), .updateExpense(let id), .deleteExpense(let id): return "/expenses/\(id)"
         case .expenseSummary: return "/expenses/summary/report"
         case .expenseTypes: return "/expenses/types/list"
@@ -345,7 +347,7 @@ enum APIEndpoint {
             return .post
             
         // Expenses
-        case .createExpense, .payUpcomingExpense, .createRecurringExpense:
+        case .createExpense, .createPayrollExpense, .payUpcomingExpense, .createRecurringExpense:
             return .post
         case .listExpenses, .getExpense, .expenseSummary, .expenseTypes, .upcomingExpenses, .recurringExpenses:
             return .get
