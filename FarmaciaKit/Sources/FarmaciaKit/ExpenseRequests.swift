@@ -31,6 +31,8 @@ public enum ExpenseQuery {
     /// POST path for paying one occurrence. The id is "<ruleId>:<dueDate>", colon and all.
     public static func payPath(occurrenceId: String) -> String { "/expenses/upcoming/\(occurrenceId)/pay" }
 
+    static func scopeQuery(_ locationId: String?, _ general: Bool) -> [String: String] { scope(locationId, general) }
+
     private static func scope(_ locationId: String?, _ general: Bool) -> [String: String] {
         if general { return ["scope": "general"] }
         return locationId.map { ["locationId": $0] } ?? [:]

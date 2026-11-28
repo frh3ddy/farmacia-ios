@@ -35,6 +35,8 @@ public struct ExpenseDraft: Sendable {
     public var notes = ""
     /// "Corresponde a": nil means the month of the date.
     public var countsIn: MonthYear?
+    /// What the type's last paid expense was (D7); set with `applyLast`.
+    public internal(set) var last: LastExpenseInput?
     /// "Se repite" (owner, accountant, not payroll).
     public var repeats = false
     public var repeatFreq: RecurringFrequency = .monthly
