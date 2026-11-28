@@ -11,6 +11,13 @@ import Foundation
 public struct PayRequest: Encodable, Equatable, Sendable {
     public struct Person: Encodable, Equatable, Sendable {
         public let teamMemberId: String
+        /// What this person is paid, when the caller sets it (nil: the server's figure).
+        public var amount: Decimal?
+
+        public init(teamMemberId: String, amount: Decimal? = nil) {
+            self.teamMemberId = teamMemberId
+            self.amount = amount
+        }
     }
 
     public var date: String
