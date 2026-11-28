@@ -24,6 +24,8 @@
 		D21000000000000000000104 /* PaySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000104 /* PaySheet.swift */; };
 		D21000000000000000000105 /* GastosViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000105 /* GastosViewModel.swift */; };
 		D21000000000000000000106 /* SnoozeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000106 /* SnoozeStore.swift */; };
+		D21000000000000000000201 /* GastoNuevoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000201 /* GastoNuevoView.swift */; };
+		D21000000000000000000202 /* GastoNuevoViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000202 /* GastoNuevoViewModel.swift */; };
 		37E697362F32AC3200F6CB5D /* ExpenseDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37E6972F2F32AC3200F6CB5D /* ExpenseDetailView.swift */; };
 		37E6973C2F32F2A400F6CB5D /* ProductDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37E697382F32F2A400F6CB5D /* ProductDetailView.swift */; };
 		37E6973D2F32F2A400F6CB5D /* ProductsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37E697392F32F2A400F6CB5D /* ProductsView.swift */; };
@@ -168,6 +170,8 @@
 		D21100000000000000000104 /* PaySheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaySheet.swift; sourceTree = "<group>"; };
 		D21100000000000000000105 /* GastosViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GastosViewModel.swift; sourceTree = "<group>"; };
 		D21100000000000000000106 /* SnoozeStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnoozeStore.swift; sourceTree = "<group>"; };
+		D21100000000000000000201 /* GastoNuevoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GastoNuevoView.swift; sourceTree = "<group>"; };
+		D21100000000000000000202 /* GastoNuevoViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GastoNuevoViewModel.swift; sourceTree = "<group>"; };
 		37E697372F32F2A400F6CB5D /* CreateProductView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreateProductView.swift; sourceTree = "<group>"; };
 		DD00000200000005 /* CreateProductViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreateProductViewModel.swift; sourceTree = "<group>"; };
 		37E697382F32F2A400F6CB5D /* ProductDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductDetailView.swift; sourceTree = "<group>"; };
@@ -323,6 +327,8 @@
 				D21100000000000000000104 /* PaySheet.swift */,
 				D21100000000000000000105 /* GastosViewModel.swift */,
 				D21100000000000000000106 /* SnoozeStore.swift */,
+				D21100000000000000000201 /* GastoNuevoView.swift */,
+				D21100000000000000000202 /* GastoNuevoViewModel.swift */,
 				GG00000200000002 /* PayrollView.swift */,
 				GG00000200000003 /* PayrollViewModel.swift */,
 			);
@@ -853,6 +859,8 @@
 				D21000000000000000000104 /* PaySheet.swift in Sources */,
 				D21000000000000000000105 /* GastosViewModel.swift in Sources */,
 				D21000000000000000000106 /* SnoozeStore.swift in Sources */,
+				D21000000000000000000201 /* GastoNuevoView.swift in Sources */,
+				D21000000000000000000202 /* GastoNuevoViewModel.swift in Sources */,
 				37E697362F32AC3200F6CB5D /* ExpenseDetailView.swift in Sources */,
 				F000000100000022 /* Adjustment.swift in Sources */,
 				F000000100000023 /* Expense.swift in Sources */,
