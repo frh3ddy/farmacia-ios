@@ -68,7 +68,7 @@ public enum GastoNuevoSave {
         }
         // Codes before text: the reused request id on a pay route keeps its payment; on POST /expenses, its gasto.
         if payroll { return PayError.reused(error) }
-        guard error.isAlreadyRegistered || PayError.reused(error) != nil else { return nil }
+        guard error.isConflict || PayError.reused(error) != nil else { return nil }
         return "Ya se guardó un gasto con otros datos (monto, tipo o sucursal). Revísalo en Gastos antes de guardar otra vez."
     }
 

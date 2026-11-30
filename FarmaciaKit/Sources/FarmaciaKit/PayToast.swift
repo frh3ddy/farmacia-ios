@@ -73,7 +73,7 @@ public enum PayError {
 
 extension NetworkError {
     /// Any 409: POST /expenses and the pay route replay an identical request with 200, so this is a conflict, never "saved".
-    public var isAlreadyRegistered: Bool {
+    public var isConflict: Bool {
         if case .httpError(let status, _) = self { return status == 409 }
         return false
     }

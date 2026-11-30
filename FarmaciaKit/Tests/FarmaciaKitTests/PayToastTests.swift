@@ -77,14 +77,14 @@ struct PayToastTests {
 struct AlreadyRegisteredTests {
     @Test("given a 409 (a conflict: identical retries come back 200), should be recognised")
     func yes() {
-        #expect(NetworkError.httpError(statusCode: 409, message: "Este pago ya se registró").isAlreadyRegistered)
+        #expect(NetworkError.httpError(statusCode: 409, message: "Este pago ya se registró").isConflict)
     }
 
     @Test("given other errors, should not be mistaken for it")
     func no() {
-        #expect(!NetworkError.httpError(statusCode: 400, message: "x").isAlreadyRegistered)
-        #expect(!NetworkError.timeout.isAlreadyRegistered)
-        #expect(!NetworkError.unauthorized.isAlreadyRegistered)
+        #expect(!NetworkError.httpError(statusCode: 400, message: "x").isConflict)
+        #expect(!NetworkError.timeout.isConflict)
+        #expect(!NetworkError.unauthorized.isConflict)
     }
 }
 
