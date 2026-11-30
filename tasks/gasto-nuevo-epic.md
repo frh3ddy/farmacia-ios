@@ -66,6 +66,10 @@ number and request body comes from FarmaciaKit; the view model only does the net
 - [ ] A manager with two or more stores paying a FIXED person from a store that isn't the home store gets the server's
   400 "<name> tiene sueldo fijo en <home>; se paga ahí" (they must switch store). Options sent to farmacia-ops-07 and
   Fredy: leave it; ops books FIXED at home when the payer can reach it; or managers can see who is fixed.
+- [ ] Medium (dev-20, known limitation): a manager can't read payroll-config, so a FIXED person looks like HOURS and the
+  sheet pre-fills hours × rate (often $0 for fixed staff who don't clock in). At their home store the server books that
+  typed amount whole as the salary. Fix later: ops adds the person's mode (and fixed amount) to payroll-summary, which
+  managers can read; that also solves the two-store manager item above. Needs an ops ask and Fredy's OK.
 - [ ] Low (reviewer): payroll-config loads after the team, so picking a fixed person right away (or a failed config
   read) shows them as hours; the server still books at home, only the pre-filled amount is off.
 - [ ] Simulator check (local API): manager paying a two-store person (only this store's line, request has
