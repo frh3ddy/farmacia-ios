@@ -1,6 +1,6 @@
 import Foundation
 
-// MARK: - Payroll entry (S22 step 4, D1–D3)
+// MARK: - Payroll entry (S22 step 4, D1–D2, ask 25)
 //
 // What "Nómina de" shows for one person and week, and how Guardar books it.
 // The API response models for payroll-summary and payroll-config live elsewhere
@@ -36,11 +36,35 @@ public struct PayrollSummaryInput: Equatable, Sendable {
     }
 }
 
-/// GET /expenses/payroll-config reduced to who has a fixed salary. nil when the caller can't read it (a manager).
+/// GET /expenses/payroll-config reduced to the fixed salaries the caller can read. Empty for a manager (they can't
+/// read it); the server books a fixed salary whole at its home store either way (ask 25).
 public struct PayrollConfigInput: Equatable, Sendable {
-    public let fixedSalaryIds: Set<String>?
-
-    public init(fixedSalaryIds: Set<String>?) { self.fixedSalaryIds = fixedSalaryIds }
+    public struct Fixed: Equatable, Sendable {
+        public let homeLocationId: String
+        public let homeName: String?
+        public let amount: Decimal?
+        public init(homeLocationId: String, homeName: String?, amount: Decimal?) {
+            self.homeLocationId = homeLocationId; self.homeName = homeName; self.amount = amount
+        }
+    }
+    public struct Row: Equatable, Sendable {
+        public let teamMemberId: String, mode: String, homeLocationId: String?, fixedAmount: String?
+        public init(teamMemberId: String, mode: String, homeLocationId: String?, fixedAmount: String?) {
+            self.teamMemberId = teamMemberId; self.mode = mode; self.homeLocationId = homeLocationId; self.fixedAmount = fixedAmount
+        }
+    }
+    public let fixed: [String: Fixed]
+    public init(fixed: [String: Fixed]) { self.fixed = fixed }
+    /// The server treats a person as fixed only when the mode is FIXED and there is a home store.
+    public init(rows: [Row], storeNames: [String: String]) {
+        var fixed: [String: Fixed] = [:]
+        for row in rows where row.mode == "FIXED" {
+            guard let home = row.homeLocationId else { continue }
+            fixed[row.teamMemberId] = Fixed(homeLocationId: home, homeName: storeNames[home],
+                                            amount: row.fixedAmount.flatMap { Decimal(string: $0, locale: Locale(identifier: "en_US_POSIX")) })
+        }
+        self.fixed = fixed
+    }
 }
 
 public struct PayrollEntry: Sendable {
@@ -49,7 +73,6 @@ public struct PayrollEntry: Sendable {
         case occurrence(String)
         /// `POST /expenses/payroll`.
         case payrollEndpoint
-        case blocked(String)
     }
 
     public struct Line: Equatable, Sendable {
@@ -66,6 +89,8 @@ public struct PayrollEntry: Sendable {
     public let lines: [Line]
     public let route: Route
     private let locationId: String
+    /// The `locationId` POST /expenses/payroll gets: nil books every store (or a fixed salary's home store).
+    private let bookingStore: String?
 
     /// The person's total across the stores the caller can see.
     public var total: Decimal { lines.reduce(0) { $0 + $1.amount } }
@@ -73,28 +98,40 @@ public struct PayrollEntry: Sendable {
     /// "Qué fue" for the sheet: "Nómina Jaquelín · 16 – 22 nov".
     public var fillText: String { "Nómina \(Self.firstName(name)) · \(week.lowerBound.rangeText(to: week.upperBound))" }
 
-    public static let fixedMessage = "Sueldo fijo: págalo desde Gastos › Por pagar"
-
+    /// payroll-summary gives the owner every store and anyone else only the current one, so a non-owner pays only
+    /// this store's share and says so (`locationId`); the owner pays every store at once. A fixed salary is booked
+    /// whole at the home store by the server.
     public static func make(summary: PayrollSummaryInput, upcoming: [UpcomingExpense], config: PayrollConfigInput,
-                            week: ClosedRange<StoreDay>, locationId: String) -> PayrollEntry {
-        let lines = summary.stores.map { store -> Line in
-            let hours = ExpenseFormat.hours(minutes: store.workedMinutes)
-            let here = store.locationId == locationId
-            var text = "\(hours) en \(store.locationName)"
-            if here, let rate = summary.hourlyRate { text += " × \(ExpenseFormat.money(rate))" }
-            text += " · \(ExpenseFormat.money(store.cost))"
-            if !here { text += " · se registra en \(shortStore(store.locationName))" }
-            return Line(locationId: store.locationId, storeName: store.locationName, minutes: store.workedMinutes, amount: store.cost, text: text)
+                            week: ClosedRange<StoreDay>, locationId: String, role: StaffRole) -> PayrollEntry {
+        let lines: [Line]
+        let bookingStore: String?
+        if let fixed = config.fixed[summary.teamMemberId] {
+            let home = fixed.homeLocationId
+            let name = fixed.homeName ?? summary.stores.first { $0.locationId == home }?.locationName ?? "su sucursal"
+            let amount = fixed.amount ?? summary.stores.reduce(0) { $0 + $1.cost }
+            var text = "Sueldo fijo · \(ExpenseFormat.money(amount))"
+            if home != locationId { text += " · se registra en \(shortStore(name))" }
+            // One token minute, like the server, so the split gives the home store the whole amount.
+            lines = [Line(locationId: home, storeName: name, minutes: 1, amount: amount, text: text)]
+            bookingStore = nil
+        } else {
+            bookingStore = role == .owner ? nil : locationId
+            lines = summary.stores.filter { bookingStore == nil || $0.locationId == bookingStore }.map { store -> Line in
+                let hours = ExpenseFormat.hours(minutes: store.workedMinutes)
+                let here = store.locationId == locationId
+                var text = "\(hours) en \(store.locationName)"
+                if here, let rate = summary.hourlyRate { text += " × \(ExpenseFormat.money(rate))" }
+                text += " · \(ExpenseFormat.money(store.cost))"
+                if !here { text += " · se registra en \(shortStore(store.locationName))" }
+                return Line(locationId: store.locationId, storeName: store.locationName, minutes: store.workedMinutes, amount: store.cost, text: text)
+            }
         }
         let match = upcoming.first {
             $0.kind == .payroll && $0.locationId == locationId && $0.periodStart <= week.upperBound && $0.periodEnd >= week.lowerBound
                 && ($0.payroll ?? []).contains { $0.teamMemberId == summary.teamMemberId }
         }
-        let route: Route
-        if let match { route = .occurrence(match.id) }
-        else if config.fixedSalaryIds?.contains(summary.teamMemberId) == true { route = .blocked(fixedMessage) }
-        else { route = .payrollEndpoint }
-        return PayrollEntry(teamMemberId: summary.teamMemberId, name: summary.name, week: week, lines: lines, route: route, locationId: locationId)
+        return PayrollEntry(teamMemberId: summary.teamMemberId, name: summary.name, week: week, lines: lines,
+                            route: match.map { .occurrence($0.id) } ?? .payrollEndpoint, locationId: locationId, bookingStore: bookingStore)
     }
 
     // MARK: Split
@@ -113,6 +150,11 @@ public struct PayrollEntry: Sendable {
         return parts.count > 1 ? parts.dropLast().joined(separator: ", ") + " y " + parts[parts.count - 1] : parts.first ?? ""
     }
 
+    /// Where the money is booked, for the sheet's summary; nil when it's all at this store.
+    public func storesText(total: Decimal?) -> String? {
+        lines.count > 1 || lines.contains { $0.locationId != locationId } ? summary(total: total) : nil
+    }
+
     // MARK: Bodies
 
     /// For `.occurrence`: the pay body with this person and the total.
@@ -127,7 +169,7 @@ public struct PayrollEntry: Sendable {
     public func payrollRequest(date: StoreDay, reference: String?, total: Decimal? = nil, clientRequestId: String) -> CreatePayrollRequest? {
         guard route == .payrollEndpoint else { return nil }
         return CreatePayrollRequest(teamMemberId: teamMemberId, week: week, amount: total ?? self.total, date: date,
-                                    reference: reference, clientRequestId: clientRequestId)
+                                    reference: reference, locationId: bookingStore, clientRequestId: clientRequestId)
     }
 
     // MARK: Helpers

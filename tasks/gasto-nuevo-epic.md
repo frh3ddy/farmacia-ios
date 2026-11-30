@@ -13,8 +13,14 @@ number and request body comes from FarmaciaKit; the view model only does the net
 
 - **Roles:** "General del negocio" (`locationId: null`) and "Se repite" are for owners and accountants only, never for
   payroll. Payroll always books to the store where the work was done.
-- **D3. Fixed salaries:** owners and accountants read `GET /expenses/payroll-config` to know who has a fixed salary. A
-  manager can't read it, so the server decides for fixed salaries then.
+- **D3. Fixed salaries (since ask 25):** no longer blocked. Owners and accountants read `GET /expenses/payroll-config`
+  (`PayrollConfigInput(rows:)`: FIXED with a home store); a fixed person is one line "Sueldo fijo · $X · se registra en
+  <home>", the amount filled from `fixedAmount` (payroll is always weekly, Fredy 2026-11-30, so that's one week), and
+  no `locationId` is sent: the server books it whole at home. A manager can't read the config, so the server decides.
+- **Who pays which stores (ask 25):** the owner pays every store the person worked (no `locationId`). A manager or
+  accountant pays only the session store's share and sends its `locationId`, because `GET /labor/payroll-summary`
+  only shows non-owners this store (Fredy approved accountants too, 2026-11-30). A payroll 403 (no access to the
+  booking store) reads "No tienes acceso a la sucursal donde se registra este pago. Pídele al dueño que lo registre."
 - **D4. Reminder:** an owed one-off gets one local notification, the chosen number of days before the due date at 9:00
   Mexico City (default 1 día antes).
 - **D5. Month:** the expense counts in its date's month unless another is picked (3 before, 2 after), sent as
@@ -52,11 +58,19 @@ number and request body comes from FarmaciaKit; the view model only does the net
 ## Open
 
 - [x] Ops dependencies: `GET /expenses/payroll-config`, `GET payroll-summary`, `POST /expenses/recurring` and
-  `POST /expenses/payroll` are on ops main `eed7254` (deployed 2026-11-30 19:08 UTC, with ask 25). The app doesn't
-  send `locationId` (`payrollRequest` leaves it nil), so it books every store's hours, which is what the sheet shows.
-- [ ] Ask 25 (optional, waiting on Fredy): send `locationId` for a one-store manager and drop D3 (the server now books a
-  fixed salary whole at the home store). New server answers to show as they come: 403 "No tienes acceso a esta
-  sucursal", 404 "Sucursal no encontrada", 400 "locationId debe ser texto".
+  `POST /expenses/payroll` are on ops main (ask 25 `eed7254`, follow-ups `d531d22`, both deployed 2026-11-30).
+- [x] Ask 25 adopted (`feature/payroll-ask25`, built by the implementer agent, checked by the reviewer agent): D3
+  dropped, `locationId` for non-owners, fixed salaries booked at home; the sheet's lines and total match what the server
+  books (`PayrollEntry.make(role:)`, `storesText`). An accountant's sheet used to show one store's total that the
+  server then split across stores; that's fixed by the same rule.
+- [ ] A manager with two or more stores paying a FIXED person from a store that isn't the home store gets the server's
+  400 "<name> tiene sueldo fijo en <home>; se paga ahí" (they must switch store). Options sent to farmacia-ops-07 and
+  Fredy: leave it; ops books FIXED at home when the payer can reach it; or managers can see who is fixed.
+- [ ] Low (reviewer): payroll-config loads after the team, so picking a fixed person right away (or a failed config
+  read) shows them as hours; the server still books at home, only the pre-filled amount is off.
+- [ ] Simulator check (local API): manager paying a two-store person (only this store's line, request has
+  `locationId`); owner paying a two-store person (split summary, no `locationId`); owner paying a fixed person (one
+  "Sueldo fijo" line at home); manager paying another store's fixed person (the 403 or 400 text under Guardar).
 - [x] Review 2026-11-30 (dev-20): a payroll 409 ("Ya se le pagó a … por un periodo que se cruza", "Este pago ya se
   registró") was treated as "Este gasto ya se registró." and closed the sheet. Both payroll routes (occurrence pay and
   `POST /expenses/payroll`) replay with 200, so a payroll 409 is a real conflict; it now shows the server's message
