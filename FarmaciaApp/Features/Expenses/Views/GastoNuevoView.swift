@@ -52,6 +52,10 @@ struct GastoNuevoView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
+                // Always reachable, keyboard up or down (the bottom bar hides while typing).
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Guardar", action: save).disabled(!model.canSave)
+                }
                 ToolbarItem(placement: .principal) {
                     VStack(spacing: 0) {
                         Text("Nuevo gasto").font(.headline)
@@ -305,20 +309,24 @@ struct GastoNuevoView: View {
 
     // MARK: Bottom bar
 
+    /// The top bar's Guardar and the bottom bar's button share this.
+    private func save() {
+        focusedField = nil
+        Task {
+            if let toast = await model.save() {
+                onSaved(toast)
+                dismiss()
+            }
+        }
+    }
+
     private var bottomBar: some View {
         VStack(alignment: .leading, spacing: DS.Space.s2) {
             Text(model.summary)
                 .font(.footnote)
                 .foregroundStyle(model.canSave ? Color.ds.ink : Color.ds.muted)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Button {
-                Task {
-                    if let toast = await model.save() {
-                        onSaved(toast)
-                        dismiss()
-                    }
-                }
-            } label: {
+            Button(action: save) {
                 HStack {
                     if model.isSaving { ProgressView().tint(Color.ds.selInk) }
                     Text(model.isPayroll && model.draft.isOffline ? "Guardar" : model.draft.saveLabel)
