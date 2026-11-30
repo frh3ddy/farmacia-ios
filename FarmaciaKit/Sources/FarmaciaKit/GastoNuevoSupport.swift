@@ -61,7 +61,11 @@ public enum GastoNuevoSave {
     /// The save error to show instead of the server's, or nil to use the usual one. Payroll 409s are already Spanish
     /// (who was paid, where). A plain POST /expenses 409 is the same clientRequestId with another amount, type or
     /// store (a save that went through, then the form changed): its server text is English and the old data stands.
+    /// A payroll 403 (a store the payer can't book: another store's fixed salary) maps to a bare `.unauthorized`.
     public static func message(for error: NetworkError, payroll: Bool) -> String? {
+        if payroll, case .unauthorized = error {
+            return "No tienes acceso a la sucursal donde se registra este pago. Pídele al dueño que lo registre."
+        }
         guard !payroll, error.isAlreadyRegistered else { return nil }
         return "Ya se guardó un gasto con otros datos (monto, tipo o sucursal). Revísalo en Gastos antes de guardar otra vez."
     }

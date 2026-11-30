@@ -31,7 +31,7 @@ final class GastoNuevoViewModel {
     let storeName: String
     private let client = APIClient.shared
     private var upcoming: [UpcomingExpense] = []
-    private var fixedIds: Set<String>?
+    private var config = PayrollConfigInput(fixed: [:])
     private var lastTask: Task<Void, Never>?
     private var payrollTask: Task<Void, Never>?
     private var createdRule: RecurringRule?
@@ -109,9 +109,13 @@ final class GastoNuevoViewModel {
             people = all.filter { $0.works(at: storeId) }.sorted { $0.givenName < $1.givenName }
             upcoming = (try? await due.data) ?? []
             if isOwnerOrAccountant {
-                // A manager can't read payroll-config; the server answers for fixed salaries then (D3).
-                let config: PayrollConfigEnvelope? = try? await client.request(endpoint: .payrollConfig)
-                fixedIds = config.map { Set($0.data.filter { $0.mode == "FIXED" }.map(\.teamMemberId)) }
+                // Fixed salaries: shown whole at the home store. A manager can't read payroll-config; the server
+                // books a fixed salary at its home store (or refuses another store) either way (ask 25).
+                let rows: PayrollConfigEnvelope? = try? await client.request(endpoint: .payrollConfig)
+                let names = Dictionary(AuthManager.shared.availableLocations.map { ($0.id, $0.name) }) { first, _ in first }
+                config = PayrollConfigInput(rows: rows?.data.map {
+                    .init(teamMemberId: $0.teamMemberId, mode: $0.mode, homeLocationId: $0.homeLocationId, fixedAmount: $0.fixedAmount)
+                } ?? [], storeNames: names)
             }
         } catch {
             payrollError = Self.message(error, fallback: "No pudimos cargar al equipo.")
@@ -142,7 +146,7 @@ final class GastoNuevoViewModel {
                 let summary = try await self.client.payrollSummary(teamMemberId: id, week: week)
                 guard !Task.isCancelled, self.selectedPersonId == id, self.draft.payrollWeek == week else { return }
                 let made = PayrollEntry.make(summary: summary.input(name: person.fullName), upcoming: self.upcoming,
-                                             config: PayrollConfigInput(fixedSalaryIds: self.fixedIds), week: week, locationId: store)
+                                             config: self.config, week: week, locationId: store, role: self.draft.role)
                 self.entry = made
                 self.draft.amountText = AmountText.string(from: NSDecimalNumber(decimal: made.total).doubleValue)
                 self.draft.what = made.fillText
@@ -161,7 +165,6 @@ final class GastoNuevoViewModel {
         switch entry.route {
         case .occurrence:
             return "Esta semana está en Por pagar (Nómina \(week.lowerBound.rangeText(to: week.upperBound))): al guardar se marca pagada ahí."
-        case .blocked(let reason): return reason
         case .payrollEndpoint: return nil
         }
     }
@@ -171,8 +174,7 @@ final class GastoNuevoViewModel {
     var canSave: Bool {
         guard draft.canSave, !isSaving else { return false }
         if isPayroll {
-            guard !draft.isOffline, let entry else { return false }
-            if case .blocked = entry.route { return false }
+            guard !draft.isOffline, entry != nil else { return false }
         }
         return true
     }
@@ -182,8 +184,9 @@ final class GastoNuevoViewModel {
             return isPayroll && draft.isOffline ? "La nómina se guarda con señal" : draft.summary
         }
         let base = draft.summary
-        guard entry.lines.count > 1, let cut = base.range(of: " · \(storeName)", options: .backwards) else { return base }
-        return base.replacingCharacters(in: cut, with: " · " + entry.summary(total: draft.amount))
+        guard let stores = entry.storesText(total: draft.amount),
+              let cut = base.range(of: " · \(storeName)", options: .backwards) else { return base }
+        return base.replacingCharacters(in: cut, with: " · " + stores)
     }
 
     /// Returns the toast text on success.
@@ -206,7 +209,6 @@ final class GastoNuevoViewModel {
                     guard let body = entry.payrollRequest(date: draft.date, reference: reference, total: amount,
                                                           clientRequestId: draft.clientRequestId) else { return nil }
                     _ = try await client.createPayrollExpense(body)
-                case .blocked: return nil
                 }
                 return toast
             }
@@ -284,8 +286,8 @@ final class GastoNuevoViewModel {
     }
 }
 
-// GET /expenses/payroll-config: only who has a fixed salary is read here.
+// GET /expenses/payroll-config: only fixed salaries (home store, amount) are read here.
 struct PayrollConfigEnvelope: Decodable {
-    struct Row: Decodable { let teamMemberId: String; let mode: String }
+    struct Row: Decodable { let teamMemberId: String; let mode: String; let homeLocationId: String?; let fixedAmount: String? }
     let data: [Row]
 }
