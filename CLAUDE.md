@@ -16,6 +16,13 @@ reports (COGS, margin, valuation, P&L), expenses, Square sync visibility.
 - **API contract** — the backend is `farmacia-ops` (`apps/api`). Endpoints live in its NestJS controllers; models mirror `farmacia-ops/prisma/schema.prisma`.
 - After changing code, run `graphify update .` (AST-only, no API cost).
 
+## Agent roles
+
+Roles live in `.claude/agents/`. Pick by risk: `explorer` (Haiku, read-only lookups), `implementer-light` (Sonnet,
+copy / layout / small single-file changes), `implementer` (Opus, auth, money, dates, offline queue, Square, payroll,
+stock, multi-file). All follow the Workflow and TDD below, fix High/Critical and Medium items first, and never commit
+or push. Every implementer run is checked by `reviewer` (Opus) before the work goes to the reviewer session.
+
 ## Workflow
 
 - Branch: `feature/{desc}`, `fix/{desc}`, or `docs/{desc}` (docs/epics only) — never develop on `main`.
