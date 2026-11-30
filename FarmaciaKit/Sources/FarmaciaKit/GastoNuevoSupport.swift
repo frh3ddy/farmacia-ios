@@ -66,8 +66,21 @@ public enum GastoNuevoSave {
         if payroll, case .unauthorized = error {
             return "No tienes acceso a la sucursal donde se registra este pago. Pídele al dueño que lo registre."
         }
-        guard !payroll, error.isAlreadyRegistered else { return nil }
+        // Codes before text: the reused request id on a pay route keeps its payment; on POST /expenses, its gasto.
+        if payroll { return PayError.reused(error) }
+        guard error.isAlreadyRegistered || PayError.reused(error) != nil else { return nil }
         return "Ya se guardó un gasto con otros datos (monto, tipo o sucursal). Revísalo en Gastos antes de guardar otra vez."
+    }
+
+    /// Se repite, after the rule was made: a reused request id saved earlier (the old data stands), so say that
+    /// instead of "el pago no se registró". nil for any other error.
+    public static func repeating(_ error: NetworkError, step: RepeatPlan.Step) -> String? {
+        let text: String? = switch step {
+        case .createRule: nil
+        case .payOccurrence: PayError.reused(error)
+        case .createExpense: message(for: error, payroll: false)
+        }
+        return text.map { "Se agregó a Recurrentes. " + $0 }
     }
 }
 

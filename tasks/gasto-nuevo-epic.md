@@ -82,10 +82,13 @@ number and request body comes from FarmaciaKit; the view model only does the net
   the same `clientRequestId` with another amount, type or store (saved once, then the form changed). It now says "Ya se
   guardó un gasto con otros datos (monto, tipo o sucursal). Revísalo en Gastos antes de guardar otra vez." and keeps
   the sheet open (`GastoNuevoSave.message`). No 409 in Nuevo gasto counts as saved.
-- [ ] S21, found in the same review (not S22): `GastosViewModel.swift:223` (the Por pagar pay sheet) treats any 409 on
-  `POST /expenses/upcoming/:id/pay` as "it went through the first time". That endpoint replays with 200 (ops
-  `recurring-expense.service.ts` `payUpcoming`), so a 409 there is someone else's payment or a period clash, and the
-  sheet hides who paid. Fix test-first in its own branch.
+- [x] S21, found in the same review (not S22): the Por pagar pay sheet treated any 409 on
+  `POST /expenses/upcoming/:id/pay` as "it went through the first time". That endpoint replays with 200, so a 409 is
+  someone else's payment or a period clash. Fixed on `fix/gastos-pay-409` (implementer + reviewer agents): a 409 stops
+  and shows the server's Spanish reason (`PayError`), keeping the partial-booking note. The reused-request 409 maps to
+  Spanish by code `CLIENT_REQUEST_ID_REUSED` (`PayError.reused`, `GastoNuevoSave.message` / `.repeating`).
+- [ ] Ops: send `code: CLIENT_REQUEST_ID_REUSED` on the reused-request 409 of `payUpcoming`, `POST /expenses` and
+  `POST /expenses/payroll` (asked farmacia-ops-07 2026-11-30). Until then that one 409 shows the server's English text.
 - [ ] Simulator smoke (owner, manager, accountant): a paid one-off, an owed one with a reminder, Se repite paid on a
   due date and on another day, payroll for a week in Por pagar and for one that isn't, and offline save. Include Se
   repite paid on a day that isn't a due date with the network dropped after the rule saves: the toast should read

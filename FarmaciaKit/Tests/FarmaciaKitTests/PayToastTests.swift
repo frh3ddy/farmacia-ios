@@ -75,7 +75,7 @@ struct PayToastTests {
 }
 
 struct AlreadyRegisteredTests {
-    @Test("given the API's 409 for a replayed payment, should be recognised")
+    @Test("given a 409 (a conflict: identical retries come back 200), should be recognised")
     func yes() {
         #expect(NetworkError.httpError(statusCode: 409, message: "Este pago ya se registró").isAlreadyRegistered)
     }
@@ -85,5 +85,61 @@ struct AlreadyRegisteredTests {
         #expect(!NetworkError.httpError(statusCode: 400, message: "x").isAlreadyRegistered)
         #expect(!NetworkError.timeout.isAlreadyRegistered)
         #expect(!NetworkError.unauthorized.isAlreadyRegistered)
+    }
+}
+
+struct PayErrorTests {
+    private static let reused = NetworkError.refused(.init(
+        code: "CLIENT_REQUEST_ID_REUSED", message: "This clientRequestId was already used for a different expense",
+        productId: nil, available: nil))
+
+    @Test("given a 409 from the pay route, should show the server's Spanish reason, not a success")
+    func conflictPassesThrough() {
+        for text in ["Este pago ya se registró", "Ya se le pagó a Ana López en Oriente por un periodo que se cruza"] {
+            #expect(PayError.text(NetworkError.httpError(statusCode: 409, message: text), bookedSome: false) == text)
+        }
+    }
+
+    @Test("given a reused clientRequestId (code), should say so in Spanish")
+    func reusedRequest() {
+        #expect(PayError.text(Self.reused, bookedSome: false)
+                == "Ya se registró un pago con otros datos (monto o periodo). Revísalo en Gastos antes de volver a pagar.")
+    }
+
+    @Test("given a failure after part of a payroll booked, should say the booked part won't repeat")
+    func partial() {
+        #expect(PayError.text(NetworkError.httpError(statusCode: 409, message: "Este pago ya se registró"), bookedSome: true)
+                == "Este pago ya se registró. Una parte ya quedó registrada: al reintentar no se repite.")
+    }
+
+    @Test("given a non-network error, should fall back to a Spanish message")
+    func fallback() {
+        #expect(PayError.text(CancellationError(), bookedSome: false) == "No pudimos registrar el pago.")
+        #expect(PayError.text(CancellationError(), bookedSome: true)
+                == "No pudimos registrar el pago. Una parte ya quedó registrada: al reintentar no se repite.")
+    }
+
+    @Test("given Nuevo gasto's payroll paid through an occurrence and a reused request id, should say so in Spanish")
+    func gastoNuevoPayroll() {
+        #expect(GastoNuevoSave.message(for: Self.reused, payroll: true) == PayError.reusedRequest)
+    }
+
+    @Test("given a plain Nuevo gasto and a reused request id (code), should show the gasto text, not the pay one")
+    func gastoNuevoPlain() {
+        #expect(GastoNuevoSave.message(for: Self.reused, payroll: false)
+                == "Ya se guardó un gasto con otros datos (monto, tipo o sucursal). Revísalo en Gastos antes de guardar otra vez.")
+    }
+
+    @Test("given Se repite's occurrence pay and a reused request id, should say the rule was added and the old payment stands")
+    func repeatingPay() {
+        #expect(GastoNuevoSave.repeating(Self.reused, step: .payOccurrence(StoreDay(year: 2026, month: 11, day: 30))) == "Se agregó a Recurrentes. " + PayError.reusedRequest)
+        #expect(GastoNuevoSave.repeating(.httpError(statusCode: 409, message: "Este pago ya se registró"), step: .payOccurrence(StoreDay(year: 2026, month: 11, day: 30))) == nil)
+    }
+
+    @Test("given Se repite's plain expense and a 409, should keep the gasto text")
+    func repeatingExpense() {
+        #expect(GastoNuevoSave.repeating(.httpError(statusCode: 409, message: "x"), step: .createExpense)
+                == "Se agregó a Recurrentes. Ya se guardó un gasto con otros datos (monto, tipo o sucursal). Revísalo en Gastos antes de guardar otra vez.")
+        #expect(GastoNuevoSave.repeating(.timeout, step: .createExpense) == nil)
     }
 }
