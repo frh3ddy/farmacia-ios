@@ -1,9 +1,38 @@
 # Buscar por foto Epic
 
-**Status**: 🚧 IN PROGRESS. Steps 1–7 ✅ (merged 7a94de3, 8551bca, 4fd1428, 1ff752f, 2f0a904). Step 8: bench built; gate waiting on the user's photos
+**Status**: ⏸ PARKED (2026-11-30). Steps 1–7 ✅ (merged 7a94de3, 8551bca, 4fd1428, 1ff752f, 2f0a904). Step 8: bench built, never run on real photos, so the gate is still open. See "Where it stands" below.
 **Branch**: `feature/photo-search`. Steps 1–12 are farmacia-ios only. Step 14 adds one API endpoint (farmacia-ops).
 **Photos are never changed.** Reference photos are downloaded, background-removed and turned into vectors in memory only; nothing is uploaded and the Square images stay as they are. The search photo isn't saved or uploaded either.
 **Goal**: Find a product that has no barcode by taking its photo. The result is a short ranked list to tap, not one guessed answer.
+
+## Where it stands (parked 2026-11-30)
+
+- **On `main`:** steps 1–7, the FarmaciaKit logic (`isSinCodigo`, `textScore`, `rank`, `FeatureIndex`) and the Vision
+  pieces (`SubjectMask.lift`, `FeaturePrinter.vector`), all unit-tested. Step 8's first bench, which reads a folder of
+  reference photos named after the product, is on `main` too. Nothing is in the app UI yet.
+- **On `feature/photo-search` (not merged, not reviewed):** two commits from 2026-11-19, `309e1a9` and `90baf0e`. They
+  change the bench to read a **catalog export** (`PhotoBench.CatalogRow` JSON) instead of a folder. It applies the app's
+  own sin-código rule (`PhotoBench.sinCodigo`), names candidates with `ProductName.full`, downloads each
+  `squareImageUrl` once into `catalog-images/` beside the JSON, and expects query photos named `<anything>_<productId>`.
+  Step 8's "As built" note on that branch describes it.
+  - Checked on 2026-11-30: it merges into `main` with no conflicts, and with `main` merged in, `swift test` (1,318
+    tests) passes and the app builds. The catalog filter has a unit test (`PhotoBenchCatalogTests`).
+  - **Not tested:** the bench has never run end to end. The image download, the cache, and the CSV and hit-rate output
+    have no test and haven't been run. No query photos have been taken.
+- **Not started:** steps 9–15 (index actor, search screen, unknown-code choice, device check, saving the scanned code).
+
+**To pick it up again:**
+1. Merge `main` into `feature/photo-search` (it was 55 commits behind on 2026-11-30), run `swift test`, and send it to
+   the reviewer.
+2. Export the **production** catalog as JSON with the `CatalogRow` fields (id, name, squareProductName,
+   squareVariationName, squareImageUrl, sku, gtin, tracksInventory). The local sandbox has only 13 sin-código products,
+   too few for the gate.
+3. Take phone photos of about 30 real sin-código products, named `<anything>_<productId>.jpg`. Include the hard pair
+   IMG_5770 / 5771.
+4. Run `cd FarmaciaKit && swift run scan-bench --photo-search <catalog.json> <queries-folder>`. Record top-1 and top-5
+   for text, looks and both, with old Square photos and new app photos reported separately.
+5. Gate: if top-5 for both is about 80% or higher, build steps 9–12. If not, tune with `--weights text,image,floor`
+   first, then see Future.
 
 ## Overview
 
