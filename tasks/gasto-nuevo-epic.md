@@ -51,8 +51,14 @@ number and request body comes from FarmaciaKit; the view model only does the net
 
 ## Open
 
-- [ ] Ops dependencies: `GET /expenses/payroll-config`, the payroll summary, and `POST /expenses/payroll` with
-  `locationId` (ops ask 25). Confirm they're deployed before relying on the payroll path in production.
+- [x] Ops dependencies (checked by dev-20 on farmacia-ops origin/main `8db5fef`, which auto-deploys to Railway):
+  `GET /expenses/payroll-config`, `GET payroll-summary`, `POST /expenses/recurring` and `POST /expenses/payroll` all
+  exist. Ops ask 25 (`locationId` on `POST /expenses/payroll`) isn't deployed, and the app doesn't need it:
+  `PayrollEntry.payrollRequest` never sends `locationId`, and the server splits by Square hours itself, skipping hours
+  at a location that isn't ours.
 - [ ] Simulator smoke (owner, manager, accountant): a paid one-off, an owed one with a reminder, Se repite paid on a
-  due date and on another day, payroll for a week in Por pagar and for one that isn't, and offline save.
+  due date and on another day, payroll for a week in Por pagar and for one that isn't, and offline save. Include Se
+  repite paid on a day that isn't a due date with the network dropped after the rule saves: the toast should read
+  "Se agregó a Recurrentes. El pago se envía cuando vuelva la señal" (the unit test only guards the string; the
+  routing lives in the view model).
 - [ ] Reviewer approval, then merge to `main`.
