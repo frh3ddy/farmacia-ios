@@ -24,7 +24,8 @@ The schema already models equivalence. `ActiveIngredient` → `MedicationDefinit
 form and route. Two products are equivalent iff they share `Product.medicationDefinitionId`. `rankEquivalents` in
 `medication-equivalence.ts` already ranks alternatives (in stock first, then cheapest), but it's used only by catalog
 search. **Coverage is the problem:** locally only 4 of 46 products are linked, and production coverage is unknown
-(ops to count). Suggestion (c) below only works for linked products. Raising coverage is its own job: ops has OCR and
+(ops to count). The alerts spec does not use this rule: its equivalents are the same `EquivalenceGroup` (see
+**Equivalents** below), and a shared `medicationDefinitionId` only suggests a link. Suggestion (c) below only works for linked products. Raising coverage is its own job: ops has OCR and
 classification scripts (`extract-medicine-from-ocr.ts`, `seed-active-ingredients.ts`), plus a manual "link
 equivalent" action.
 
@@ -128,8 +129,8 @@ model EquivalenceGroup {
 - **Priority** = lost sales per day: `rate` for `out`, and `rate ÷ max(qty, 1)` for `low`. Alertas lists highest first,
   so a regular seller that ran out comes first.
 
-**Equivalents** = same `medicationDefinitionId` (automatic catalog) **or** a manual link (below). Manual links win
-where the catalog has nothing; the automatic one is never required.
+**Equivalents** = same `EquivalenceGroup` (a manual link, below). A shared `medicationDefinitionId` only suggests a
+link for a person to confirm (O8); it never makes two products equivalent on its own.
 
 **Pause / resume**
 - Pause: owner or manager, per store, with a reason (and optionally the replacement product).
@@ -145,7 +146,7 @@ where the catalog has nothing; the automatic one is never required.
 |---|---|---|
 | `NO_SALES_AT_ZERO` | qty = 0 and no sale in the window | last sale date, units in window (0), days at 0 |
 | `SLOW_WITH_STOCKOUTS` | `unitsSold ≤ slowMaxUnits` and (`daysAtZero ≥ slowMinDaysAtZero` or `stockOuts ≥ 2`) | last sale, units in window, days at 0, stock-outs |
-| `EQUIVALENT_SELLING` | qty = 0 and an equivalent (same `medicationDefinitionId`, not paused) is in stock here and sold ≥ `equivalentMinUnits` since `zeroSince` | the equivalent's name, its units since, days at 0 |
+| `EQUIVALENT_SELLING` | qty = 0 and an equivalent (same `EquivalenceGroup`, not paused) is in stock here and sold ≥ `equivalentMinUnits` since `zeroSince` | the equivalent's name, its units since, days at 0 |
 
 Excluded from suggestions: already paused, not tracked, and dismissed (until the window passes or the kind's evidence
 changes, e.g. it sold again).
