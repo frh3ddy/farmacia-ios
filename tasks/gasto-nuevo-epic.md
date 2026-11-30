@@ -60,7 +60,10 @@ number and request body comes from FarmaciaKit; the view model only does the net
 - [x] Review 2026-11-30 (dev-20): a payroll 409 ("Ya se le pagó a … por un periodo que se cruza", "Este pago ya se
   registró") was treated as "Este gasto ya se registró." and closed the sheet. Both payroll routes (occurrence pay and
   `POST /expenses/payroll`) replay with 200, so a payroll 409 is a real conflict; it now shows the server's message
-  (`GastoNuevoSave.alreadySaved`, test-first). A plain `POST /expenses` 409 still counts as a retry that went through.
+  (test-first). A plain `POST /expenses` 409 isn't a retry either: an identical replay comes back 200, so a 409 is
+  the same `clientRequestId` with another amount, type or store (saved once, then the form changed). It now says "Ya se
+  guardó un gasto con otros datos (monto, tipo o sucursal). Revísalo en Gastos antes de guardar otra vez." and keeps
+  the sheet open (`GastoNuevoSave.message`). No 409 in Nuevo gasto counts as saved.
 - [ ] S21, found in the same review (not S22): `GastosViewModel.swift:223` (the Por pagar pay sheet) treats any 409 on
   `POST /expenses/upcoming/:id/pay` as "it went through the first time". That endpoint replays with 200 (ops
   `recurring-expense.service.ts` `payUpcoming`), so a 409 there is someone else's payment or a period clash, and the

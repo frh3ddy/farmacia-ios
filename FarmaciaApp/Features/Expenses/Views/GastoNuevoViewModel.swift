@@ -222,10 +222,10 @@ final class GastoNuevoViewModel {
             }
             await scheduleOwedReminder(type: type)
             return toast
-        } catch let error as NetworkError where GastoNuevoSave.alreadySaved(error, payroll: isPayroll) {
-            return "Este gasto ya se registró."
         } catch {
-            saveError = Self.message(error, fallback: "No pudimos guardar el gasto.")
+            // No 409 here means saved: identical retries come back 200 (GastoNuevoSave).
+            saveError = (error as? NetworkError).flatMap { GastoNuevoSave.message(for: $0, payroll: isPayroll) }
+                ?? Self.message(error, fallback: "No pudimos guardar el gasto.")
             return nil
         }
     }
@@ -239,8 +239,10 @@ final class GastoNuevoViewModel {
             rule = try await client.createRecurringRule(ruleBody)
             createdRule = rule
         }
+        var current: RepeatPlan.Step = .createRule
         do {
             for step in plan.steps {
+                current = step
                 switch step {
                 case .createRule: continue
                 case .payOccurrence:
@@ -250,14 +252,14 @@ final class GastoNuevoViewModel {
                     if let body = draft.expenseRequest { _ = try await client.createExpense(body) }
                 }
             }
-        } catch let error as NetworkError where error.isAlreadyRegistered {
-            return toast
         } catch NetworkError.queuedForSync {
             // The plain-expense step is replay-safe (POST /expenses): it will be sent, so don't send them to Por pagar.
             return GastoNuevoToast.queuedAfterRule
         } catch {
+            // A 409 isn't a replay on either step. The occurrence pay's 409 text is Spanish; POST /expenses' isn't.
+            let plain = (error as? NetworkError).flatMap { current == .createExpense ? GastoNuevoSave.message(for: $0, payroll: false) : nil }
             saveError = "Se agregó a Recurrentes, pero el pago no se registró: "
-                + Self.message(error, fallback: "intenta de nuevo.") + " Págalo desde Gastos › Por pagar."
+                + (plain ?? Self.message(error, fallback: "intenta de nuevo.")) + " Págalo desde Gastos › Por pagar."
             return nil
         }
         return toast

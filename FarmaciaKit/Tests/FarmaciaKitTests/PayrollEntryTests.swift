@@ -109,19 +109,23 @@ struct PayrollConflictTests {
     private static let doublePay = NetworkError.httpError(
         statusCode: 409, message: "Ya se le pagó a Ana López en Oriente por un periodo que se cruza")
 
-    @Test("given a payroll 409 on either route, should not count as saved: both replay with 200, so it's a real conflict")
+    private static let reusedRequest = NetworkError.httpError(
+        statusCode: 409, message: "This clientRequestId was already used for a different expense")
+
+    @Test("given a payroll 409, should show the server's own (Spanish) message")
     func payrollConflict() {
-        #expect(!GastoNuevoSave.alreadySaved(Self.doublePay, payroll: true))
+        #expect(GastoNuevoSave.message(for: Self.doublePay, payroll: true) == nil)
     }
 
-    @Test("given a 409 on a plain expense, should count as already saved (a retry that went through)")
-    func plainReplay() {
-        #expect(GastoNuevoSave.alreadySaved(Self.doublePay, payroll: false))
+    @Test("given a plain 409 (same request id, other amount, type or store), should say so in Spanish, not as saved")
+    func plainConflict() {
+        #expect(GastoNuevoSave.message(for: Self.reusedRequest, payroll: false)
+                == "Ya se guardó un gasto con otros datos (monto, tipo o sucursal). Revísalo en Gastos antes de guardar otra vez.")
     }
 
-    @Test("given any other error, should not count as saved")
+    @Test("given any other error, should leave the usual message")
     func otherErrors() {
-        #expect(!GastoNuevoSave.alreadySaved(.httpError(statusCode: 500, message: nil), payroll: false))
-        #expect(!GastoNuevoSave.alreadySaved(.networkUnavailable, payroll: false))
+        #expect(GastoNuevoSave.message(for: .httpError(statusCode: 500, message: nil), payroll: false) == nil)
+        #expect(GastoNuevoSave.message(for: .networkUnavailable, payroll: false) == nil)
     }
 }

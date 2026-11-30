@@ -56,12 +56,14 @@ public enum ReminderOption {
     }
 }
 
+/// No 409 in Nuevo gasto means "saved": every route replays an identical request with 200.
 public enum GastoNuevoSave {
-    /// Whether a failed save already went through. Payroll (occurrence pay or POST /expenses/payroll) replays with
-    /// 200, so any payroll 409 is a real conflict (another phone, payer, store or period) and shows the server's
-    /// message. A plain POST /expenses 409 is the retry of a save that went through.
-    public static func alreadySaved(_ error: NetworkError, payroll: Bool) -> Bool {
-        !payroll && error.isAlreadyRegistered
+    /// The save error to show instead of the server's, or nil to use the usual one. Payroll 409s are already Spanish
+    /// (who was paid, where). A plain POST /expenses 409 is the same clientRequestId with another amount, type or
+    /// store (a save that went through, then the form changed): its server text is English and the old data stands.
+    public static func message(for error: NetworkError, payroll: Bool) -> String? {
+        guard !payroll, error.isAlreadyRegistered else { return nil }
+        return "Ya se guardó un gasto con otros datos (monto, tipo o sucursal). Revísalo en Gastos antes de guardar otra vez."
     }
 }
 
