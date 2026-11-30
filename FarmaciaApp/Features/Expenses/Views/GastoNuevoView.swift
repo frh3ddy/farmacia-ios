@@ -10,7 +10,8 @@ import FarmaciaKit
 struct GastoNuevoView: View {
     @State private var model: GastoNuevoViewModel
     @State private var showDetails = false
-    @FocusState private var amountFocused: Bool
+    private enum Field: Hashable { case amount, what, vendor, reference, notes }
+    @FocusState private var focusedField: Field?
     @Environment(\.dismiss) private var dismiss
     private let network = NetworkMonitor.shared
     let onSaved: (String) -> Void
@@ -41,7 +42,8 @@ struct GastoNuevoView: View {
                     }
                 }
             }
-            .scrollDismissesKeyboard(.interactively)
+            // Listo above the number pad (it has no return key) and ‹ › between fields.
+            .formKeyboard(focus: $focusedField, order: FocusOrder([.amount, .what, .vendor, .reference, .notes]))
             .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
             .navigationTitle("Nuevo gasto")
             .navigationBarTitleDisplayMode(.inline)
@@ -59,7 +61,7 @@ struct GastoNuevoView: View {
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(DS.Radius.sheet)
         .interactiveDismissDisabled(model.isSaving)
-        .onAppear { amountFocused = true }
+        .onAppear { focusedField = .amount }
         .task(id: network.isConnected) {
             model.draft.isOffline = !network.isConnected
             if network.isConnected, model.isPayroll { await model.loadPeople() }
@@ -82,7 +84,7 @@ struct GastoNuevoView: View {
             TextField("$0.00", text: $model.draft.amountText)
                 .keyboardType(.decimalPad)
                 .font(.largeTitle.monospaced().weight(.semibold))
-                .focused($amountFocused)
+                .formField(Field.amount, focus: $focusedField)
                 .accessibilityLabel("Monto")
             Text(amountHint).font(.footnote).foregroundStyle(Color.ds.muted)
             if let chip = model.draft.useLastChip, model.draft.amountText.isEmpty {
@@ -236,11 +238,15 @@ struct GastoNuevoView: View {
     private var detailsSection: some View {
         Section {
             TextField("Qué fue", text: $model.draft.what)
+                .formField(Field.what, focus: $focusedField)
             TextField("A quién (opcional)", text: $model.draft.vendor)
+                .formField(Field.vendor, focus: $focusedField)
             if showDetails || !model.draft.reference.isEmpty || !model.draft.notes.isEmpty {
                 TextField("Folio o recibo", text: $model.draft.reference)
+                    .formField(Field.reference, focus: $focusedField)
                 if !model.isPayroll {
                     TextField("Notas", text: $model.draft.notes, axis: .vertical)
+                        .formField(Field.notes, focus: $focusedField)
                 }
             } else {
                 Button("+ Folio y notas") { showDetails = true }.font(.footnote.weight(.semibold))
