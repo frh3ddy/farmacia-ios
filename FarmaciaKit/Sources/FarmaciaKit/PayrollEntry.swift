@@ -50,6 +50,13 @@ public struct PayrollEntry: Sendable {
         /// `POST /expenses/payroll`.
         case payrollEndpoint
         case blocked(String)
+
+        /// Whether a failed save already went through. Only the occurrence pay answers a replay with 409;
+        /// POST /expenses/payroll replays with 200, so its 409 is a real double pay (another period, store or payer).
+        public func alreadySaved(_ error: NetworkError) -> Bool {
+            guard case .occurrence = self else { return false }
+            return error.isAlreadyRegistered
+        }
     }
 
     public struct Line: Equatable, Sendable {

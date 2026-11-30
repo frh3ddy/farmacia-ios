@@ -104,3 +104,24 @@ struct PayrollEntryTests {
         #expect(entry(summary: one).summary(total: nil) == "$25.00 en Oriente")
     }
 }
+
+struct PayrollConflictTests {
+    private static let doublePay = NetworkError.httpError(
+        statusCode: 409, message: "Ya se le pagó a Ana López en Oriente por un periodo que se cruza")
+
+    @Test("given a 409 paying the Por pagar occurrence, should count as already saved (a retry that went through)")
+    func occurrenceReplay() {
+        #expect(PayrollEntry.Route.occurrence("r1:2026-11-22").alreadySaved(Self.doublePay))
+    }
+
+    @Test("given a 409 from POST /expenses/payroll, should not count as saved: it's a double pay, not a replay")
+    func payrollDoublePay() {
+        #expect(!PayrollEntry.Route.payrollEndpoint.alreadySaved(Self.doublePay))
+    }
+
+    @Test("given any other error, should not count as saved")
+    func otherErrors() {
+        #expect(!PayrollEntry.Route.occurrence("r1:2026-11-22").alreadySaved(.httpError(statusCode: 500, message: nil)))
+        #expect(!PayrollEntry.Route.occurrence("r1:2026-11-22").alreadySaved(.networkUnavailable))
+    }
+}

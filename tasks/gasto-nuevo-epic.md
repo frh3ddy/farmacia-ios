@@ -51,11 +51,15 @@ number and request body comes from FarmaciaKit; the view model only does the net
 
 ## Open
 
-- [x] Ops dependencies (checked by dev-20 on farmacia-ops origin/main `8db5fef`, which auto-deploys to Railway):
-  `GET /expenses/payroll-config`, `GET payroll-summary`, `POST /expenses/recurring` and `POST /expenses/payroll` all
-  exist. Ops ask 25 (`locationId` on `POST /expenses/payroll`) isn't deployed, and the app doesn't need it:
-  `PayrollEntry.payrollRequest` never sends `locationId`, and the server splits by Square hours itself, skipping hours
-  at a location that isn't ours.
+- [x] Ops dependencies: `GET /expenses/payroll-config`, `GET payroll-summary`, `POST /expenses/recurring` and
+  `POST /expenses/payroll` are on ops main `eed7254` (deployed 2026-11-30 19:08 UTC, with ask 25). The app doesn't
+  send `locationId` (`payrollRequest` leaves it nil), so it books every store's hours, which is what the sheet shows.
+- [ ] Ask 25 (optional, waiting on Fredy): send `locationId` for a one-store manager and drop D3 (the server now books a
+  fixed salary whole at the home store). New server answers to show as they come: 403 "No tienes acceso a esta
+  sucursal", 404 "Sucursal no encontrada", 400 "locationId debe ser texto".
+- [x] Review 2026-11-30 (dev-20): a 409 from `POST /expenses/payroll` ("Ya se le pagó a … por un periodo que se
+  cruza") was treated as "Este gasto ya se registró." and closed the sheet. That endpoint replays with 200, so its 409
+  is a real double pay; it now shows the server's message (`PayrollEntry.Route.alreadySaved`, test-first).
 - [ ] Simulator smoke (owner, manager, accountant): a paid one-off, an owed one with a reminder, Se repite paid on a
   due date and on another day, payroll for a week in Por pagar and for one that isn't, and offline save. Include Se
   repite paid on a day that isn't a due date with the network dropped after the rule saves: the toast should read
