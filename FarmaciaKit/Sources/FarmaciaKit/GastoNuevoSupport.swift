@@ -62,4 +62,7 @@ public enum GastoNuevoToast {
         let label = ExpenseDraft.chips.first { $0.type == type }?.label ?? type.title
         return "Gasto guardado: \(label) · \(ExpenseFormat.money(amount)) · \(general ? "general" : storeName)"
     }
+
+    /// Se repite: the rule was created, then the payment's POST /expenses went to the offline queue.
+    public static let queuedAfterRule = "Se agregó a Recurrentes. El pago se envía cuando vuelva la señal"
 }

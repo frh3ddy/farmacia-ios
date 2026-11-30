@@ -73,4 +73,9 @@ struct GastoNuevoSupportTests {
     func toast(general: Bool, queued: Bool, text: String) {
         #expect(GastoNuevoToast.text(type: .supplies, amount: 240, general: general, storeName: "Oriente", queued: queued) == text)
     }
+
+    @Test("given the rule saved and its payment queued offline, the toast should say both, not that the payment failed")
+    func queuedAfterRule() {
+        #expect(GastoNuevoToast.queuedAfterRule == "Se agregó a Recurrentes. El pago se envía cuando vuelva la señal")
+    }
 }

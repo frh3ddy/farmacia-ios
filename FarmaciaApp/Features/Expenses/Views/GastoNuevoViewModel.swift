@@ -252,6 +252,9 @@ final class GastoNuevoViewModel {
             }
         } catch let error as NetworkError where error.isAlreadyRegistered {
             return toast
+        } catch NetworkError.queuedForSync {
+            // The plain-expense step is replay-safe (POST /expenses): it will be sent, so don't send them to Por pagar.
+            return GastoNuevoToast.queuedAfterRule
         } catch {
             saveError = "Se agregó a Recurrentes, pero el pago no se registró: "
                 + Self.message(error, fallback: "intenta de nuevo.") + " Págalo desde Gastos › Por pagar."
