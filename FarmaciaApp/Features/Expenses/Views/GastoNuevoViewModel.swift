@@ -222,7 +222,7 @@ final class GastoNuevoViewModel {
             }
             await scheduleOwedReminder(type: type)
             return toast
-        } catch let error as NetworkError where isPayroll ? entry?.route.alreadySaved(error) == true : error.isAlreadyRegistered {
+        } catch let error as NetworkError where GastoNuevoSave.alreadySaved(error, payroll: isPayroll) {
             return "Este gasto ya se registró."
         } catch {
             saveError = Self.message(error, fallback: "No pudimos guardar el gasto.")

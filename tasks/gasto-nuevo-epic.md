@@ -57,9 +57,14 @@ number and request body comes from FarmaciaKit; the view model only does the net
 - [ ] Ask 25 (optional, waiting on Fredy): send `locationId` for a one-store manager and drop D3 (the server now books a
   fixed salary whole at the home store). New server answers to show as they come: 403 "No tienes acceso a esta
   sucursal", 404 "Sucursal no encontrada", 400 "locationId debe ser texto".
-- [x] Review 2026-11-30 (dev-20): a 409 from `POST /expenses/payroll` ("Ya se le pagó a … por un periodo que se
-  cruza") was treated as "Este gasto ya se registró." and closed the sheet. That endpoint replays with 200, so its 409
-  is a real double pay; it now shows the server's message (`PayrollEntry.Route.alreadySaved`, test-first).
+- [x] Review 2026-11-30 (dev-20): a payroll 409 ("Ya se le pagó a … por un periodo que se cruza", "Este pago ya se
+  registró") was treated as "Este gasto ya se registró." and closed the sheet. Both payroll routes (occurrence pay and
+  `POST /expenses/payroll`) replay with 200, so a payroll 409 is a real conflict; it now shows the server's message
+  (`GastoNuevoSave.alreadySaved`, test-first). A plain `POST /expenses` 409 still counts as a retry that went through.
+- [ ] S21, found in the same review (not S22): `GastosViewModel.swift:223` (the Por pagar pay sheet) treats any 409 on
+  `POST /expenses/upcoming/:id/pay` as "it went through the first time". That endpoint replays with 200 (ops
+  `recurring-expense.service.ts` `payUpcoming`), so a 409 there is someone else's payment or a period clash, and the
+  sheet hides who paid. Fix test-first in its own branch.
 - [ ] Simulator smoke (owner, manager, accountant): a paid one-off, an owed one with a reminder, Se repite paid on a
   due date and on another day, payroll for a week in Por pagar and for one that isn't, and offline save. Include Se
   repite paid on a day that isn't a due date with the network dropped after the rule saves: the toast should read

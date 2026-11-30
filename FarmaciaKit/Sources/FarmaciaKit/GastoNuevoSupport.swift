@@ -56,6 +56,15 @@ public enum ReminderOption {
     }
 }
 
+public enum GastoNuevoSave {
+    /// Whether a failed save already went through. Payroll (occurrence pay or POST /expenses/payroll) replays with
+    /// 200, so any payroll 409 is a real conflict (another phone, payer, store or period) and shows the server's
+    /// message. A plain POST /expenses 409 is the retry of a save that went through.
+    public static func alreadySaved(_ error: NetworkError, payroll: Bool) -> Bool {
+        !payroll && error.isAlreadyRegistered
+    }
+}
+
 public enum GastoNuevoToast {
     public static func text(type: ExpenseCategory, amount: Decimal, general: Bool, storeName: String, queued: Bool) -> String {
         if queued { return "Se envía cuando vuelva la señal" }

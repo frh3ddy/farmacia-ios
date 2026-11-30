@@ -43,7 +43,7 @@ struct GastoNuevoView: View {
                 }
             }
             // Listo above the number pad (it has no return key) and ‹ › between fields.
-            .formKeyboard(focus: $focusedField, order: FocusOrder([.amount, .what, .vendor, .reference, .notes]))
+            .formKeyboard(focus: $focusedField, order: focusOrder)
             // While typing, the keyboard bar (Listo) takes this spot; both would sit on the keyboard.
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if focusedField == nil { bottomBar }
@@ -237,6 +237,21 @@ struct GastoNuevoView: View {
 
     // MARK: Detalles
 
+    private var showsFolioAndNotes: Bool {
+        showDetails || !model.draft.reference.isEmpty || !model.draft.notes.isEmpty
+    }
+
+    /// The text fields on screen, so ‹ › never step to a hidden one.
+    private var focusOrder: FocusOrder<Field> {
+        var fields: [Field] = [.amount]
+        if model.draft.type != nil {
+            fields += [.what, .vendor]
+            if showsFolioAndNotes { fields.append(.reference) }
+            if showsFolioAndNotes && !model.isPayroll { fields.append(.notes) }
+        }
+        return FocusOrder(fields)
+    }
+
     @ViewBuilder
     private var detailsSection: some View {
         Section {
@@ -244,7 +259,7 @@ struct GastoNuevoView: View {
                 .formField(Field.what, focus: $focusedField)
             TextField("A quién (opcional)", text: $model.draft.vendor)
                 .formField(Field.vendor, focus: $focusedField)
-            if showDetails || !model.draft.reference.isEmpty || !model.draft.notes.isEmpty {
+            if showsFolioAndNotes {
                 TextField("Folio o recibo", text: $model.draft.reference)
                     .formField(Field.reference, focus: $focusedField)
                 if !model.isPayroll {
