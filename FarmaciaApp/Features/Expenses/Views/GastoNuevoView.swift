@@ -44,7 +44,10 @@ struct GastoNuevoView: View {
             }
             // Listo above the number pad (it has no return key) and ‹ › between fields.
             .formKeyboard(focus: $focusedField, order: FocusOrder([.amount, .what, .vendor, .reference, .notes]))
-            .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
+            // While typing, the keyboard bar (Listo) takes this spot; both would sit on the keyboard.
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if focusedField == nil { bottomBar }
+            }
             .navigationTitle("Nuevo gasto")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
