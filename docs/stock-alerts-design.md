@@ -145,7 +145,7 @@ where the catalog has nothing; the automatic one is never required.
 |---|---|---|
 | `NO_SALES_AT_ZERO` | qty = 0 and no sale in the window | last sale date, units in window (0), days at 0 |
 | `SLOW_WITH_STOCKOUTS` | `unitsSold ≤ slowMaxUnits` and (`daysAtZero ≥ slowMinDaysAtZero` or `stockOuts ≥ 2`) | last sale, units in window, days at 0, stock-outs |
-| `EQUIVALENT_SELLING` | qty = 0 and an equivalent (same `medicationDefinitionId`, not paused) is in stock here and sold ≥ `equivalentMinUnits` since `zeroSince` | the equivalent's name, its units since, days at 0 |
+| `EQUIVALENT_SELLING` | qty = 0 and an equivalent (same `EquivalenceGroup`, not paused) is in stock here and sold ≥ `equivalentMinUnits` since `zeroSince` | the equivalent's name, its units since, days at 0 |
 
 Excluded from suggestions: already paused, not tracked, and dismissed (until the window passes or the kind's evidence
 changes, e.g. it sold again).
