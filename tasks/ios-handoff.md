@@ -9,8 +9,9 @@ can message the other directly, so this file is the channel. Backend asks still 
 - Keep each message self-contained: the screen (S-number), the epic file, branch and commits, what was tested and what
   wasn't, and any decision needed from Fredy.
 - Decisions Fredy makes go in the message as "Fredy decided: …" so both sides see them.
-- This file is untracked on purpose (it stays on disk across branches). Requirements that stick go into the screen's
-  epic (`tasks/<screen>-epic.md`) and `tasks/canvas-plan.md`.
+- This file is tracked on `main` so every branch can read it. Append messages only on `main` (or merge them to `main`
+  right away): two branches that each append here will conflict. Requirements that stick go into the screen's epic
+  (`tasks/<screen>-epic.md`) and `tasks/canvas-plan.md`.
 
 **Loop per screen** (from `tasks/canvas-plan.md`): task → plan review → execute (TDD) → review → fix → report here →
 Fredy's OK to merge.
