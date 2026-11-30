@@ -10,7 +10,7 @@
 - **On `main`:** steps 1–7, the FarmaciaKit logic (`isSinCodigo`, `textScore`, `rank`, `FeatureIndex`) and the Vision
   pieces (`SubjectMask.lift`, `FeaturePrinter.vector`), all unit-tested. Step 8's first bench, which reads a folder of
   reference photos named after the product, is on `main` too. Nothing is in the app UI yet.
-- **On `feature/photo-search` (not merged, not reviewed):** two commits from 2026-11-19, `309e1a9` and `90baf0e`. They
+- **On `feature/photo-search` (pushed to origin as a backup on 2026-11-30; not merged, not reviewed):** two commits from 2026-11-19, `309e1a9` and `90baf0e`. They
   change the bench to read a **catalog export** (`PhotoBench.CatalogRow` JSON) instead of a folder. It applies the app's
   own sin-código rule (`PhotoBench.sinCodigo`), names candidates with `ProductName.full`, downloads each
   `squareImageUrl` once into `catalog-images/` beside the JSON, and expects query photos named `<anything>_<productId>`.
