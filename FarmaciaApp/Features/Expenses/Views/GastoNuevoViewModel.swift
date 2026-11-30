@@ -258,10 +258,9 @@ final class GastoNuevoViewModel {
             // The plain-expense step is replay-safe (POST /expenses): it will be sent, so don't send them to Por pagar.
             return GastoNuevoToast.queuedAfterRule
         } catch {
-            // A 409 isn't a replay on either step. The occurrence pay's 409 text is Spanish; POST /expenses' isn't.
-            // A reused request id did save (with the old data), and a plain expense isn't in Por pagar: no wrapper.
-            if let plain = (error as? NetworkError).flatMap({ current == .createExpense ? GastoNuevoSave.message(for: $0, payroll: false) : nil }) {
-                saveError = "Se agregó a Recurrentes. " + plain
+            // A 409 isn't a replay on either step; a reused request id did save (with the old data): no wrapper.
+            if let saved = (error as? NetworkError).flatMap({ GastoNuevoSave.repeating($0, step: current) }) {
+                saveError = saved
                 return nil
             }
             saveError = "Se agregó a Recurrentes, pero el pago no se registró: "

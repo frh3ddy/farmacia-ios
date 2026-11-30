@@ -215,17 +215,13 @@ final class GastosViewModel {
         defer { isPaying = false }
 
         var booked: [ExpenseRecord] = []
-        var alreadyRegistered = false
         for request in draft.requests {
             do {
                 let response: PayResponse = try await client.request(endpoint: .payUpcomingExpense(id: occurrenceId), body: request)
                 booked += response.data.expenses
-            } catch let error as NetworkError where error.isAlreadyRegistered {
-                // It went through the first time (a retry); carry on with any request not yet made.
-                alreadyRegistered = true
             } catch {
-                payError = Self.message(error, fallback: "No pudimos registrar el pago.")
-                if !booked.isEmpty { payError = (payError ?? "") + " Una parte ya quedó registrada: al reintentar no se repite." }
+                // No 409 here means paid: an identical retry comes back 200 with what it booked (PayError).
+                payError = PayError.text(error, bookedSome: !booked.isEmpty)
                 await reload()
                 return false
             }
@@ -233,9 +229,7 @@ final class GastosViewModel {
 
         snoozes.cancel(occurrenceId)
         self.draft = nil
-        show(booked.isEmpty && alreadyRegistered
-             ? "Este pago ya se registró."
-             : PayToast.text(name: name, booked: booked, storeId: storeId, locationNames: locationNames))
+        show(PayToast.text(name: name, booked: booked, storeId: storeId, locationNames: locationNames))
         await reload()
         return true
     }
