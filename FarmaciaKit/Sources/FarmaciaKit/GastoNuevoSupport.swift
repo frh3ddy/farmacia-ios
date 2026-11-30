@@ -1,0 +1,79 @@
+import Foundation
+
+// MARK: - Nuevo gasto support (S22 step 8)
+//
+// The small decisions the sheet still needs: which weeks payroll can pick (C6),
+// how a payroll-summary response becomes PayrollEntry's input, the reminder menu
+// (D4, D6), and the toast after saving.
+
+public enum PayrollWeeks {
+    /// The last `count` closed weeks (lunes to domingo), newest first. A week closes when its Sunday is past.
+    public static func closed(today: StoreDay, count: Int = 8) -> [ClosedRange<StoreDay>] {
+        // weekday: 0 = domingo. Days back to this week's Monday.
+        let sinceMonday = (today.weekday + 6) % 7
+        let thisMonday = today.adding(days: -sinceMonday)
+        return (1...max(count, 1)).map { back in
+            let monday = thisMonday.adding(days: -7 * back)
+            return monday...monday.adding(days: 6)
+        }
+    }
+}
+
+extension PayrollSummaryRecord {
+    /// Hours at a Square location that isn't one of ours (no id) stay in the total, under this label.
+    public static let unknownStoreName = "otra ubicación de Square"
+
+    public func input(name: String) -> PayrollSummaryInput {
+        PayrollSummaryInput(
+            teamMemberId: teamMemberId, name: name, hourlyRate: hourlyRate > 0 ? hourlyRate : nil,
+            stores: stores.map {
+                .init(locationId: $0.locationId ?? "", locationName: $0.locationName ?? Self.unknownStoreName,
+                      workedMinutes: $0.workedMinutes, cost: $0.cost)
+            })
+    }
+}
+
+public enum ReminderOption {
+    /// "Recordarme" and "Aviso": Sin aviso, El mismo día, 1, 3, 7 días antes.
+    public static let all: [Int?] = [nil, 0, 1, 3, 7]
+
+    public static func label(_ days: Int?) -> String {
+        switch days {
+        case nil: "Sin aviso"
+        case 0: "El mismo día, 9:00 a.m."
+        case 1: "1 día antes, 9:00 a.m."
+        case let n?: "\(n) días antes, 9:00 a.m."
+        }
+    }
+
+    /// 9:00 Mexico City on the day `daysBefore` the due day. nil for Sin aviso.
+    public static func fireDate(due: StoreDay, daysBefore: Int?) -> Date? {
+        guard let daysBefore else { return nil }
+        let day = due.adding(days: -daysBefore)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/Mexico_City")!
+        return calendar.date(from: DateComponents(year: day.year, month: day.month, day: day.day, hour: 9))
+    }
+}
+
+/// No 409 in Nuevo gasto means "saved": every route replays an identical request with 200.
+public enum GastoNuevoSave {
+    /// The save error to show instead of the server's, or nil to use the usual one. Payroll 409s are already Spanish
+    /// (who was paid, where). A plain POST /expenses 409 is the same clientRequestId with another amount, type or
+    /// store (a save that went through, then the form changed): its server text is English and the old data stands.
+    public static func message(for error: NetworkError, payroll: Bool) -> String? {
+        guard !payroll, error.isAlreadyRegistered else { return nil }
+        return "Ya se guardó un gasto con otros datos (monto, tipo o sucursal). Revísalo en Gastos antes de guardar otra vez."
+    }
+}
+
+public enum GastoNuevoToast {
+    public static func text(type: ExpenseCategory, amount: Decimal, general: Bool, storeName: String, queued: Bool) -> String {
+        if queued { return "Se envía cuando vuelva la señal" }
+        let label = ExpenseDraft.chips.first { $0.type == type }?.label ?? type.title
+        return "Gasto guardado: \(label) · \(ExpenseFormat.money(amount)) · \(general ? "general" : storeName)"
+    }
+
+    /// Se repite: the rule was created, then the payment's POST /expenses went to the offline queue.
+    public static let queuedAfterRule = "Se agregó a Recurrentes. El pago se envía cuando vuelva la señal"
+}

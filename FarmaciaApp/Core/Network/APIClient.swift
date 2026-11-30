@@ -367,3 +367,50 @@ extension APIClient {
         try? await request(endpoint: .busyHoursReport, queryParams: ["locationId": locationId, "days": String(days)])
     }
 }
+
+// MARK: - Nuevo gasto (S22)
+
+private struct CreatedExpenseEnvelope: Decodable { let data: ExpenseRecord }
+private struct CreatedRuleEnvelope: Decodable { let data: RecurringRule }
+
+extension APIClient {
+    /// POST /expenses. The body is built by the caller (S22 step 3).
+    func createExpense<Body: Encodable>(_ body: Body) async throws -> ExpenseRecord {
+        let response: CreatedExpenseEnvelope = try await request(endpoint: .createExpense, body: body)
+        return response.data
+    }
+
+    /// POST /expenses/payroll: one PAYROLL expense per store the person worked at, split by Square minutes.
+    /// `locationId` (ops ask 25) books only that store's part once the server supports it; leave it in the body.
+    func createPayrollExpense<Body: Encodable>(_ body: Body) async throws -> [ExpenseRecord] {
+        let response: PayResponse = try await request(endpoint: .createPayrollExpense, body: body)
+        return response.data.expenses
+    }
+
+    /// POST /expenses/recurring (owner, accountant).
+    func createRecurringRule<Body: Encodable>(_ body: Body) async throws -> RecurringRule {
+        let response: CreatedRuleEnvelope = try await request(endpoint: .createRecurringExpense, body: body)
+        return response.data
+    }
+
+    /// The newest paid expense of a type, for "La última vez". nil when there is none.
+    func lastExpense(type: ExpenseCategory, locationId: String?, general: Bool = false) async throws -> ExpenseRecord? {
+        let response: ExpenseListEnvelope = try await request(
+            endpoint: .listExpenses,
+            queryParams: ExpenseQuery.last(type: type, locationId: locationId, general: general))
+        return response.data.first
+    }
+
+    func teamMembers() async throws -> [TeamMemberRecord] {
+        let response: TeamMembersEnvelope = try await request(endpoint: .laborTeamMembers)
+        return response.data
+    }
+
+    /// One person's hours and cost for a week (Monday to Sunday), per store.
+    func payrollSummary(teamMemberId: String, week: ClosedRange<StoreDay>, locationId: String? = nil) async throws -> PayrollSummaryRecord {
+        var query = ["teamMemberId": teamMemberId, "startDate": week.lowerBound.string, "endDate": week.upperBound.string]
+        if let locationId { query["locationId"] = locationId }
+        let response: PayrollSummaryEnvelope = try await request(endpoint: .laborPayrollSummary, queryParams: query)
+        return response.data
+    }
+}

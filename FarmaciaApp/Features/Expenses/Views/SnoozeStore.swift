@@ -36,6 +36,12 @@ final class SnoozeStore {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [Self.notificationId(occurrenceId)])
     }
 
+    /// S22 D4: one reminder for an owed one-off expense.
+    @discardableResult
+    func remind(id: String, name: String, at date: Date) async -> Bool {
+        await schedule(id: id, name: name, at: date)
+    }
+
     private func save() {
         defaults.set(try? JSONEncoder().encode(snoozes), forKey: key)
     }

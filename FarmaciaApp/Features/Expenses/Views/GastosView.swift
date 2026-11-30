@@ -14,7 +14,6 @@ struct GastosView: View {
     @State private var chip: ExpenseMonth.Chip = .all
     @State private var showAddExpense = false
     @State private var selectedExpenseId: String?
-    @State private var legacy = ExpensesViewModel()
 
     var body: some View {
         ScrollView {
@@ -35,14 +34,16 @@ struct GastosView: View {
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                // D5: "+" opens today's form until S22 replaces it.
+                // S22: "+" opens Nuevo gasto. Editing still uses ExpenseFormView.
                 Button("Agregar gasto", systemImage: "plus") { showAddExpense = true }
             }
         }
         .overlay(alignment: .bottom) { ToastBanner(model: model) }
         .animation(.default, value: model.toast)
         .sheet(isPresented: $showAddExpense, onDismiss: { Task { await model.reload() } }) {
-            ExpenseFormView(viewModel: legacy, expense: nil)
+            GastoNuevoView(role: authManager.currentEmployee?.role ?? .cashier,
+                           storeId: authManager.currentLocation?.id ?? "",
+                           storeName: model.storeName) { model.show($0) }
         }
         .sheet(isPresented: Binding(get: { model.draft != nil }, set: { if !$0 { model.closePay() } })) {
             PaySheet(model: model)
