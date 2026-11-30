@@ -257,9 +257,13 @@ final class GastoNuevoViewModel {
             return GastoNuevoToast.queuedAfterRule
         } catch {
             // A 409 isn't a replay on either step. The occurrence pay's 409 text is Spanish; POST /expenses' isn't.
-            let plain = (error as? NetworkError).flatMap { current == .createExpense ? GastoNuevoSave.message(for: $0, payroll: false) : nil }
+            // A reused request id did save (with the old data), and a plain expense isn't in Por pagar: no wrapper.
+            if let plain = (error as? NetworkError).flatMap({ current == .createExpense ? GastoNuevoSave.message(for: $0, payroll: false) : nil }) {
+                saveError = "Se agregó a Recurrentes. " + plain
+                return nil
+            }
             saveError = "Se agregó a Recurrentes, pero el pago no se registró: "
-                + (plain ?? Self.message(error, fallback: "intenta de nuevo.")) + " Págalo desde Gastos › Por pagar."
+                + Self.message(error, fallback: "intenta de nuevo.") + " Págalo desde Gastos › Por pagar."
             return nil
         }
         return toast
