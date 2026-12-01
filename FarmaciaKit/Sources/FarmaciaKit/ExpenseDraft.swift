@@ -76,7 +76,8 @@ public struct ExpenseDraft: Sendable {
 
     /// Payroll is always the store where the work was done.
     public var canGeneral: Bool { isOwnerOrAccountant && type != .payroll }
-    public var canRepeat: Bool { isOwnerOrAccountant && type != .payroll }
+    /// No session store: a store rule would POST `locationId: ""` (an FK 500), so only a general one repeats.
+    public var canRepeat: Bool { isOwnerOrAccountant && type != .payroll && (isEffectivelyGeneral || storeId?.isEmpty == false) }
     public var isEffectivelyGeneral: Bool { isGeneral && canGeneral }
 
     // MARK: Amount

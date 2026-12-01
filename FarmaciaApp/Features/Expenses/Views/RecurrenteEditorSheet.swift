@@ -134,7 +134,8 @@ struct RecurrenteEditorSheet: View {
             }
             .pickerStyle(.segmented)
             .disabled(!draft.canGeneral)
-            Text(draft.whoseHint).font(.footnote).foregroundStyle(Color.ds.muted)
+            Text(draft.saveHint ?? draft.whoseHint).font(.footnote)
+                .foregroundStyle(draft.saveHint == nil ? Color.ds.muted : Color.ds.out)
         } header: { Text("¿De quién es?") }
     }
 

@@ -39,6 +39,20 @@ struct RecurringDraftTests {
         #expect(!d.canSave)
     }
 
+    @Test("given no session store, a store rule should not save and the body should never carry an empty locationId")
+    func noStore() {
+        var d = RecurringDraft(storeId: "", storeName: "Sucursal", today: nov28, storeHasPayroll: false)
+        d.name = "Contador"
+        d.setType(.professional)
+        d.amountText = "2500"
+        #expect(d.isGeneral)
+        #expect(d.canSave)
+        if case .null = d.createBody["locationId"] {} else { Issue.record("locationId should be null") }
+        d.isGeneral = false
+        #expect(!d.canSave)
+        #expect(d.saveHint == "Sin sucursal en esta sesión: solo puedes guardarlo como general del negocio.")
+    }
+
     @Test("given the Luz (CFE) template, body should be VARIES, BIMONTHLY, BILL_MONTHS, vendor CFE, store id, no amount")
     func luzTemplate() throws {
         var d = RecurringDraft(template: .luz, storeId: "loc-oriente", storeName: "Oriente", today: nov28, storeHasPayroll: false)

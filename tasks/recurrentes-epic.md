@@ -268,12 +268,6 @@ S21's `RecurringRule`, `UpcomingExpense`, enums and S22's `dueDates` port and Ti
   after a cut connection. Then step 9 (`/tdd-review`, swiftui-pro, swift-concurrency-pro review, `tasks/ios-handoff.md`).
 - Low: the 9:00 reminders themselves are S25; the preview's payroll line uses the "Por persona" estimate (empty until the
   team loads).
-- Low: a store with only general rules shows an empty "Activos" header.
-- Low: `storeId` falls back to "" when the session has no store.
-- Low: create retry, `savedMatch` matches on name, kind and store only. If another device creates the same rule
-  between a failed first try and the retry, this sheet closes as saved and its own values are not sent.
-- Low: create retry, if the first try's refetch also failed and the user renames the rule before retrying, a second
-  rule can be created.
 - Low: some tests bundle several behaviors in one `@Test`.
 - Low: Cancelar after a half-saved payroll (people saved, rule not) doesn't refetch the list.
 - Low: the payroll people list includes members Square assigns to the store plus fixed salaries homed here; someone with

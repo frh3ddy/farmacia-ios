@@ -85,6 +85,17 @@ struct RepeatPlanTests {
         #expect(body["locationId"] as? String == "loc-oriente")
     }
 
+    @Test("given no session store, Se repite should only be offered for a general expense, never with an empty locationId")
+    func noStoreRepeat() throws {
+        var d = repeating(.monthly, day: 23)
+        d.storeId = ""
+        #expect(!d.canRepeat)
+        #expect(d.ruleRequest == nil)
+        d.isGeneral = true
+        #expect(d.canRepeat)
+        #expect(try object(try #require(d.ruleRequest))["locationId"] is NSNull)
+    }
+
     @Test("given no 'Qué fue', should name the rule with the type label; general sends locationId null; Sin aviso sends null reminder")
     func nameGeneralNoReminder() throws {
         var d = repeating(.monthly, day: 23)

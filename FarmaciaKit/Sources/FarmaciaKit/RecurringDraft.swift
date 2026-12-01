@@ -78,6 +78,7 @@ public struct RecurringDraft: Sendable {
         estimate = nil
         overdue = 0
         schedule = .new(today: today)
+        isGeneral = storeId.isEmpty
     }
 
     /// A quick pick from the empty state; the amount is always left empty.
@@ -176,8 +177,15 @@ public struct RecurringDraft: Sendable {
 
     public var amount: Decimal? { ExpenseDraft.amount(from: amountText) }
 
+    /// No session store: a store rule would send `locationId: ""` (an FK 500), so only "General" saves.
+    public var hasStore: Bool { !storeId.isEmpty }
+
+    public var saveHint: String? {
+        hasStore || isGeneral ? nil : "Sin sucursal en esta sesión: solo puedes guardarlo como general del negocio."
+    }
+
     public var canSave: Bool {
-        guard !isOffline, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, type != nil else { return false }
+        guard !isOffline, hasStore || isGeneral, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, type != nil else { return false }
         return kind != .fixed || amount != nil
     }
 

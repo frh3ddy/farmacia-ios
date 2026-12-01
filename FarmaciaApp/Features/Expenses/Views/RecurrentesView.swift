@@ -86,7 +86,7 @@ struct RecurrentesView: View {
             if list.isEmpty {
                 emptyState
             } else {
-                section("Activos", list.active)
+                if !list.active.rows.isEmpty { section("Activos", list.active) }
                 if let general = list.general { section("Generales del negocio", general) }
                 Text("Cada sucursal tiene sus propios recurrentes. Los avisos llegan a los teléfonos donde se activaron.")
                     .font(.caption)
