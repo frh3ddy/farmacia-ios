@@ -175,13 +175,14 @@ minutes. None of it blocks S22: D1–D3 say what the app does until then.
   dropped, `locationId` for non-owners, fixed salaries booked at home; the sheet's lines and total match what the server
   books (`PayrollEntry.make(role:)`, `storesText`). An accountant's sheet used to show one store's total that the
   server then split across stores; that's fixed by the same rule.
-- [ ] A manager with two or more stores paying a FIXED person from a store that isn't the home store gets the server's
-  400 "<name> tiene sueldo fijo en <home>; se paga ahí" (they must switch store). Options sent to farmacia-ops-07 and
-  Fredy: leave it; ops books FIXED at home when the payer can reach it; or managers can see who is fixed.
-- [ ] Medium (dev-20, known limitation): a manager can't read payroll-config, so a FIXED person looks like HOURS and the
-  sheet pre-fills hours × rate (often $0 for fixed staff who don't clock in). At their home store the server books that
-  typed amount whole as the salary. Fix later: ops adds the person's mode (and fixed amount) to payroll-summary, which
-  managers can read; that also solves the two-store manager item above. Needs an ops ask and Fredy's OK.
+- [x] A manager with two or more stores paying a FIXED person from a store that isn't the home store got the server's
+  400 "se paga ahí". Fredy chose the ops fix: ops `c099483` (live 2026-12-01) books a FIXED person at home whatever
+  `locationId` is sent; a payer who can't reach home gets 403 (the app's "No tienes acceso a la sucursal donde se
+  registra este pago…"). Both payroll toasts (Nuevo gasto and Por pagar) now name the store(s) from the response
+  rows, "otra sucursal" when unknown (`fix/payroll-toast-home-store`, implementer + reviewer agents).
+- [ ] Medium (dev-20, known limitation, kept by Fredy 2026-11-30): a manager can't read payroll-config, so a FIXED
+  person looks like HOURS and the sheet pre-fills hours × rate (often $0 for fixed staff who don't clock in); whatever
+  the manager types is booked whole at home as the salary. Fredy chose not to expose salary mode to managers for now.
 - [ ] Low (reviewer): payroll-config loads after the team, so picking a fixed person right away (or a failed config
   read) shows them as hours; the server still books at home, only the pre-filled amount is off.
 - [ ] Simulator check (local API): manager paying a two-store person (only this store's line, request has
@@ -199,8 +200,8 @@ minutes. None of it blocks S22: D1–D3 say what the app does until then.
   someone else's payment or a period clash. Fixed on `fix/gastos-pay-409` (implementer + reviewer agents): a 409 stops
   and shows the server's Spanish reason (`PayError`), keeping the partial-booking note. The reused-request 409 maps to
   Spanish by code `CLIENT_REQUEST_ID_REUSED` (`PayError.reused`, `GastoNuevoSave.message` / `.repeating`).
-- [ ] Ops: send `code: CLIENT_REQUEST_ID_REUSED` on the reused-request 409 of `payUpcoming`, `POST /expenses` and
-  `POST /expenses/payroll` (asked farmacia-ops-07 2026-11-30). Until then that one 409 shows the server's English text.
+- [x] Ops sends `code: CLIENT_REQUEST_ID_REUSED` on every reused-request 409 (`c099483`, live 2026-12-01), so the
+  app's Spanish texts for it now show.
 - [ ] Simulator smoke (owner, manager, accountant): a paid one-off, an owed one with a reminder, Se repite paid on a
   due date and on another day, payroll for a week in Por pagar and for one that isn't, and offline save. Include Se
   repite paid on a day that isn't a due date with the network dropped after the rule saves: the toast should read

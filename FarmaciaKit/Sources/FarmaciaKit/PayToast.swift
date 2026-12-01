@@ -27,7 +27,9 @@ public enum PayToast {
         if booked.allSatisfy({ $0.locationId == nil }) {
             return "\(head) Ya está en los gastos generales del negocio · \(months)."
         }
-        return "\(head) Ya está en gastos de \(storeName) · \(months)."
+        // All at another store (a fixed salary books at its home store): name where it went.
+        let elsewhere = Array(Set(others.compactMap(\.locationId))).sorted().map { locationNames[$0] ?? "otra sucursal" }
+        return "\(head) Ya está en gastos de \(mine.isEmpty && !elsewhere.isEmpty ? list(elsewhere) : storeName) · \(months)."
     }
 
     /// Each month the expenses cover, in calendar order, once.

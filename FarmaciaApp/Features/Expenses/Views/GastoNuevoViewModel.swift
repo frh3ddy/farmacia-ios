@@ -201,16 +201,21 @@ final class GastoNuevoViewModel {
                                          storeName: storeName, queued: false)
         do {
             if isPayroll, let entry {
+                let booked: [ExpenseRecord]
                 switch entry.route {
                 case .occurrence(let id):
                     let body = entry.payRequest(date: draft.date, reference: reference, total: amount, clientRequestId: draft.clientRequestId)
-                    let _: PayResponse = try await client.request(endpoint: .payUpcomingExpense(id: id), body: body)
+                    let paid: PayResponse = try await client.request(endpoint: .payUpcomingExpense(id: id), body: body)
+                    booked = paid.data.expenses
                 case .payrollEndpoint:
                     guard let body = entry.payrollRequest(date: draft.date, reference: reference, total: amount,
                                                           clientRequestId: draft.clientRequestId) else { return nil }
-                    _ = try await client.createPayrollExpense(body)
+                    booked = try await client.createPayrollExpense(body)
                 }
-                return toast
+                // Name where the server booked it (ops 35b334e, deployed in c099483: a fixed salary goes to its home store).
+                let names = Dictionary(AuthManager.shared.availableLocations.map { ($0.id, $0.name) }) { first, _ in first }
+                    .merging([storeId: storeName]) { known, _ in known }
+                return GastoNuevoToast.payroll(booked: booked, storeNames: names) ?? toast
             }
             if let plan = draft.repeatPlan, let ruleBody = draft.ruleRequest {
                 return try await saveRepeating(plan: plan, ruleBody: ruleBody, toast: toast)
