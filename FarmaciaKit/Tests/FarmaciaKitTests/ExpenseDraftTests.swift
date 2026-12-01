@@ -5,7 +5,9 @@ import Testing
 private let today = StoreDay(year: 2026, month: 11, day: 23)
 
 private func draft(_ role: StaffRole = .owner) -> ExpenseDraft {
-    ExpenseDraft(role: role, storeName: "Oriente", today: today, clientRequestId: "req-1")
+    var d = ExpenseDraft(role: role, storeName: "Oriente", today: today, clientRequestId: "req-1")
+    d.storeId = "loc-oriente"   // the app always sets the session store
+    return d
 }
 
 struct ExpenseDraftTests {

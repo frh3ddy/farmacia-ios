@@ -54,14 +54,17 @@ struct DueCard: View {
                         }
                     }
                 case .addFixedExpenses:
-                    // Not tappable until Recurrentes exists (S23, D5).
-                    DSCard {
-                        VStack(alignment: .leading, spacing: DS.Space.s2) {
-                            Text("Agrega tus gastos fijos").font(.subheadline.weight(.semibold)).foregroundStyle(Color.ds.ink)
-                            Text("Renta, luz, internet y nómina: aquí verás cuáles vencen y los pagarás con un toque.")
-                                .font(.footnote).foregroundStyle(Color.ds.muted)
+                    // S23: opens Recurrentes (its empty state has the quick picks).
+                    NavigationLink { RecurrentesView() } label: {
+                        DSCard {
+                            VStack(alignment: .leading, spacing: DS.Space.s2) {
+                                Text("Agrega tus gastos fijos").font(.subheadline.weight(.semibold)).foregroundStyle(Color.ds.ink)
+                                Text("Renta, luz, internet y nómina: aquí verás cuáles vencen y los pagarás con un toque.")
+                                    .font(.footnote).foregroundStyle(Color.ds.muted)
+                            }
                         }
                     }
+                    .buttonStyle(.plain)
                 case .nothingDue:
                     DSCard {
                         Label("Nada por pagar en los próximos 30 días", systemImage: "checkmark.circle")

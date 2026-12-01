@@ -17,6 +17,8 @@ public struct CreateRecurringRuleRequest: Encodable, Equatable, Sendable {
     public var startDate: StoreDay
     public var remindDaysBefore: Int?
     public var vendor: String?
+    /// The store's id for a store rule; nil only when the caller didn't know it.
+    public var locationId: String?
 
     private enum CodingKeys: String, CodingKey {
         case locationId, name, type, kind, amount, freq, dayOfMonth, weekday, startDate, periodRule, remindDaysBefore, remindTime, vendor
@@ -24,7 +26,7 @@ public struct CreateRecurringRuleRequest: Encodable, Equatable, Sendable {
 
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
-        if general { try c.encodeNil(forKey: .locationId) }
+        if general { try c.encodeNil(forKey: .locationId) } else { try c.encodeIfPresent(locationId, forKey: .locationId) }
         try c.encode(name, forKey: .name)
         try c.encode(type.rawValue, forKey: .type)
         try c.encode(RecurringKind.fixed.rawValue, forKey: .kind)
@@ -91,7 +93,7 @@ extension ExpenseDraft {
         return CreateRecurringRuleRequest(
             general: isEffectivelyGeneral, name: name.isEmpty ? Self.chips.first { $0.type == type }?.label ?? type.title : name,
             type: type, amount: amount, freq: repeatFreq, dayOfMonth: ruleDayOfMonth, weekday: ruleWeekday, startDate: date,
-            remindDaysBefore: remindDaysBefore, vendor: seller.isEmpty ? nil : seller)
+            remindDaysBefore: remindDaysBefore, vendor: seller.isEmpty ? nil : seller, locationId: storeId)
     }
 
     /// Paid on a due date: the payment is that occurrence. Paid on another day: a plain expense.

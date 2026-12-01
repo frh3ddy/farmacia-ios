@@ -414,3 +414,44 @@ extension APIClient {
         return response.data
     }
 }
+
+// MARK: - Recurrentes (S23)
+
+private struct RecurringRuleEnvelope: Decodable { let data: RecurringRule }
+
+extension APIClient {
+    /// GET /expenses/recurring: one store's rules, or the general ones (owner, accountant).
+    func recurringRules(locationId: String?, general: Bool = false) async throws -> [RecurringRule] {
+        let response: RecurringRulesEnvelope = try await request(
+            endpoint: .recurringExpenses, queryParams: ExpenseQuery.rules(locationId: locationId, general: general))
+        return response.data
+    }
+
+    /// GET /expenses/upcoming: unpaid occurrences up to today + days, overdue included.
+    func upcoming(locationId: String?, general: Bool = false, days: Int) async throws -> UpcomingResponse {
+        try await request(endpoint: .upcomingExpenses,
+                          queryParams: ExpenseQuery.upcoming(locationId: locationId, general: general, days: days))
+    }
+
+    /// PUT /expenses/recurring/:id with the changed fields only (owner, accountant).
+    func updateRecurringRule(id: String, _ body: RecurringRuleBody) async throws -> RecurringRule {
+        let response: RecurringRuleEnvelope = try await request(endpoint: .updateRecurringExpense(id: id), body: body)
+        return response.data
+    }
+
+    /// DELETE /expenses/recurring/:id: its payments stay in Gastos, unlinked.
+    func deleteRecurringRule(id: String) async throws {
+        try await requestVoid(endpoint: .deleteRecurringExpense(id: id))
+    }
+
+    /// GET /expenses/payroll-config (owner, accountant): one row per person, business-wide.
+    func payrollConfig() async throws -> [PayrollConfigRow] {
+        let response: PayrollConfigEnvelope = try await request(endpoint: .payrollConfig)
+        return response.data
+    }
+
+    /// PUT /expenses/payroll-config with the changed people only.
+    func setPayrollConfig(_ changes: [PayrollConfigChange]) async throws {
+        let _: PayrollConfigEnvelope = try await request(endpoint: .updatePayrollConfig, body: changes)
+    }
+}

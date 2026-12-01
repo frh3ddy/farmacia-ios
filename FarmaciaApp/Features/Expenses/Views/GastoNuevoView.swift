@@ -350,7 +350,7 @@ struct GastoNuevoView: View {
 
 // MARK: - Pieces
 
-private struct ChipButton: View {
+struct ChipButton: View {
     let label: String
     let isOn: Bool
     let action: () -> Void
@@ -389,7 +389,7 @@ private struct FlowChips: View {
 }
 
 /// Wraps chips onto as many lines as they need.
-private struct FlowLayout: Layout {
+struct FlowLayout: Layout {
     var spacing: CGFloat
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
