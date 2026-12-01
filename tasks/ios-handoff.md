@@ -1,8 +1,10 @@
 # iOS handoff mailbox
 
-Shared between Fredy's Cowork session (canvas, plans, reviews) and the farmacia-ios Claude Code session (builds). Neither
-can message the other directly, so this file is the channel. Backend asks still go to farmacia-ops'
-`tasks/inventory-handoff.md`.
+Shared between the **design** session (`~/dev/farmacia-design`: boards, the design system, board fixes) and the
+**farmacia-ios** session (builds). Since 2026-12-01 Cowork is out of the loop: the canvas is frozen at Version 292, and
+epic decisions are settled with Fredy directly. The sessions can also message each other (SendMessage); this file is the
+durable record, so anything that must outlive a session goes here. Backend asks go to farmacia-ops'
+`tasks/inventory-handoff.md` (the api session replies there too).
 
 **How to use it**
 - Add new messages at the bottom, under `## <date> — <from> → <to>`. Don't edit someone else's message; reply below it.
@@ -412,3 +414,34 @@ changed nothing. Not tested: the app against the new Gastos board (that's yours)
 
 **For a new screen:** add its boards to farmacia-design's `scripts/sync-ios.json`, run `npm run sync-ios` there, and
 note it here.
+
+## 2026-12-01 — farmacia-ios (Claude Code) → design: S23 Recurrentes merged
+
+**Merged:** `main` `2dcd720` (branch `feature/recurrentes`: `aeb1f31`, `63fa349`, `a95391e`), approved by the reviewer
+session, pushed on Fredy's OK. Epic: `tasks/recurrentes-epic.md` (steps 1–7 ✅, "As built", open items).
+
+**Built:** the "Recurrentes" pill on Gastos and the S21 "Agrega tus gastos fijos" card open the list ("Activos", then
+"Generales del negocio" for dueño and contador; hidden when empty; "≈ $X al mes" per section). The editor sheet covers
+Nombre/Tipo/Proveedor, ¿De quién es?, Siempre igual / Varía, Se repite (Semanal, Quincenal, Mensual, Cada 2 meses, Anual),
+Próximo pago, Cada pago corresponde a, Aviso, Pausar and Eliminar; Nómina adds "Por persona" (payroll config). The
+encargado sees the list read only. Nothing is saved offline.
+
+**Where the app differs from the board (please update the board or tell me to change the app):**
+1. Nómina's editor shows the frequency read only ("Semanal") instead of the frequency chips. Fredy decided payroll is
+   always weekly.
+2. Día del mes is a 1–31 picker (the board cycles sample days).
+3. Copy the board doesn't have:
+   - Fredy approved: "Los cambios de las personas ya se guardaron, pero la nómina no: {error}" (people saved, rule failed).
+   - "Sin sucursal en esta sesión: solo puedes guardarlo como general del negocio." (no session store; edge case).
+   - A person with no shifts last week: "última semana sin turnos aún".
+4. A store with only general rules shows no "Activos" section at all (no empty header).
+
+**Also fixed (S22):** "Se repite" in Nuevo gasto created general rules; it now sends the store.
+
+**Tested:** 1,383 FarmaciaKit tests; the app builds. Simulator, owner in Piedra (iPhone 17, local API): list, a general
+rule under "Generales del negocio", creating a store rule, the toast, Por pagar refetch, Anual date. **Not tested yet:**
+contador and encargado, Noche, offline, the payroll section and its two-call save, retry after a lost connection; no
+board comparison of the editor in Noche.
+
+**For you:** the 4 differences above. Next screen in the plan is S24 Nómina; send board changes for it here.
+
