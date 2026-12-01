@@ -66,3 +66,5 @@ cd FarmaciaKit && swift test
   Because: expiry is a calendar day stored as Mexico City noon or legacy UTC midnight; local-time math showed lots expired (and dated) a day early.
 - Don't branch on server error `message` text. Instead use `AuthErrorCode.resolve` / `NetworkError.from` (the API's stable `code`, exact-message fallback for old servers).
   Because: substring matching mis-read "Session expired" (capital S) and "Account not set up for device activation" (says "device"), and dropped "PIN incorrecto".
+- Don't send an agent to do a repeatable mechanical check (counts, diffs, file classification, contract greps). Instead script it once and run the script; use agents only for judgment (risky logic, reviewing a diff), and make small edits in the main session.
+  Because: a script costs nothing per run and gives the same answer every time; an agent starts cold and re-reads context (Fredy is on the Pro plan).
