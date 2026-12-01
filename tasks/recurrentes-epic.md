@@ -11,7 +11,7 @@ schema are unchanged since `8f78719`): `recurring-expense.controller.ts` / `.ser
 `PUT|DELETE /expenses/recurring/:id`, `GET|PUT /expenses/payroll-config`, `GET /expenses/upcoming`),
 `recurring-occurrence.ts` (`dueDates`, `occurrencePeriod`), `labor.controller.ts` (`team-members`, `payroll-summary`).
 **Status:** approved by Fredy (2026-11-30): D1–D12 as proposed, no ops asks (26–28 not needed). Board fixes C1–C11 drawn
-(canvas Version 292). Ready to build after S22 merges. Nothing built.
+(canvas Version 292). Steps 1–7 built on `feature/recurrentes` (not committed yet); step 8 (simulator smoke) and step 9 open.
 
 Goal: the "Recurrentes" pill in Gastos and the S21 card "Agrega tus gastos fijos" open this screen. It lists the store's
 recurring rules (what, how often, the reminder, the amount and the next due date), and for owner and accountant an editor
@@ -182,39 +182,39 @@ Cashier never reaches it (Gastos is hidden). Tab bar as drawn: five tabs for due
 Logic in FarmaciaKit, RED → GREEN → REFACTOR (`cd FarmaciaKit && swift test --filter …`). "Today" is injected. Reuses
 S21's `RecurringRule`, `UpcomingExpense`, enums and S22's `dueDates` port and Tipo labels.
 
-1. **Models (FarmaciaKit).** Add `startDate`, `remindDaysBefore`, `remindTime`, `paused` to `RecurringRule`;
+1. ✅ **Models (FarmaciaKit).** Add `startDate`, `remindDaysBefore`, `remindTime`, `paused` to `RecurringRule`;
    `PayrollConfigRow` (`fixedAmount` as `Decimal?`, `mode` lenient).
    - given the API's rule JSON with `remindDaysBefore: null`, `reminder` should be `.none`
    - given `mode: "SALARY"`, it should decode as `.unknown` without failing the list
-2. **Schedule (FarmaciaKit, D1, D2).** `RecurringSchedule`: fields per freq, `startDate` for a new rule and for a
+2. ✅ **Schedule (FarmaciaKit, D1, D2).** `RecurringSchedule`: fields per freq, `startDate` for a new rule and for a
    schedule edit, the rule line, "Próximo" (short and long), and the overdue warning.
    - given Mensual día 1 on 28 nov, startDate should be 2026-12-01, line "Mensual · día 1", next "martes 1 de diciembre"
    - given Quincenal lunes with Primer pago 7 dic, body `freq: BIWEEKLY, weekday: 1, startDate: 2026-12-07`
    - given Anual Próximo pago 25 mar, body `dayOfMonth: 25, startDate: 2027-03-25`, line "Anual · 25 mar"
    - given an edit from día 1 to día 5 with 1 overdue occurrence, the warning should say "Tiene 1 pago vencido…"
    - given an edit of only the reminder, the body shouldn't have `startDate`
-3. **Rule draft and bodies (FarmaciaKit, D3, D9, D10).** `RecurringDraft` from a template, a rule, or blank; `canSave`;
+3. ✅ **Rule draft and bodies (FarmaciaKit, D3, D9, D10).** `RecurringDraft` from a template, a rule, or blank; `canSave`;
    POST body; PUT body with changed fields only (`null` to clear); autoPaid off for Varía; payroll locks kind and store.
    - given blank, `canSave` false until Nombre, Tipo and Monto
    - given Luz (CFE) template, body `kind: VARIES, freq: BIMONTHLY, periodRule: BILL_MONTHS`, no `amount`
    - given Sin aviso on an edit, PUT body `remindDaysBefore: null`; given 7 días antes, `7` and `remindTime: "09:00"`
    - given Siempre igual with Se cobra solo, then Varía, `autoPaid` should be false
-4. **List (FarmaciaKit, D4–D6, D8).** `RecurrentesList.make(rules:upcoming:general:role:today:)` → sections, rows, order,
+4. ✅ **List (FarmaciaKit, D4–D6, D8).** `RecurrentesList.make(rules:upcoming:general:role:today:)` → sections, rows, order,
    "≈ al mes".
    - given Agua overdue 20 nov and Renta next 1 dic, Agua should come first with "Próximo: venció 20 nov"
    - given a paused rule, it should be last with "En pausa: no aparece en Por pagar" and no "Próximo"
    - given the payroll occurrence due today with `payroll: []`, "Próximo" should be the next Monday
    - given Renta $8,500 Mensual and Internet $599 Mensual and a Quincenal $1,000, "≈ $11,265.67 al mes"
    - given role encargado, rows shouldn't be editable and the payroll line shouldn't count people
-5. **Payroll config (FarmaciaKit, D7).** Staff rows from team members, config and summaries; the estimate line; PUT
+5. ✅ **Payroll config (FarmaciaKit, D7).** Staff rows from team members, config and summaries; the estimate line; PUT
    body with changed people only.
    - given Dolores FIXED $1,000 home Oriente, row "Sueldo fijo por semana · todo se carga a Oriente" $1,000.00
    - given Dolores' home changed to Lolita while editing Oriente's nómina, amount "—" and she leaves the estimate
    - given a person with no config row, she should show included, Por horas
    - given only Nohemi switched off, PUT body `[{teamMemberId: noh, included: false}]`
-6. **API (app).** `recurringRules(locationId|general)`, `createRecurringRule`, `updateRecurringRule`,
+6. ✅ **API (app).** `recurringRules(locationId|general)`, `createRecurringRule`, `updateRecurringRule`,
    `deleteRecurringRule`, `payrollConfig`, `setPayrollConfig`; reuse `upcoming(days:)`, `teamMembers`, `payrollSummary`.
-7. **View (app).** `RecurrentesView` (pushed from the Gastos pill and the S21 card), `RecurrenteEditorSheet`, the
+7. ✅ **View (app).** `RecurrentesView` (pushed from the Gastos pill and the S21 card), `RecurrenteEditorSheet`, the
    payroll section, the delete dialog (D11), offline (D12). Colors and numbers per S0 tokens.
 8. **Simulator smoke** (owner, accountant, manager; light and dark; a scratch DB with rules, like S21): create Renta from
    the empty state; edit Luz (estimate read only); Quincenal from a date; Anual; general rule (owner); pause and resume
@@ -223,6 +223,57 @@ S21's `RecurringRule`, `UpcomingExpense`, enums and S22's `dueDates` port and Ti
    list what couldn't be checked.
 9. `graphify update .`, `/tdd-review`, `swiftui-pro`, `swift-concurrency-pro` (the two-call payroll save, refetch after
    save), fix the findings, report in `tasks/ios-handoff.md`.
+
+## As built (steps 1–7)
+
+- **Step 1:** the reminder is `RecurringRule.remindDaysBefore: Int?` (nil = Sin aviso), not a separate `reminder` enum.
+  `startDate` is optional (`StoreDay?`) so old fixtures without it still decode. `PayrollConfigRow.mode` reuses
+  `PayrollPerson.Mode` (lenient: "SALARY" → `.unknown`, read as hours). The app's own `PayrollConfigEnvelope` (S22) now uses
+  FarmaciaKit's.
+- **Bug fixed (S22, High):** POST /expenses/recurring reads a missing `locationId` as a general rule (unlike POST /expenses),
+  so "Se repite" on a store expense made a general rule. `CreateRecurringRuleRequest` now sends the store id
+  (`ExpenseDraft.storeId`); the S22 test that expected no `locationId` now expects the store.
+- **Step 2:** "Primer pago" sets the Quincenal weekday (the "Cada" row reads it). A new rule's Cada 2 meses / Anual
+  "Próximo pago" defaults to the same day next month (as the board's samples). "Schedule changed" compares the next 3 due
+  dates of the edit with the rule's own (from its `startDate`), so an untouched rule never resends `startDate`.
+- **Step 3:** PUT bodies are `[String: RecurringBodyValue]` (`.null` clears). An edit with no changes saves nothing and
+  closes. Payroll leaving Nómina for another type goes back to Siempre igual; a saved rule's Tipo menu is locked for payroll.
+- **Step 4:** a payroll week paid today (`payroll: []`) is skipped for "≈ al mes" too, not only for "Próximo" (else it
+  counted $0 instead of next week's amount).
+- **Step 5:** initials follow the board ("Maria Dolores Santamaria" → DS). A person with no shifts last week reads
+  "última semana sin turnos aún" (the board's copy for a new person). A failed PUT of the rule after the people saved
+  shows "Los cambios de las personas ya se guardaron, pero la nómina no: {API message}" and a retry doesn't resend people.
+- **Step 7:** payroll's frequency is shown read only ("Semanal"): payroll is always weekly, so the payroll editor has no
+  frequency chips (the board draws them). Day of the month is a 1–31 picker (the board cycles sample days).
+  "Se carga a" is a menu of the stores the caller can access (`availableLocations`).
+
+- **Review fixes (Medium):** switching to Cada 2 meses or Anual sets "Próximo pago" to the first date on or after today
+  on the chosen day of the month, so the picker shows the date that is sent (`RecurringDraft.setFrequency`). A create
+  whose answer was lost (timeout, no network) checks the rules first: one that appeared since the first try with the same
+  name, kind and store counts as saved (`RecurringDraft.savedMatch`); a new Nómina is re-checked on fresh rules before
+  the POST (`payrollConflict`). The team load ignores a cancelled task.
+
+## Decisions after the build (Fredy)
+
+- The general rules S22's "Se repite" made by mistake were test data only: no cleanup.
+- "Los cambios de las personas ya se guardaron, pero la nómina no: …" is approved.
+
+## Open items
+
+- Step 8 simulator smoke (owner, accountant, manager; Piedra and Noche) and step 9 (`/tdd-review`, swiftui-pro,
+  swift-concurrency-pro review, `tasks/ios-handoff.md`).
+- Low: the 9:00 reminders themselves are S25; the preview's payroll line uses the "Por persona" estimate (empty until the
+  team loads).
+- Low: a store with only general rules shows an empty "Activos" header.
+- Low: `storeId` falls back to "" when the session has no store.
+- Low: create retry, `savedMatch` matches on name, kind and store only. If another device creates the same rule
+  between a failed first try and the retry, this sheet closes as saved and its own values are not sent.
+- Low: create retry, if the first try's refetch also failed and the user renames the rule before retrying, a second
+  rule can be created.
+- Low: some tests bundle several behaviors in one `@Test`.
+- Low: Cancelar after a half-saved payroll (people saved, rule not) doesn't refetch the list.
+- Low: the payroll people list includes members Square assigns to the store plus fixed salaries homed here; someone with
+  hours here but no assignment isn't listed (same as S22's people chips).
 
 ## Not in this epic
 

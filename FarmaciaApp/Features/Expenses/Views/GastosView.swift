@@ -34,11 +34,17 @@ struct GastosView: View {
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
+                // S23: the board's "Recurrentes" pill, for everyone who sees Gastos (the manager reads it).
+                NavigationLink { RecurrentesView() } label: {
+                    Label("Recurrentes", systemImage: "repeat").labelStyle(.titleAndIcon)
+                }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
                 // S22: "+" opens Nuevo gasto. Editing still uses ExpenseFormView.
                 Button("Agregar gasto", systemImage: "plus") { showAddExpense = true }
             }
         }
-        .overlay(alignment: .bottom) { ToastBanner(model: model) }
+        .overlay(alignment: .bottom) { ToastBanner(text: model.toast, dismiss: model.dismissToast) }
         .animation(.default, value: model.toast)
         .sheet(isPresented: $showAddExpense, onDismiss: { Task { await model.reload() } }) {
             GastoNuevoView(role: authManager.currentEmployee?.role ?? .cashier,
@@ -59,12 +65,13 @@ struct GastosView: View {
 
 // MARK: - Toast
 
-private struct ToastBanner: View {
-    let model: GastosViewModel
+struct ToastBanner: View {
+    let text: String?
+    let dismiss: () -> Void
 
     var body: some View {
-        if let text = model.toast {
-            Button(action: model.dismissToast) {
+        if let text {
+            Button(action: dismiss) {
                 Label(text, systemImage: "checkmark.circle.fill")
                     .font(.footnote.weight(.semibold))
                     .multilineTextAlignment(.leading)

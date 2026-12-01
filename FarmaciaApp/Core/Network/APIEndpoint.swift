@@ -95,6 +95,7 @@ enum APIEndpoint {
     case laborTeamMembers
     case laborPayrollSummary
     case payrollConfig
+    case updatePayrollConfig
     case laborUpdateShift(id: String)
     case laborDeleteShift(id: String)
     
@@ -238,7 +239,7 @@ enum APIEndpoint {
         // Labor / Payroll
         case .laborTeamMembers: return "/labor/team-members"
         case .laborPayrollSummary: return "/labor/payroll-summary"
-        case .payrollConfig: return "/expenses/payroll-config"
+        case .payrollConfig, .updatePayrollConfig: return "/expenses/payroll-config"
         case .laborUpdateShift(let id): return "/labor/shifts/\(id)"
         case .laborDeleteShift(let id): return "/labor/shifts/\(id)"
             
@@ -361,7 +362,7 @@ enum APIEndpoint {
         // Labor / Payroll
         case .laborTeamMembers, .laborPayrollSummary, .payrollConfig:
             return .get
-        case .laborUpdateShift:
+        case .laborUpdateShift, .updatePayrollConfig:
             return .put
         case .laborDeleteShift:
             return .delete

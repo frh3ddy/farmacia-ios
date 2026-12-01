@@ -43,6 +43,7 @@ final class GastoNuevoViewModel {
         draft = ExpenseDraft(role: role, storeName: storeName, today: today)
         weeks = PayrollWeeks.closed(today: today)
         draft.payrollWeek = weeks.first
+        draft.storeId = storeId
     }
 
     var isOwnerOrAccountant: Bool { draft.role == .owner || draft.role == .accountant }
@@ -114,7 +115,8 @@ final class GastoNuevoViewModel {
                 let rows: PayrollConfigEnvelope? = try? await client.request(endpoint: .payrollConfig)
                 let names = Dictionary(AuthManager.shared.availableLocations.map { ($0.id, $0.name) }) { first, _ in first }
                 config = PayrollConfigInput(rows: rows?.data.map {
-                    .init(teamMemberId: $0.teamMemberId, mode: $0.mode, homeLocationId: $0.homeLocationId, fixedAmount: $0.fixedAmount)
+                    .init(teamMemberId: $0.teamMemberId, mode: $0.mode.rawValue, homeLocationId: $0.homeLocationId,
+                          fixedAmount: $0.fixedAmount.map { "\($0)" })
                 } ?? [], storeNames: names)
             }
         } catch {
@@ -288,10 +290,4 @@ final class GastoNuevoViewModel {
         if let network = error as? NetworkError, let text = network.errorDescription, !text.isEmpty { return text }
         return fallback
     }
-}
-
-// GET /expenses/payroll-config: only fixed salaries (home store, amount) are read here.
-struct PayrollConfigEnvelope: Decodable {
-    struct Row: Decodable { let teamMemberId: String; let mode: String; let homeLocationId: String?; let fixedAmount: String? }
-    let data: [Row]
 }

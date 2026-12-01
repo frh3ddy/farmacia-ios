@@ -327,9 +327,17 @@ public struct RecurringRule: Decodable, Identifiable, Sendable {
     public let weekday: Int?
     public let periodRule: RecurringPeriodRule
     public let autoPaid: Bool
+    /// The day the schedule counts from (Cada 2 meses and Anual take their months from it). nil only from old fixtures.
+    public let startDate: StoreDay?
+    /// 0, 1, 3 or 7 days before; nil is "Sin aviso".
+    public let remindDaysBefore: Int?
+    public let remindTime: String?
+    /// Out of Por pagar and auto-pay until resumed (D4).
+    public let paused: Bool
 
     private enum CodingKeys: String, CodingKey {
         case id, locationId, type, name, vendor, kind, amount, freq, dayOfMonth, weekday, periodRule, autoPaid
+        case startDate, remindDaysBefore, remindTime, paused
     }
 
     public init(from decoder: Decoder) throws {
@@ -346,5 +354,34 @@ public struct RecurringRule: Decodable, Identifiable, Sendable {
         weekday = try c.decodeIfPresent(Int.self, forKey: .weekday)
         periodRule = try c.decodeIfPresent(RecurringPeriodRule.self, forKey: .periodRule) ?? .unknown
         autoPaid = try c.decodeFlag(forKey: .autoPaid)
+        startDate = try c.decodeIfPresent(StoreDay.self, forKey: .startDate)
+        remindDaysBefore = try c.decodeIfPresent(Int.self, forKey: .remindDaysBefore)
+        remindTime = try c.decodeIfPresent(String.self, forKey: .remindTime)
+        paused = try c.decodeFlag(forKey: .paused)
     }
 }
+
+// MARK: GET /expenses/payroll-config
+
+/// One row per person, business-wide (not per store or rule). A person with no row is included, paid by hours.
+public struct PayrollConfigRow: Decodable, Sendable {
+    public let teamMemberId: String
+    public let included: Bool
+    public let mode: PayrollPerson.Mode
+    /// Per pay period; FIXED only.
+    public let fixedAmount: Decimal?
+    public let homeLocationId: String?
+
+    private enum CodingKeys: String, CodingKey { case teamMemberId, included, mode, fixedAmount, homeLocationId }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        teamMemberId = try c.decode(String.self, forKey: .teamMemberId)
+        included = try c.decodeIfPresent(Bool.self, forKey: .included) ?? true
+        mode = try c.decodeIfPresent(PayrollPerson.Mode.self, forKey: .mode) ?? .hours
+        fixedAmount = try c.decodeMoneyIfPresent(forKey: .fixedAmount)
+        homeLocationId = try c.decodeIfPresent(String.self, forKey: .homeLocationId)
+    }
+}
+
+public struct PayrollConfigEnvelope: Decodable, Sendable { public let data: [PayrollConfigRow] }

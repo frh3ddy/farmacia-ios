@@ -144,7 +144,7 @@ public struct DueRow: Equatable, Sendable, Identifiable {
 // MARK: - Spanish dates and amounts
 
 extension StoreDay {
-    static let weekdayNames = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"]
+    public static let weekdayNames = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"]
     static let monthAbbreviations = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
 
     /// "20 nov". Spanish whatever the phone's language, like the rest of the app.

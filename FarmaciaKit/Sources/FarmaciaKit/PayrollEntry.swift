@@ -181,7 +181,7 @@ public struct PayrollEntry: Sendable {
         return NSDecimalNumber(decimal: rounded).intValue
     }
 
-    private static func shortStore(_ name: String) -> String { name.hasPrefix("Farmacia ") ? String(name.dropFirst("Farmacia ".count)) : name }
+    static func shortStore(_ name: String) -> String { name.hasPrefix("Farmacia ") ? String(name.dropFirst("Farmacia ".count)) : name }
 
     private static func firstName(_ full: String) -> String { full.split(separator: " ").first.map(String.init) ?? full }
 }

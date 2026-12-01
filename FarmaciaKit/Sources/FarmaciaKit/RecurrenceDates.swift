@@ -36,7 +36,7 @@ public enum RecurrenceDates {
     }
 
     /// Day `dom` of the month `n` months after `day`'s, clamped to that month's end.
-    private static func inMonth(_ day: StoreDay, _ n: Int, _ dom: Int) -> StoreDay {
+    static func inMonth(_ day: StoreDay, _ n: Int, _ dom: Int) -> StoreDay {
         let index = day.year * 12 + (day.month - 1) + n
         let first = StoreDay(year: index / 12, month: index % 12 + 1, day: 1)
         return StoreDay(year: first.year, month: first.month, day: min(dom, first.daysInMonth))

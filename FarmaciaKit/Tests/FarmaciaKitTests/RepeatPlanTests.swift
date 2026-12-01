@@ -6,6 +6,7 @@ private let today = StoreDay(year: 2026, month: 11, day: 23)
 
 private func repeating(_ freq: RecurringFrequency, day: Int? = nil) -> ExpenseDraft {
     var d = ExpenseDraft(role: .owner, storeName: "Oriente", today: today, clientRequestId: "req-1")
+    d.storeId = "loc-oriente"
     d.type = .utilities
     d.amountText = "850"
     d.what = "Luz"
@@ -80,7 +81,8 @@ struct RepeatPlanTests {
         #expect(body["remindDaysBefore"] as? Int == 3)
         #expect(body["remindTime"] as? String == "09:00")
         #expect(body["startDate"] as? String == "2026-11-23")
-        #expect(body["locationId"] == nil)
+        // POST /expenses/recurring makes a rule with no locationId general (unlike POST /expenses): send the store.
+        #expect(body["locationId"] as? String == "loc-oriente")
     }
 
     @Test("given no 'Qué fue', should name the rule with the type label; general sends locationId null; Sin aviso sends null reminder")

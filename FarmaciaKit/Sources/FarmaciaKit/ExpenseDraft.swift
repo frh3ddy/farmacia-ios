@@ -54,6 +54,8 @@ public struct ExpenseDraft: Sendable {
 
     public let role: StaffRole
     public let storeName: String
+    /// The session store: a "Se repite" rule must name it (POST /expenses/recurring reads no locationId as general).
+    public var storeId: String?
     public let today: StoreDay
     public let clientRequestId: String
 
@@ -80,8 +82,11 @@ public struct ExpenseDraft: Sendable {
     // MARK: Amount
 
     /// The typed amount when it is positive and in whole cents ("$1,250.5" works).
-    public var amount: Decimal? {
-        let text = amountText.filter { $0 != "$" && $0 != "," && !$0.isWhitespace }
+    public var amount: Decimal? { Self.amount(from: amountText) }
+
+    /// A typed amount when it is positive and in whole cents ("$1,250.5" works).
+    public static func amount(from typed: String) -> Decimal? {
+        let text = typed.filter { $0 != "$" && $0 != "," && !$0.isWhitespace }
         guard text.range(of: #"^\d+(\.\d{1,2})?$"#, options: .regularExpression) != nil,
               let value = Decimal(string: text, locale: Locale(identifier: "en_US_POSIX")), value > 0 else { return nil }
         return value

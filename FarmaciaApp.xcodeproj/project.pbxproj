@@ -23,6 +23,9 @@
 		D21000000000000000000103 /* MonthSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000103 /* MonthSection.swift */; };
 		D21000000000000000000104 /* PaySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000104 /* PaySheet.swift */; };
 		D21000000000000000000105 /* GastosViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000105 /* GastosViewModel.swift */; };
+		D21000000000000000000303 /* RecurrenteEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000303 /* RecurrenteEditorSheet.swift */; };
+		D21000000000000000000302 /* RecurrentesViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000302 /* RecurrentesViewModel.swift */; };
+		D21000000000000000000301 /* RecurrentesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000301 /* RecurrentesView.swift */; };
 		D21000000000000000000106 /* SnoozeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000106 /* SnoozeStore.swift */; };
 		D21000000000000000000201 /* GastoNuevoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000201 /* GastoNuevoView.swift */; };
 		D21000000000000000000202 /* GastoNuevoViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000202 /* GastoNuevoViewModel.swift */; };
@@ -169,6 +172,9 @@
 		D21100000000000000000103 /* MonthSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonthSection.swift; sourceTree = "<group>"; };
 		D21100000000000000000104 /* PaySheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaySheet.swift; sourceTree = "<group>"; };
 		D21100000000000000000105 /* GastosViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GastosViewModel.swift; sourceTree = "<group>"; };
+		D21100000000000000000303 /* RecurrenteEditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecurrenteEditorSheet.swift; sourceTree = "<group>"; };
+		D21100000000000000000302 /* RecurrentesViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecurrentesViewModel.swift; sourceTree = "<group>"; };
+		D21100000000000000000301 /* RecurrentesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecurrentesView.swift; sourceTree = "<group>"; };
 		D21100000000000000000106 /* SnoozeStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnoozeStore.swift; sourceTree = "<group>"; };
 		D21100000000000000000201 /* GastoNuevoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GastoNuevoView.swift; sourceTree = "<group>"; };
 		D21100000000000000000202 /* GastoNuevoViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GastoNuevoViewModel.swift; sourceTree = "<group>"; };
@@ -326,6 +332,9 @@
 				D21100000000000000000103 /* MonthSection.swift */,
 				D21100000000000000000104 /* PaySheet.swift */,
 				D21100000000000000000105 /* GastosViewModel.swift */,
+				D21100000000000000000303 /* RecurrenteEditorSheet.swift */,
+				D21100000000000000000302 /* RecurrentesViewModel.swift */,
+				D21100000000000000000301 /* RecurrentesView.swift */,
 				D21100000000000000000106 /* SnoozeStore.swift */,
 				D21100000000000000000201 /* GastoNuevoView.swift */,
 				D21100000000000000000202 /* GastoNuevoViewModel.swift */,
@@ -858,6 +867,9 @@
 				D21000000000000000000103 /* MonthSection.swift in Sources */,
 				D21000000000000000000104 /* PaySheet.swift in Sources */,
 				D21000000000000000000105 /* GastosViewModel.swift in Sources */,
+				D21000000000000000000303 /* RecurrenteEditorSheet.swift in Sources */,
+				D21000000000000000000302 /* RecurrentesViewModel.swift in Sources */,
+				D21000000000000000000301 /* RecurrentesView.swift in Sources */,
 				D21000000000000000000106 /* SnoozeStore.swift in Sources */,
 				D21000000000000000000201 /* GastoNuevoView.swift in Sources */,
 				D21000000000000000000202 /* GastoNuevoViewModel.swift in Sources */,
