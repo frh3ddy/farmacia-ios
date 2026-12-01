@@ -74,6 +74,32 @@ struct GastoNuevoSupportTests {
         #expect(GastoNuevoToast.text(type: .supplies, amount: 240, general: general, storeName: "Oriente", queued: queued) == text)
     }
 
+    static let storeNames = ["loc-oriente": "Oriente", "loc-lolita": "Lolita"]
+
+    @Test("given a fixed salary booked whole at its home store, the payroll toast should name that store, not the session store")
+    func payrollToastHomeStore() {
+        let booked = [expense("e1", type: "PAYROLL", amount: "3500", date: "2026-11-23T18:00:00.000Z", location: "loc-lolita")]
+        #expect(GastoNuevoToast.payroll(booked: booked, storeNames: Self.storeNames) == "Gasto guardado: Nómina · $3,500.00 · Lolita")
+    }
+
+    @Test("given hours split across two stores, the payroll toast should say how much went to each")
+    func payrollToastSplit() {
+        let booked = [
+            expense("e1", type: "PAYROLL", amount: "500", date: "2026-11-23T18:00:00.000Z"),
+            expense("e2", type: "PAYROLL", amount: "174.17", date: "2026-11-23T18:00:00.000Z", location: "loc-lolita"),
+            expense("e3", type: "PAYROLL", amount: "375.43", date: "2026-11-23T18:00:00.000Z"),
+        ]
+        #expect(GastoNuevoToast.payroll(booked: booked, storeNames: Self.storeNames)
+                == "Gasto guardado: Nómina · $875.43 en Oriente y $174.17 en Lolita")
+    }
+
+    @Test("given a store the app can't name, the payroll toast should say otra sucursal, never an id")
+    func payrollToastUnknownStore() {
+        let booked = [expense("e1", type: "PAYROLL", amount: "100", date: "2026-11-23T18:00:00.000Z", location: "loc-x")]
+        #expect(GastoNuevoToast.payroll(booked: booked, storeNames: Self.storeNames) == "Gasto guardado: Nómina · $100.00 · otra sucursal")
+        #expect(GastoNuevoToast.payroll(booked: [], storeNames: Self.storeNames) == nil)
+    }
+
     @Test("given the rule saved and its payment queued offline, the toast should say both, not that the payment failed")
     func queuedAfterRule() {
         #expect(GastoNuevoToast.queuedAfterRule == "Se agregó a Recurrentes. El pago se envía cuando vuelva la señal")

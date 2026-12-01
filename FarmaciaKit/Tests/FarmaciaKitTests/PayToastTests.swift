@@ -61,9 +61,18 @@ struct PayToastTests {
         #expect(text.hasSuffix("· noviembre y diciembre."))
     }
 
+    @Test("given a fixed salary booked whole at its home store from another store's Por pagar, should name the home store")
+    func payrollBookedElsewhere() {
+        let booked = [expense("e1", type: "PAYROLL", amount: "3500", date: "2026-11-23T18:00:00.000Z", periodStart: "2026-11-16", periodEnd: "2026-11-22", location: "loc-lolita", team: "t1")]
+        #expect(PayToast.text(name: "Nómina", booked: booked, storeId: "loc-oriente", locationNames: names)
+                == "Pagaste Nómina: $3,500.00. Ya está en gastos de Lolita · noviembre.")
+        #expect(PayToast.text(name: "Nómina", booked: booked, storeId: "loc-oriente", locationNames: ["loc-oriente": "Oriente"])
+                == "Pagaste Nómina: $3,500.00. Ya está en gastos de otra sucursal · noviembre.")
+    }
+
     @Test("given a store with no known name, should still read well")
     func unknownStore() {
-        let booked = [expense("e1", type: "RENT", amount: "100", date: "2026-11-23T18:00:00.000Z", periodStart: "2026-11-01", periodEnd: "2026-11-30")]
+        let booked = [expense("e1", type: "RENT", amount: "100", date: "2026-11-23T18:00:00.000Z", periodStart: "2026-11-01", periodEnd: "2026-11-30", location: "loc-x")]
         let text = PayToast.text(name: "Renta", booked: booked, storeId: "loc-x", locationNames: [:])
         #expect(text == "Pagaste Renta: $100.00. Ya está en gastos de esta sucursal · noviembre.")
     }

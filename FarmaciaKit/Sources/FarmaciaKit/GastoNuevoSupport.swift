@@ -91,6 +91,24 @@ public enum GastoNuevoToast {
         return "Gasto guardado: \(label) · \(ExpenseFormat.money(amount)) · \(general ? "general" : storeName)"
     }
 
+    /// Payroll names where the server booked it (a fixed salary at its home store, hours split by store),
+    /// not the session store. Nil when nothing came back.
+    public static func payroll(booked: [ExpenseRecord], storeNames: [String: String]) -> String? {
+        var order: [String?] = []
+        var sums: [String?: Decimal] = [:]
+        for row in booked {
+            if sums[row.locationId] == nil { order.append(row.locationId) }
+            sums[row.locationId, default: 0] += row.amount
+        }
+        func name(_ id: String?) -> String { id.map { storeNames[$0] ?? "otra sucursal" } ?? "general" }
+        guard let only = order.first else { return nil }
+        if order.count == 1 {
+            return text(type: .payroll, amount: sums[only] ?? 0, general: only == nil, storeName: name(only), queued: false)
+        }
+        let parts = order.map { "\(ExpenseFormat.money(sums[$0] ?? 0)) en \(name($0))" }
+        return "Gasto guardado: Nómina · " + parts.dropLast().joined(separator: ", ") + " y " + parts[parts.count - 1]
+    }
+
     /// Se repite: the rule was created, then the payment's POST /expenses went to the offline queue.
     public static let queuedAfterRule = "Se agregó a Recurrentes. El pago se envía cuando vuelva la señal"
 }
