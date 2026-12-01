@@ -260,8 +260,12 @@ S21's `RecurringRule`, `UpcomingExpense`, enums and S22's `dueDates` port and Ti
 
 ## Open items
 
-- Step 8 simulator smoke (owner, accountant, manager; Piedra and Noche) and step 9 (`/tdd-review`, swiftui-pro,
-  swift-concurrency-pro review, `tasks/ios-handoff.md`).
+- Step 8 simulator smoke, owner in Piedra done 2026-12-01 (iPhone 17, local API): the Gastos pill opens the list; a
+  general rule sits under "Generales del negocio"; a new store rule (Internet, $599, Mensual) saves with the store's
+  `locationId` (the S22 fix) and the toast "Listo: aparecerá en Gastos › Por pagar."; Por pagar refetches on the way
+  back ("Vence hoy", no "Del negocio"); switching to Anual keeps the picker and "Próximo" on the same day.
+  Still open: accountant and manager, Noche, offline, the payroll section and its two-call save, and the create retry
+  after a cut connection. Then step 9 (`/tdd-review`, swiftui-pro, swift-concurrency-pro review, `tasks/ios-handoff.md`).
 - Low: the 9:00 reminders themselves are S25; the preview's payroll line uses the "Por persona" estimate (empty until the
   team loads).
 - Low: a store with only general rules shows an empty "Activos" header.
