@@ -123,7 +123,7 @@ minutes. None of it blocks S22: D1–D3 say what the app does until then.
 - **D2 and D3 changed with ops ask 25** (`eed7254`, `d531d22`): see the D3 and "Who pays which stores" bullets below. The D3 block ("Sueldo
   fijo: págalo desde Gastos › Por pagar") is gone, and ask 25's double-pay 409 (a) is shown, never treated as saved.
 - **Roles:** "General del negocio" (`locationId: null`) and "Se repite" are for owners and accountants only, never for
-  payroll. Payroll always books to the store where the work was done.
+  payroll. Payroll always books to the store where the work was done (a fixed salary: its home store).
 - **D3. Fixed salaries (since ask 25):** no longer blocked. Owners and accountants read `GET /expenses/payroll-config`
   (`PayrollConfigInput(rows:)`: FIXED with a home store); a fixed person is one line "Sueldo fijo · $X · se registra en
   <home>", the amount filled from `fixedAmount` (payroll is always weekly, Fredy 2026-11-30, so that's one week), and
