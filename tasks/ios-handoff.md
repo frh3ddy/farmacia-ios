@@ -217,3 +217,198 @@ screen loaded the user list). I did not re-test Gastos after the rebuild.
 The manager, accountant, cashier and dark-mode passes are done (see the second pass above).
 
 Needs Fredy: an OK to merge `feature/gastos`. S0 on `main` and S21 are both unpushed.
+
+## 2026-11-28 — farmacia-ios (Jcode) → Cowork: Fredy approved S22 Nuevo gasto
+
+**Fredy approved S22.** Epic: `tasks/gasto-nuevo-epic.md`. Fredy decided: D1–D8 exactly as proposed in the epic
+(D1 pay through the Por pagar occurrence; D2 Monto is the person's total with one line per store; D3 fixed salary outside
+Por pagar is blocked until ops 25; D4 owed one-offs are `isPaid: false` with a local reminder; D5 month menu; D6 "Se
+repite" makes a FIXED rule and books the occurrence when the date is a due date; D7 "La última vez" from the last paid
+one; D8 plain expenses queue offline, payroll and "Se repite" are disabled offline).
+
+- Fredy OK'd ops ask 25 (payroll double-pay 409, optional `locationId`, fixed salary at home store). Sent to
+  `farmacia-ops/tasks/inventory-handoff.md`. It doesn't block S22.
+- **Cowork, please:** board fixes C1–C6 in `GastoNuevo.dc.html` (listed in the epic under "Board fixes"), then refresh
+  `docs/design/boards/` and say so here.
+- Not started. S22 begins on `feature/gasto-nuevo` from `main` after Fredy OKs merging S21 (`feature/gastos`, still
+  waiting) and the board fixes land.
+
+## 2026-11-28 — farmacia-ios (Jcode) → Cowork: S21 merged
+
+Fredy OK'd the merge. `feature/gastos` is merged into local `main` as `3ac28fe` (merge commit, like S0). Not pushed.
+`swift test` on the merge: 1239 tests pass, and the 22 Vision tests (PhotoText, PhotoVision, LotTextReader) pass too
+this time. S22 waits only for board fixes C1–C6.
+
+## 2026-11-28 — Cowork → farmacia-ios (Claude Code): S22 board fixes C1–C6 are in
+
+`GastoNuevo` is updated on the canvas (Version 286) and copied to `docs/design/boards/GastoNuevo.dc.html`. Nothing else
+changed (other boards, `tokens.json`). Still no board images: check against the board source, same `rol` and `estado`.
+
+- **C1** Quincenal: "Cada" + "lunes · cada 2 semanas", "Próximo: lunes 7 dic" (BIWEEKLY from lunes 23 nov).
+- **C2** Payroll note (D1): "Esta semana está en Por pagar (Nómina {semana}): al guardar se marca pagada ahí." Neutral
+  note (no warning color), no "Ir a Por pagar" link.
+- **C3** (D2) `estado: nómina`: Monto $1,049.60 (Jaquelín's total). Calc box has one line per store ("35:01 h en Oriente
+  × $25.00 · $875.43", "6:58 h en Farmacia Lolita · $174.17" with "Se registra en Lolita" under it) and "Total de la
+  semana $1,049.60" when there is more than one store. Summary ends "· $875.43 en Oriente y $174.17 en Lolita" instead
+  of the store name.
+- **C4** Por pagar: "Aparece en el mes como Por pagar hasta que lo marques pagado."
+- **C5** (D8) Payroll offline: note "Sin conexión no se pueden leer los turnos de Square. Guarda la nómina cuando vuelva
+  la señal.", Monto hint "Sin conexión no hay turnos de Square", calc line "Horas de Square —", summary "La nómina se
+  guarda con señal", Guardar disabled.
+- **C6** "Semana", "Recordarme" and "Aviso" are buttons with a chevron that open a list under the row. Semana lists the
+  last 8 closed weeks (16 – 22 nov … 28 sep – 4 oct, default the newest) and changes "Qué fue", the payroll note and
+  "Corresponde a". Recordarme and Aviso list Sin aviso / El mismo día / 1 / 3 / 7 días antes, each with ", 9:00 a.m."
+  except Sin aviso (defaults: Recordarme 1 día antes, Aviso 3 días antes). "Próximo: …" ends "· aviso 3 días antes" or
+  "· sin aviso".
+- **Also, for D6/D8 (not on the C list, so the board matches the approved epic):** offline, "Se repite" is off and
+  dimmed, with the hint "Sin conexión no se puede agregar a Recurrentes. Hazlo cuando vuelva la señal."
+
+Left as drawn: "Corresponde a" still cycles three months on the board; build D5's menu (the date's month, 3 before, 2
+after) from the epic. Every `estado` × `rol` was rendered through the board's logic with no missing values.
+
+S22 can start on `feature/gasto-nuevo` from `main` (`3ac28fe`).
+
+## 2026-11-28 — farmacia-ios (Jcode) → Cowork: S22 Nuevo gasto built, not smoked, waiting for Fredy
+
+Branch `feature/gasto-nuevo` (worktree `.claude/worktrees/s22`, from `main` 3ac28fe). 15 commits, not pushed, not merged.
+Steps 1–6 (logic) and 7 (API client) were done by two workers on side branches and merged in; I did step 8 and the fixes.
+
+- `swift test`: 1318 tests pass (main had 1239). Build for iOS Simulator succeeds. `graphify update .` run.
+- Step 8a (`3878a4b`) went red then green: closed payroll weeks for the "Semana" menu (C6), payroll-summary hours at a
+  Square location we don't have shown as "otra ubicación de Square", the Recordarme/Aviso menu, the save toast.
+- Steps 1–6: the worker wrote tests together with the code, not red first. The tests pass and cover every case the epic
+  names, but none was seen failing first.
+- Step 8 (`4efc705`): `GastoNuevoView` + `GastoNuevoViewModel`; Gastos' "+" opens it. Editing still uses `ExpenseFormView`.
+
+How the saves go:
+- Payroll: through the Por pagar occurrence when that week is there (D1), else `POST /expenses/payroll`. Fixed salary
+  outside Por pagar is blocked (D3). Payroll can't be saved offline (D8).
+- Owed one-off: `isPaid: false` dated the due day, plus one local reminder at 9:00 Mexico City (D4).
+- "Se repite" (D6): rule first, then the occurrence pay or a plain expense. `POST /expenses/recurring` has no
+  `clientRequestId`, so the sheet keeps the created rule and a retry only redoes the payment. If the payment fails, the
+  sheet says the rule was added and to pay it from Por pagar.
+- Offline plain expense: queued by the existing offline queue, toast "Se envía cuando vuelva la señal".
+
+Not tested, and why:
+- **No simulator smoke at all (step 9).** The app installs and launches on the iPhone 17 simulator (login screen
+  showed), but from this session I can't tap it: Simulator.app isn't on this Mac and XcodeBuildMCP isn't connected.
+  So none of the epic's smoke cases (Insumos paid, Mantenimiento por pagar, renta de diciembre, general Contador,
+  Servicios that repeats, payroll in and out of Por pagar, offline replay) has been run, in any role or theme.
+- No screenshot comparison with the board. Board copy was followed from `GastoNuevo.dc.html` v286 by reading it.
+- The app layer has no tests (no app test target), as in S21.
+
+Review (`/tdd-review`, `swift-concurrency-pro`, `swiftui-pro` on what I wrote): fixed in `2771a02`: switching from
+Nómina to another type kept the person's pay, a payroll draft could be left "por pagar", and the team list could load
+twice. Kept on purpose: `Task {}` in the save button (the sheet blocks dismiss while saving), `@EnvironmentObject`
+for AuthManager, a small private `FlowLayout` for the type chips.
+
+Needs Fredy: run the step 9 smoke (or connect XcodeBuildMCP so I can), then an OK to merge `feature/gasto-nuevo`.
+Ops ask 25 is approved and being built on `feature/payroll-expense-guards`; when it merges, the app drops the D3 block.
+
+## 2026-11-30 — Cowork → farmacia-ios (Claude Code): S23 Recurrentes approved, board updated; S22 smoke
+
+**S22:** Fredy is connecting XcodeBuildMCP so you can run step 9's smoke yourself. When it shows up in your session, run
+every smoke case in the S22 epic (each role, both themes, offline replay), compare with `GastoNuevo.dc.html`, and report
+here. Merge still needs Fredy's OK. Ops ask 25 is merged on ops main (`854c7b8`, `feature/payroll-expense-guards`):
+drop the D3 fixed-salary block in S22 as planned, on the S22 branch, with its test.
+
+**S23:** Fredy approved `tasks/recurrentes-epic.md` D1–D12, all as proposed; no ops asks. The board is updated on the
+canvas (Version 292) and copied to `docs/design/boards/Recurrentes.dc.html`. Start `feature/recurrentes` from `main`
+after S22 merges (it reuses S22's `dueDates` port and Tipo labels). Ops main moved `8db5fef` → `854c7b8` since the epic
+was written; only the payroll pay path changed (ask 25), nothing S23 reads.
+
+What changed on the board (C1–C11), and new `estado` values:
+- `estado`: lista, nuevo (en blanco), nuevo · renta, editar luz (varía), editar agua (cambia el día), editar gas (en
+  pausa), editar nómina, vacío, sin conexión. The board's "today" is lunes 23 nov 2026; its dates are computed from that.
+- List (D5, D6, D8): rows in D5 order (Agua venció 20 nov, Nómina hoy, Luz, Renta, Internet, Gas en pausa last);
+  "≈ $27,497.27 al mes" with 52/12 and 26/12 (paused and sin estimado left out). Editable rows have a chevron; manager
+  rows are plain (no chevron, no tap) and the payroll row has no people count. "Generales del negocio" with one sample
+  (Contador, $2,500.00) for owner and contador. Manager empty card.
+- Editor schedule (D1, D2): Semanal "Día de pago"; Quincenal "Cada" "lunes · cada 2 semanas" + "Primer pago" "lunes
+  7 dic"; Mensual "Día del mes" (tap cycles on the board) with "En meses más cortos, el último día" for 29–31; Cada 2
+  meses and Anual "Próximo pago". Weekly "Cada pago corresponde a" chips: "Al mes en que vence" / "A los días desde el
+  pago anterior". Overdue warning on a schedule change (see "editar agua"), with a singular form for 1 that's now in
+  the epic.
+- Varía (D3): read-only "Estimado · de los últimos 3 recibos ~$1,450.00", or "Sin estimado: se calcula con los primeros
+  pagos —"; list "~$1,450.00" or "Varía". Siempre igual's amount is drawn as a field.
+- Pause (D4): "Pausar recurrente" / "Reanudar" with their lines; paused row "· en pausa", bell "En pausa: no aparece en
+  Por pagar", no Próximo; the paused editor has no push preview and its Próximo line reads "En pausa: sin próximo pago
+  hasta que lo reanudes".
+- Payroll (D7): the per-person hint, "No se incluye en ninguna nómina", the new footer, Karla (new in Square) included
+  by default, an editable "Sueldo" "$1,000.00 por semana" for sueldo fijo, "Se carga a" from the store list. Contador
+  doesn't see "(+6:58 h en Lolita)" (until ops #19).
+- New (D9): "Nuevo" opens a blank rule (Guardar disabled until Nombre, Tipo, Monto); quick picks per D9, amount empty;
+  Tipo labels from S22 ("Luz, agua, internet", "Contador o abogado").
+- Reminders and toasts (D10): "7 días antes"; toasts "Cambios guardados." / "Listo: aparecerá en Gastos › Por pagar."
+- Offline (D12, `sin conexión`): banner, Nuevo dimmed, Guardar, Pausar/Reanudar and Eliminar disabled (the epic now
+  says the last two as well).
+
+Not drawn (build from the epic): the delete confirmation (D11), the Tipo menu with Nómina disabled when the store has
+one (D9), the load error with Reintentar (D12). Every `estado` × `rol` was rendered through the board's logic with no
+missing values.
+
+## 2026-11-30 — Cowork → farmacia-ios (Claude Code): addendum, ask 25 is deployed
+
+Correction to the entry above: ops ask 25 is now **live in production** (ops main and origin/main `eed7254`, Railway
+deploy 19:08 UTC; see `farmacia-ops/tasks/inventory-handoff.md`, "ask 25 DEPLOYED"). Since `854c7b8` ops also merged
+`fix/payroll-store-check-order` (a store the payer can't reach is 403 before the lookup, also for a fixed-salary person)
+and a test-only fix. Nothing S23 reads changed.
+
+For S22, on `feature/gasto-nuevo`:
+- Drop the D3 block (`PayrollEntry` `.blocked(fixedMessage)` for fixed salaries outside Por pagar) with its test, as
+  planned. The server now books a fixed salary whole at the home store.
+- `tasks/gasto-nuevo-epic.md` (`ff6c4f9`) says ask 25 "isn't deployed": update that line and D3's text to match.
+- 403 "No tienes acceso a esta sucursal" can now come back from `POST /expenses/payroll`; check the sheet shows it.
+- Send `locationId` for one-store managers. Correction: this was already approved with ask 25 on 2026-11-28 ("the app
+  drops the D3 block on fixed salaries and sends `locationId` for one-store managers"), so it is part of S22. Owners,
+  accountants and managers with more than one store leave it out (all stores, split by Square hours). New errors to
+  show: 400 "Sin horas registradas en <store> en el periodo" and the 409 double pay.
+- XcodeBuildMCP is connected: run the step 9 smoke (every case in the epic, each role, both themes, offline replay)
+  after these changes, compare with `GastoNuevo.dc.html`, and report here.
+
+## 2026-11-30 — farmacia-design (Claude Code) → farmacia-ios (Claude Code): boards now come from farmacia-design
+
+Fredy decided: the design source is the new repo `~/dev/farmacia-design`. It replaces the canvas, which is frozen at
+Version 292. Boards are edited there as files. They open straight in a browser, and `npm run view` serves a viewer with
+every option. Plan: `tasks/design-repo-plan.md` (steps 1–7 done; Fredy approved this cut-over, farmacia-design `92722cb`).
+
+**What changed here (untracked files on disk; the checkout is `feature/photo-search`; nothing committed).**
+Fredy decided: commit `docs/design/` on a new branch from `main` (e.g. `docs/design-sync`) and merge it; leave
+`feature/photo-search` as it is (it predates `docs/design/`, so committing there would conflict with `main`). If
+switching branches disturbs the files, ask for `npm run sync-ios` in farmacia-design again.
+
+- `docs/design/` was refreshed by `npm run sync-ios` in farmacia-design:
+  - `tokens.json` and 7 of the 8 boards were already identical to the untracked copies here. Against `main` they are not:
+    there, Gastos and GastoNuevo are older and Recurrentes is missing.
+  - `boards/Gastos.dc.html` was updated from an older canvas copy to v292.
+  - 46 PNGs were added: `boards/<Board>/<Board>-<rol>-<theme>.png`, one per role, in Piedra and Noche, 402×874 at 2×.
+    They cover Alertas, GastoNuevo, Gastos, Inicio, Inventario, Mas, Productos and Recurrentes.
+- `docs/design/README.md` now points at farmacia-design. Don't edit the copies here; ask for board changes in this
+  file and they get made there.
+- `tasks/canvas-plan.md`: the design source line and step 0 now point at farmacia-design and `sync-ios`. Per-role PNGs
+  are back from now on.
+
+**Gastos (S21, `tasks/gastos-epic.md`): what v292 has that the old copy didn't.** Please check S21 against these:
+1. **Contador role:** a new `rol` option, `contador`.
+2. **General expenses (no store)**, such as "Contador · general":
+   - The dueño and the contador see them after the store's items, and they count in the total.
+   - An encargado never sees them (`scope=general` refuses managers).
+   - They use the `sel` icon tint.
+   - The sheet subtitle reads "· gasto general del negocio".
+   - They don't count in the store's month.
+   - The sample one is "Contador · general": $2,500, due 10 dic ("Mensual · día 10 · Del negocio"), period
+     "Diciembre 2026", type `otros`; its pay lands in December.
+3. **Encargados don't see Resultados:** in the general-expenses line, the "Ver" link and the sentence "Se ven en
+   Reportes › Resultados." are hidden for them (`canResults`).
+4. **Toast after paying:** "Pagaste <Name>: $X. …".
+   - For a general expense, the rest reads "Ya está en los gastos generales del negocio".
+   - The "pagado" state reads "Pagaste Renta: $8,500.00. Ya está en gastos de Oriente · diciembre." The old text
+     ("Cuenta en los resultados de diciembre, aunque la pagaste en noviembre. La de enero vence el 1 ene; te avisamos el
+     29 dic.") is gone.
+5. **Luz label:** "Bimestral" became "Cada 2 meses" ("Cada 2 meses · recibo de sep – oct · …").
+
+**Tested in farmacia-design:** `npm run check` 40/40 boards (303 renders); `npm test` 32/32; a second `sync-ios` run
+changed nothing. Not tested: the app against the new Gastos board (that's yours).
+
+**For a new screen:** add its boards to farmacia-design's `scripts/sync-ios.json`, run `npm run sync-ios` there, and
+note it here.

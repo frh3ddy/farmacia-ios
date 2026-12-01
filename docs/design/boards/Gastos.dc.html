@@ -103,7 +103,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 <span style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 11px; color: var(--muted)">Falta pagar del mes</span><span class="num" style="font-size: 20px; font-weight: 500; letter-spacing: -0.04em; color: var(--low)">{{owedTotal}}</span><span class="tnum" style="font-size: 11px; color: var(--muted)">{{owedCount}}</span></span>
 </div>
 
-<sc-if value="{{hasGen}}" hint-placeholder-val="{{ false }}"><p style="margin: 6px 4px 0; font-size: 11px; line-height: 1.45; color: var(--muted)">{{genLine}} <a href="Resultados.dc.html" style="font-weight: 600; color: var(--sel); text-decoration: none">Ver</a></p></sc-if>
+<sc-if value="{{hasGen}}" hint-placeholder-val="{{ false }}"><p style="margin: 6px 4px 0; font-size: 11px; line-height: 1.45; color: var(--muted)">{{genLine}}<sc-if value="{{canResults}}" hint-placeholder-val="{{ true }}"> <a href="Resultados.dc.html" style="font-weight: 600; color: var(--sel); text-decoration: none">Ver</a></sc-if></p></sc-if>
 <div class="scroll" style="margin: 12px -16px 0; padding: 0 16px; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none">
 <sc-for list="{{chips}}" as="c" hint-placeholder-count="5">
 <button onClick="{{c.pick}}" class="chip" style="{{c.style}}">{{c.label}}<span class="num" style="font-size: 11px; opacity: .7">{{c.n}}</span></button>
@@ -207,7 +207,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["piedra","nieve","noche"],"default":"piedra"},"estado":{"editor":"enum","options":["mes","pagar renta","pagar luz (variable)","pagar nómina","pagado","nómina no disponible","sin recurrentes"],"default":"mes"},"rol":{"editor":"enum","options":["dueño","encargado · 2 sucursales","encargado · solo Oriente"],"default":"dueño"},"$preview":{"width":402,"height":874}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["piedra","nieve","noche"],"default":"piedra"},"estado":{"editor":"enum","options":["mes","pagar renta","pagar luz (variable)","pagar nómina","pagado","nómina no disponible","sin recurrentes"],"default":"mes"},"rol":{"editor":"enum","options":["dueño","contador","encargado · 2 sucursales","encargado · solo Oriente"],"default":"dueño"},"$preview":{"width":402,"height":874}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -215,7 +215,7 @@ class Component extends DCLogic {
     this.state = {
       chip: 'todos', amtIn: '', paid: e === 'pagado' ? { renta: 8500 } : {}, snoozed: {}, offP: {},
       sheet: e === 'pagar renta' ? 'renta' : e === 'pagar luz (variable)' ? 'luz' : e === 'pagar nómina' ? 'nomina' : null,
-      toast: e === 'pagado' ? 'Renta de diciembre pagada: $8,500.00. Cuenta en los resultados de diciembre, aunque la pagaste en noviembre. La de enero vence el 1 ene; te avisamos el 29 dic.' : ''
+      toast: e === 'pagado' ? 'Pagaste Renta: $8,500.00. Ya está en gastos de Oriente · diciembre.' : ''
     };
   }
   renderVals() { return Object.assign(this.renderBase(), this.tabVals()); }
@@ -249,18 +249,22 @@ class Component extends DCLogic {
     // includeOtherStores needs access to every store the person worked at (403 otherwise), so the switch
     // only shows when the session's accessibleLocations include Lolita. An encargado of Oriente only doesn't see it.
     var canOther = this.props.rol !== 'encargado · solo Oriente';
+    // General expenses (no store) and Resultados: owner and accountant only; an encargado never sees them (scope=general and profit-loss refuse managers).
+    var isMgr = String(this.props.rol).indexOf('encargado') === 0;
     var joinP = canOther ? (s.joinP || {}) : {};
     function pAmt(p, i) { return p[2] + (p[3] && joinP[i] ? p[3].amt : 0); }
     var DUE = [
       { id: 'agua', inMonth: true, ico: 'AG', name: 'Agua', days: -3, date: '20 nov', amount: 320, meta: 'Mensual · día 20' },
       { id: 'nomina', inMonth: true, ico: 'NÓ', name: 'Nómina de ' + STORE + ' · 16 – 22 nov', days: 0, date: 'hoy', amount: 0, meta: 'Semanal · lunes · ' + PEOPLE.length + ' personas', payroll: true },
-      { id: 'luz', ico: 'CFE', name: 'Luz (CFE)', days: 2, date: 'miércoles 25 nov', amount: 1450, meta: 'Bimestral · recibo de sep – oct · estimado de los últimos 3 recibos', variable: true },
+      { id: 'luz', ico: 'CFE', name: 'Luz (CFE)', days: 2, date: 'miércoles 25 nov', amount: 1450, meta: 'Cada 2 meses · recibo de sep – oct · estimado de los últimos 3 recibos', variable: true },
       // This week's payroll: the period hasn't ended, so the API marks it amountIsEstimate (hours worked so far + fixed salaries).
       // The app lists only the week in progress; later weeks (only fixed salaries) stay out of Por pagar.
       { id: 'nomina2', ico: 'NÓ', name: 'Nómina de ' + STORE + ' · 23 – 29 nov', days: 7, date: 'lunes 30 nov', amount: 0, meta: 'Semanal · lunes · estimado con las horas de hoy', payroll: true, estimate: true },
       { id: 'renta', ico: 'RE', name: 'Renta', days: 8, date: 'martes 1 dic', amount: 8500, meta: 'Mensual · día 1 · Sr. Jiménez' },
       { id: 'inet', ico: 'IN', name: 'Internet (Telmex)', days: 12, date: '5 dic', amount: 599, meta: 'Mensual · día 5 · domiciliado', auto: true }
     ];
+    // General rules (contador, software): owner and accountant see their occurrences after the store's (scope=general), counted in the total.
+    if (!isMgr) DUE.push({ id: 'conta', ico: 'GE', name: 'Contador · general', days: 17, date: '10 dic', amount: 2500, meta: 'Mensual · día 10 · Del negocio', general: true });
     var payrollSum = Math.round(PEOPLE.reduce(function (a, p, i) { return a + (s.offP[i] ? 0 : pAmt(p, i)); }, 0) * 100) / 100;
     var lolitaPart = Math.round(PEOPLE.reduce(function (a, p, i) { return a + (!s.offP[i] && p[3] && joinP[i] ? p[3].amt : 0); }, 0) * 100) / 100;
     // GET /expenses/upcoming → payrollUnavailable: Square labor couldn't be read; PAYROLL occurrences come with amount and payroll null.
@@ -281,7 +285,7 @@ class Component extends DCLogic {
         amount: d.amount === null ? 'No disponible' : (d.variable || d.estimate ? '~' : '') + money(d.amount),
         amountStyle: d.amount === null ? 'font-size: 12px; font-weight: 600; color: var(--muted); font-family: inherit; text-align: right' : 'font-size: 14px; font-weight: 500',
         closes: !!d.estimate && !noLabor,
-        icoStyle: tone === 'out' ? 'background: color-mix(in oklab, var(--out) 12%, var(--card)); color: var(--out)' : tone === 'low' ? 'background: color-mix(in oklab, var(--low) 12%, var(--card)); color: var(--low)' : '',
+        icoStyle: d.general ? 'background: color-mix(in oklab, var(--sel) 10%, var(--card)); color: var(--sel)' : tone === 'out' ? 'background: color-mix(in oklab, var(--out) 12%, var(--card)); color: var(--out)' : tone === 'low' ? 'background: color-mix(in oklab, var(--low) 12%, var(--card)); color: var(--low)' : '',
         canPay: !auto && !(d.payroll && noLabor) && !d.estimate, auto: auto,
         hasSubs: !!d.payroll && !noLabor, subs: d.payroll && !noLabor ? crew(d).map(function (p) { return { name: (p[0].indexOf('Maria ') === 0 ? p[0].split(' ')[1] : p[0].split(' ')[0]) + (p[1] === 'sueldo fijo' ? ' · fijo' : ' · ' + p[1].split(' en ')[0]), amt: money(p[2]) }; }) : [],
         sep: i ? 'border-top: .5px solid var(--line2)' : 'border-top: 0',
@@ -301,10 +305,12 @@ class Component extends DCLogic {
       { ico: 'NÓ', name: 'Nómina de ' + STORE + ' · 26 oct – 1 nov', meta: 'De $4,088.49 · 2 nov · Dolores · aquí cuenta 1 de sus 7 días', amount: 584.07, paid: true, type: 'nomina', rec: true },
       { ico: 'RE', name: 'Renta · noviembre', meta: 'Sr. Jiménez · 1 nov · Fredy', amount: 8500, paid: true, type: 'renta', rec: true }
     ];
+    if (isMgr) MONTH = MONTH.filter(function (m) { return !m.general; });
     var OTHER = [];
-    var TYPE = { agua: 'servicios', luz: 'servicios', inet: 'servicios', renta: 'renta', nomina: 'nomina' };
+    var TYPE = { conta: 'otros', agua: 'servicios', luz: 'servicios', inet: 'servicios', renta: 'renta', nomina: 'nomina' };
     DUE.forEach(function (d) {
       if (!s.paid[d.id]) return;
+      if (d.general) return; // counts in December's general expenses, not in this store's November
       var amt = typeof s.paid[d.id] === 'number' ? s.paid[d.id] : d.amount;
       var nextMonth = d.id === 'renta' || d.id === 'inet', other = d.id === 'luz';
       var row = { ico: d.ico, name: d.id === 'renta' ? 'Renta · diciembre' : d.name, meta: nextMonth ? 'Pagada hoy · cuenta en diciembre' : 'Pagado hoy · Fredy', amount: amt, paid: true, type: TYPE[d.id], rec: true, later: nextMonth };
@@ -343,7 +349,7 @@ class Component extends DCLogic {
       sv = {
         hasSheet: true,
         sheetTitle: d.payroll ? 'Pagar nómina' : 'Pagar ' + d.name.split(' ')[0].toLowerCase(),
-        sheetSub: d.name + ' · gasto de ' + STORE + (d.days < 0 ? ' · venció el ' + d.date : ''),
+        sheetSub: d.name + (d.general ? ' · gasto general del negocio' : ' · gasto de ' + STORE) + (d.days < 0 ? ' · venció el ' + d.date : ''),
         isPayroll: !!d.payroll, isSingle: !d.payroll,
         people: PEOPLE.map(function (p, i) {
           var on = !s.offP[i];
@@ -361,7 +367,7 @@ class Component extends DCLogic {
         amt: money(d.amount), isFixed: !d.variable, amtIn: s.amtIn,
         setAmt: function (ev) { self.setState({ amtIn: ev.target.value }); },
         payDate: 'hoy, 23 nov',
-        periodVal: d.id === 'renta' ? 'Diciembre 2026' : d.id === 'luz' ? 'Sep – Oct 2026' : d.id === 'inet' ? 'Diciembre 2026' : 'Noviembre 2026',
+        periodVal: d.id === 'renta' ? 'Diciembre 2026' : d.id === 'luz' ? 'Sep – Oct 2026' : d.id === 'inet' || d.id === 'conta' ? 'Diciembre 2026' : 'Noviembre 2026',
         periodHint: d.id === 'renta' ? 'Se paga por adelantado: cuenta en diciembre' : d.id === 'luz' ? 'Recibo bimestral: se reparte entre los 2 meses' : 'El mes del servicio',
         isVariable: !!d.variable,
         isBill: d.id === 'luz', notBill: d.id !== 'luz',
@@ -383,7 +389,7 @@ class Component extends DCLogic {
       dueTotal: due.length ? due.length + ' · ' + money(dueSum) + (noLabor ? ' + nómina' : '') : '',
       monthLabel: 'Noviembre 2026', monthShort: 'noviembre',
       prev: function () {}, next: function () {}, nextStyle: 'opacity: .3; pointer-events: none',
-      hasGen: genM.length > 0 || laterM.length > 0 || otherM.length > 0, genLine: (genM.length ? 'Aparte: ' + money(genM.reduce(function (a, m) { return a + m.amount; }, 0)) + ' en gastos generales del negocio (no cuentan en lo que deja ' + STORE + ').' : '') + (laterM.length ? ' Pagado por adelantado: ' + money(laterM.reduce(function (a, m) { return a + m.amount; }, 0)) + ' que cuentan en diciembre.' : '') + (otherM.length ? (s.recPer ? ' De la luz pagada hoy, ' + money(otherM.reduce(function (a, m) { return a + m.amount; }, 0)) + ' cuentan en septiembre y octubre.' : ' La luz pagada hoy (' + money(otherM.reduce(function (a, m) { return a + m.amount; }, 0)) + ') cuenta en septiembre y octubre: está en esos meses.') : '') + ' Se ven en Reportes › Resultados.',
+      hasGen: genM.length > 0 || laterM.length > 0 || otherM.length > 0, genLine: (genM.length ? 'Aparte: ' + money(genM.reduce(function (a, m) { return a + m.amount; }, 0)) + ' en gastos generales del negocio (no cuentan en lo que deja ' + STORE + ').' : '') + (laterM.length ? ' Pagado por adelantado: ' + money(laterM.reduce(function (a, m) { return a + m.amount; }, 0)) + ' que cuentan en diciembre.' : '') + (otherM.length ? (s.recPer ? ' De la luz pagada hoy, ' + money(otherM.reduce(function (a, m) { return a + m.amount; }, 0)) + ' cuentan en septiembre y octubre.' : ' La luz pagada hoy (' + money(otherM.reduce(function (a, m) { return a + m.amount; }, 0)) + ') cuenta en septiembre y octubre: está en esos meses.') : '') + (isMgr ? '' : ' Se ven en Reportes › Resultados.'), canResults: !isMgr,
       paidTotal: money(paidM.reduce(function (a, m) { return a + m.amount; }, 0)), paidCount: paidM.length + ' gastos',
       owedTotal: money(owedM.reduce(function (a, m) { return a + m.amount; }, 0) + dueList.filter(function (x) { return x.inMonth; }).reduce(function (a, x) { return a + (x.amount || 0); }, 0)),
       owedCount: (owedM.length + dueList.filter(function (x) { return x.inMonth; }).length) + (noLabor ? ' gastos · nómina sin monto' : ' gastos de noviembre'),
@@ -397,7 +403,7 @@ class Component extends DCLogic {
         if (d.payroll && !payrollSum) return;
         var amt = d.payroll ? payrollSum : d.variable ? va : d.amount;
         var lp = d.payroll ? lolitaPart : 0;
-        self.setState({ sheet: null, amtIn: '', paid: set(self.state.paid, d.id, Math.round((amt - lp) * 100) / 100), toast: d.name + ' pagado: ' + money(amt) + '. ' + (lp ? money(amt - lp) + ' quedan en gastos de ' + STORE + ' y ' + money(lp) + ' en los de Farmacia Lolita.' : 'Ya está en gastos de ' + STORE + ' · ' + (d.id === 'luz' ? (self.state.recPer ? 'septiembre, octubre y noviembre' : 'septiembre y octubre') : d.id === 'renta' || d.id === 'inet' ? 'diciembre' : 'noviembre') + '.') });
+        self.setState({ sheet: null, amtIn: '', paid: set(self.state.paid, d.id, Math.round((amt - lp) * 100) / 100), toast: 'Pagaste ' + d.name + ': ' + money(amt) + '. ' + (lp ? money(amt - lp) + ' quedan en gastos de ' + STORE + ' y ' + money(lp) + ' en los de Farmacia Lolita.' : (d.general ? 'Ya está en los gastos generales del negocio' : 'Ya está en gastos de ' + STORE) + ' · ' + (d.id === 'luz' ? (self.state.recPer ? 'septiembre, octubre y noviembre' : 'septiembre y octubre') : d.id === 'renta' || d.id === 'inet' || d.id === 'conta' ? 'diciembre' : 'noviembre') + '.') });
       },
       snooze: function () { if (d) self.setState({ sheet: null, snoozed: set(self.state.snoozed, d.id, 1), toast: 'Te recordamos ' + d.name + ' mañana a las 9:00 a.m.' }); }
     }, sv);

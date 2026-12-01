@@ -1,6 +1,7 @@
 # Plan: build the canvas screens in the iOS app
 
-**Design source:** the canvas `https://claude.ai/artifact/S2rSxJYvnxjPxhqnFWkHFJ` (Version 279, 40 boards). The boards are
+**Design source:** `~/dev/farmacia-design` (40 boards; since 2026-11-30 it replaces the canvas
+`https://claude.ai/artifact/S2rSxJYvnxjPxhqnFWkHFJ`, frozen at Version 292). The boards are
 the spec for copy (Spanish, word for word), layout, roles and numbers. Their code comments name the API each one reads.
 **Backend:** `farmacia-ops` main at `8f78719` (merged 2026-11-25; deploy started). Gaps are listed in "Ops coverage" below.
 **Channel:** `tasks/ios-handoff.md` (untracked, like ops' `tasks/inventory-handoff.md`).
@@ -10,9 +11,10 @@ the spec for copy (Spanish, word for word), layout, roles and numbers. Their cod
 
 One screen at a time, with the work it needs (logic, API calls, shared components). Each one runs through the same loop:
 
-0. **Board copy:** Cowork copies the screen's boards from the canvas to `docs/design/boards/` (see `docs/design/README.md`).
-   PNGs per role and state (`boards/<Board>/<Board>-<rol>-<theme>.png`, 402×874 at 2×) were planned from S21, but the
-   canvas render is blocked in the cloud workspace; S0 and S21 go with source only (Fredy, 2026-11-26).
+0. **Board copy:** the boards live in `~/dev/farmacia-design` (the canvas is frozen at Version 292). Add the screen's
+   boards to its `scripts/sync-ios.json` and run `npm run sync-ios` there: it copies the source and PNGs per role
+   (`docs/design/boards/<Board>/<Board>-<rol>-<theme>.png`, Piedra and Noche, 402×874 at 2×) here. See
+   `docs/design/README.md`. (Changed 2026-11-30; before that, S0 and S21 went with source only.)
 1. **Task:** `/task <screen>` writes `tasks/<screen>-epic.md` from its section below plus the board. Steps are small. Each
    logic step names its first failing test as "given X, should Y".
 2. **Plan review:** check the epic against the board (copy, roles, states) and the ops controller (paths, fields, roles).
@@ -29,8 +31,8 @@ A screen is done when: every board state it covers renders (by role, empty, load
 
 ## Rules every screen follows
 
-- **Copy:** Spanish from the board, word for word. If a board's text is wrong for real data, fix the board first (Cowork),
-  then the app.
+- **Copy:** Spanish from the board, word for word. If a board's text is wrong for real data, fix the board first (in
+  `~/dev/farmacia-design`), then the app.
 - **Roles:** what a role sees comes from the API's `@Roles` and the board. Never show a button the API will refuse.
   The role is the one at the store in session (`currentLocation.role`).
 - **Store in session:** every list, alert and movement is for the store in session. Other stores appear only where a
@@ -216,6 +218,8 @@ Ops asks 22–24 posted 2026-11-26. Fredy decided (2026-11-26): S21 goes without
 - **Logic:** managers don't see "General del negocio"; "Repetir" (recurring) only for owner and accountant.
 
 ### S23. Gastos recurrentes
+Full epic: `tasks/recurrentes-epic.md` (D1–D12 approved by Fredy 2026-11-30, all as proposed). Board `Recurrentes` re-copied
+2026-11-30 at canvas Version 292 (C1–C11 drawn).
 - **Who:** edit: owner and accountant. Manager: read only.
 - **Data:** `GET|POST /expenses/recurring`, `PUT|DELETE /expenses/recurring/:id`, `GET|PUT /expenses/payroll-config`.
 - **Logic:** freq Semanal, Quincenal, Mensual, Cada 2 meses, Anual ↔ WEEKLY…YEARLY; "Cada pago corresponde a" ↔

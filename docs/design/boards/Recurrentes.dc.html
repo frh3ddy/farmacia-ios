@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<title>Gastos recurrentes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{opacity:.8}
+.tnum{font-variant-numeric:tabular-nums}
+.num{font-family:'Geist Mono',ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+.cap{font-size:11px;line-height:1.1;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.card{background:var(--card);border-radius:12px;box-shadow:0 0 0 .5px var(--line)}
+.scroll::-webkit-scrollbar{display:none}
+.scroll>*{flex-shrink:0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+input::placeholder{color:var(--faint)}
+.ico{width:32px;height:32px;flex:none;border-radius:9px;background:var(--line2);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--ink2)}
+.chip{height:32px;padding:0 11px;border-radius:999px;display:flex;align-items:center;font-size:12px;font-weight:600;white-space:nowrap}
+.seg{flex:1;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:600}
+.row{min-height:46px;padding:8px 12px;display:flex;align-items:center;gap:8px}
+.lbl{flex:1;font-size:14px;font-weight:600}
+.val{font-size:13.5px;color:var(--ink2)}
+</style>
+</helmet>
+<div style="{{themeVars}}; width: 402px; height: 874px; overflow: hidden; position: relative; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font-family: -apple-system, 'SF Pro Text', BlinkMacSystemFont, 'Instrument Sans', 'Helvetica Neue', system-ui, sans-serif; -webkit-font-smoothing: antialiased">
+
+<!-- Nav -->
+<div style="flex: none; padding: 54px 12px 4px 8px; display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 4px">
+<a href="Gastos.dc.html" aria-label="Volver a Gastos" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">
+<span style="width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; background: var(--card); border-radius: 999px; box-shadow: 0 0 0 .5px var(--line); color: var(--ink)">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></span></a>
+<span></span>
+<sc-if value="{{canEdit}}" hint-placeholder-val="{{ true }}"><button onClick="{{startNew}}" aria-disabled="{{offlineAttr}}" style="min-height: 44px; padding: 0 6px; display: flex; align-items: center"><span style="{{newPill}}; height: 34px; padding: 0 12px; display: flex; align-items: center; gap: 5px; background: var(--ink); color: var(--card); border-radius: 999px; font-size: 12.5px; font-weight: 600"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Nuevo</span></button></sc-if>
+</div>
+
+<div class="scroll" style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 0 16px 110px; display: flex; flex-direction: column">
+<h1 style="margin: 0; font-size: 26px; line-height: 1.1; font-weight: 700; letter-spacing: -0.035em">Gastos recurrentes</h1>
+<sc-if value="{{readOnly}}" hint-placeholder-val="{{ false }}">
+<div style="margin-top: 10px; padding: 8px 10px; border-radius: 10px; font-size: 11.5px; line-height: 1.45; display: flex; gap: 7px; align-items: flex-start; background: var(--line2); color: var(--ink2)"><span style="background: var(--faint); width: 6px; height: 6px; flex: none; margin-top: 6px; border-radius: 999px"></span><span>Solo el dueño y el contador cambian los recurrentes. Tú los ves aquí y los pagas desde <a href="Gastos.dc.html" style="font-weight: 600; color: var(--sel); text-decoration: none">Gastos › Por pagar</a>.</span></div>
+</sc-if>
+<p style="margin: 4px 0 0; font-size: 12.5px; line-height: 1.4; font-weight: 600; color: var(--ink2)">De {{store}} · aparecen en Gastos › Por pagar y te avisan antes de vencer</p>
+
+<!-- Offline (D12): no cache; with the list already loaded nothing can be changed. No queued writes. -->
+<sc-if value="{{offline}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="margin-top: 10px; padding: 8px 10px; border-radius: 10px; font-size: 11.5px; line-height: 1.45; display: flex; gap: 7px; align-items: flex-start; background: color-mix(in oklab, var(--low) 10%, var(--card)); box-shadow: inset 0 0 0 .5px color-mix(in oklab, var(--low) 30%, var(--line)); color: var(--ink2)"><span style="background: var(--low); width: 6px; height: 6px; flex: none; margin-top: 6px; border-radius: 999px"></span><span>Sin conexión. Los recurrentes se cambian cuando vuelva la señal.</span></div>
+</sc-if>
+
+<sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: color-mix(in oklab, var(--ok) 10%, var(--card)); box-shadow: inset 0 0 0 .5px color-mix(in oklab, var(--ok) 30%, var(--line)); font-size: 12.5px; line-height: 1.4; color: var(--ink2)">{{toast}}</div>
+</sc-if>
+
+<sc-if value="{{isEmpty}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="margin-top: 14px; padding: 18px 14px; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 15px; font-weight: 650">Empieza con lo que pagas cada mes</span>
+<span style="font-size: 12.5px; line-height: 1.45; color: var(--muted)">Toca uno y ajusta el monto y el día. Te avisamos antes de que venza y lo pagas desde Gastos con un toque.</span>
+<span style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{quick}}" as="q" hint-placeholder-count="6"><button onClick="{{q.pick}}" class="chip" style="background: var(--line2)">+ {{q.label}}</button></sc-for>
+</span>
+</div>
+</sc-if>
+
+<!-- Manager, nothing yet (D8) -->
+<sc-if value="{{isEmptyRO}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="margin-top: 14px; padding: 18px 14px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 15px; font-weight: 650">Todavía no hay gastos recurrentes en {{store}}.</span>
+<span style="font-size: 12.5px; line-height: 1.45; color: var(--muted)">Los da de alta el dueño o el contador.</span>
+</div>
+</sc-if>
+
+<sc-if value="{{hasList}}" hint-placeholder-val="{{ true }}">
+<div style="padding: 16px 4px 7px; display: flex; align-items: center; gap: 8px"><span class="cap">Activos</span><span style="flex: 1; height: .5px; background: var(--line)"></span><span class="tnum" style="font-size: 11px; color: var(--muted)">{{monthly}}</span></div>
+<div class="card" style="display: flex; flex-direction: column">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+<sc-if value="{{r.tap}}" hint-placeholder-val="{{ true }}">
+<button onClick="{{r.edit}}" style="{{r.sep}}; min-height: 60px; padding: 9px 12px; display: flex; align-items: center; gap: 10px">
+<span class="ico">{{r.ico}}</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 13.5px; font-weight: 600">{{r.name}}</span>
+<span style="font-size: 11px; color: var(--ink2)">{{r.rule}}</span>
+<span style="display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted)"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4"></path></svg>{{r.remind}}</span>
+</span>
+<span style="flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px"><span class="num" style="font-size: 14px; font-weight: 500">{{r.amount}}</span><span style="font-size: 11px; color: var(--muted)">{{r.next}}</span></span>
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; color: var(--faint)"><path d="M9 18l6-6-6-6"></path></svg>
+</button>
+</sc-if>
+<sc-if value="{{r.noTap}}" hint-placeholder-val="{{ false }}">
+<div style="{{r.sep}}; min-height: 60px; padding: 9px 12px; display: flex; align-items: center; gap: 10px">
+<span class="ico">{{r.ico}}</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 13.5px; font-weight: 600">{{r.name}}</span>
+<span style="font-size: 11px; color: var(--ink2)">{{r.rule}}</span>
+<span style="display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted)"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4"></path></svg>{{r.remind}}</span>
+</span>
+<span style="flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px"><span class="num" style="font-size: 14px; font-weight: 500">{{r.amount}}</span><span style="font-size: 11px; color: var(--muted)">{{r.next}}</span></span>
+</div>
+</sc-if>
+</sc-for>
+</div>
+
+<!-- General rules (D6): owner and accountant only, from scope=general. Hidden when empty. -->
+<sc-if value="{{hasGen}}" hint-placeholder-val="{{ true }}">
+<div style="padding: 16px 4px 7px; display: flex; align-items: center; gap: 8px"><span class="cap">Generales del negocio</span><span style="flex: 1; height: .5px; background: var(--line)"></span><span class="tnum" style="font-size: 11px; color: var(--muted)">{{genMonthly}}</span></div>
+<div class="card" style="display: flex; flex-direction: column">
+<sc-for list="{{genRows}}" as="r" hint-placeholder-count="1">
+<button onClick="{{r.edit}}" style="{{r.sep}}; min-height: 60px; padding: 9px 12px; display: flex; align-items: center; gap: 10px">
+<span class="ico">{{r.ico}}</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 13.5px; font-weight: 600">{{r.name}}</span>
+<span style="font-size: 11px; color: var(--ink2)">{{r.rule}}</span>
+<span style="display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted)"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4"></path></svg>{{r.remind}}</span>
+</span>
+<span style="flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px"><span class="num" style="font-size: 14px; font-weight: 500">{{r.amount}}</span><span style="font-size: 11px; color: var(--muted)">{{r.next}}</span></span>
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; color: var(--faint)"><path d="M9 18l6-6-6-6"></path></svg>
+</button>
+</sc-for>
+</div>
+</sc-if>
+<p style="margin: 8px 4px 0; font-size: 11px; line-height: 1.45; color: var(--muted)">Cada sucursal tiene sus propios recurrentes. Los avisos llegan a los teléfonos donde se activaron.</p>
+</sc-if>
+</div>
+
+<!-- Editor -->
+<sc-if value="{{hasSheet}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 20; background: rgba(0,0,0,.32); display: flex; flex-direction: column; justify-content: flex-end">
+<div role="dialog" aria-label="{{sheetTitle}}" class="scroll" style="max-height: 800px; overflow-y: auto; scrollbar-width: none; padding: 8px 16px 30px; border-radius: 16px 16px 0 0; background: var(--paper); display: flex; flex-direction: column; gap: 10px">
+<span style="align-self: center; width: 36px; height: 5px; border-radius: 999px; background: var(--line)"></span>
+<span style="display: flex; align-items: center; justify-content: space-between"><button onClick="{{closeSheet}}" style="min-height: 36px; font-size: 14px; font-weight: 600; color: var(--muted)">Cancelar</button><span style="font-size: 15px; font-weight: 700">{{sheetTitle}}</span><button onClick="{{save}}" aria-disabled="{{saveOff}}" style="{{saveStyle}}; min-height: 36px; font-size: 14px; font-weight: 700">Guardar</button></span>
+<sc-if value="{{offline}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="padding: 8px 10px; border-radius: 10px; font-size: 11.5px; line-height: 1.45; background: color-mix(in oklab, var(--low) 10%, var(--card)); box-shadow: inset 0 0 0 .5px color-mix(in oklab, var(--low) 30%, var(--line)); color: var(--ink2)">Sin conexión. Los recurrentes se cambian cuando vuelva la señal.</div>
+</sc-if>
+
+<!-- What -->
+<div class="card" style="display: flex; flex-direction: column">
+<span class="row"><span class="lbl">Nombre</span><span class="val" style="{{f.nameStyle}}">{{f.nameTxt}}</span></span>
+<span class="row" style="border-top: .5px solid var(--line2)"><span class="lbl">Tipo</span><span class="val" style="{{f.typeStyle}}">{{f.typeTxt}}</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--faint)"><path d="M9 18l6-6-6-6"></path></svg></span>
+<sc-if value="{{f.hasVendor}}" hint-placeholder-val="{{ true }}"><span class="row" style="border-top: .5px solid var(--line2)"><span class="lbl">A quién</span><span class="val" style="{{f.vendorStyle}}">{{f.vendor}}</span></span></sc-if>
+<span class="row" style="border-top: .5px solid var(--line2); flex-direction: column; align-items: stretch; gap: 6px"><span class="lbl">¿De quién es?</span>
+<span style="padding: 3px; border-radius: 10px; background: var(--line2); display: flex; gap: 3px"><button onClick="{{setHere}}" class="seg" style="{{f.hereStyle}}">De {{store}}</button><button onClick="{{setGeneral}}" class="seg" style="{{f.genStyle}}">General del negocio</button></span>
+<span style="font-size: 11px; line-height: 1.4; color: var(--muted)">{{f.whoseHint}}</span></span>
+</div>
+
+<!-- How much -->
+<span class="cap" style="padding: 4px 4px 0">Monto</span>
+<div class="card" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 8px">
+<sc-if value="{{f.isPayroll}}" hint-placeholder-val="{{ false }}">
+<span style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px"><span style="font-size: 13.5px; font-weight: 600">Por persona</span><span class="tnum" style="font-size: 12px; color: var(--ink2)">{{payEst}}</span></span>
+<span style="font-size: 11px; line-height: 1.45; color: var(--muted)">Esta es la nómina de {{store}}: por horas cuentan solo los turnos marcados aquí; el sueldo fijo se carga a la sucursal de la persona. Al pagar ves el monto de cada una.</span>
+<span style="font-size: 11px; line-height: 1.45; color: var(--ink2)">Estos datos son de la persona y valen para la nómina de las dos sucursales.</span>
+<sc-for list="{{staff}}" as="p" hint-placeholder-count="5">
+<div style="border-top: .5px solid var(--line2); padding-top: 8px; display: flex; flex-direction: column; gap: 6px">
+<span style="display: flex; align-items: center; gap: 8px">
+<span style="{{p.avStyle}}; width: 26px; height: 26px; flex: none; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700">{{p.ini}}</span>
+<span style="{{p.dim}}; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 13.5px; font-weight: 600">{{p.name}}</span><span class="tnum" style="font-size: 11px; color: var(--muted)">{{p.facts}}</span></span>
+<span class="num" style="{{p.dim}}; font-size: 13.5px; font-weight: 500">{{p.amount}}</span>
+<button onClick="{{p.toggle}}" role="switch" aria-checked="{{p.on}}" aria-label="{{p.aria}}" style="{{p.track}}; width: 42px; height: 26px; flex: none; border-radius: 999px; position: relative"><span style="{{p.knob}}; position: absolute; top: 3px; width: 20px; height: 20px; border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25)"></span></button>
+</span>
+<sc-if value="{{p.on}}" hint-placeholder-val="{{ true }}">
+<span style="margin-left: 34px; padding: 2px; border-radius: 8px; background: var(--line2); display: flex; gap: 2px">
+<button onClick="{{p.byHours}}" class="seg" style="{{p.hStyle}}; height: 26px; font-size: 11.5px">Por horas</button>
+<button onClick="{{p.byFixed}}" class="seg" style="{{p.fStyle}}; height: 26px; font-size: 11.5px">Sueldo fijo</button>
+</span>
+<sc-if value="{{p.isFixed}}" hint-placeholder-val="{{ false }}">
+<span style="margin-left: 34px; display: flex; align-items: center; gap: 8px"><span style="font-size: 11.5px; color: var(--muted)">Sueldo</span>
+<span class="num" style="height: 28px; padding: 0 9px; border-radius: 7px; background: var(--line2); display: flex; align-items: center; font-size: 12.5px; font-weight: 500">{{p.fixedTxt}}</span>
+<span style="font-size: 11.5px; color: var(--muted)">{{p.perTxt}}</span></span>
+<span style="margin-left: 34px; display: flex; align-items: center; gap: 8px"><span style="font-size: 11.5px; color: var(--muted)">Se carga a</span>
+<span style="flex: 1; padding: 2px; border-radius: 8px; background: var(--line2); display: flex; gap: 2px">
+<button onClick="{{p.home1}}" class="seg" style="{{p.s1Style}}; height: 26px; font-size: 11.5px">{{p.s1}}</button>
+<button onClick="{{p.home2}}" class="seg" style="{{p.s2Style}}; height: 26px; font-size: 11.5px">{{p.s2}}</button>
+</span></span>
+</sc-if>
+</sc-if>
+</div>
+</sc-for>
+<span style="border-top: .5px solid var(--line2); padding-top: 8px; font-size: 11px; line-height: 1.45; color: var(--muted)">Si das de alta a alguien en Square, entra por horas cuando tenga turnos. Apágala si no se le paga por nómina.</span>
+</sc-if>
+<sc-if value="{{f.notPayroll}}" hint-placeholder-val="{{ true }}">
+<span style="padding: 3px; border-radius: 10px; background: var(--line2); display: flex; gap: 3px">
+<sc-for list="{{kinds}}" as="k" hint-placeholder-count="2"><button onClick="{{k.pick}}" class="seg" style="{{k.style}}">{{k.label}}</button></sc-for>
+</span>
+<sc-if value="{{f.isFixedAmt}}" hint-placeholder-val="{{ true }}">
+<span style="display: flex; align-items: center; gap: 8px"><span style="flex: 1; font-size: 13px; color: var(--ink2)">Monto</span><span class="num" style="{{f.amtStyle}}; height: 36px; padding: 0 10px; border-radius: 8px; background: var(--line2); display: flex; align-items: center; font-size: 18px; font-weight: 500">{{f.amount}}</span></span>
+</sc-if>
+<!-- Varía (D3): the API stores no amount; the estimate is the average of the last 3 payments (/upcoming). Read only. -->
+<sc-if value="{{f.isVaria}}" hint-placeholder-val="{{ false }}">
+<span style="display: flex; align-items: center; gap: 8px"><span style="flex: 1; font-size: 13px; color: var(--ink2)">{{f.estLabel}}</span><span class="num" style="font-size: 18px; font-weight: 500; color: var(--ink2)">{{f.estTxt}}</span></span>
+</sc-if>
+<span style="font-size: 11px; line-height: 1.45; color: var(--muted)">{{f.amountHint}}</span>
+</sc-if>
+</div>
+
+<!-- When -->
+<span class="cap" style="padding: 4px 4px 0">Se repite</span>
+<div class="card" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 8px">
+<span class="scroll" style="display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none">
+<sc-for list="{{freqs}}" as="q" hint-placeholder-count="5"><button onClick="{{q.pick}}" class="chip" style="{{q.style}}">{{q.label}}</button></sc-for>
+</span>
+<sc-for list="{{sched}}" as="d" hint-placeholder-count="1"><span style="display: flex; align-items: center; gap: 8px"><span style="flex: 1; font-size: 13px; color: var(--ink2)">{{d.label}}</span><button onClick="{{d.tap}}" class="num" style="height: 32px; padding: 0 10px; border-radius: 8px; background: var(--line2); display: flex; align-items: center; font-size: 13px; font-weight: 600">{{d.val}}</button></span></sc-for>
+<sc-if value="{{f.hasDayHint}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; line-height: 1.4; color: var(--muted)">En meses más cortos, el último día</span></sc-if>
+<span style="font-size: 11.5px; font-weight: 600; color: var(--ink)">{{f.nextLine}}</span>
+<!-- D2: changing the schedule of a rule with overdue dates drops them from Por pagar. -->
+<sc-if value="{{f.hasWarn}}" hint-placeholder-val="{{ false }}"><div role="alert" style="padding: 8px 10px; border-radius: 10px; font-size: 11.5px; line-height: 1.45; background: color-mix(in oklab, var(--low) 10%, var(--card)); box-shadow: inset 0 0 0 .5px color-mix(in oklab, var(--low) 35%, var(--line)); color: var(--ink2)">{{f.warn}}</div></sc-if>
+<sc-if value="{{f.notPayroll}}" hint-placeholder-val="{{ true }}"><span style="border-top: .5px solid var(--line2); padding-top: 8px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; color: var(--ink2)">Cada pago corresponde a</span>
+<span class="scroll" style="display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none"><sc-for list="{{periods}}" as="q" hint-placeholder-count="3"><button onClick="{{q.pick}}" class="chip" style="{{q.style}}">{{q.label}}</button></sc-for></span>
+<span style="font-size: 11px; line-height: 1.4; color: var(--muted)">{{f.periodHint}}</span></span></sc-if>
+<sc-if value="{{f.isPayroll}}" hint-placeholder-val="{{ false }}"><span style="border-top: .5px solid var(--line2); padding-top: 8px; font-size: 11.5px; line-height: 1.45; color: var(--muted)">Cada pago es del periodo que terminó el día antes del pago (semanal: de lunes a domingo) y cuenta en esos días.</span></sc-if>
+</div>
+
+<!-- Reminder -->
+<span class="cap" style="padding: 4px 4px 0">Recordatorio</span>
+<div class="card" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 8px">
+<span class="scroll" style="display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none">
+<sc-for list="{{reminds}}" as="q" hint-placeholder-count="5"><button onClick="{{q.pick}}" class="chip" style="{{q.style}}">{{q.label}}</button></sc-for>
+</span>
+<span style="display: flex; align-items: center; gap: 8px"><span style="flex: 1; font-size: 13px; color: var(--ink2)">A las</span><span class="num" style="height: 32px; padding: 0 10px; border-radius: 8px; background: var(--line2); display: flex; align-items: center; font-size: 13px; font-weight: 600">9:00 a.m.</span></span>
+<sc-if value="{{f.isFixedAmt}}" hint-placeholder-val="{{ true }}"><button onClick="{{toggleAuto}}" role="switch" aria-checked="{{f.auto}}" style="border-top: .5px solid var(--line2); padding-top: 8px; display: flex; align-items: center; gap: 8px">
+<span style="flex: 1; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 13.5px; font-weight: 600">Se cobra solo (domiciliado)</span><span style="font-size: 11px; line-height: 1.4; color: var(--muted)">{{f.autoHint}}</span></span>
+<span style="{{f.track}}; width: 46px; height: 28px; flex: none; border-radius: 999px; position: relative"><span style="{{f.knob}}; position: absolute; top: 3px; width: 22px; height: 22px; border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25)"></span></span>
+</button></sc-if>
+<sc-if value="{{f.isVaria}}" hint-placeholder-val="{{ false }}"><span style="border-top: .5px solid var(--line2); padding-top: 8px; font-size: 11px; line-height: 1.45; color: var(--muted)">Si el banco lo cobra solo, igual te avisamos ese día: como el monto cambia, lo marcas pagado con el monto del recibo. El pago automático solo es para montos fijos.</span></sc-if>
+</div>
+
+<!-- Preview -->
+<sc-if value="{{f.hasPreview}}" hint-placeholder-val="{{ true }}">
+<span class="cap" style="padding: 4px 4px 0">Así te llega el aviso</span>
+<div style="padding: 10px 12px; border-radius: 16px; background: color-mix(in oklab, var(--ink) 6%, var(--card)); box-shadow: 0 0 0 .5px var(--line); display: flex; gap: 10px; align-items: flex-start">
+<span style="width: 30px; height: 30px; flex: none; border-radius: 8px; background: var(--ink); color: var(--card); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800">In</span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+<span style="display: flex; justify-content: space-between; font-size: 11px; color: var(--muted)"><span style="font-weight: 650; text-transform: uppercase; letter-spacing: .04em">Inventario</span><span>{{f.pushWhen}}</span></span>
+<span style="font-size: 13px; font-weight: 650">{{f.pushTitle}}</span>
+<span style="font-size: 12.5px; line-height: 1.35; color: var(--ink2)">{{f.pushBody}}</span>
+</span>
+</div>
+</sc-if>
+
+<!-- Pause (D4) takes the rule out of Por pagar and stops auto-pay, not only the reminders. -->
+<sc-if value="{{isEdit}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="display: flex; flex-direction: column">
+<button onClick="{{pause}}" aria-disabled="{{offlineAttr}}" class="row" style="{{writeStyle}}; flex-direction: column; justify-content: center; gap: 2px; padding: 10px 12px"><span style="font-size: 14px; font-weight: 600">{{pauseLabel}}</span><span style="font-size: 11px; line-height: 1.4; color: var(--muted); text-align: center">{{pauseLine}}</span></button>
+<button onClick="{{remove}}" aria-disabled="{{offlineAttr}}" class="row" style="{{writeStyle}}; border-top: .5px solid var(--line2); justify-content: center; font-size: 14px; font-weight: 600; color: var(--out)">Eliminar recurrente</button>
+</div>
+<span style="font-size: 11px; line-height: 1.4; color: var(--muted); text-align: center">Los gastos ya pagados se quedan en Gastos.</span>
+</sc-if>
+</div>
+</div>
+</sc-if>
+
+<!-- Tab bar (dueño y encargado): on every tab root and pushed screen, never on sheets -->
+<div style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; padding: 0 16px 26px">
+<nav aria-label="Principal" style="height: 54px; border-radius: 20px; background: var(--glass); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.18), inset 0 0 0 0.5px rgba(0, 0, 0, 0.07); display: grid; {{tabCols}}">
+<a href="Inicio.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 20V12M10 20V5M15 20v-9M20 20V8"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Inicio</span></a>
+<a href="Productos.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"></path><path d="M3 8v8l9 5 9-5V8"></path><path d="M12 13v8"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Productos</span></a>
+<sc-if value="{{tabInv}}" hint-placeholder-val="{{ true }}">
+<a href="Inventario.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"></path><path d="M18 15v6M15 18h6"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Inventario</span></a>
+</sc-if>
+<a href="Alertas.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9.5 17h-19z"></path><path d="M12 10v4M12 17h.01"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Alertas</span></a>
+<a href="Mas.dc.html" aria-current="page" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--ink)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg>
+<span style="font-size: 11px; font-weight: 650">Más</span></a>
+</nav>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["piedra","nieve","noche"],"default":"piedra"},"estado":{"editor":"enum","options":["lista","nuevo (en blanco)","nuevo · renta","editar luz (varía)","editar agua (cambia el día)","editar gas (en pausa)","editar nómina","vacío","sin conexión"],"default":"lista"},"rol":{"editor":"enum","options":["dueño","contador","encargado"],"default":"dueño"},"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    var e = props.estado;
+    var OPEN = { 'nuevo (en blanco)': 'new-blank', 'nuevo · renta': 'new-renta', 'editar luz (varía)': 'luz', 'editar agua (cambia el día)': 'agua', 'editar gas (en pausa)': 'gas', 'editar nómina': 'nomina' };
+    this.state = {
+      edit: OPEN[e] || null,
+      draft: e === 'editar agua (cambia el día)' ? { day: '25' } : null,
+      toast: '', gone: {}, paused: {}
+    };
+  }
+  renderVals() { return Object.assign(this.renderBase(), this.tabVals()); }
+
+  // Tab bar: five tabs for dueño and encargado; cajero and contador don't get Inventario.
+  tabVals() {
+    var r = this.props.rol, noInv = r === 'cajero' || r === 'contador' || r === 'empleado';
+    return { tabInv: !noInv, tabCols: 'grid-template-columns: repeat(' + (noInv ? 4 : 5) + ', minmax(0, 1fr))' };
+  }
+  renderBase() {
+    var THEMES = {
+      piedra: { paper:'#eff0f2', card:'#ffffff', ink:'#101114', ink2:'#33363b', muted:'#6e7178', faint:'#9c9fa6', line:'#dfe0e3', line2:'#ecedef', ok:'#1a7a52', low:'#9a5f06', out:'#b02a17', sel:'#0a64d8', selInk:'#ffffff' },
+      nieve:  { paper:'#f4f3f0', card:'#ffffff', ink:'#17181a', ink2:'#3a3c3f', muted:'#74736f', faint:'#a3a19b', line:'#e3e1db', line2:'#eeede8', ok:'#22694b', low:'#9a5f06', out:'#ac2f1c', sel:'#17181a', selInk:'#ffffff' },
+      noche:  { paper:'#101113', card:'#1b1d20', ink:'#f2f3f4', ink2:'#d3d5d8', muted:'#96999f', faint:'#73767c', line:'#2c2f33', line2:'#232629', ok:'#57c297', low:'#e0a34a', out:'#ef7a63', sel:'#f2f3f4', selInk:'#101113' }
+    };
+    var t = THEMES[this.props.theme] || THEMES.piedra;
+    var themeVars = Object.keys(t).map(function (k) { return '--' + k + ':' + t[k]; }).join(';');
+    var self = this, s = this.state, e = this.props.estado;
+    var STORE = 'Oriente';
+    // "Se carga a" lists the stores the caller can access (from data, not hard-coded in the app).
+    var STORES = [{ id: 'Oriente', label: 'Oriente' }, { id: 'Lolita', label: 'Farmacia Lolita' }];
+    var TODAY = new Date(2026, 10, 23); // lunes 23 nov 2026 (the board's sample day)
+    var WD = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+    var MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+    var MES3 = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    function money(n) { return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function set(o, k, v) { var c = Object.assign({}, o); c[k] = v; return c; }
+    function noop() {}
+    function isToday(d) { return d.getTime() === TODAY.getTime(); }
+    function longDate(d) { return (isToday(d) ? 'hoy, ' : '') + WD[d.getDay()] + ' ' + d.getDate() + ' de ' + MES[d.getMonth()]; }
+    function shortDate(d) { return d.getDate() + ' ' + MES3[d.getMonth()]; }
+    function clampDay(y, m, day) { return new Date(y, m, Math.min(day, new Date(y, m + 1, 0).getDate())); }
+    function nextMonthly(day) { var d = clampDay(2026, 10, +day); return d < TODAY ? clampDay(2026, 11, +day) : d; }
+    function nextWeekday(wd) { var i = WD.indexOf(wd), d = new Date(TODAY.getTime()); while (d.getDay() !== i) d.setDate(d.getDate() + 1); return d; }
+    function dateOf(p) { return clampDay(p[0] < 10 ? 2027 : 2026, p[0], p[1]); } // [month0, day], from today on
+    var empty = e === 'vacío', offline = e === 'sin conexión';
+    var rol = this.props.rol || 'dueño', canEdit = rol !== 'encargado';
+    if (!canEdit && s.edit) s = Object.assign({}, s, { edit: null }); // managers read only (D8)
+
+    // Recurrent expense rules at this store. freq: semanal | quincenal | mensual | bimestral | anual.
+    // kind: fijo | varia (no amount in the API; est = /upcoming's average of the last 3 payments, null with none) |
+    // nomina (from Square shifts). wd: weekday (semanal, quincenal); day: dayOfMonth (mensual);
+    // prox: [month0, day] = the next due date that sets dayOfMonth and startDate (bimestral, anual).
+    // due: days from today to the next unpaid occurrence in /upcoming (negative = overdue); overdue: how many.
+    var REC = {
+      agua: { ico: 'AG', name: 'Agua', type: 'Luz, agua, internet', vendor: 'SOAPAP', per: 'mismo', kind: 'fijo', amount: 320, freq: 'mensual', day: '20', remind: 1, due: -3, overdue: 1, next: 'venció 20 nov', nextFull: 'domingo 20 de diciembre' },
+      nomina: { ico: 'NÓ', name: 'Nómina', type: 'Nómina', vendor: '', kind: 'nomina', amount: 4004.60, freq: 'semanal', wd: 'lunes', remind: 0, due: 0, next: 'hoy', nextFull: 'hoy, lunes 23 de noviembre (semana del 16 al 22)' },
+      luz: { ico: 'CFE', name: 'Luz (CFE)', type: 'Luz, agua, internet', vendor: 'CFE', per: 'recibo', kind: 'varia', est: 1450, freq: 'bimestral', day: '25', prox: [10, 25], remind: 3, due: 2, next: '25 nov', nextFull: 'miércoles 25 de noviembre' },
+      renta: { ico: 'RE', name: 'Renta', type: 'Renta', vendor: 'Sr. Jiménez', per: 'mismo', kind: 'fijo', amount: 8500, freq: 'mensual', day: '1', remind: 3, due: 8, next: '1 dic', nextFull: 'martes 1 de diciembre' },
+      inet: { ico: 'IN', name: 'Internet (Telmex)', type: 'Luz, agua, internet', vendor: 'Telmex', per: 'mismo', kind: 'fijo', amount: 599, freq: 'mensual', day: '5', remind: -1, auto: true, due: 12, next: '5 dic', nextFull: 'sábado 5 de diciembre' },
+      gas: { ico: 'GA', name: 'Gas', type: 'Luz, agua, internet', vendor: 'Gas Uribe', per: 'mismo', kind: 'varia', est: null, freq: 'mensual', day: '10', remind: 3, paused: true, due: 17, next: '10 dic', nextFull: 'jueves 10 de diciembre' },
+      // General rule (locationId null, scope=general): owner and accountant only (D6).
+      cont: { ico: 'CO', name: 'Contador', type: 'Contador o abogado', vendor: 'Despacho Ruiz', per: 'anterior', kind: 'fijo', amount: 2500, freq: 'mensual', day: '5', remind: 3, general: true, due: 12, next: '5 dic', nextFull: 'sábado 5 de diciembre' }
+    };
+    var HERE = ['agua', 'nomina', 'luz', 'renta', 'inet', 'gas'], GEN = ['cont'];
+    // New rules (D9): blank, or a quick pick from the empty state. Amount always empty.
+    var QUICK = {
+      blank: { ico: '', name: '', type: '', vendor: '', per: 'mismo', kind: 'fijo', amount: null, freq: 'mensual', day: '23', wd: 'lunes', remind: 3 },
+      renta: { ico: 'RE', name: 'Renta', type: 'Renta', vendor: '', per: 'mismo', kind: 'fijo', amount: null, freq: 'mensual', day: '1', wd: 'lunes', remind: 3 },
+      luz: { ico: 'CFE', name: 'Luz (CFE)', type: 'Luz, agua, internet', vendor: 'CFE', per: 'recibo', kind: 'varia', est: null, freq: 'bimestral', day: '23', prox: [11, 23], wd: 'lunes', remind: 3 },
+      agua: { ico: 'AG', name: 'Agua', type: 'Luz, agua, internet', vendor: '', per: 'mismo', kind: 'fijo', amount: null, freq: 'mensual', day: '23', wd: 'lunes', remind: 3 },
+      inet: { ico: 'IN', name: 'Internet', type: 'Luz, agua, internet', vendor: '', per: 'mismo', kind: 'fijo', amount: null, freq: 'mensual', day: '23', wd: 'lunes', remind: 3 },
+      gas: { ico: 'GA', name: 'Gas', type: 'Luz, agua, internet', vendor: '', per: 'mismo', kind: 'varia', est: null, freq: 'mensual', day: '23', wd: 'lunes', remind: 3 },
+      nomina: { ico: 'NÓ', name: 'Nómina', type: 'Nómina', vendor: '', kind: 'nomina', freq: 'semanal', wd: 'lunes', remind: 0 }
+    };
+    var FREQ = { semanal: 'Semanal', quincenal: 'Quincenal', mensual: 'Mensual', bimestral: 'Cada 2 meses', anual: 'Anual' };
+    var PER_MONTH = { semanal: 52 / 12, quincenal: 26 / 12, mensual: 1, bimestral: 1 / 2, anual: 1 / 12 }; // D5
+    var REM = { '-1': 'Sin aviso', '0': 'El mismo día', '1': '1 día antes', '3': '3 días antes', '7': '7 días antes' };
+    var DAYS = ['1', '5', '10', '15', '20', '23', '25', '28', '30'];
+    function isPaused(id) { return s.paused[id] != null ? s.paused[id] : !!(REC[id] || {}).paused; }
+    function ruleLine(r) {
+      var f = r.freq, txt = f === 'semanal' || f === 'quincenal' ? FREQ[f] + ' · cada ' + r.wd : f === 'anual' ? 'Anual · ' + shortDate(dateOf(r.prox)) : FREQ[f] + ' · día ' + r.day;
+      return txt + (r.auto ? ' · domiciliado' : '') + (r.vendor ? ' · ' + r.vendor : '');
+    }
+    function amt(r) { return r.kind === 'nomina' ? 'De Square' : r.kind === 'varia' ? (r.est != null ? '~' + money(r.est) : 'Varía') : money(r.amount); }
+    function sorted(ids) { // D5: overdue first, then next due date, then name; paused last
+      return ids.filter(function (id) { return !s.gone[id]; }).sort(function (a, b) {
+        var pa = isPaused(a) ? 1 : 0, pb = isPaused(b) ? 1 : 0;
+        if (pa !== pb) return pa - pb;
+        if (REC[a].due !== REC[b].due) return REC[a].due - REC[b].due;
+        return REC[a].name.localeCompare(REC[b].name, 'es');
+      });
+    }
+    function perMonth(ids) { // FIXED amounts, VARIES estimates, payroll's /upcoming amount; paused and sin estimado left out. Rounded once.
+      var n = ids.reduce(function (a, id) {
+        var r = REC[id], v = r.kind === 'varia' ? r.est : r.amount;
+        return isPaused(id) || v == null ? a : a + v * PER_MONTH[r.freq];
+      }, 0);
+      return ids.length ? '≈ ' + money(Math.round(n * 100) / 100) + ' al mes' : '';
+    }
+
+    // Payroll per person (payroll-config is one row per person for both stores, D7). Off = in no payroll.
+    // A person new in Square has no config row: included, by hours.
+    var payDraft = s.edit === 'nomina' || s.edit === 'new-nomina' ? (s.draft || {}) : {};
+    var payPer = (payDraft.freq || 'semanal') === 'quincenal' ? 'por quincena' : 'por semana';
+    var STAFF = [
+      { id: 'jaq', name: 'Jaquelín Perez Asencion', ini: 'JP', rate: 25, last: '35:01 h aquí', lastOther: ' (+6:58 h en Lolita)', lastAmt: 875.43, mode: 'horas', fixed: 1050 },
+      { id: 'mar', name: 'Maribel Santamaria', ini: 'MS', rate: 25, last: '42:10 h', lastAmt: 1054.17, mode: 'horas', fixed: 1050 },
+      { id: 'dol', name: 'Maria Dolores Santamaria', ini: 'DS', rate: 25, last: '40:05 h', lastAmt: 1002.08, mode: 'fijo', fixed: 1000 },
+      { id: 'noh', name: 'Nohemi Chico', ini: 'NC', rate: 25, last: '43:00 h', lastAmt: 1075.00, mode: 'horas', fixed: 1050 },
+      { id: 'new', name: 'Karla Ruiz (nueva en Square)', ini: 'KR', rate: 25, last: 'sin turnos aún', lastAmt: 0, mode: 'horas', fixed: 1050 }
+    ];
+    var pm = s.pmode || {}, poff = s.poff || {}, ph = s.phome || {};
+    var payEstN = 0, payEstP = 0, byH = 0, byF = 0;
+    var seg = 'background: var(--card); box-shadow: 0 1px 2px rgba(0,0,0,.08)', segOff = 'color: var(--muted)';
+    var staff = STAFF.map(function (p) {
+      var mode = pm[p.id] || p.mode, on = poff[p.id] != null ? !poff[p.id] : true;
+      var amtP = mode === 'fijo' ? p.fixed : p.lastAmt, home = ph[p.id] || STORE;
+      // A fixed salary is charged in full to the person's store (homeLocationId); elsewhere it doesn't show.
+      var here = !(mode === 'fijo' && home !== STORE);
+      if (on && here) { payEstN += amtP; payEstP++; if (mode === 'fijo') byF++; else byH++; }
+      // Other-store hours: the owner sees every store; the accountant only the store in session until ops #19 merges.
+      var last = p.last + (rol === 'dueño' && p.lastOther ? p.lastOther : '');
+      return { name: p.name, ini: p.ini, on: on,
+        facts: !on ? 'No se incluye en ninguna nómina' : mode === 'fijo' ? (here ? 'Sueldo fijo ' + payPer + ' · todo se carga a ' + STORE : 'Sueldo fijo · se paga en la nómina de Farmacia Lolita') : money(p.rate) + ' por hora · última semana ' + last,
+        amount: on ? (mode === 'fijo' ? (here ? money(p.fixed) : '—') : p.lastAmt ? '~' + money(p.lastAmt) : '—') : '',
+        dim: on ? '' : 'opacity: .5',
+        avStyle: on ? 'background: var(--ink); color: var(--card)' : 'background: var(--line2); color: var(--muted)',
+        track: on ? 'background: var(--ok)' : 'background: var(--line)', knob: on ? 'left: 19px' : 'left: 3px',
+        aria: 'Incluir a ' + p.name,
+        hStyle: mode === 'horas' ? seg : segOff, fStyle: mode === 'fijo' ? seg : segOff,
+        toggle: function () { self.setState({ poff: set(self.state.poff || {}, p.id, on) }); },
+        byHours: function () { self.setState({ pmode: set(self.state.pmode || {}, p.id, 'horas') }); },
+        byFixed: function () { self.setState({ pmode: set(self.state.pmode || {}, p.id, 'fijo') }); },
+        isFixed: on && mode === 'fijo',
+        fixedTxt: money(p.fixed), perTxt: payPer,
+        s1: STORES[0].label, s2: STORES[1].label,
+        s1Style: home === STORES[0].id ? seg : segOff, s2Style: home === STORES[1].id ? seg : segOff,
+        home1: function () { self.setState({ phome: set(self.state.phome || {}, p.id, STORES[0].id) }); },
+        home2: function () { self.setState({ phome: set(self.state.phome || {}, p.id, STORES[1].id) }); } };
+    });
+    var crew = payEstP + ' personas (' + byH + ' por horas, ' + byF + ' sueldo fijo)';
+
+    function rowsOf(ids) {
+      return ids.map(function (id, i) {
+        var r = REC[id], p = isPaused(id);
+        return { ico: r.ico, name: r.name + (p ? ' · en pausa' : ''),
+          // The people count needs payroll-config (owner, accountant): the manager sees the schedule only.
+          rule: ruleLine(r) + (r.kind === 'nomina' && canEdit ? ' · ' + crew : ''),
+          remind: p ? 'En pausa: no aparece en Por pagar' : r.auto ? 'Aviso cuando se cobre' : r.remind === -1 ? 'Sin aviso' : 'Aviso ' + REM[String(r.remind)].toLowerCase(),
+          amount: amt(r), next: p ? '' : 'Próximo: ' + r.next, sep: i ? 'border-top: .5px solid var(--line2)' : 'border-top: 0',
+          tap: canEdit, noTap: !canEdit,
+          edit: function () { if (canEdit) self.setState({ edit: id, draft: null, toast: '' }); } };
+      });
+    }
+    var list = empty ? [] : sorted(HERE), gen = empty || !canEdit ? [] : sorted(GEN);
+
+    // Editor
+    var sv = { hasSheet: false, sheetTitle: '', isEdit: false, f: {}, kinds: [], freqs: [], reminds: [], periods: [], sched: [], saveStyle: '', saveOff: 'true', pauseLabel: '', pauseLine: '' };
+    if (s.edit) {
+      var isNew = s.edit.indexOf('new-') === 0;
+      var base = isNew ? QUICK[s.edit.slice(4)] || QUICK.blank : REC[s.edit];
+      var f = Object.assign({ wd: 'lunes' }, base, s.draft || {});
+      if (base.kind === 'nomina') { f.kind = 'nomina'; f.general = false; } // payroll can't change kind or leave the store
+      if (f.kind !== 'fijo') f.auto = false; // autoPaid: FIXED only
+      var est = base.kind === 'varia' && f.kind === 'varia' ? base.est : null;
+      var amount = f.kind === 'fijo' && base.kind === 'fijo' ? f.amount : null;
+      var weekly = f.freq === 'semanal' || f.freq === 'quincenal';
+      var per = weekly && f.per === 'anterior' ? 'mismo' : (f.per || 'mismo');
+      var first = f.first || [11, 7]; // Quincenal "Primer pago" (D1): the next such weekday
+      var nextD = f.freq === 'semanal' ? nextWeekday(f.wd) : f.freq === 'quincenal' ? dateOf(first) : f.freq === 'mensual' ? nextMonthly(f.day) : dateOf(f.prox || [11, +f.day]);
+      var schedChanged = !isNew && (f.freq !== base.freq || f.day !== base.day || f.wd !== base.wd || String(f.prox) !== String(base.prox));
+      var nextFull = !isNew && !schedChanged ? base.nextFull : longDate(nextD);
+      var n = base.overdue || 0, warn = '';
+      if (schedChanged && n) warn = n === 1 ? 'Tiene 1 pago vencido en Por pagar. Al cambiar el día deja de aparecer: págalo antes si ya se pagó.' : 'Tiene ' + n + ' pagos vencidos en Por pagar. Al cambiar el día dejan de aparecer: págalos antes si ya se pagaron.';
+      var nextDay = function () { var cur = (Object.assign({}, base, self.state.draft || {})).day; self.setState({ draft: set(self.state.draft || {}, 'day', DAYS[(DAYS.indexOf(cur) + 1) % DAYS.length]) }); };
+      var sched = f.freq === 'semanal' ? [['Día de pago', f.wd]]
+        : f.freq === 'quincenal' ? [['Cada', f.wd + ' · cada 2 semanas'], ['Primer pago', WD[dateOf(first).getDay()] + ' ' + shortDate(dateOf(first))]]
+        : f.freq === 'mensual' ? [['Día del mes', f.day, nextDay]]
+        : [['Próximo pago', shortDate(nextD)]];
+      var remTxt = REM[String(f.remind)];
+      var canSave = !offline && !!f.name && !!f.type && (f.kind !== 'fijo' || !!amount);
+      var paused = !isNew && isPaused(s.edit);
+      var vendorTxt = f.vendor ? f.vendor + ' · ' : '';
+      sv = {
+        hasSheet: true, isEdit: !isNew,
+        sheetTitle: isNew ? 'Nuevo recurrente' : 'Editar recurrente',
+        saveStyle: canSave ? 'color: var(--sel)' : 'color: var(--faint); cursor: default', saveOff: canSave ? 'false' : 'true',
+        pauseLabel: paused ? 'Reanudar' : 'Pausar recurrente',
+        pauseLine: paused ? 'En pausa: no aparece en Por pagar ni te avisa.' : 'No aparece en Por pagar ni te avisa hasta que lo reanudes.',
+        f: {
+          hereStyle: !f.general ? seg : segOff,
+          genStyle: f.general ? seg : f.kind === 'nomina' ? 'color: var(--faint); opacity: .5' : segOff,
+          whoseHint: f.kind === 'nomina' ? 'La nómina es de la sucursal donde se trabajó.' : f.general ? 'General: no es de una sucursal. Solo resta al total del negocio en Resultados, y aparece en Por pagar de las dos.' : 'Cuenta en lo que deja ' + STORE + '.',
+          periodHint: per === 'mismo' ? (weekly ? 'Ej.: lo que pagas el 1 dic cuenta en diciembre.' : 'Ej.: la renta del 1 dic cuenta en diciembre aunque la pagues el 28 nov.') : per === 'anterior' ? 'Ej.: lo que pagas el 5 dic es del servicio de noviembre.' : weekly ? 'Ej.: lo que pagas el lunes 7 dic cuenta en los ' + (f.freq === 'quincenal' ? 14 : 7) + ' días anteriores.' : 'Ej.: un recibo bimestral se reparte en sus 2 meses.',
+          nameTxt: f.name || 'Ej.: Renta del local', nameStyle: f.name ? '' : 'color: var(--faint)',
+          typeTxt: f.type || 'Elige', typeStyle: f.type ? '' : 'color: var(--faint)',
+          vendor: f.vendor || 'Opcional', vendorStyle: f.vendor ? '' : 'color: var(--faint)', hasVendor: f.kind !== 'nomina',
+          isPayroll: f.kind === 'nomina', notPayroll: f.kind !== 'nomina', isFixedAmt: f.kind === 'fijo', isVaria: f.kind === 'varia',
+          amount: amount ? money(amount) : '$0.00', amtStyle: amount ? '' : 'color: var(--faint)',
+          estLabel: est != null ? 'Estimado · de los últimos 3 recibos' : 'Sin estimado: se calcula con los primeros pagos',
+          estTxt: est != null ? '~' + money(est) : '—',
+          amountHint: f.kind === 'varia' ? 'Varía cada recibo: al pagar escribes el real. El estimado no se escribe: sale de tus pagos.' : 'Al pagar puedes cambiarlo si ese mes fue distinto.',
+          hasDayHint: f.freq === 'mensual' && +f.day >= 29,
+          nextLine: paused ? 'En pausa: sin próximo pago hasta que lo reanudes' : 'Próximo: ' + nextFull,
+          hasWarn: !!warn, warn: warn,
+          auto: !!f.auto,
+          autoHint: f.auto ? 'El día de cobro se registra como pagado solo. Te avisamos para que revises el estado de cuenta.' : 'Actívalo si el banco lo cobra solo: se registra pagado ese día.',
+          track: f.auto ? 'background: var(--ok)' : 'background: var(--line)', knob: f.auto ? 'left: 21px' : 'left: 3px',
+          hasPreview: !paused && !!f.name && (f.remind !== -1 || f.auto),
+          pushWhen: f.auto ? 'el día de cobro, 9:00 a.m.' : remTxt.toLowerCase() + ', 9:00 a.m.',
+          pushTitle: f.auto ? f.name + ': se cobró hoy' : f.kind === 'nomina' ? 'Hoy toca pagar la nómina' : f.name + (f.remind === 0 ? ' vence hoy' : ' vence el ' + longDate(nextD).replace('hoy, ', '')),
+          pushBody: f.auto ? money(amount || 0) + ' · ' + STORE + '. Ya está como pagado en Gastos.'
+            : f.kind === 'nomina' ? 'Semana del 16 al 22 nov · ' + payEstP + ' personas · ~' + money(payEstN) + ' · ' + STORE + '. Toca para revisar y pagar.'
+            : (f.kind === 'varia' ? (est != null ? '~' + money(est) + ' · ' : '') : amount ? money(amount) + ' · ' : '') + vendorTxt + STORE + '. Toca para registrar el pago.'
+        },
+        sched: sched.map(function (d) { return { label: d[0], val: d[1], tap: d[2] || noop }; }),
+        periods: (weekly ? [['mismo', 'Al mes en que vence'], ['recibo', 'A los días desde el pago anterior']] : [['mismo', 'Al mes en que vence'], ['anterior', 'Al mes anterior'], ['recibo', 'A los meses del recibo']]).map(function (k) {
+          var on = per === k[0];
+          return { label: k[1], style: on ? 'background: var(--ink); color: var(--card)' : 'background: var(--card); color: var(--ink2); box-shadow: inset 0 0 0 .5px var(--line)', pick: function () { self.setState({ draft: set(self.state.draft || {}, 'per', k[0]) }); } };
+        }),
+        kinds: [['fijo', 'Siempre igual'], ['varia', 'Varía']].map(function (k) {
+          var on = f.kind === k[0];
+          return { label: k[1], style: on ? seg + '; color: var(--ink)' : segOff, pick: function () { self.setState({ draft: set(self.state.draft || {}, 'kind', k[0]) }); } };
+        }),
+        freqs: Object.keys(FREQ).map(function (k) {
+          var on = f.freq === k;
+          return { label: FREQ[k], style: on ? 'background: var(--ink); color: var(--card)' : 'background: var(--card); color: var(--ink2); box-shadow: inset 0 0 0 .5px var(--line)', pick: function () { self.setState({ draft: set(self.state.draft || {}, 'freq', k) }); } };
+        }),
+        reminds: ['0', '1', '3', '7', '-1'].map(function (k) {
+          var on = String(f.remind) === k;
+          return { label: REM[k], style: on ? 'background: var(--ink); color: var(--card)' : 'background: var(--card); color: var(--ink2); box-shadow: inset 0 0 0 .5px var(--line)', pick: function () { self.setState({ draft: set(self.state.draft || {}, 'remind', +k) }); } };
+        })
+      };
+      sv.canSave = canSave; sv.wasPaused = paused;
+    }
+    var editId = s.edit, canSaveNow = !!sv.canSave, wasPaused = !!sv.wasPaused;
+    delete sv.canSave; delete sv.wasPaused;
+    var QUICK_ORDER = [['renta', 'Renta'], ['luz', 'Luz (CFE)'], ['agua', 'Agua'], ['inet', 'Internet'], ['gas', 'Gas'], ['nomina', 'Nómina']];
+    return Object.assign({
+      themeVars: themeVars, store: STORE, canEdit: canEdit, readOnly: !canEdit, staff: staff,
+      payEst: '≈ ' + money(payEstN) + ' ' + payPer + ' · ' + payEstP + ' personas',
+      offline: offline, offlineAttr: offline ? 'true' : 'false',
+      newPill: offline ? 'opacity: .35' : 'opacity: 1', writeStyle: offline ? 'opacity: .4; cursor: default' : 'opacity: 1',
+      hasToast: !!s.toast, toast: s.toast,
+      isEmpty: canEdit && empty, isEmptyRO: !canEdit && empty, hasList: !empty,
+      quick: QUICK_ORDER.map(function (q) { return { label: q[1], pick: function () { self.setState({ edit: 'new-' + q[0], draft: null, toast: '' }); } }; }),
+      rows: rowsOf(list), monthly: perMonth(list),
+      hasGen: gen.length > 0, genRows: rowsOf(gen), genMonthly: perMonth(gen),
+      toggleAuto: function () { var f0 = self.state.draft || {}; var cur = f0.auto != null ? f0.auto : !!(REC[self.state.edit] || {}).auto; self.setState({ draft: set(f0, 'auto', !cur) }); },
+      setHere: function () { self.setState({ draft: set(self.state.draft || {}, 'general', false) }); },
+      setGeneral: function () { var b = REC[self.state.edit] || QUICK[(self.state.edit || '').slice(4)] || {}; if (b.kind !== 'nomina') self.setState({ draft: set(self.state.draft || {}, 'general', true) }); },
+      startNew: function () { if (!offline) self.setState({ edit: 'new-blank', draft: null, toast: '' }); },
+      closeSheet: function () { self.setState({ edit: null, draft: null }); },
+      // Toasts don't promise reminders until S25 schedules them (D10).
+      save: function () { if (!canSaveNow) return; self.setState({ edit: null, draft: null, toast: editId && editId.indexOf('new-') !== 0 ? 'Cambios guardados.' : 'Listo: aparecerá en Gastos › Por pagar.' }); },
+      pause: function () { if (offline) return; self.setState({ edit: null, draft: null, paused: set(self.state.paused, editId, !wasPaused), toast: wasPaused ? 'Reanudado: vuelve a aparecer en Por pagar.' : 'En pausa. Sigue en la lista; reanúdalo cuando quieras.' }); },
+      remove: function () { if (offline) return; self.setState({ edit: null, draft: null, gone: set(self.state.gone, editId, 1), toast: 'Recurrente eliminado. Los gastos que ya pagaste siguen en Gastos.' }); }
+    }, sv);
+  }
+}
+</script>
+</body>
+</html>
