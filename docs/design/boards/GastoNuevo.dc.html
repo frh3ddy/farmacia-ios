@@ -25,7 +25,8 @@ input::placeholder{color:var(--faint)}
 .seg{flex:1;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600}
 .row{min-height:46px;padding:8px 12px;display:flex;align-items:center;gap:8px}
 .lbl{flex:1;font-size:14px;font-weight:600}
-.pill{height:32px;padding:0 10px;border-radius:8px;background:var(--line2);display:flex;align-items:center;font-size:13px;font-weight:600}
+.pill{height:32px;padding:0 10px;border-radius:8px;background:var(--line2);display:flex;align-items:center;gap:5px;font-size:13px;font-weight:600}
+.opt{min-height:40px;padding:0 10px;border-radius:8px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;width:100%;box-sizing:border-box}
 .note{padding:8px 10px;border-radius:10px;font-size:11.5px;line-height:1.45;display:flex;gap:7px;align-items:flex-start}
 </style>
 </helmet>
@@ -77,14 +78,17 @@ input::placeholder{color:var(--faint)}
 <span class="scroll" style="display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none">
 <sc-for list="{{people}}" as="p" hint-placeholder-count="4"><button onClick="{{p.pick}}" class="chip" style="{{p.style}}">{{p.short}}</button></sc-for>
 </span>
-<span style="display: flex; align-items: center; gap: 8px"><span style="flex: 1; font-size: 13px; color: var(--ink2)">Semana</span><span class="pill num">16 – 22 nov</span></span>
-<span style="padding: 9px 10px; border-radius: 10px; background: var(--line2); display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px"><span style="color: var(--ink2)">{{calcLabel}}</span><span class="num" style="font-weight: 600">{{calcVal}}</span></span>
-<sc-if value="{{hasOther}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; line-height: 1.4; color: var(--muted)">{{otherText}}</span></sc-if>
+<span style="display: flex; align-items: center; gap: 8px"><span style="flex: 1; font-size: 13px; color: var(--ink2)">Semana</span><button onClick="{{openWeek}}" aria-expanded="{{menuWeek}}" class="pill num">{{weekLabel}}<svg aria-hidden="true" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color: var(--muted)"><path d="M2.5 3.75 5 6.25l2.5-2.5"></path></svg></button></span>
+<sc-if value="{{menuWeek}}" hint-placeholder-val="{{ false }}"><span role="listbox" style="padding: 3px; border-radius: 10px; background: var(--line2); display: flex; flex-direction: column; gap: 1px"><sc-for list="{{weekOpts}}" as="o" hint-placeholder-count="5"><button onClick="{{o.pick}}" role="option" aria-selected="{{o.on}}" class="opt" style="{{o.style}}"><span style="flex: 1">{{o.label}}</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="{{o.check}}"><path d="M3 7.5 5.75 10 11 4"></path></svg></button></sc-for></span></sc-if>
+<span style="padding: 4px 10px; border-radius: 10px; background: var(--line2); display: flex; flex-direction: column">
+<sc-for list="{{calcLines}}" as="l" hint-placeholder-count="2"><span style="{{l.sep}}; padding: 6px 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; font-size: 12.5px"><span style="display: flex; flex-direction: column; gap: 1px"><span style="color: var(--ink2)">{{l.label}}</span><sc-if value="{{l.hasNote}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; color: var(--muted)">{{l.note}}</span></sc-if></span><span class="num" style="font-weight: 600">{{l.val}}</span></span></sc-for>
+<sc-if value="{{calcMulti}}" hint-placeholder-val="{{ false }}"><span style="border-top: .5px solid var(--line); padding: 6px 0; display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 600"><span>Total de la semana</span><span class="num">{{calcTotal}}</span></span></sc-if>
+</span>
 <sc-if value="{{hasDup}}" hint-placeholder-val="{{ true }}">
-<span class="note" style="background: color-mix(in oklab, var(--low) 10%, var(--card)); color: var(--ink2)"><span style="background: var(--low); width: 6px; height: 6px; flex: none; margin-top: 6px; border-radius: 999px"></span><span>Esta semana ya está en <b>Por pagar</b> (Nómina 16 – 22 nov). Págala desde ahí para no registrarla dos veces. <a href="Gastos.dc.html" style="font-weight: 600; color: var(--sel); text-decoration: none">Ir a Por pagar</a></span></span>
+<span class="note" style="background: var(--line2); color: var(--ink2)"><span style="background: var(--sel); width: 6px; height: 6px; flex: none; margin-top: 6px; border-radius: 999px"></span><span>Esta semana está en <b>Por pagar</b> (Nómina {{weekLabel}}): al guardar se marca pagada ahí.</span></span>
 </sc-if>
 <sc-if value="{{payrollOffline}}" hint-placeholder-val="{{ false }}">
-<span class="note" style="background: var(--line2); color: var(--ink2)"><span style="background: var(--faint); width: 6px; height: 6px; flex: none; margin-top: 6px; border-radius: 999px"></span><span>Sin conexión no se pueden leer los turnos de Square. Escribe el monto a mano o espera la señal.</span></span>
+<span class="note" style="background: var(--line2); color: var(--ink2)"><span style="background: var(--faint); width: 6px; height: 6px; flex: none; margin-top: 6px; border-radius: 999px"></span><span>Sin conexión no se pueden leer los turnos de Square. Guarda la nómina cuando vuelva la señal.</span></span>
 </sc-if>
 </div>
 </sc-if>
@@ -99,8 +103,9 @@ input::placeholder{color:var(--faint)}
 <span style="display: flex; align-items: center; gap: 8px"><span style="flex: 1; font-size: 13px; color: var(--ink2)">{{dateLabel}}</span><span class="pill tnum">{{dateVal}}</span></span>
 <span style="border-top: .5px solid var(--line2); padding-top: 8px; display: flex; align-items: center; gap: 8px"><span style="flex: 1; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 13px; color: var(--ink2)">Corresponde a</span><span style="font-size: 11px; color: var(--muted)">{{periodHint}}</span></span><button onClick="{{cyclePeriod}}" class="pill" style="{{periodStyle}}">{{periodVal}}</button></span>
 <sc-if value="{{isOwed}}" hint-placeholder-val="{{ false }}">
-<span style="display: flex; align-items: center; gap: 8px"><span style="flex: 1; font-size: 13px; color: var(--ink2)">Recordarme</span><span class="pill">1 día antes, 9:00 a.m.</span></span>
-<span style="font-size: 11px; line-height: 1.4; color: var(--muted)">Aparece en Gastos › Por pagar hasta que lo marques pagado.</span>
+<span style="display: flex; align-items: center; gap: 8px"><span style="flex: 1; font-size: 13px; color: var(--ink2)">Recordarme</span><button onClick="{{openRemind}}" aria-expanded="{{menuRemind}}" class="pill">{{remindLabel}}<svg aria-hidden="true" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color: var(--muted)"><path d="M2.5 3.75 5 6.25l2.5-2.5"></path></svg></button></span>
+<sc-if value="{{menuRemind}}" hint-placeholder-val="{{ false }}"><span role="listbox" style="padding: 3px; border-radius: 10px; background: var(--line2); display: flex; flex-direction: column; gap: 1px"><sc-for list="{{remindOpts}}" as="o" hint-placeholder-count="5"><button onClick="{{o.pick}}" role="option" aria-selected="{{o.on}}" class="opt" style="{{o.style}}"><span style="flex: 1">{{o.label}}</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="{{o.check}}"><path d="M3 7.5 5.75 10 11 4"></path></svg></button></sc-for></span></sc-if>
+<span style="font-size: 11px; line-height: 1.4; color: var(--muted)">Aparece en el mes como Por pagar hasta que lo marques pagado.</span>
 </sc-if>
 </div>
 
@@ -119,7 +124,7 @@ input::placeholder{color:var(--faint)}
 <!-- Repeat -->
 <sc-if value="{{canRepeat}}" hint-placeholder-val="{{ true }}">
 <div class="card" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 8px">
-<button onClick="{{toggleRepeat}}" role="switch" aria-checked="{{repeat}}" style="display: flex; align-items: center; gap: 8px">
+<button onClick="{{toggleRepeat}}" role="switch" aria-checked="{{repeat}}" aria-disabled="{{offline}}" style="{{repeatBtnStyle}}; display: flex; align-items: center; gap: 8px">
 <span style="flex: 1; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 14px; font-weight: 600">Se repite</span><span style="font-size: 11px; line-height: 1.4; color: var(--muted)">{{repeatHint}}</span></span>
 <span style="{{track}}; width: 46px; height: 28px; flex: none; border-radius: 999px; position: relative"><span style="{{knob}}; position: absolute; top: 3px; width: 22px; height: 22px; border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25)"></span></span>
 </button>
@@ -128,7 +133,8 @@ input::placeholder{color:var(--faint)}
 <sc-for list="{{freqs}}" as="q" hint-placeholder-count="5"><button onClick="{{q.pick}}" class="chip" style="{{q.style}}; height: 30px">{{q.label}}</button></sc-for>
 </span>
 <span style="display: flex; align-items: center; gap: 8px"><span style="flex: 1; font-size: 13px; color: var(--ink2)">{{repDayLabel}}</span><span class="pill num">{{repDay}}</span></span>
-<span style="display: flex; align-items: center; gap: 8px"><span style="flex: 1; font-size: 13px; color: var(--ink2)">Aviso</span><span class="pill">3 días antes</span></span>
+<span style="display: flex; align-items: center; gap: 8px"><span style="flex: 1; font-size: 13px; color: var(--ink2)">Aviso</span><button onClick="{{openAviso}}" aria-expanded="{{menuAviso}}" class="pill">{{avisoLabel}}<svg aria-hidden="true" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color: var(--muted)"><path d="M2.5 3.75 5 6.25l2.5-2.5"></path></svg></button></span>
+<sc-if value="{{menuAviso}}" hint-placeholder-val="{{ false }}"><span role="listbox" style="padding: 3px; border-radius: 10px; background: var(--line2); display: flex; flex-direction: column; gap: 1px"><sc-for list="{{avisoOpts}}" as="o" hint-placeholder-count="5"><button onClick="{{o.pick}}" role="option" aria-selected="{{o.on}}" class="opt" style="{{o.style}}"><span style="flex: 1">{{o.label}}</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="{{o.check}}"><path d="M3 7.5 5.75 10 11 4"></path></svg></button></sc-for></span></sc-if>
 <span style="font-size: 11.5px; font-weight: 600">{{repNext}}</span>
 </sc-if>
 </div>
@@ -148,10 +154,10 @@ class Component extends DCLogic {
   constructor(props) {
     super(props);
     var e = props.estado;
-    var st = { amt: '', type: null, general: false, period: 0, paid: true, more: false, repeat: false, freq: 'mensual', who: 'jaq' };
+    var st = { amt: '', type: null, general: false, period: 0, paid: true, more: false, repeat: false, freq: 'mensual', who: 'jaq', week: 0, remind: 2, aviso: 3, menu: null };
     if (e === 'insumos pagado' || e === 'sin conexión') Object.assign(st, { amt: '240.00', type: 'insumos' });
     if (e === 'por pagar') Object.assign(st, { amt: '650.00', type: 'mant', paid: false });
-    if (e === 'nómina') Object.assign(st, { type: 'nomina', amt: '875.43' });
+    if (e === 'nómina') Object.assign(st, { type: 'nomina', amt: '1,049.60' });
     if (e === 'se repite') Object.assign(st, { amt: '450.00', type: 'serv', repeat: true, freq: 'mensual' });
     if (e === 'general') Object.assign(st, { amt: '2500.00', type: 'prof', general: true });
     if (e === 'renta de diciembre') Object.assign(st, { amt: '8500.00', type: 'renta', period: 1 });
@@ -183,11 +189,25 @@ class Component extends DCLogic {
 
     // Payroll: per person, by hours (Square) or fixed — same rules as Recurrentes › Nómina.
     var PEOPLE = [
-      { id: 'jaq', short: 'Jaquelín', calc: '35:01 h en ' + 'Oriente' + ' × $25.00', amt: 875.43, other: '+ $174.17 por 6:58 h en Farmacia Lolita: se registra en Lolita' },
-      { id: 'mar', short: 'Maribel', calc: '42:10 h × $25.00', amt: 1054.17 },
-      { id: 'dol', short: 'Dolores', calc: 'Sueldo fijo semanal', amt: 1000 },
-      { id: 'noh', short: 'Nohemi', calc: '43:00 h × $25.00', amt: 1075 }
+    // amt = what the person is paid for the week, every store the caller can see; lines = one per store (D2).
+      { id: 'jaq', short: 'Jaquelín', amt: 1049.60, split: '$875.43 en Oriente y $174.17 en Lolita',
+        lines: [{ label: '35:01 h en Oriente × $25.00', val: 875.43 }, { label: '6:58 h en Farmacia Lolita', val: 174.17, note: 'Se registra en Lolita' }] },
+      { id: 'mar', short: 'Maribel', amt: 1054.17, lines: [{ label: '42:10 h en Oriente × $25.00', val: 1054.17 }] },
+      { id: 'dol', short: 'Dolores', amt: 1000, lines: [{ label: 'Sueldo fijo semanal', val: 1000 }] },
+      { id: 'noh', short: 'Nohemi', amt: 1075, lines: [{ label: '43:00 h en Oriente × $25.00', val: 1075 }] }
     ];
+    // Last 8 closed weeks (Mon–Sun), newest first; default the last closed one (C6).
+    var WEEKS = [['16 – 22 nov', 'Noviembre 2026'], ['9 – 15 nov', 'Noviembre 2026'], ['2 – 8 nov', 'Noviembre 2026'], ['26 oct – 1 nov', 'Octubre 2026'],
+      ['19 – 25 oct', 'Octubre 2026'], ['12 – 18 oct', 'Octubre 2026'], ['5 – 11 oct', 'Octubre 2026'], ['28 sep – 4 oct', 'Septiembre 2026']];
+    var W = WEEKS[s.week];
+    var REMIND = ['Sin aviso', 'El mismo día', '1 día antes', '3 días antes', '7 días antes'];
+    function remindText(i) { return i ? REMIND[i] + ', 9:00 a.m.' : REMIND[0]; }
+    function opts(key, labels) {
+      return labels.map(function (l, i) { var on = s[key] === i; return { label: l, on: on ? 'true' : 'false', check: on ? '' : 'visibility: hidden',
+        style: on ? 'background: var(--card); box-shadow: 0 1px 2px rgba(0,0,0,.08)' : 'color: var(--ink2)',
+        pick: function () { var o = { menu: null }; o[key] = i; self.setState(o); } }; });
+    }
+    function toggle(m) { return function () { self.setState({ menu: self.state.menu === m ? null : m }); }; }
     var P = PEOPLE.filter(function (p) { return p.id === s.who; })[0];
     var isPayroll = s.type === 'nomina';
 
@@ -196,18 +216,20 @@ class Component extends DCLogic {
     var when = s.paid ? 'pagado hoy' : 'por pagar · vence 30 nov';
     // The month an expense counts in (P&L), not the day it was paid. Payroll: the week's month (split by days if it crosses months).
     var PERIODS = ['Noviembre 2026', 'Diciembre 2026', 'Octubre 2026'];
-    var periodVal = isPayroll ? 'Noviembre 2026' : PERIODS[s.period % 3];
+    var periodVal = isPayroll ? W[1] : PERIODS[s.period % 3];
     // General expenses (no store): owner and accountant only (ops D9); a manager records only their store's.
     var canGeneral = this.props.rol !== 'encargado';
-    if (!canGeneral && s.repeat) s = Object.assign({}, s, { repeat: false });
+    if ((!canGeneral || offline) && s.repeat) s = Object.assign({}, s, { repeat: false }); // D6, D8: no rule offline
     var general = s.general && !isPayroll && canGeneral;
-    var where = general ? 'general del negocio' : STORE;
-    var summary = !s.type ? 'Elige el tipo' : !amount ? 'Escribe el monto' : (T ? T.label : '') + ' · ' + money(amount) + ' · ' + when + ' · cuenta en ' + periodVal.split(' ')[0].toLowerCase() + (s.repeat ? ' · se repite (' + FREQ[s.freq].toLowerCase() + ')' : '') + ' · ' + where;
+    var where = general ? 'general del negocio' : isPayroll && P.split ? P.split : STORE;
+    var payrollBlocked = isPayroll && offline; // D8: payroll needs Square's hours
+    ready = ready && !payrollBlocked;
+    var summary = !s.type ? 'Elige el tipo' : payrollBlocked ? 'La nómina se guarda con señal' : !amount ? 'Escribe el monto' : (T ? T.label : '') + ' · ' + money(amount) + ' · ' + when + ' · cuenta en ' + periodVal.split(' ')[0].toLowerCase() + (s.repeat ? ' · se repite (' + FREQ[s.freq].toLowerCase() + ')' : '') + ' · ' + where;
 
     return {
       themeVars: themeVars, store: STORE, offline: offline,
       amt: s.amt, setAmt: function (ev) { self.setState({ amt: ev.target.value }); },
-      amtHint: isPayroll ? (offline ? 'Escríbelo a mano: sin conexión no hay turnos' : 'Calculado de Square · cámbialo si pagaste distinto') : T && T.last ? 'La última vez: ' + money(T.last) + ' a ' + T.lastWho : 'Escribe cuánto fue',
+      amtHint: isPayroll ? (offline ? 'Sin conexión no hay turnos de Square' : 'Calculado de Square · cámbialo si pagaste distinto') : T && T.last ? 'La última vez: ' + money(T.last) + ' a ' + T.lastWho : 'Escribe cuánto fue',
       amtHintStyle: 'color: var(--muted)',
       hasLast: !!(T && T.last && amount !== T.last), lastLabel: T && T.last ? 'Usar ' + money(T.last) : '',
       useLast: function () { if (T && T.last) self.setState({ amt: T.last.toFixed(2) }); },
@@ -222,24 +244,32 @@ class Component extends DCLogic {
         return { short: p.short, style: on ? 'background: var(--ink); color: var(--card); height: 30px' : 'background: var(--card); color: var(--ink2); box-shadow: inset 0 0 0 .5px var(--line); height: 30px',
           pick: function () { self.setState({ who: p.id, amt: offline ? self.state.amt : p.amt.toLocaleString('en-US', { minimumFractionDigits: 2 }) }); } };
       }),
-      calcLabel: P.calc, calcVal: offline ? '—' : money(P.amt), hasOther: isPayroll && !!P.other, otherText: P.other || '',
+      calcLines: (offline ? [{ label: 'Horas de Square', val: null }] : P.lines).map(function (l, i) {
+        return { label: l.label, val: l.val == null ? '—' : money(l.val), hasNote: !!l.note, note: l.note || '', sep: i ? 'border-top: .5px solid var(--line)' : '' }; }),
+      calcMulti: !offline && P.lines.length > 1, calcTotal: money(P.amt),
+      weekLabel: W[0], menuWeek: s.menu === 'week', openWeek: toggle('week'),
+      weekOpts: opts('week', WEEKS.map(function (w) { return w[0]; })),
+      remindLabel: remindText(s.remind), menuRemind: s.menu === 'remind', openRemind: toggle('remind'), remindOpts: opts('remind', REMIND.map(function (r, i) { return remindText(i); })),
+      avisoLabel: remindText(s.aviso), menuAviso: s.menu === 'aviso', openAviso: toggle('aviso'), avisoOpts: opts('aviso', REMIND.map(function (r, i) { return remindText(i); })),
       hasDup: isPayroll && !offline, payrollOffline: isPayroll && offline,
       setPaid: function () { self.setState({ paid: true }); }, setOwed: function () { self.setState({ paid: false }); },
       paidStyle: s.paid ? 'background: var(--card); box-shadow: 0 1px 2px rgba(0,0,0,.08)' : 'color: var(--muted)',
       owedStyle: !s.paid ? 'background: var(--card); box-shadow: 0 1px 2px rgba(0,0,0,.08)' : 'color: var(--muted)',
       isOwed: !s.paid, dateLabel: s.paid ? 'Pagado el' : 'Vence el', dateVal: s.paid ? 'hoy, 23 nov' : 'lun 30 nov',
-      desc: isPayroll ? 'Nómina ' + P.short + ' · 16 – 22 nov' : T && T.desc ? T.desc : 'Opcional',
+      desc: isPayroll ? 'Nómina ' + P.short + ' · ' + W[0] : T && T.desc ? T.desc : 'Opcional',
       descStyle: (isPayroll || (T && T.desc)) ? 'color: var(--ink)' : 'color: var(--faint)',
       vendor: isPayroll ? P.short : T && T.lastWho ? T.lastWho : 'Opcional',
       vendorStyle: (isPayroll || (T && T.lastWho)) ? 'color: var(--ink)' : 'color: var(--faint)',
       showMore: s.more, showMoreBtn: !s.more, more: function () { self.setState({ more: true }); },
       canRepeat: !isPayroll && canGeneral, // recurring rules: owner and accountant only (ops D11)
-      repeat: s.repeat, toggleRepeat: function () { self.setState({ repeat: !self.state.repeat }); },
-      repeatHint: s.repeat ? 'Se agrega a Recurrentes: aparece en Por pagar y te avisa antes de vencer.' : 'Para renta, servicios y otros pagos fijos.',
+      repeat: s.repeat, toggleRepeat: function () { if (!offline) self.setState({ repeat: !self.state.repeat }); },
+      repeatBtnStyle: offline ? 'opacity: .5; cursor: default' : '',
+      repeatHint: offline ? 'Sin conexión no se puede agregar a Recurrentes. Hazlo cuando vuelva la señal.' : s.repeat ? 'Se agrega a Recurrentes: aparece en Por pagar y te avisa antes de vencer.' : 'Para renta, servicios y otros pagos fijos.',
       track: s.repeat ? 'background: var(--ok)' : 'background: var(--line)', knob: s.repeat ? 'left: 21px' : 'left: 3px',
       freqs: Object.keys(FREQ).map(function (k) { var on = s.freq === k; return { label: FREQ[k], style: on ? 'background: var(--ink); color: var(--card)' : 'background: var(--card); color: var(--ink2); box-shadow: inset 0 0 0 .5px var(--line)', pick: function () { self.setState({ freq: k }); } }; }),
-      repDayLabel: s.freq === 'semanal' ? 'Cada' : 'Día del mes', repDay: s.freq === 'semanal' ? 'lunes' : s.freq === 'quincenal' ? '1 y 15' : '23',
-      repNext: 'Próximo: ' + (s.freq === 'semanal' ? 'lunes 30 nov' : s.freq === 'quincenal' ? '1 dic' : s.freq === 'bimestral' ? '23 ene' : s.freq === 'anual' ? '23 nov 2027' : '23 dic') + ' · aviso 3 días antes',
+      // Quincenal = every 14 days on a weekday (API BIWEEKLY), not "1 y 15" (C1).
+      repDayLabel: s.freq === 'semanal' || s.freq === 'quincenal' ? 'Cada' : 'Día del mes', repDay: s.freq === 'semanal' ? 'lunes' : s.freq === 'quincenal' ? 'lunes · cada 2 semanas' : '23',
+      repNext: 'Próximo: ' + (s.freq === 'semanal' ? 'lunes 30 nov' : s.freq === 'quincenal' ? 'lunes 7 dic' : s.freq === 'bimestral' ? '23 ene' : s.freq === 'anual' ? '23 nov 2027' : '23 dic') + (s.aviso ? ' · aviso ' + REMIND[s.aviso].toLowerCase() : ' · sin aviso'),
       summary: summary, summaryStyle: ready ? 'color: var(--ink2)' : 'color: var(--muted)',
       setHere: function () { self.setState({ general: false }); }, setGeneral: function () { if (self.state.type !== 'nomina') self.setState({ general: true }); },
       hereStyle: !general ? 'background: var(--card); box-shadow: 0 1px 2px rgba(0,0,0,.08)' : 'color: var(--muted)',
@@ -247,7 +277,7 @@ class Component extends DCLogic {
       canGeneral: canGeneral,
       whoseHint: !canGeneral ? 'Es gasto de ' + STORE + ': cuenta en lo que deja ' + STORE + '. Los gastos generales del negocio los registra el dueño o el contador.' : isPayroll ? 'La nómina siempre es de la sucursal donde se trabajó.' : general ? 'No es de ninguna sucursal (contador, software, trámites del negocio). No cambia lo que deja cada sucursal: solo resta al total del negocio, en Resultados.' : 'Cuenta en lo que deja ' + STORE + ' (renta, luz, internet, mantenimiento de este local).',
       periodVal: periodVal, periodStyle: isPayroll ? 'opacity: .6' : '',
-      periodHint: isPayroll ? 'La semana 16 – 22 nov' : s.period % 3 === 0 ? 'El mes en el que se usó o se consumió' : s.period % 3 === 1 ? 'Pagado antes: cuenta en diciembre, no en noviembre' : 'Pagado tarde: cuenta en el mes que se usó',
+      periodHint: isPayroll ? 'La semana ' + W[0] : s.period % 3 === 0 ? 'El mes en el que se usó o se consumió' : s.period % 3 === 1 ? 'Pagado antes: cuenta en diciembre, no en noviembre' : 'Pagado tarde: cuenta en el mes que se usó',
       cyclePeriod: function () { if (!isPayroll) self.setState({ period: self.state.period + 1 }); },
       saveLabel: ready ? (offline ? 'Guardar en el teléfono' : s.paid ? 'Guardar gasto pagado' : 'Guardar por pagar') : 'Guardar',
       saveStyle: ready ? '' : 'opacity: .4; pointer-events: none'
