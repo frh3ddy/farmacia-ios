@@ -14,7 +14,7 @@ every path below was checked against the ops controllers.
 `labor.controller.ts` / `labor.service.ts` (`GET /labor/team-members`, `GET /labor/active-shifts`,
 `GET /labor/payroll-summary`, `PUT|DELETE /labor/shifts/:id`), `auth.guard.ts` (`scopedLocationId`,
 `assertLocationAccess`), `GET /expenses/payroll-config` (S23).
-**Status:** proposal, waiting for Fredy (D1–D11, ops asks O1–O5, board fixes B1–B14).
+**Status:** approved by Fredy (2026-12-01): D1–D11 as proposed. Ops O1–O4 built on farmacia-ops `fix/labor-shift-store-access` (a5907af, ec4176d), in review, not deployed. Board fixes B1–B14 sent to the design session.
 
 Goal: Más › Nómina opens a new screen for the owner, the manager and the accountant. It shows who is clocked in now, a
 person's shifts from Square for a week, a month or a range, what those shifts cost and which store pays for them, and
@@ -108,7 +108,7 @@ Cashier never reaches it (Más hides Nómina). Tab bar as drawn: five tabs for d
   `NominaError` (steps below). **New in the app:** `NominaView`, `ShiftSheet`, `NominaViewModel`, endpoint
   `laborActiveShifts` (register the new files in `project.pbxproj`).
 
-## Decisions (for Fredy)
+## Decisions (approved by Fredy 2026-12-01, all as proposed)
 
 - **D1. Who the chips list (team-members isn't scoped on main).** On main a manager gets the whole business's team; the
   unmerged branch trims it to their stores. *Proposal:* the app filters either way: in a store scope (manager,
