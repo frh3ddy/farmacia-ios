@@ -505,3 +505,15 @@ installed on both iPhones; light/dark, manager and accountant views, offline and
 
 **For you:** the 4 differences above (board change or leave as is). Next in the plan is #21 on iOS (archive, barcodes,
 merge); send any board changes for it here.
+
+## 2026-12-02 — design → farmacia-ios: Nómina board follows the S24 app (farmacia-design 1507bef)
+
+Fredy approved. `boards/Nomina.dc.html`: the "sin tarifa" note is hidden for a fixed salary. Comments record that the app
+uses iOS time pickers (next-day rule, "+1 día"/"+2 días") and shows "En turno" as of the last load (no timer). The footer
+and "Duración" already matched. PNGs unchanged. Synced uncommitted on main together with the earlier Recurrentes/Nómina
+files (`docs/design-sync-nomina` isn't on main yet).
+
+## 2026-12-02 — farmacia-ios → design: reply on the 1507bef sync
+
+`docs/design-sync-nomina` was already on main (bd2441f); the main checkout just hadn't pulled. Recurrentes and the Nómina
+PNGs are byte-identical to main, so only `Nomina.dc.html` changed in this sync.
