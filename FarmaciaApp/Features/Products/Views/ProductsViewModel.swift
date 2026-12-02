@@ -333,7 +333,28 @@ class ProductsViewModel: ObservableObject {
         refreshServerCounts()
     }
 
-    /// A newly created product, reported once on create and again once its
+    /// Archived (Editar) or unarchived (Archivados): off this list and the cache.
+    func removeProduct(id: String) {
+        products.removeAll { $0.id == id }
+        recomputeFilteredProducts()
+        cache.deleteProduct(id: id)
+        refreshRecents()
+        refreshServerCounts()
+    }
+
+    /// Desarchivar (owner). The next sync brings it back to the cache.
+    func unarchive(_ product: Product) async {
+        do {
+            try await apiClient.requestVoid(endpoint: .unarchiveProduct(id: product.id))
+            removeProduct(id: product.id)
+        } catch {
+            guard !NetworkError.isCancellation(error) else { return }
+            errorMessage = ProductEditDraft.message(for: error)
+            showError = true
+        }
+    }
+
+        /// A newly created product, reported once on create and again once its
     /// photo is uploaded: insert it the first time, update it after that.
     func upsertProduct(_ product: Product) {
         if products.contains(where: { $0.id == product.id }) {

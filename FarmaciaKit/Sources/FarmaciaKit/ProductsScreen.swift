@@ -18,9 +18,9 @@ public enum ProductsScreen {
 
 extension ProductFilter {
     /// The chips under the search field: the short lists only, most urgent first.
-    public static func chips(canViewCosts: Bool, showsPaused: Bool) -> [ProductFilter] {
-        let visible = visible(canViewCosts: canViewCosts, showsPaused: showsPaused)
-        return [.outOfStock, .lowStock, .expiringSoon, .paused, .atRisk, .lowMargin].filter(visible.contains)
+    public static func chips(canViewCosts: Bool, showsPaused: Bool, showsArchived: Bool = false) -> [ProductFilter] {
+        let visible = visible(canViewCosts: canViewCosts, showsPaused: showsPaused, showsArchived: showsArchived)
+        return [.outOfStock, .lowStock, .expiringSoon, .paused, .atRisk, .lowMargin, .archived].filter(visible.contains)
     }
 }
 

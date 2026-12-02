@@ -29,6 +29,12 @@ struct ProductsScreenTests {
                 == [.outOfStock, .lowStock, .expiringSoon, .paused, .atRisk, .lowMargin])
         #expect(ProductFilter.chips(canViewCosts: false, showsPaused: false) == [.outOfStock, .lowStock, .expiringSoon])
     }
+
+    @Test("given the owner, Archivados should be the last chip")
+    func archivedChip() {
+        #expect(ProductFilter.chips(canViewCosts: true, showsPaused: true, showsArchived: true)
+                == [.outOfStock, .lowStock, .expiringSoon, .paused, .atRisk, .lowMargin, .archived])
+    }
 }
 
 struct RecentProductsTests {

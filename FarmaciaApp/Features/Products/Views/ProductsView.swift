@@ -15,6 +15,7 @@ extension ProductFilter {
         case .expiringSoon: return "clock.badge.exclamationmark"
         case .lowMargin: return "percent"
         case .paused: return "pause.circle"
+        case .archived: return "archivebox"
         }
     }
 }
@@ -96,7 +97,8 @@ struct ProductsView: View {
             query: ProductsScreen.query(
                 locationId: locationId,
                 search: searchText,
-                filter: activeFilter.map { .coerced($0, canViewCosts: authManager.canViewCosts, showsPaused: true) }
+                filter: activeFilter.map { .coerced($0, canViewCosts: authManager.canViewCosts, showsPaused: true,
+                                                    showsArchived: authManager.isOwner) }
             ),
             refresh: refreshTrigger
         )
@@ -205,7 +207,13 @@ struct ProductsView: View {
             }
             .onChange(of: authManager.canViewCosts) { _, canViewCosts in
                 // e.g. switched to a store where this employee is a cashier: no hidden chip stays active
-                activeFilter = activeFilter.map { .coerced($0, canViewCosts: canViewCosts, showsPaused: true) }
+                activeFilter = activeFilter.map { .coerced($0, canViewCosts: canViewCosts, showsPaused: true,
+                                                         showsArchived: authManager.isOwner) }
+            }
+            .onChange(of: authManager.isOwner) { _, isOwner in
+                // Archivados is the owner's only.
+                activeFilter = activeFilter.map { .coerced($0, canViewCosts: authManager.canViewCosts, showsPaused: true,
+                                                         showsArchived: isOwner) }
             }
             .onChange(of: viewModel.isWarmingCache) { _, isWarming in
                 syncBannerDelayTask?.cancel()
@@ -256,7 +264,8 @@ struct ProductsView: View {
                         product: product,
                         onProductUpdated: { updatedProduct in
                             viewModel.updateProduct(updatedProduct)
-                        }
+                        },
+                        onProductArchived: viewModel.removeProduct
                     )
                 }
             }
@@ -373,22 +382,28 @@ struct ProductsView: View {
                     .listRowBackground(Color.clear)
                 } else {
                     ForEach(viewModel.filteredProducts) { product in
-                        NavigationLink {
-                            productDetail(product)
-                        } label: {
-                            switch layout {
-                            case .cards:
-                                ProductCard(
-                                    product: product,
-                                    riskLevel: agingViewModel.productRiskLevels[product.id],
-                                    canViewCosts: authManager.canViewCosts
-                                )
-                            case .list:
-                                ProductRow(
-                                    product: product,
-                                    riskLevel: agingViewModel.productRiskLevels[product.id],
-                                    showsMargin: authManager.canViewCosts
-                                )
+                        Group {
+                            if activeFilter == .archived {
+                                archivedRow(product)
+                            } else {
+                                NavigationLink {
+                                    productDetail(product)
+                                } label: {
+                                    switch layout {
+                                    case .cards:
+                                        ProductCard(
+                                            product: product,
+                                            riskLevel: agingViewModel.productRiskLevels[product.id],
+                                            canViewCosts: authManager.canViewCosts
+                                        )
+                                    case .list:
+                                        ProductRow(
+                                            product: product,
+                                            riskLevel: agingViewModel.productRiskLevels[product.id],
+                                            showsMargin: authManager.canViewCosts
+                                        )
+                                    }
+                                }
                             }
                         }
                         .onAppear {
@@ -489,8 +504,22 @@ struct ProductsView: View {
             product: product,
             onProductUpdated: { updatedProduct in
                 viewModel.updateProduct(updatedProduct)
-            }
+            },
+            onProductArchived: viewModel.removeProduct
         )
+    }
+
+    /// Archivados (owner): no detail, just Desarchivar. The product comes back to the
+    /// catalog (and the phone's cache) with the next sync.
+    private func archivedRow(_ product: Product) -> some View {
+        HStack {
+            ProductRow(product: product, showsMargin: authManager.canViewCosts)
+            Button("Desarchivar") {
+                Task { await viewModel.unarchive(product) }
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+        }
     }
 
     // MARK: - Catalog Warm-Up Banner
@@ -572,7 +601,8 @@ struct ProductsView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
                 ForEach(ProductFilter.chips(canViewCosts: authManager.canViewCosts,
-                                            showsPaused: viewModel.counts.paused != nil), id: \.self) { filter in
+                                            showsPaused: viewModel.counts.paused != nil,
+                                            showsArchived: authManager.isOwner), id: \.self) { filter in
                     filterChip(filter)
                 }
             }
@@ -595,7 +625,7 @@ struct ProductsView: View {
                 Text(filter.rawValue)
                     .fontWeight(.medium)
 
-                if filter != .all {
+                if filter.showsCount {
                     Text(count.map(String.init) ?? "—")
                         .fontWeight(.bold)
                         .padding(.horizontal, DS.Spacing.xs)
@@ -629,6 +659,7 @@ struct ProductsView: View {
         case .atRisk, .expiringSoon: return riskSet(for: filter).count
         case .lowMargin: return viewModel.counts.lowMargin
         case .paused: return viewModel.counts.paused
+        case .archived: return nil
         }
     }
 
