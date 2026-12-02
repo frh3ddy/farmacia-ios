@@ -428,6 +428,12 @@ Dolores (FIXED $1,000 home Oriente), Karla (no shifts), now = lunes 23 nov 2026 
     tap-to-bump fields with no date (the app uses iOS time pickers), and the board shows the "sin tarifa" note for a
     fixed salary too (the app hides it: the rate doesn't change a fixed salary).
 
+- **403 reason (reviewer, after ops 326237d):** `.unauthorized` now carries the server's message (`message: String?`).
+  A 403 keeps its Spanish reason, so Nómina shows "Tu rol en esa sucursal no permite esto" (ops #20, a manager who is
+  only a cashier at the shift's store) or the store check's own line; with no body it falls back to "No tienes acceso a
+  esta sucursal.". Every other screen gets the server's text through `errorDescription` ("Acceso no autorizado" when
+  there's none). Por pagar's payroll 403 keeps its own, more useful line. Nothing branches on the text.
+
 ## Decisions after the build (Fredy, 2026-12-02)
 
 - A fixed salary in Mes and Rango shows "—" (no proration). Confirmed.
@@ -453,7 +459,9 @@ Dolores (FIXED $1,000 home Oriente), Karla (no shifts), now = lunes 23 nov 2026 
 - Low: someone with hours at the store but no Square assignment and not clocked in has no chip (same as S23).
 - Low: two people editing the same shift: the last save wins (ops PUT writes with the version it just read).
 - Low: `ExpenseFormView` still loads payroll through the old `PayrollViewModel` (Double money); redo with that form.
-- Low: a 401 without a body also reads "No tienes acceso a esta sucursal." in this screen (`.unauthorized` is shared).
+- Low: a 401 or 403 without a body reads "No tienes acceso a esta sucursal." in this screen (`.unauthorized` is shared).
+- Note (ops 326237d): GET /labor/team-members now trims a manager's staff and `locations[]` on the server, so D1's
+  client-side filter is a no-op. Left in place.
 - Low (L4, review): a shift the app can't decode (no readable start) is dropped from the summary instead of failing
   it, so the rows (and the total) could miss it silently.
 

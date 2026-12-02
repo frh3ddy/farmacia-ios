@@ -251,7 +251,7 @@ struct SendUncertainTests {
     @Test("given a refusal or a server answer, should not")
     func certain() {
         let refusal = NetworkError.Refusal(code: "INSUFFICIENT_STOCK", message: "x", productId: nil, available: nil)
-        for error in [NetworkError.refused(refusal), .httpError(statusCode: 400, message: "x"), .unauthorized] {
+        for error in [NetworkError.refused(refusal), .httpError(statusCode: 400, message: "x"), .unauthorized(message: nil)] {
             #expect(!TransferError.mayHaveSent(error), "\(error)")
         }
     }

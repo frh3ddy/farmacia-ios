@@ -8,7 +8,9 @@ public enum NetworkError: LocalizedError {
     case decodingError(Error)
     case encodingError(Error)
     case httpError(statusCode: Int, message: String?)
-    case unauthorized
+    /// 401 without a recognised code, or a plain 403. `message` is the server's reason when it sent one (Spanish, e.g.
+    /// "Tu rol en esa sucursal no permite esto"); show it, never branch on it.
+    case unauthorized(message: String?)
     case deviceNotActivated
     case sessionExpired
     case pinRequired
@@ -60,8 +62,8 @@ public enum NetworkError: LocalizedError {
             return "Error al codificar solicitud: \(error.localizedDescription)"
         case .httpError(let statusCode, let message):
             return message ?? "Error HTTP: \(statusCode)"
-        case .unauthorized:
-            return "Acceso no autorizado"
+        case .unauthorized(let message):
+            return message ?? "Acceso no autorizado"
         case .deviceNotActivated:
             return "Dispositivo no activado"
         case .sessionExpired:
@@ -119,7 +121,7 @@ extension NetworkError {
             return nil
         case 401, 429:
             guard let errorResponse = try? decoder.decode(APIErrorResponse.self, from: body) else {
-                return statusCode == 401 ? .unauthorized : .httpError(statusCode: statusCode, message: nil)
+                return statusCode == 401 ? .unauthorized(message: nil) : .httpError(statusCode: statusCode, message: nil)
             }
             switch AuthErrorCode.resolve(errorResponse) {
             case .sessionExpired, .sessionInvalid, .sessionRequired:
@@ -136,7 +138,8 @@ extension NetworkError {
                 return .accountLocked(until: errorResponse.lockedUntil.flatMap(parseTimestamp))
             }
             if let refusal = refusal(from: body) { return refusal }
-            return .unauthorized
+            let message = (try? decoder.decode(APIErrorResponse.self, from: body))?.displayMessage
+            return .unauthorized(message: message.flatMap { $0.isEmpty ? nil : $0 })
         case 400...499:
             if let errorResponse = try? decoder.decode(APIErrorResponse.self, from: body) {
                 // Code first; the exact message is what APIs before the code send

@@ -17,7 +17,7 @@ struct NetworkErrorMappingTests {
         case .serverError(let message): return "serverError(\(message))"
         case .sessionExpired: return "sessionExpired"
         case .deviceNotActivated: return "deviceNotActivated"
-        case .unauthorized: return "unauthorized"
+        case .unauthorized(let message): return message.map { "unauthorized(\($0))" } ?? "unauthorized"
         case .unitCostRequired(let message): return "unitCostRequired(\(message))"
         default: return "other"
         }
@@ -86,7 +86,7 @@ struct NetworkErrorMappingTests {
     @Test("given today's other statuses, should map as before",
           arguments: [
             (200, #"{"success":true}"#, "nil"),
-            (403, #"{"success":false,"message":"No tienes acceso a esta sucursal"}"#, "unauthorized"),
+            (403, #"{"success":false,"message":"No tienes acceso a esta sucursal"}"#, "unauthorized(No tienes acceso a esta sucursal)"),
             (400, #"{"success":false,"message":"quantity is required"}"#, "httpError(400, quantity is required)"),
             (404, "", "httpError(404, nil)"),
             (500, #"{"success":false,"message":"boom"}"#, "serverError(boom)"),
@@ -132,6 +132,20 @@ struct NetworkErrorRefusalTests {
     func describesWithMessage() {
         let error = NetworkError.refused(.init(code: "SAME_LOCATION", message: "Elige otra sucursal", productId: nil, available: nil))
         #expect(error.errorDescription == "Elige otra sucursal")
+    }
+
+    @Test("given a 403 with a message, should keep it for the screen (ops #20 role refusal)")
+    func forbiddenKeepsMessage() {
+        let error = NetworkError.from(statusCode: 403, body: Data(#"{"statusCode":403,"message":"Tu rol en esa sucursal no permite esto","error":"Forbidden"}"#.utf8))
+        guard case .unauthorized(let message)? = error else { Issue.record("expected unauthorized"); return }
+        #expect(message == "Tu rol en esa sucursal no permite esto")
+        #expect(error?.errorDescription == "Tu rol en esa sucursal no permite esto")
+    }
+
+    @Test("given a 403 or 401 with no body, should read the generic line")
+    func forbiddenNoBody() {
+        #expect(NetworkError.from(statusCode: 403, body: Data())?.errorDescription == "Acceso no autorizado")
+        #expect(NetworkError.from(statusCode: 401, body: Data())?.errorDescription == "Acceso no autorizado")
     }
 
     @Test("given a 403 with no code, should stay unauthorized")
