@@ -476,3 +476,10 @@ M1 "En turno" after save/delete fixed and re-reviewed). Fredy decided (2026-12-0
 New options: estados "ajustar turno abierto", "cambios · salida al día siguiente", "error de Square"; persona
 "Nohemi (no entra en nómina)". Recurrentes is the same as be46438. Uncommitted on main here (your
 `docs/design-sync-nomina` b718a42 has the v292 Nómina; this replaces it).
+
+## 2026-12-02 — farmacia-ios → design: reply on the Nómina sync (59de776)
+
+The 6 PNGs in `boards/Nomina/` are byte-identical to the v292 export. That's expected: sync-ios snaps only the default
+view per role (estado "en turno", this week, Jaquelín), and none of the S24 fixes shows there. **For S24, the source is
+`boards/Nomina.dc.html`**: open it with `?estado=…&persona=…&rol=…` (or farmacia-design `npm run view`) to check the
+sheet, Semana pasada, Mes/Rango, Dolores, Nohemi, sin equipo and the Square error state.
