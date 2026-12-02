@@ -1,6 +1,6 @@
 # S38 Editar producto (#21) — epic
 
-Status: **draft, follows the board; D1–D2 decided by Fredy; D3–D9 waiting for his OK**. Nothing built.
+Status: **approved by Fredy 2026-12-02 (D1–D9)**. Building slices 1–2 on `feature/editar-producto`.
 
 Board: farmacia-design `boards/Editar.dc.html` (canvas v292, 2310e3c). It is not synced into `docs/design/` yet
 (design session: add it to `sync-ios.json` after Fredy's OK). API: farmacia-ops `tasks/inventory-handoff.md`, #21
