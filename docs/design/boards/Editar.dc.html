@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<title>Editar producto</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{opacity:.8}
+.tnum{font-variant-numeric:tabular-nums}
+.num{font-family:'Geist Mono',ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+.cap{font-size:11px;line-height:1.1;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.card{background:var(--card);border-radius:12px;box-shadow:0 0 0 .5px var(--line)}
+.scroll::-webkit-scrollbar{display:none}
+button,input,textarea{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+input::placeholder,textarea::placeholder{color:var(--faint)}
+.row{padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.row + .row{border-top:.5px solid var(--line2)}
+.field{width:100%;box-sizing:border-box;border:0;background:transparent;outline:none;padding:0;font-size:14px;color:var(--ink);min-height:26px}
+.sechead{display:flex;align-items:center;gap:8px;padding:10px 4px 0}
+.act{height:36px;padding:0 11px;border-radius:10px;background:var(--card);box-shadow:inset 0 0 0 .5px var(--line);display:flex;align-items:center;font-size:12.5px;font-weight:600;color:var(--ink);text-decoration:none}
+.tag{padding:2px 5px;border-radius:4px;background:var(--line2);font-size:11px;font-weight:650;letter-spacing:.08em;color:var(--ink2)}
+.link{min-height:44px;display:flex;align-items:center;gap:10px;padding:0 12px;text-decoration:none}
+</style>
+</helmet>
+<div style="{{themeVars}}; width: 402px; height: 874px; position: relative; overflow: hidden; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font-family: -apple-system, 'SF Pro Text', BlinkMacSystemFont, 'Instrument Sans', 'Helvetica Neue', system-ui, sans-serif; -webkit-font-smoothing: antialiased">
+
+<!-- Nav -->
+<div style="padding: 54px 8px 6px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center">
+<a href="Main.dc.html" style="justify-self: start; min-height: 44px; padding: 0 8px; display: flex; align-items: center; font-size: 14px; font-weight: 500; color: var(--ink); text-decoration: none">Cancelar</a>
+<span style="font-size: 16px; font-weight: 650; letter-spacing: -0.03em">Editar producto</span>
+<a href="Main.dc.html" style="{{saveStyle}}; justify-self: end; min-height: 44px; padding: 0 8px; display: flex; align-items: center; font-size: 14px; font-weight: 650; color: var(--ink); text-decoration: none">Guardar</a>
+</div>
+
+<div class="scroll" style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 4px 12px 34px; display: flex; flex-direction: column; gap: 7px">
+
+<!-- Name + photo -->
+<div class="card" style="padding: 12px; display: flex; gap: 12px; align-items: flex-start">
+<label style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<span class="cap">Nombre base</span>
+<textarea class="field" rows="2" placeholder="Gasa, Amoxicilina, Cepillo dental…" value="{{base}}" onInput="{{setBase}}" style="resize: none; font-size: 15px; font-weight: 600; letter-spacing: -0.012em; line-height: 1.24; font-family: inherit"></textarea>
+<span style="font-size: 11px; color: var(--faint)">Sin medida ni presentación: se agregan solas</span>
+</label>
+<button aria-label="Ver o cambiar foto" style="width: 64px; height: 64px; flex: none; border-radius: 10px; background: var(--thumb); box-shadow: inset 0 0 0 1px var(--line); display: flex; align-items: center; justify-content: center; color: var(--ink2)">
+<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"></path><path d="M3 8v8l9 5 9-5V8"></path><path d="M12 13v8"></path></svg>
+</button>
+</div>
+
+<!-- Classification: feeds the generated names -->
+<div class="sechead"><span class="cap">Clasificación</span><span style="flex: 1; height: .5px; background: var(--line)"></span></div>
+<div class="card">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))">
+<label class="row" style="border-right: .5px solid var(--line2)"><span class="cap">Categoría</span>
+<select class="field" value="{{cat}}" onChange="{{setCat}}" style="appearance: none; -webkit-appearance: none; cursor: pointer">
+<sc-for list="{{catOptions}}" as="c" hint-placeholder-count="6"><option value="{{c.id}}">{{c.label}}</option></sc-for>
+<option value="__new">+ Nueva categoría</option>
+</select></label>
+<label class="row" style="border-top: 0"><span class="cap">Subcategoría</span>
+<select class="field" value="{{sub}}" onChange="{{setSub}}" style="{{subStyle}}; appearance: none; -webkit-appearance: none; cursor: pointer">
+<option value="">Elegir</option>
+<sc-for list="{{subOptions}}" as="o" hint-placeholder-count="4"><option value="{{o}}">{{o}}</option></sc-for>
+<option value="__new">+ Nueva subcategoría</option>
+</select></label>
+</div>
+<sc-if value="{{catChanged}}" hint-placeholder-val="{{ false }}">
+<div style="margin: 0 12px 10px; padding: 8px 10px; border-radius: 8px; background: var(--line2); font-size: 11.5px; line-height: 1.4; color: var(--ink2)">{{catNote}}</div>
+</sc-if>
+<a href="NewProduct.dc.html" class="link" style="border-top: .5px solid var(--line2)"><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12.5px; font-weight: 600; color: var(--ink)">Información del producto</span><span style="font-size: 11px; color: var(--faint)">Marca Quirmex · 10 cm × 10 cm · Estéril · 10 piezas</span></span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--muted)"><path d="M9 18l6-6-6-6"></path></svg></a>
+</div>
+
+<!-- Generated names -->
+<div class="card" style="display: flex; flex-direction: column">
+<div class="row">
+<span class="cap">Así se ve en la app</span>
+<span style="font-size: 20px; line-height: 1.2; font-weight: 600; letter-spacing: -0.015em">{{appTitle}}</span>
+<sc-if value="{{hasAppTags}}" hint-placeholder-val="{{ true }}">
+<span style="display: flex; flex-wrap: wrap; gap: 4px">
+<sc-for list="{{appTags}}" as="t" hint-placeholder-count="3"><span style="padding: 3px 7px; border-radius: 6px; background: var(--line2); font-size: 11.5px; font-weight: 600; color: var(--ink2)">{{t}}</span></sc-for>
+</span>
+</sc-if>
+<span class="tnum" style="font-size: 11px; color: var(--muted)">{{appMeta}}</span>
+</div>
+<div class="row">
+<span class="cap">En Square y el ticket</span>
+<span style="font-size: 14px; font-weight: 500; color: var(--ink)">{{squareName}}</span>
+<span style="font-size: 11px; color: var(--faint)">Incluir en este nombre:</span>
+<span style="display: flex; flex-wrap: wrap; column-gap: 5px">
+<sc-for list="{{nameParts}}" as="np" hint-placeholder-count="4">
+<button onClick="{{np.toggle}}" aria-pressed="{{np.on}}" style="height: 44px; display: flex; align-items: center">
+<span style="{{np.style}}; height: 30px; padding: 0 10px; border-radius: 8.5px; display: flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 600; transition: background-color 180ms, color 180ms">{{np.label}}</span>
+</button>
+</sc-for>
+</span>
+</div>
+</div>
+
+<!-- Barcodes -->
+<div class="sechead"><span class="cap">Códigos de barras</span><span style="flex: 1; height: .5px; background: var(--line)"></span></div>
+<div class="card">
+<sc-for list="{{codes}}" as="c" hint-placeholder-count="1">
+<div style="{{c.rowStyle}}">
+<button onClick="{{c.toggle}}" aria-expanded="{{c.open}}" style="width: 100%; min-height: 52px; padding: 9px 12px; display: flex; align-items: center; gap: 10px">
+<span style="flex: 1; display: flex; flex-direction: column; gap: 4px">
+<span style="display: flex; align-items: center; gap: 6px">
+<span class="num" style="{{c.codeStyle}}; font-size: 14px; font-weight: 500; letter-spacing: -0.02em">{{c.code}}</span>
+<span class="tag" style="{{c.tagStyle}}">{{c.tag}}</span>
+</span>
+<span style="font-size: 11px; color: var(--faint)">{{c.meta}}</span>
+</span>
+<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{c.chevron}}; color: var(--muted); transition: transform 180ms"><path d="M9 18l6-6-6-6"></path></svg>
+</button>
+<sc-if value="{{c.open}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 0 12px 10px; display: flex; flex-wrap: wrap; gap: 6px">
+<sc-if value="{{c.canMain}}" hint-placeholder-val="{{ false }}"><button class="act" onClick="{{c.makeMain}}">Hacer principal</button></sc-if>
+<sc-if value="{{c.canRetire}}" hint-placeholder-val="{{ false }}"><button class="act" onClick="{{c.retire}}">Ya no llega</button></sc-if>
+<sc-if value="{{c.canRemove}}" hint-placeholder-val="{{ false }}"><button class="act" onClick="{{c.remove}}" style="color: var(--out)">Quitar</button></sc-if>
+<sc-if value="{{c.onlyOne}}" hint-placeholder-val="{{ true }}"><span style="font-size: 11.5px; color: var(--muted); padding: 6px 2px">Es el único código. Agrega otro para cambiarlo.</span></sc-if>
+</div>
+</sc-if>
+</div>
+</sc-for>
+
+<!-- Add a code -->
+<sc-if value="{{notAdding}}" hint-placeholder-val="{{ true }}">
+<button onClick="{{startAdd}}" style="width: 100%; min-height: 48px; padding: 0 12px; border-top: .5px solid var(--line2); display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--ink)">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Agregar código · nueva presentación</button>
+</sc-if>
+<sc-if value="{{adding}}" hint-placeholder-val="{{ false }}">
+<div style="border-top: .5px solid var(--line2); padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px">
+<label for="ed-code" class="cap">Nuevo código</label>
+<div style="display: flex; gap: 6px">
+<input id="ed-code" class="num" type="text" inputmode="numeric" autofocus placeholder="Escanear o escribir" value="{{newCode}}" onInput="{{setNewCode}}" style="flex: 1; min-width: 0; height: 44px; box-sizing: border-box; padding: 0 10px; border: 0; border-radius: 8px; background: var(--line2); font-size: 14px; color: var(--ink); outline: none">
+<button onClick="{{scan}}" aria-label="Escanear" style="height: 44px; padding: 0 12px; flex: none; border-radius: 11px; background: var(--ink); color: var(--card); display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600">
+<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><path d="M7 8v8M10 8v8M14 8v8M17 8v8"></path></svg>Escanear</button>
+</div>
+
+<!-- Code is free -->
+<sc-if value="{{isFree}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 11.5px; color: var(--muted)">No está en el catálogo · se agregará a este producto</span>
+<button role="switch" aria-checked="{{retireOld}}" onClick="{{toggleRetire}}" style="display: flex; align-items: center; gap: 10px; min-height: 44px">
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 12.5px; font-weight: 600">Es la nueva presentación</span>
+<span style="font-size: 11px; line-height: 1.35; color: var(--muted)">Pasa a ser el principal; <span class="num">{{mainCode}}</span> queda como «ya no llega» y sigue escaneando lo que queda en anaquel</span>
+</span>
+<span style="{{retireTrack}}; width: 46px; height: 28px; flex: none; border-radius: 999px; position: relative; transition: background-color 180ms">
+<span style="{{retireKnob}}; position: absolute; top: 2px; width: 24px; height: 24px; border-radius: 999px; background: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: left 180ms"></span>
+</span>
+</button>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+<button onClick="{{cancelAdd}}" style="height: 44px; border-radius: 11px; background: var(--line2); display: flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 600">Cancelar</button>
+<button onClick="{{confirmAdd}}" style="height: 44px; border-radius: 11px; background: var(--ink); color: var(--card); display: flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 600">Agregar código</button>
+</div>
+</div>
+</sc-if>
+
+<!-- Code belongs to another product -->
+<sc-if value="{{isTaken}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="padding: 10px; border-radius: 8px; background: color-mix(in oklab, var(--low) 8%, var(--card)); display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 12.5px; font-weight: 600; color: var(--ink)">Este código ya es de otro producto</span>
+<span style="font-size: 11.5px; line-height: 1.4; color: var(--ink2)">«Gasa 10x10 c/10 Quirmex» · <span class="num">12 uds</span> en Oriente · creado el <span class="num">19 nov</span></span>
+</div>
+<span style="font-size: 11.5px; line-height: 1.4; color: var(--muted)">Si es el mismo producto con nueva presentación, fusiónalos: todo pasa a este producto y el otro se archiva.</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+<button onClick="{{cancelAdd}}" style="height: 44px; border-radius: 11px; background: var(--line2); display: flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 600">Cancelar</button>
+<button onClick="{{openMerge}}" style="height: 44px; border-radius: 11px; background: var(--ink); color: var(--card); display: flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 600">Revisar fusión</button>
+</div>
+</div>
+</sc-if>
+</div>
+</sc-if>
+</div>
+<span style="padding: 0 4px; font-size: 11px; line-height: 1.4; color: var(--faint)">Todos los códigos escanean este producto. Square recibe el principal.</span>
+
+<div class="card">
+<label class="row"><span class="cap">SKU</span><input class="field num" type="text" value="GASA-1010-10"></label>
+</div>
+
+<!-- Price & cost: shown, edited where they belong -->
+<div class="sechead"><span class="cap">Precio y costo</span><span style="flex: 1; height: .5px; background: var(--line)"></span></div>
+<div class="card">
+<a href="Precio.dc.html" class="link"><span style="flex: 1; font-size: 12.5px; color: var(--muted)">Precio</span><span class="num" style="font-size: 14px; font-weight: 500; color: var(--ink)">$20.00</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--muted)"><path d="M9 18l6-6-6-6"></path></svg></a>
+<a href="Movimientos.dc.html" class="link" style="border-top: .5px solid var(--line2)"><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12.5px; color: var(--muted)">Costo vigente</span><span style="font-size: 11px; color: var(--faint)">se corrige desde su recepción</span></span><span class="num" style="font-size: 14px; font-weight: 500; color: var(--ink)">$11.22</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--muted)"><path d="M9 18l6-6-6-6"></path></svg></a>
+</div>
+
+<!-- Where it sells -->
+<div class="card">
+<div class="link" style="min-height: 52px"><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12.5px; font-weight: 600">Se vende en</span><span style="font-size: 11px; color: var(--faint)">Oriente y Farmacia Lolita</span></span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--muted)"><path d="M9 18l6-6-6-6"></path></svg></div>
+<div class="link" style="min-height: 52px; border-top: .5px solid var(--line2)"><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12.5px; font-weight: 600">Square</span><span style="font-size: 11px; color: var(--faint)">Sincronizado · hace 1 d</span></span><span style="width: 7px; height: 7px; border-radius: 999px; background: var(--ok)"></span></div>
+</div>
+
+<!-- Rarely changed -->
+<div class="card">
+<label class="row"><span class="cap">Descripción · opcional</span><textarea rows="2" placeholder="Uso, indicaciones o notas para el mostrador" style="resize: none; border: 0; outline: none; background: transparent; padding: 0; font-size: 12.5px; line-height: 1.4; font-family: inherit; color: var(--ink)"></textarea></label>
+</div>
+
+<!-- Less frequent -->
+<div style="display: flex; flex-direction: column; padding: 8px 4px 0">
+<button style="min-height: 44px; display: flex; align-items: center; font-size: 12.5px; font-weight: 600; color: var(--ink)">Pausar venta</button>
+<span style="font-size: 11px; line-height: 1.35; color: var(--faint); margin-top: -6px">Deja de aparecer en Square sin perder historial</span>
+<button style="min-height: 44px; display: flex; align-items: center; font-size: 12.5px; font-weight: 600; color: var(--out)">Archivar producto</button>
+</div>
+</div>
+
+<!-- Merge review sheet -->
+<sc-if value="{{merging}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 10">
+<button aria-label="Cerrar" onClick="{{closeMerge}}" style="position: absolute; inset: 0; background: rgba(0, 0, 0, 0.32)"></button>
+<div role="dialog" aria-modal="true" aria-labelledby="mg-title" style="position: absolute; left: 0; right: 0; bottom: 0; background: var(--paper); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.22); padding: 8px 12px 34px; display: flex; flex-direction: column; gap: 8px">
+<span style="align-self: center; width: 36px; height: 5px; border-radius: 999px; background: var(--line)"></span>
+<h3 id="mg-title" style="margin: 8px 4px 0; font-size: 16px; font-weight: 650; letter-spacing: -0.03em">Fusionar productos</h3>
+<div class="card" style="padding: 10px 12px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px">
+<span style="display: flex; flex-direction: column; gap: 3px"><span class="cap">Se archiva</span><span style="font-size: 12.5px; font-weight: 600; color: var(--muted)">Gasa 10x10 c/10 Quirmex</span></span>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--muted)"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+<span style="display: flex; flex-direction: column; gap: 3px"><span class="cap">Se queda</span><span style="font-size: 12.5px; font-weight: 600">Gasa 10x10 c/10</span></span>
+</div>
+<div class="card" style="padding: 2px 12px">
+<span class="cap" style="display: block; padding: 10px 0 4px">Pasa a este producto</span>
+<div style="display: flex; justify-content: space-between; gap: 8px; min-height: 36px; align-items: center; border-top: .5px solid var(--line2)"><span style="font-size: 12.5px; color: var(--ink2)">Código</span><span class="num" style="font-size: 12.5px; font-weight: 500">7503003406099 · principal</span></div>
+<div style="display: flex; justify-content: space-between; gap: 8px; min-height: 36px; align-items: center; border-top: .5px solid var(--line2)"><span style="font-size: 12.5px; color: var(--ink2)">Existencia</span><span class="num" style="font-size: 12.5px; font-weight: 500">12 uds en 1 lote · Oriente</span></div>
+<div style="display: flex; justify-content: space-between; gap: 8px; min-height: 36px; align-items: center; border-top: .5px solid var(--line2)"><span style="font-size: 12.5px; color: var(--ink2)">Movimientos</span><span class="num" style="font-size: 12.5px; font-weight: 500">3 · ventas y recepción</span></div>
+<div style="display: flex; justify-content: space-between; gap: 8px; min-height: 36px; align-items: center; border-top: .5px solid var(--line2)"><span style="font-size: 12.5px; color: var(--ink2)">Costos de proveedor</span><span class="num" style="font-size: 12.5px; font-weight: 500">Mx $11.45</span></div>
+<div style="display: flex; justify-content: space-between; gap: 8px; min-height: 36px; align-items: center; border-top: .5px solid var(--line2)"><span style="font-size: 12.5px; color: var(--ink2)">Se mantiene</span><span style="font-size: 12.5px">nombre, precio y foto de este</span></div>
+</div>
+<span style="padding: 0 4px; font-size: 11.5px; line-height: 1.4; color: var(--muted)">Oriente pasa de 26 a 38 uds. El producto archivado sale de Square; sus ventas pasadas se quedan en el historial de este.</span>
+<button onClick="{{confirmMerge}}" style="margin-top: 4px; height: 46px; border-radius: 12px; background: var(--ink); color: var(--card); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600">Fusionar</button>
+</div>
+</div>
+</sc-if>
+
+<!-- Toast -->
+<sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="position: absolute; left: 12px; right: 12px; bottom: 34px; z-index: 20; min-height: 48px; padding: 4px 4px 4px 14px; border-radius: 12px; background: var(--card); box-shadow: 0 0 0 .5px var(--line), 0 8px 24px -10px rgba(0, 0, 0, 0.4); display: flex; align-items: center; gap: 10px">
+<span style="flex: 1; font-size: 12.5px; font-weight: 600">{{toast}}</span>
+<button onClick="{{undo}}" style="min-height: 40px; padding: 0 10px; font-size: 12.5px; font-weight: 600">Deshacer</button>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["piedra","nieve","noche"],"default":"piedra"},"codigoEscaneado":{"editor":"enum","options":["libre","de otro producto"],"default":"libre"},"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { base: 'Gasa', cat: 'curacion', sub: 'Gasas y vendas', inName: { medida: true, piezas: true, esteril: false, marca: false }, codes: [{ code: '7503003406051', role: 'main', since: '4 sep 2026' }], open: -1, adding: false, newCode: '', checked: '', retireOld: true, merging: false, toast: '', prev: null, dirty: false };
+  }
+  renderVals() {
+    var THEMES = {
+      piedra: { paper:'#eff0f2', card:'#ffffff', ink:'#101114', ink2:'#33363b', muted:'#6e7178', faint:'#9c9fa6', line:'#dfe0e3', line2:'#ecedef', ok:'#1a7a52', low:'#9a5f06', out:'#b02a17', sel:'#0a64d8', selInk:'#ffffff', thumb:'#f1f2f4' },
+      nieve:  { paper:'#f4f3f0', card:'#ffffff', ink:'#17181a', ink2:'#3a3c3f', muted:'#74736f', faint:'#a3a19b', line:'#e3e1db', line2:'#eeede8', ok:'#22694b', low:'#9a5f06', out:'#ac2f1c', sel:'#17181a', selInk:'#ffffff', thumb:'#f0eee9' },
+      noche:  { paper:'#101113', card:'#1b1d20', ink:'#f2f3f4', ink2:'#d3d5d8', muted:'#96999f', faint:'#73767c', line:'#2c2f33', line2:'#232629', ok:'#57c297', low:'#e0a34a', out:'#ef7a63', sel:'#f2f3f4', selInk:'#101113', thumb:'#262a2e' }
+    };
+    var t = THEMES[this.props.theme] || THEMES.piedra;
+    var themeVars = Object.keys(t).map(function (k) { return '--' + k + ':' + t[k]; }).join(';');
+    var self = this, s = this.state;
+    var NEW_CODE = '7503003406099';
+    var taken = (this.props.codigoEscaneado || 'libre') !== 'libre';
+
+    function save(codes, toast) {
+      self.setState({ prev: self.state.codes, codes: codes, open: -1, adding: false, newCode: '', checked: '', merging: false, toast: toast, dirty: true });
+      var stamp = toast;
+      setTimeout(function () { if (self.state.toast === stamp) self.setState({ toast: '' }); }, 5000);
+    }
+    function copy() { return JSON.parse(JSON.stringify(self.state.codes)); }
+
+    // Product attributes (from Información del producto). sq = how it reads in the Square name.
+    var PARTS = [
+      { k: 'marca', label: 'Marca', app: 'Quirmex', sq: 'Quirmex' },
+      { k: 'medida', label: 'Medida', app: '10 × 10 cm', sq: '10x10 cm' },
+      { k: 'esteril', label: 'Estéril', app: 'Estéril', sq: 'estéril' },
+      { k: 'piezas', label: 'Piezas', app: 'Caja c/10', sq: 'c/10' }
+    ];
+    var squareName = [s.base || ''].concat(PARTS.filter(function (p) { return s.inName[p.k]; }).map(function (p) { return p.sq; })).join(' ').trim();
+    var nameParts = PARTS.map(function (p) {
+      var on = !!s.inName[p.k];
+      return { label: (on ? '✓ ' : '') + p.label, on: on, style: on ? 'background: var(--ink); color: var(--card)' : 'background: var(--card); color: var(--ink2); box-shadow: inset 0 0 0 .5px var(--line)',
+        toggle: function () { var n = JSON.parse(JSON.stringify(self.state.inName)); n[p.k] = !n[p.k]; self.setState({ inName: n, dirty: true }); } };
+    });
+    var CATS = [
+      { id: 'medicamentos', label: 'Medicamentos', subs: ['Analgésicos y antiinflamatorios', 'Antibióticos', 'Antigripales', 'Gastrointestinales', 'Otros'] },
+      { id: 'vitaminas', label: 'Vitaminas y suplementos', subs: ['Multivitamínicos', 'Minerales', 'Suplementos', 'Otros'] },
+      { id: 'curacion', label: 'Material de curación', subs: ['Gasas y vendas', 'Antisépticos', 'Jeringas', 'Otros'] },
+      { id: 'personal', label: 'Cuidado personal', subs: ['Piel', 'Cabello', 'Higiene bucal', 'Fragancias', 'Baño', 'Salud sexual', 'Otros'] },
+      { id: 'bebe', label: 'Bebé', subs: ['Pañales', 'Fórmulas', 'Cuidado', 'Otros'] },
+      { id: 'accesorios', label: 'Accesorios', subs: ['Cepillos dentales', 'Termómetros', 'Pilas', 'Otros'] },
+      { id: 'otros', label: 'Otros', subs: [] }
+    ];
+    var catObj = CATS.filter(function (c) { return c.id === s.cat; })[0];
+    var subs = catObj ? catObj.subs : [];
+    var catNote = !catObj ? '' : (catObj.id === 'medicamentos' || catObj.id === 'vitaminas'
+      ? 'Ahora usa los campos de medicamento (principio activo, forma, presentación). Los datos actuales se guardan por si regresas.'
+      : 'Cambian los campos de Información del producto. Los que ya capturaste se conservan si aplican.');
+
+    var main = s.codes.filter(function (c) { return c.role === 'main'; })[0] || s.codes[0];
+    var codes = s.codes.map(function (c, i) {
+      var open = s.open === i, isMain = c.role === 'main', retired = c.role === 'retired';
+      return {
+        code: c.code, open: open,
+        tag: isMain ? 'PRINCIPAL' : (retired ? 'YA NO LLEGA' : 'ADICIONAL'),
+        tagStyle: retired ? 'color: var(--muted)' : 'color: var(--ink2)',
+        codeStyle: retired ? 'color: var(--muted)' : 'color: var(--ink)',
+        meta: retired ? 'Sigue escaneando lo que queda en anaquel · desde ' + c.since : 'Desde ' + c.since,
+        rowStyle: i > 0 ? 'border-top: .5px solid var(--line2)' : 'border-top: 0',
+        chevron: open ? 'transform: rotate(90deg)' : 'transform: none',
+        toggle: function () { self.setState({ open: open ? -1 : i }); },
+        canMain: !isMain, canRetire: !isMain && !retired, canRemove: s.codes.length > 1 && !isMain, onlyOne: s.codes.length === 1,
+        makeMain: function () { var n = copy(); n.forEach(function (x, j) { if (x.role === 'main') x.role = 'extra'; if (j === i) x.role = 'main'; }); save(n, 'Código principal cambiado'); },
+        retire: function () { var n = copy(); n[i].role = 'retired'; save(n, 'Marcado como «ya no llega»'); },
+        remove: function () { var n = copy(); n.splice(i, 1); save(n, 'Código quitado'); }
+      };
+    });
+    var on = s.retireOld;
+    return {
+      themeVars: themeVars, base: s.base,
+      setBase: function (e) { self.setState({ base: e.target.value, dirty: true }); },
+      appTitle: s.base || 'Sin nombre', appTags: PARTS.filter(function (p) { return p.k !== 'marca'; }).map(function (p) { return p.app; }), hasAppTags: true,
+      appMeta: 'Quirmex · ' + (s.codes[0] ? s.codes[0].code : ''),
+      squareName: squareName, nameParts: nameParts,
+      cat: s.cat, sub: s.sub, catOptions: CATS, subOptions: subs,
+      subStyle: s.sub ? 'color: var(--ink)' : 'color: var(--faint)',
+      setCat: function (e) { var v = e.target.value; if (v === '__new') return; self.setState({ cat: v, sub: '', dirty: true }); },
+      setSub: function (e) { var v = e.target.value; if (v === '__new') return; self.setState({ sub: v, dirty: true }); },
+      catChanged: s.cat !== 'curacion', catNote: catNote,
+      saveStyle: s.dirty ? 'opacity: 1' : 'opacity: .35; pointer-events: none',
+      codes: codes, mainCode: main ? main.code : '',
+      adding: s.adding, notAdding: !s.adding,
+      startAdd: function () { self.setState({ adding: true, newCode: '', checked: '', open: -1 }); },
+      cancelAdd: function () { self.setState({ adding: false, newCode: '', checked: '' }); },
+      newCode: s.newCode,
+      setNewCode: function (e) { var v = String(e.target.value).replace(/\D/g, '').slice(0, 14); self.setState({ newCode: v, checked: v.length >= 8 ? (taken ? 'taken' : 'free') : '' }); },
+      scan: function () { self.setState({ newCode: NEW_CODE, checked: taken ? 'taken' : 'free' }); },
+      isFree: s.checked === 'free', isTaken: s.checked === 'taken',
+      retireOld: on, toggleRetire: function () { self.setState({ retireOld: !self.state.retireOld }); },
+      retireTrack: 'background:' + (on ? 'var(--sel)' : 'var(--line)'), retireKnob: 'left:' + (on ? '20px' : '2px'),
+      confirmAdd: function () {
+        var n = copy(), code = self.state.newCode || NEW_CODE;
+        if (self.state.retireOld) { n.forEach(function (x) { if (x.role === 'main') x.role = 'retired'; }); n.unshift({ code: code, role: 'main', since: '23 nov 2026' }); save(n, 'Nueva presentación agregada'); }
+        else { n.push({ code: code, role: 'extra', since: '23 nov 2026' }); save(n, 'Código agregado'); }
+      },
+      merging: s.merging,
+      openMerge: function () { self.setState({ merging: true }); },
+      closeMerge: function () { self.setState({ merging: false }); },
+      confirmMerge: function () { var n = copy(); n.forEach(function (x) { if (x.role === 'main') x.role = 'retired'; }); n.unshift({ code: self.state.newCode || NEW_CODE, role: 'main', since: '23 nov 2026' }); save(n, 'Productos fusionados · 12 uds pasaron a este'); },
+      hasToast: !!s.toast, toast: s.toast,
+      undo: function () { if (self.state.prev) self.setState({ codes: self.state.prev, prev: null, toast: '' }); }
+    };
+  }
+}
+</script>
+</body>
+</html>
