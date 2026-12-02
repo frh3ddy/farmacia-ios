@@ -188,6 +188,28 @@ struct ShiftEditTests {
         #expect(e.salidaDayText == " +3 días")
     }
 
+    // Review of 16b0e40: an ordinary overnight shift must not gain a day when its salida is corrected.
+    static let overnight = PayrollSummaryRecord.Shift(id: "o", day: StoreDay(year: 2026, month: 11, day: 16),
+                                                      startAt: F.at(16, "22:00"), endAt: F.at(17, "06:00"), workedMinutes: 480,
+                                                      hourlyRate: 25, cost: 200, locationId: "ori", locationName: "Oriente")
+
+    @Test("given an overnight 10 p.m.–6 a.m. shift with 11:30 p.m. picked, the same day, 1:30")
+    func overnightBeforeMidnight() {
+        var e = edit(Self.overnight)
+        e.setSalida(F.at(17, "23:30"))
+        #expect(e.salida == F.at(16, "23:30"))
+        #expect(e.salidaDayText == "")
+        #expect(e.diff.contains(.init(label: "Duración", value: "8:00 → 1:30")))
+    }
+
+    @Test("given an overnight 10 p.m.–6 a.m. shift with 7:00 a.m. picked, the next day, 9:00")
+    func overnightLater() {
+        var e = edit(Self.overnight)
+        e.setSalida(F.at(16, "07:00"))
+        #expect(e.salida == F.at(17, "07:00"))
+        #expect(e.diff.contains(.init(label: "Duración", value: "8:00 → 9:00")))
+    }
+
     @Test("given a same-day shift with a time before the entrada picked, still +1 día")
     func sameDayEarlier() {
         var e = edit()

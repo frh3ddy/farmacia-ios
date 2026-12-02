@@ -40,8 +40,6 @@ public struct ShiftEdit: Equatable, Sendable {
     /// Days from the shift's day to the salida's. Kept from the shift (a closed shift may pass midnight or last more
     /// than a day) until the salida is picked; nil then: "earlier than the entrada = next day".
     private var salidaDays: Int?
-    /// The closed shift's own offset; ≥ 1 means it already spans days, and picking a salida keeps that day (L7).
-    private let originalSalidaDays: Int?
 
     public init(shift: PayrollSummaryRecord.Shift, personName: String, storeName: String, paysByHour: Bool, now: Date) {
         self.shift = shift
@@ -52,7 +50,6 @@ public struct ShiftEdit: Equatable, Sendable {
         entradaMinute = Self.minuteOfDay(shift.startAt)
         salidaMinute = shift.endAt.map(Self.minuteOfDay)
         salidaDays = shift.endAt.map { shift.day.days(until: StoreDay.today(now: $0)) }
-        originalSalidaDays = salidaDays
     }
 
     // MARK: Fields
@@ -79,11 +76,19 @@ public struct ShiftEdit: Equatable, Sendable {
     /// The hour and minute of `picked` (store clock) on the shift's day.
     public mutating func setEntrada(_ picked: Date) { entradaMinute = Self.minuteOfDay(picked) }
 
-    /// The hour and minute of `picked`. A closed shift that already spans days keeps its salida's day (a 25 h shift
-    /// stays 25 h-ish); a same-day or open shift reads a time earlier than the entrada as the next day.
+    /// The hour and minute of `picked`. A closed shift puts it on the day closest to its original salida, among the days
+    /// where it isn't before the entrada (a 25 h shift stays about 25 h; an overnight shift corrected to 11:30 p.m. ends
+    /// the same day). A shift that was open reads a time earlier than the entrada as the next day.
     public mutating func setSalida(_ picked: Date) {
-        salidaMinute = Self.minuteOfDay(picked)
-        salidaDays = (originalSalidaDays ?? 0) >= 1 ? originalSalidaDays : nil
+        let minute = Self.minuteOfDay(picked)
+        salidaMinute = minute
+        guard let original = shift.endAt else { salidaDays = nil; return }
+        let span = shift.day.days(until: StoreDay.today(now: original))
+        salidaDays = (0...max(span + 1, 1))
+            // ≥, not >: a salida picked at the entrada's own time stays that day and shows the error, not +24 h.
+            .filter { Self.date(shift.day.adding(days: $0), minute) >= entrada }
+            .min { abs(Self.date(shift.day.adding(days: $0), minute).timeIntervalSince(original))
+                < abs(Self.date(shift.day.adding(days: $1), minute).timeIntervalSince(original)) }
     }
 
     public mutating func setHasSalida(_ on: Bool) {

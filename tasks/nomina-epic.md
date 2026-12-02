@@ -406,9 +406,12 @@ Dolores (FIXED $1,000 home Oriente), Karla (no shifts), now = lunes 23 nov 2026 
     disabled while saving.
 
 - **Board sync (canvas 59de776, design review), 2026-12-02:**
-  - **L7 (review):** picking a salida on a closed shift that already spans days keeps its day offset (a 25 h shift with
-    9:30 p.m. picked is 25:30 h; scrolling the picker away and back leaves it unchanged); "earlier than the entrada =
-    next day" only applies to same-day and open shifts.
+  - **L7 (review), revised after 16b0e40:** on a closed shift a picked salida goes on the day closest to the shift's
+    original salida, among the days where it isn't before the entrada. A 25 h shift with 9:30 p.m. picked is 25:30 h, a
+    73 h shift keeps its 3 days, scrolling the picker away and back leaves it unchanged, and an ordinary overnight shift
+    (10 p.m. – 6 a.m.) corrected to 11:30 p.m. ends the same day (1:30, not 25:30) or to 7:00 a.m. the next (9:00). A
+    shift that was open keeps "earlier than the entrada = next day". Picking the entrada's own time on a same-day shift
+    still shows "La salida debe ser después de la entrada." (it isn't moved 24 h ahead).
   - "+1 día" reads as the board: "6:00 a.m. +1 día" in rows and the diff, and next to the Salida picker ("+2 días",
     "+3 días" for longer).
   - The sheet's unchanged line reads "Duración" (no "· pago") for a fixed salary or no rate; the error sits above the
