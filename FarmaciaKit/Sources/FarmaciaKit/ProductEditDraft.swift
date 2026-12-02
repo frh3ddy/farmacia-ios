@@ -77,3 +77,15 @@ public struct ProductEditDraft: Equatable, Sendable {
 private extension Character {
     var isASCIIDigit: Bool { isASCII && isNumber }
 }
+
+extension ProductEditDraft {
+    /// What Editar shows when a save (or archive) fails: SKU_TAKEN by its code, naming
+    /// the product that has the SKU; otherwise the API's Spanish. Never the message text.
+    public static func message(for error: Error) -> String {
+        if case .refused(let refusal) = error as? NetworkError, refusal.code == "SKU_TAKEN",
+           let owner = refusal.productName, !owner.isEmpty {
+            return "Ese SKU ya es de «\(owner)»."
+        }
+        return (error as? NetworkError)?.errorDescription ?? "No se pudo guardar el producto"
+    }
+}
