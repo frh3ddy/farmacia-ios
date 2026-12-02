@@ -36,6 +36,8 @@ struct Product: Codable, Identifiable, Equatable, Hashable {
     /// This store's stock alert (regular sellers only) and pause; nil from an old
     /// server, and rows fall back to `StockLevel(quantity:)`.
     var stockAlert: StockAlert? = nil
+    /// Set for a medication (GET /products/:id sends the row): Editar offers "Usar nombre generado".
+    var medicationDefinitionId: String? = nil
     
     var displayName: String {
         ProductName.display(name: name, item: squareProductName, variation: squareVariationName)
