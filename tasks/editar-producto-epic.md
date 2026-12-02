@@ -70,6 +70,37 @@ Proposed, as drawn unless noted:
 ### Slice 2 — Archive (live)
 Archive/unarchive calls, the stock refusal, the "Archivados" chip, removal from the local cache via `removedIds`.
 
+### As built (slices 1–2, `feature/editar-producto`, not smoked yet)
+
+- ✅ `ProductEditDraft` (b2f2fd2): only changed fields, trimmed; `''` clears, nil fields are left out (never `null`);
+  `useGeneratedName` replaces `name`; code 8/12/13/14 digits, `0`+13 → 13 (also when comparing with the current
+  code); `canSave` = dirty, name not blank (unless generated), code valid. 11 tests.
+- ✅ `CategoryTree` + `ProductCategory` / `ProductCategoriesResponse` (55ac66b): `{ categories }` → top level in the
+  API's order, subcategories by `parentId`; a parent missing from the list → top level; `selection(for:)`. 5 tests.
+- ✅ Errors (c0c5cb5): `SKU_TAKEN` joins `NetworkError.refusalCodes`; `Refusal` and `APIErrorResponse` carry
+  `productName`; `ProductEditDraft.message(for:)` → "Ese SKU ya es de «…»." by code, otherwise the API's Spanish
+  (400/404/409/502). 5 tests.
+- ✅ Editar (cb3109e, 46d616d): `EditProductView`, owner only, "Editar" in the detail toolbar (others keep "Editar
+  precio"). Endpoints `updateProduct`, `productCategories`, `archiveProduct`, `unarchiveProduct`. Saving re-fetches
+  the product (detail, list, cache) the way Editar precio's save ends; Precio and Pausar update the row in place.
+  `Product.medicationDefinitionId` (from GET /products/:id) shows "Usar nombre generado". Refusals in an alert.
+- ✅ Archive (cb3109e, 3be07d7): "Archivar producto" with a confirm; on success the product leaves the cache
+  (`ProductCacheManager.deleteProduct`), the list and the recents, and the detail closes once the sheet is gone.
+  `ProductFilter.archived` (owner only, no count badge, `filter=archived`), rows with "Desarchivar" and no detail;
+  the unarchived product returns with the next sync. 3 tests (+1 existing test now passes `showsArchived`).
+- Departures from the board: no category note (it's about Información del producto, slice 5); one "Código de barras"
+  field until slice 3; whole name only, no preview of the generated name (the API has none); "Pausar venta" says
+  what the existing Pausar does ("Deja de alertar en {tienda} hasta que recibas inventario", not "Deja de aparecer en
+  Square"), and shows only when Pausar is available; the Square row is a plain "Sincronizado · hace …" / "No está en
+  Square" (`SquareSyncStatusLine` is the failed-push warning for receivings, it doesn't fit); the archive confirm's
+  copy is new (the board has none). No separate view model: the view is thin like Editar precio, rules in FarmaciaKit.
+- Open:
+  - **Ops:** PATCH changes `name` but not `squareProductName`, and the app (and the API's catalog view) show
+    `squareProductName` first, so a renamed product keeps its old name on screen until the worker's catalog sync
+    rewrites it (never, for a product not in Square). Ask ops to set `squareProductName` with `name`.
+  - Smoke (step 6): owner edits name, categoría, SKU (taken → message), description clear; a medication's generated
+    name; archive with stock (409 text) and without; Archivados → Desarchivar; a manager still sees "Editar precio".
+
 ### Slice 3 — Codes (after ops builds) · Slice 4 — Merge (after ops builds)
 Planned when the shapes are live; the board's flows as decided in D5–D6.
 
