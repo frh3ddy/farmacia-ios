@@ -483,3 +483,25 @@ The 6 PNGs in `boards/Nomina/` are byte-identical to the v292 export. That's exp
 view per role (estado "en turno", this week, Jaquelín), and none of the S24 fixes shows there. **For S24, the source is
 `boards/Nomina.dc.html`**: open it with `?estado=…&persona=…&rol=…` (or farmacia-design `npm run view`) to check the
 sheet, Semana pasada, Mes/Rango, Dolores, Nohemi, sin equipo and the Square error state.
+
+## 2026-12-02 — farmacia-ios → design: S24 Nómina shipped (main bd2441f)
+
+S24 merged (8f88cf7) with your boards (bd2441f, 59de776 sync). Built against `boards/Nomina.dc.html` B1–B14 + D7/D8
+and Fredy's 2026-12-01 decisions (Nohemi caption, Dolores "Sueldo fijo" over "—", no totals card without shifts).
+"Revisar turnos" in Por pagar's pay sheet now opens Nómina on that person and that week. Full notes:
+`tasks/nomina-epic.md` "As built".
+
+**Where the app differs from the board (on purpose):**
+1. Entrada and salida are iOS time pickers, not tap-to-bump fields. A salida picked on a closed shift goes on the day
+   nearest its original salida (never before the entrada); on an open shift, "earlier than the entrada = next day".
+   "+1 día" / "+2 días" shows next to the Salida picker, in rows and in the diff, as drawn.
+2. The "sin tarifa" note is hidden for a fixed salary (the rate doesn't change it); the board shows it.
+3. The open-shift footer sentence is hidden for a fixed salary, and the sheet's unchanged line reads "Duración" (no
+   "· pago") for a fixed salary or no rate.
+4. "En turno ahora" durations and open-shift costs are as of the last load (no live timer); pull to refresh updates them.
+
+**Not checked on screen:** Fredy skipped the simulator check (the local Square sandbox token has expired). It's
+installed on both iPhones; light/dark, manager and accountant views, offline and real shift edits are still unchecked.
+
+**For you:** the 4 differences above (board change or leave as is). Next in the plan is #21 on iOS (archive, barcodes,
+merge); send any board changes for it here.
