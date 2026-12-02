@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<title>Nómina</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{opacity:.8}
+.tnum{font-variant-numeric:tabular-nums}
+.num{font-family:'Geist Mono',ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+.cap{font-size:11px;line-height:1.1;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.card{background:var(--card);border-radius:12px;box-shadow:0 0 0 .5px var(--line)}
+.scroll::-webkit-scrollbar{display:none}
+.scroll>*{flex-shrink:0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.note{padding:7px 9px;border-radius:8px;font-size:11px;line-height:1.4;display:flex;gap:7px;align-items:flex-start}
+.pill{height:36px;padding:0 12px;border-radius:999px;display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;white-space:nowrap}
+.seg{flex:1;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:600}
+.sk{background:var(--line2);border-radius:6px}
+.field{height:36px;padding:0 10px;border-radius:9px;background:var(--line2);display:flex;align-items:center;font-size:13.5px;font-weight:500}
+</style>
+</helmet>
+<div style="{{themeVars}}; width: 402px; height: 874px; overflow: hidden; position: relative; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font-family: -apple-system, 'SF Pro Text', BlinkMacSystemFont, 'Instrument Sans', 'Helvetica Neue', system-ui, sans-serif; -webkit-font-smoothing: antialiased">
+
+<!-- Nav -->
+<div style="flex: none; padding: 54px 12px 4px 8px; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 4px">
+<a href="Mas.dc.html" aria-label="Volver a Más" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">
+<span style="width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; background: var(--card); border-radius: 999px; box-shadow: 0 0 0 .5px var(--line); color: var(--ink)">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></span></a>
+<span></span><span></span>
+</div>
+
+<div class="scroll" style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 0 0 120px; display: flex; flex-direction: column">
+<div style="padding: 0 16px">
+<h1 style="margin: 0; font-size: 26px; line-height: 1.1; font-weight: 700; letter-spacing: -0.035em">Nómina</h1>
+<p style="margin: 4px 0 0; font-size: 12px; line-height: 1.4; color: var(--muted)">{{scopeLine}}</p>
+<sc-if value="{{canScope}}" hint-placeholder-val="{{ true }}">
+<div style="margin-top: 10px; padding: 3px; border-radius: 10px; background: var(--line2); display: flex; gap: 3px" role="tablist" aria-label="Sucursal">
+<sc-for list="{{scopes}}" as="g" hint-placeholder-count="2"><button role="tab" aria-selected="{{g.on}}" onClick="{{g.pick}}" class="seg" style="{{g.style}}">{{g.label}}</button></sc-for>
+</div>
+</sc-if>
+</div>
+
+<!-- Offline / stale banner -->
+<sc-if value="{{hasStale}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="margin: 12px 16px 0; padding: 10px 12px; border-radius: 12px; background: color-mix(in oklab, var(--low) 10%, var(--card)); box-shadow: inset 0 0 0 .5px color-mix(in oklab, var(--low) 30%, var(--line)); display: flex; gap: 9px; align-items: flex-start">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px; color: var(--low)"><path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0M12 19h.01M3 3l18 18"></path></svg>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 13px; font-weight: 650">Sin conexión · lo guardado</span>
+<span style="font-size: 11.5px; line-height: 1.4; color: var(--ink2)">{{staleText}}</span>
+</span>
+<button onClick="{{retry}}" style="flex: none; min-height: 32px; padding: 0 4px; font-size: 12.5px; font-weight: 600; color: var(--sel)">Reintentar</button>
+</div>
+</sc-if>
+
+<!-- Who -->
+<div class="scroll" role="tablist" aria-label="Empleado" style="margin-top: 12px; padding: 0 16px; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none">
+<sc-for list="{{members}}" as="m" hint-placeholder-count="4">
+<button role="tab" aria-selected="{{m.on}}" onClick="{{m.pick}}" class="pill" style="{{m.style}}">
+<span style="{{m.avStyle}}; position: relative; width: 24px; height: 24px; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700">{{m.ini}}<sc-if value="{{m.live}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="position: absolute; right: -2px; bottom: -2px; width: 9px; height: 9px; border-radius: 999px; background: var(--ok); box-shadow: 0 0 0 2px var(--chipBg)"></span></sc-if></span>{{m.short}}</button>
+</sc-for>
+</div>
+
+<!-- Who is clocked in now -->
+<sc-if value="{{hasLive}}" hint-placeholder-val="{{ true }}">
+<div class="card" style="margin: 8px 16px 0; padding: 4px 12px; display: flex; flex-direction: column" aria-label="En turno ahora">
+<span style="padding: 8px 0 4px; display: flex; align-items: center; gap: 6px"><span style="width: 7px; height: 7px; border-radius: 999px; background: var(--ok); box-shadow: 0 0 0 3px color-mix(in oklab, var(--ok) 22%, transparent)"></span><span class="cap" style="color: var(--ok)">En turno ahora</span><span style="flex: 1"></span><span class="tnum" style="font-size: 11px; color: var(--faint)">{{liveAsOf}}</span></span>
+<sc-for list="{{live}}" as="l" hint-placeholder-count="2">
+<button onClick="{{l.pick}}" aria-label="{{l.aria}}" style="{{l.sep}}; min-height: 44px; display: flex; align-items: center; gap: 10px">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 13.5px; font-weight: 600">{{l.name}}</span><span class="tnum" style="font-size: 11px; color: var(--muted)">{{l.where}} · desde {{l.since}}</span></span>
+<span class="num" style="min-width: 46px; text-align: right; font-size: 13px; font-weight: 500; color: var(--ok)">{{l.dur}}</span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{liveUnknown}}" hint-placeholder-val="{{ false }}">
+<p style="margin: 8px 20px 0; font-size: 11px; line-height: 1.4; color: var(--muted)">Sin conexión: no se sabe quién está en turno ahora.</p>
+</sc-if>
+
+<!-- No team at all -->
+<sc-if value="{{noTeam}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="margin: 12px 16px 0; padding: 26px 18px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center">
+<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--faint)"><path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0M12 19h.01M3 3l18 18"></path></svg>
+<span style="font-size: 15px; font-weight: 650">Sin conexión</span>
+<span style="font-size: 12.5px; line-height: 1.45; color: var(--muted)">{{noTeamText}}</span>
+<button onClick="{{retry}}" style="margin-top: 4px; min-height: 40px; padding: 0 18px; border-radius: 10px; background: var(--ink); color: var(--card); font-size: 13.5px; font-weight: 600">Reintentar</button>
+</div>
+</sc-if>
+
+<sc-if value="{{hasMember}}" hint-placeholder-val="{{ true }}">
+<!-- Period -->
+<div style="margin: 12px 16px 0; padding: 3px; border-radius: 10px; background: var(--line2); display: flex; gap: 3px" role="tablist" aria-label="Periodo">
+<sc-for list="{{grains}}" as="g" hint-placeholder-count="3">
+<button role="tab" aria-selected="{{g.on}}" onClick="{{g.pick}}" class="seg" style="{{g.style}}">{{g.label}}</button>
+</sc-for>
+</div>
+<div style="margin: 8px 16px 0; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center">
+<button onClick="{{prev}}" aria-label="Periodo anterior" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: var(--ink)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button>
+<span style="display: flex; flex-direction: column; align-items: center; gap: 1px">
+<span style="font-size: 14.5px; font-weight: 650">{{periodLabel}}</span>
+<span style="font-size: 11px; color: var(--muted)">{{periodSub}}</span>
+</span>
+<button onClick="{{next}}" aria-label="Periodo siguiente" style="{{nextStyle}}; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: var(--ink)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></button>
+</div>
+
+<!-- Loading -->
+<sc-if value="{{loading}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="margin: 8px 16px 0; padding: 14px 12px; display: flex; flex-direction: column; gap: 10px" aria-label="Cargando de Square">
+<span class="sk" style="width: 90px; height: 10px"></span><span class="sk" style="width: 160px; height: 26px"></span><span class="sk" style="width: 220px; height: 10px"></span>
+</div>
+<div class="card" style="margin: 12px 16px 0; display: flex; flex-direction: column">
+<sc-for list="{{skRows}}" as="k" hint-placeholder-count="4"><span style="{{k.sep}}; height: 58px; padding: 0 12px; display: flex; align-items: center; gap: 10px"><span style="flex: 1; display: flex; flex-direction: column; gap: 7px"><span class="sk" style="width: 110px; height: 11px"></span><span class="sk" style="width: 150px; height: 9px"></span></span><span class="sk" style="width: 52px; height: 11px"></span></span></sc-for>
+</div>
+<p style="margin: 8px 20px 0; font-size: 11px; color: var(--muted)">Cargando los turnos de Square…</p>
+</sc-if>
+
+<!-- Offline, nothing saved for this period -->
+<sc-if value="{{offEmpty}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="margin: 8px 16px 0; padding: 26px 18px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center">
+<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--faint)"><path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0M12 19h.01M3 3l18 18"></path></svg>
+<span style="font-size: 15px; font-weight: 650">Sin conexión</span>
+<span style="font-size: 12.5px; line-height: 1.45; color: var(--muted)">{{offEmptyText}}</span>
+<button onClick="{{retry}}" style="margin-top: 4px; min-height: 40px; padding: 0 18px; border-radius: 10px; background: var(--ink); color: var(--card); font-size: 13.5px; font-weight: 600">Reintentar</button>
+<sc-if value="{{hasSavedOther}}" hint-placeholder-val="{{ true }}"><button onClick="{{goSaved}}" style="min-height: 34px; font-size: 12.5px; font-weight: 600; color: var(--sel)">{{savedOtherLabel}}</button></sc-if>
+</div>
+</sc-if>
+
+<!-- Totals -->
+<sc-if value="{{hasData}}" hint-placeholder-val="{{ true }}">
+<div class="card" style="margin: 8px 16px 0; padding: 14px 12px; display: flex; flex-direction: column; gap: 6px">
+<span class="cap">{{totalCap}}</span>
+<span style="display: flex; align-items: baseline; gap: 8px"><span class="num" style="font-size: 30px; font-weight: 500; letter-spacing: -0.05em; line-height: 1.05">{{total}}</span><sc-if value="{{growing}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 600; color: var(--ok)">y sigue sumando</span></sc-if></span>
+<span class="tnum" style="font-size: 11.5px; color: var(--ink2)">{{facts}}</span>
+<sc-if value="{{hasSplit}}" hint-placeholder-val="{{ false }}"><span style="margin-top: 4px; padding: 8px 10px; border-radius: 9px; background: var(--line2); display: flex; flex-direction: column; gap: 4px"><span class="cap">Se carga a cada sucursal por sus horas</span><sc-for list="{{split}}" as="x" hint-placeholder-count="2"><span style="display: flex; justify-content: space-between; gap: 8px; font-size: 12px"><span style="color: var(--ink2)">{{x.name}}</span><span class="num" style="font-weight: 600">{{x.val}}</span></span></sc-for></span></sc-if>
+<sc-if value="{{hasElsewhere}}" hint-placeholder-val="{{ false }}"><span class="note" style="margin-top: 4px; background: var(--line2); color: var(--ink2)"><span style="background: var(--faint); width: 6px; height: 6px; flex: none; margin-top: 5px; border-radius: 999px"></span><span>{{elsewhere}}</span></span></sc-if>
+<sc-if value="{{isFixed}}" hint-placeholder-val="{{ false }}"><span class="note" style="margin-top: 4px; background: color-mix(in oklab, var(--sel) 7%, var(--card)); color: var(--ink2)"><span style="background: var(--sel); width: 6px; height: 6px; flex: none; margin-top: 5px; border-radius: 999px"></span><span>{{fixedText}}</span></span></sc-if>
+<sc-if value="{{noRate}}" hint-placeholder-val="{{ false }}">
+<span class="note" style="margin-top: 4px; background: color-mix(in oklab, var(--out) 8%, var(--card)); color: var(--ink2)"><span style="background: var(--out); width: 6px; height: 6px; flex: none; margin-top: 5px; border-radius: 999px"></span><span>{{noRateText}}</span></span>
+</sc-if>
+</div>
+
+<div style="padding: 16px 20px 7px; display: flex; align-items: center; gap: 8px"><span class="cap">Turnos</span><span style="flex: 1; height: .5px; background: var(--line)"></span><span class="num" style="font-size: 11px; color: var(--muted)">{{shiftCount}}</span></div>
+<sc-if value="{{hasShifts}}" hint-placeholder-val="{{ true }}">
+<div class="card" style="margin: 0 16px; display: flex; flex-direction: column">
+<sc-for list="{{shifts}}" as="r" hint-placeholder-count="6">
+<button onClick="{{r.open}}" aria-label="{{r.aria}}" style="{{r.sep}}; min-height: 58px; padding: 9px 12px; display: flex; align-items: center; gap: 10px">
+<span style="width: 34px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 1px"><span style="font-size: 11px; font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: .04em">{{r.dow}}</span><span class="num" style="font-size: 17px; font-weight: 500; letter-spacing: -0.04em">{{r.day}}</span></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span class="num" style="font-size: 13px; color: var(--ink)">{{r.range}}</span>
+<span style="{{r.subStyle}}; font-size: 11px">{{r.sub}}</span>
+</span>
+<span style="flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px"><span class="num" style="font-size: 14px; font-weight: 500">{{r.dur}}</span><span class="num" style="font-size: 11px; color: var(--muted)">{{r.cost}}</span></span>
+<sc-if value="{{r.canEdit}}" hint-placeholder-val="{{ true }}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; color: var(--faint)"><path d="M9 18l6-6-6-6"></path></svg></sc-if>
+</button>
+</sc-for>
+</div>
+<p style="margin: 8px 20px 0; font-size: 11px; line-height: 1.45; color: var(--muted)">{{shiftFoot}}</p>
+</sc-if>
+<sc-if value="{{noShifts}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="margin: 0 16px; padding: 22px 16px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center">
+<span style="font-size: 14px; font-weight: 600">Sin turnos en este periodo</span>
+<span style="font-size: 12px; line-height: 1.45; color: var(--muted)">{{noShiftsText}}</span>
+</div>
+</sc-if>
+</sc-if>
+</sc-if>
+</div>
+
+<!-- Edit shift sheet -->
+<sc-if value="{{hasSheet}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 20; background: rgba(0,0,0,.32); display: flex; flex-direction: column; justify-content: flex-end">
+<div role="dialog" aria-label="Ajustar turno" style="padding: 8px 16px 30px; border-radius: 16px 16px 0 0; background: var(--paper); display: flex; flex-direction: column; gap: 10px">
+<span style="align-self: center; width: 36px; height: 5px; border-radius: 999px; background: var(--line)"></span>
+<span style="display: flex; align-items: center; justify-content: space-between">
+<button onClick="{{closeSheet}}" style="min-height: 36px; font-size: 14px; font-weight: 600; color: var(--muted)">Cancelar</button>
+<span style="font-size: 15px; font-weight: 700">Ajustar turno</span><span style="width: 62px"></span>
+</span>
+<span style="font-size: 12px; color: var(--muted); text-align: center">{{sheetWho}}</span>
+<div class="card" style="display: flex; flex-direction: column">
+<span style="min-height: 52px; padding: 8px 12px; display: flex; align-items: center; gap: 8px"><span style="flex: 1; font-size: 14px; font-weight: 600">Entrada</span><span class="field num">{{inDate}}</span><span class="field num" style="{{inStyle}}">{{inTime}}</span></span>
+<button onClick="{{toggleOut}}" role="switch" aria-checked="{{hasOut}}" style="border-top: .5px solid var(--line2); min-height: 48px; padding: 8px 12px; display: flex; align-items: center; gap: 8px">
+<span style="flex: 1; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 14px; font-weight: 600">Marcó salida</span><span style="font-size: 11px; color: var(--muted)">{{outHint}}</span></span>
+<span style="{{switchTrack}}; width: 46px; height: 28px; flex: none; border-radius: 999px; position: relative"><span style="{{switchKnob}}; position: absolute; top: 3px; width: 22px; height: 22px; border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25)"></span></span>
+</button>
+<sc-if value="{{hasOut}}" hint-placeholder-val="{{ true }}">
+<span style="border-top: .5px solid var(--line2); min-height: 52px; padding: 8px 12px; display: flex; align-items: center; gap: 8px"><span style="flex: 1; font-size: 14px; font-weight: 600">Salida</span><span class="field num">{{outDate}}</span><button onClick="{{bumpOut}}" class="field num" style="{{outStyle}}" aria-label="Cambiar hora de salida">{{outTime}}</button></span>
+</sc-if>
+</div>
+
+<sc-if value="{{changed}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 10px 12px; border-radius: 12px; background: color-mix(in oklab, var(--sel) 7%, var(--card)); box-shadow: inset 0 0 0 .5px color-mix(in oklab, var(--sel) 22%, var(--line)); display: flex; flex-direction: column; gap: 5px">
+<span class="cap">Vas a cambiar</span>
+<sc-for list="{{diff}}" as="d" hint-placeholder-count="3">
+<span style="display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px"><span style="color: var(--ink2)">{{d.label}}</span><span class="num" style="font-weight: 600">{{d.val}}</span></span>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{same}}" hint-placeholder-val="{{ true }}">
+<span style="display: flex; justify-content: space-between; padding: 0 4px; font-size: 13px"><span style="color: var(--ink2)">Duración · pago</span><span class="num" style="font-weight: 600">{{durNow}}</span></span>
+</sc-if>
+
+<button onClick="{{save}}" style="{{saveStyle}}; height: 48px; border-radius: 12px; background: var(--ink); color: var(--card); display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600">{{saveLabel}}</button>
+<span style="font-size: 11px; line-height: 1.4; color: var(--muted); text-align: center">El cambio se guarda en Square.</span>
+
+<sc-if value="{{askDelete}}" hint-placeholder-val="{{ true }}">
+<button onClick="{{del}}" style="height: 40px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: var(--out)">Eliminar turno</button>
+</sc-if>
+<sc-if value="{{confirmDelete}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; font-weight: 650">¿Eliminar el turno del {{delDay}}?</span>
+<span style="font-size: 11.5px; line-height: 1.45; color: var(--ink2)">{{delText}}</span>
+<span style="display: flex; gap: 8px">
+<button onClick="{{cancelDel}}" style="flex: 1; min-height: 40px; border-radius: 10px; background: var(--line2); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600">No</button>
+<button onClick="{{doDel}}" style="flex: 1; min-height: 40px; border-radius: 10px; background: var(--out); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600">Eliminar</button>
+</span>
+</div>
+</sc-if>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="position: absolute; left: 12px; right: 12px; bottom: 112px; z-index: 15; min-height: 46px; padding: 0 14px; border-radius: 12px; background: var(--ink); color: var(--card); display: flex; align-items: center; font-size: 12.5px; font-weight: 600; box-shadow: 0 6px 24px rgba(0,0,0,.2)">{{toast}}</div>
+</sc-if>
+
+<!-- Tab bar (dueño y encargado): on every tab root and pushed screen, never on sheets -->
+<div style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; padding: 0 16px 26px">
+<nav aria-label="Principal" style="height: 54px; border-radius: 20px; background: var(--glass); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.18), inset 0 0 0 0.5px rgba(0, 0, 0, 0.07); display: grid; {{tabCols}}">
+<a href="Inicio.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 20V12M10 20V5M15 20v-9M20 20V8"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Inicio</span></a>
+<a href="Productos.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"></path><path d="M3 8v8l9 5 9-5V8"></path><path d="M12 13v8"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Productos</span></a>
+<sc-if value="{{tabInv}}" hint-placeholder-val="{{ true }}">
+<a href="Inventario.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"></path><path d="M18 15v6M15 18h6"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Inventario</span></a>
+</sc-if>
+<a href="Alertas.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9.5 17h-19z"></path><path d="M12 10v4M12 17h.01"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Alertas</span></a>
+<a href="Mas.dc.html" aria-current="page" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--ink)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg>
+<span style="font-size: 11px; font-weight: 650">Más</span></a>
+</nav>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["piedra","nieve","noche"],"default":"piedra"},"estado":{"editor":"enum","options":["semana","en turno","cargando","sin turnos","sin tarifa","ajustar turno","cambios","eliminar","sin conexión · guardado","sin conexión · nada guardado","sin conexión · sin equipo"],"default":"en turno"},"rol":{"editor":"enum","options":["dueño","encargado","contador"],"default":"dueño"},"alcance":{"editor":"enum","options":["Oriente","Todas"],"default":"Oriente"},"persona":{"editor":"enum","options":["Jaquelín (2 sucursales)","Dolores (sueldo fijo)"],"default":"Jaquelín (2 sucursales)"},"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    var e = props.estado;
+    this.state = {
+      who: e === 'sin turnos' ? 'kar' : props.persona && props.persona.indexOf('Dolores') === 0 ? 'dol' : 'jaq', scope: props.alcance === 'Todas' && props.rol === 'dueño' ? 'all' : 'here', grain: 'semana', off: e === 'en turno' ? 0 : 1,
+      sheet: (e === 'ajustar turno' || e === 'cambios' || e === 'eliminar') ? { id: 'mon', outAdj: e === 'cambios' ? 9 : 0, hasOut: true, confirm: e === 'eliminar' } : null,
+      deleted: {}, adj: {}, toast: ''
+    };
+  }
+  renderVals() { return Object.assign(this.renderBase(), this.tabVals()); }
+
+  // Tab bar: five tabs for dueño and encargado; cajero and contador don't get Inventario.
+  tabVals() {
+    var r = this.props.rol, noInv = r === 'cajero' || r === 'contador' || r === 'empleado';
+    return { tabInv: !noInv, tabCols: 'grid-template-columns: repeat(' + (noInv ? 4 : 5) + ', minmax(0, 1fr))' };
+  }
+  renderBase() {
+    var THEMES = {
+      piedra: { paper:'#eff0f2', card:'#ffffff', ink:'#101114', ink2:'#33363b', muted:'#6e7178', faint:'#9c9fa6', line:'#dfe0e3', line2:'#ecedef', ok:'#1a7a52', low:'#9a5f06', out:'#b02a17', sel:'#0a64d8', selInk:'#ffffff', glass:'rgba(239, 240, 242, 0.78)' },
+      nieve:  { paper:'#f4f3f0', card:'#ffffff', ink:'#17181a', ink2:'#3a3c3f', muted:'#74736f', faint:'#a3a19b', line:'#e3e1db', line2:'#eeede8', ok:'#22694b', low:'#9a5f06', out:'#ac2f1c', sel:'#17181a', selInk:'#ffffff', glass:'rgba(244, 243, 240, 0.82)' },
+      noche:  { paper:'#101113', card:'#1b1d20', ink:'#f2f3f4', ink2:'#d3d5d8', muted:'#96999f', faint:'#73767c', line:'#2c2f33', line2:'#232629', ok:'#57c297', low:'#e0a34a', out:'#ef7a63', sel:'#f2f3f4', selInk:'#101113', glass:'rgba(16, 17, 19, 0.76)' }
+    };
+    var t = THEMES[this.props.theme] || THEMES.piedra;
+    var themeVars = Object.keys(t).map(function (k) { return '--' + k + ':' + t[k]; }).join(';');
+    var self = this, s = this.state, e = this.props.estado;
+    // PUT/DELETE /labor/shifts are OWNER and MANAGER; ACCOUNTANT only reads.
+    var canEdit = this.props.rol !== 'contador';
+    var offline = e.indexOf('sin conexión') === 0;
+    var noTeam = e === 'sin conexión · sin equipo';
+    var offEmpty = e === 'sin conexión · nada guardado';
+    var loading = e === 'cargando';
+    var growing = e === 'en turno';
+    var rate = e === 'sin tarifa' ? 0 : 25;
+    function money(n) { return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function hm(min) { return Math.floor(min / 60) + ':' + ('0' + (min % 60)).slice(-2); }
+    function clock(min) { var h = Math.floor(min / 60), m = min % 60, ap = h >= 12 ? 'p.m.' : 'a.m.'; var h12 = h % 12 || 12; return h12 + ':' + ('0' + m).slice(-2) + ' ' + ap; }
+    function set(o, k, v) { var c = Object.assign({}, o); c[k] = v; return c; }
+
+    // GET /labor/team-members (Square). Cached on the phone with the last summaries viewed.
+    var TEAM = [
+      { id: 'jaq', name: 'Jaquelín Perez Asencion', short: 'Jaquelín', ini: 'JP' },
+      { id: 'mar', name: 'Maribel Santamaria', short: 'Maribel', ini: 'MS' },
+      { id: 'dol', name: 'Maria Dolores Santamaria', short: 'Dolores', ini: 'DS' },
+      { id: 'noh', name: 'Nohemi Chico', short: 'Nohemi', ini: 'NC' },
+      { id: 'kar', name: 'Karla Ruiz', short: 'Karla', ini: 'KR' }
+    ];
+    var who = TEAM.filter(function (m) { return m.id === s.who; })[0];
+    // Open timecards right now (Square status OPEN), any store. Minutes from midnight; now = lunes 23 nov, 3:42 p.m.
+    var NOW = 942;
+    var HERE = 'Oriente', OTHER = 'Farmacia Lolita';
+    var isOwner = this.props.rol === 'dueño';
+    var scopeAll = isOwner && s.scope === 'all';
+    var fixedPay = s.who === 'dol' ? 1000 : null; // Recurrentes › Nómina: sueldo fijo, home store Oriente
+    var LIVE = { mar: { since: 895, at: HERE } };
+    if (growing) LIVE.jaq = { since: 480, at: HERE };
+    var live = offline ? [] : TEAM.filter(function (m) { return LIVE[m.id] && (scopeAll || LIVE[m.id].at === HERE); }).map(function (m, i) {
+      var mins = NOW - LIVE[m.id].since;
+      return { name: m.name, since: clock(LIVE[m.id].since), dur: hm(mins) + ' h', where: LIVE[m.id].at === HERE ? 'en ' + HERE : 'en Lolita',
+        aria: m.short + ' en turno desde ' + clock(LIVE[m.id].since) + ', ver su nómina',
+        sep: i ? 'border-top: .5px solid var(--line2)' : 'border-top: 0',
+        pick: function () { self.setState({ who: m.id, grain: 'semana', off: 0 }); } }; // the live shift is today, in this week
+    });
+
+    // GET /labor/payroll-summary?teamMemberId&weekOffset — Monday to Sunday, in the store's time zone. Minutes from midnight.
+    // Today is lunes 23 nov: this week has only today; last week (16 – 22) is the one paid today (Gastos › Por pagar).
+    var WEEK = [
+      { id: 'mon', dow: 'Lun', day: 16, date: '16 nov', full: 'lunes 16 de noviembre', a: 480, b: 888 },
+      { id: 'tue', dow: 'Mar', day: 17, date: '17 nov', full: 'martes 17', a: 478, b: 902 },
+      { id: 'wed', dow: 'Mié', day: 18, date: '18 nov', full: 'miércoles 18', a: 485, b: 906 },
+      { id: 'thu', dow: 'Jue', day: 19, date: '19 nov', full: 'jueves 19', a: 476, b: 903 },
+      { id: 'fri', dow: 'Vie', day: 20, date: '20 nov', full: 'viernes 20', a: 482, b: 903 },
+      { id: 'sat', dow: 'Sáb', day: 21, date: '21 nov', full: 'sábado 21', a: 480, b: 898, at: 'Farmacia Lolita' }
+    ];
+    var WEEK0 = [
+      { id: 'mon23', dow: 'Lun', day: 23, date: '23 nov', full: 'lunes 23 de noviembre', a: 480, b: growing ? null : 898, now: 942 }
+    ];
+    var DATA = s.grain === 'mes' ? WEEK.concat(WEEK0) : s.grain === 'semana' && s.off === 0 ? WEEK0 : s.grain === 'semana' && s.off === 1 ? WEEK : null;
+    var weekData = !!DATA && s.who !== 'kar' && !loading && !offEmpty && !noTeam;
+
+    var shifts = [], totalMin = 0, days = 0, byStore = {}, byCost = {}, otherMin = 0, otherN = 0, otherOpen = false;
+    if (weekData) DATA.forEach(function (w) {
+      if (s.deleted[w.id]) return;
+      var at = w.at || HERE;
+      var b = w.b == null ? null : w.b + (s.adj[w.id] || 0);
+      var open = b == null;
+      var mins = (open ? w.now : b) - w.a;
+      if (!scopeAll && at !== HERE) { otherMin += mins; otherN++; if (open) otherOpen = true; return; }
+      byStore[at] = (byStore[at] || 0) + mins;
+      totalMin += mins; days++;
+      var cost = Math.round(mins / 60 * rate * 100) / 100;
+      byCost[at] = Math.round(((byCost[at] || 0) + cost) * 100) / 100;
+      var editable = canEdit && !offline;
+      shifts.push({
+        dow: w.dow, day: String(w.day),
+        range: clock(w.a) + ' – ' + (open ? 'en turno' : clock(b)),
+        sub: (at === HERE ? HERE : 'Lolita') + ' · ' + (open ? 'En turno ahora · cuenta hasta que marque salida' : (s.adj[w.id] ? 'Ajustado' : 'Marcado en Square')),
+        subStyle: open ? 'color: var(--ok); font-weight: 600' : 'color: var(--muted)',
+        dur: hm(mins), cost: fixedPay != null ? '—' : money(cost),
+        canEdit: editable,
+        aria: w.full + ', ' + hm(mins) + ' horas' + (editable ? ', ajustar' : ''),
+        sep: shifts.length ? 'border-top: .5px solid var(--line2)' : 'border-top: 0',
+        open: function () { if (editable) self.setState({ sheet: { id: w.id, outAdj: 0, hasOut: !open, confirm: false }, toast: '' }); }
+      });
+    });
+    // The API totals minutes × rate once, so it can differ by cents from adding each row.
+    // Every number on screen adds up: each shift is rounded to the cent, a store's part is the sum of its
+    // shifts, and the total is the sum of the stores (today the API rounds the total once, from minutes).
+    var storeAmt = byCost;
+    var total = fixedPay != null ? fixedPay : Math.round(Object.keys(storeAmt).reduce(function (a, k) { return a + storeAmt[k]; }, 0) * 100) / 100;
+    var anyOpen = shifts.some(function (r) { return r.range.indexOf('en turno') >= 0; });
+    var split = scopeAll && fixedPay == null && Object.keys(byStore).length > 1
+      ? Object.keys(byStore).map(function (k) { return { name: k + ' · ' + hm(byStore[k]) + ' h', val: money(storeAmt[k]) }; }) : [];
+
+    // Period label
+    var periodLabel, periodSub;
+    if (s.grain === 'semana') {
+      var d0 = 23 - 7 * s.off;
+      periodLabel = s.off === 0 ? '23 – 29 nov 2026' : d0 >= 1 ? d0 + ' – ' + (d0 + 6) + ' nov 2026' : 'Hace ' + s.off + ' semanas';
+      periodSub = s.off === 0 ? 'Esta semana · lunes a domingo' : s.off === 1 ? 'Semana pasada · se paga hoy' : 'Hace ' + s.off + ' semanas';
+    }
+    else if (s.grain === 'mes') { periodLabel = 'Noviembre 2026'; periodSub = 'Este mes · al lunes 23'; }
+    else { periodLabel = '1 – 15 nov 2026'; periodSub = 'Rango · toca para cambiar fechas'; }
+
+    // Sheet
+    var sh = s.sheet, sv = { hasSheet: false };
+    if (sh) {
+      var w = WEEK.concat(WEEK0).filter(function (x) { return x.id === sh.id; })[0];
+      var origB = w.b == null ? null : w.b + (s.adj[w.id] || 0);
+      var newB = sh.hasOut ? (origB == null ? w.now : origB) + sh.outAdj : null;
+      var oldMin = (origB == null ? w.now : origB) - w.a, newMin = (newB == null ? w.now : newB) - w.a;
+      var outChanged = (origB == null) !== (newB == null) || (origB != null && newB !== origB);
+      var diff = [];
+      if (outChanged) diff.push({ label: 'Salida', val: (origB == null ? 'sin salida' : clock(origB)) + ' → ' + (newB == null ? 'sin salida' : clock(newB)) });
+      if (outChanged && newMin !== oldMin) diff.push({ label: 'Duración', val: hm(oldMin) + ' → ' + hm(newMin) });
+      if (outChanged && newMin !== oldMin) diff.push({ label: 'Pago del día', val: money(oldMin / 60 * rate) + ' → ' + money(newMin / 60 * rate) });
+      sv = {
+        hasSheet: true, sheetWho: who.name + ' · ' + w.full + ' · ' + (w.at || HERE),
+        inDate: w.date, inTime: clock(w.a), inStyle: '',
+        hasOut: sh.hasOut, outDate: w.date, outTime: newB == null ? '' : clock(newB),
+        outStyle: outChanged ? 'box-shadow: inset 0 0 0 1.5px var(--sel)' : '',
+        outHint: sh.hasOut ? 'Apágalo si sigue trabajando' : 'Sigue en turno: el tiempo cuenta hasta ahora',
+        toggleOut: function () { self.setState({ sheet: set(self.state.sheet, 'hasOut', !self.state.sheet.hasOut) }); },
+        bumpOut: function () { self.setState({ sheet: set(self.state.sheet, 'outAdj', self.state.sheet.outAdj + 9) }); },
+        switchTrack: sh.hasOut ? 'background: var(--ok)' : 'background: var(--line)', switchKnob: sh.hasOut ? 'left: 21px' : 'left: 3px',
+        changed: outChanged, same: !outChanged, diff: diff,
+        durNow: hm(oldMin) + ' · ' + money(oldMin / 60 * rate),
+        saveLabel: outChanged ? 'Guardar cambios' : 'Sin cambios',
+        saveStyle: outChanged ? '' : 'opacity: .4; pointer-events: none',
+        save: function () { self.setState({ sheet: null, adj: set(self.state.adj, w.id, (self.state.adj[w.id] || 0) + sh.outAdj), toast: 'Turno del ' + w.full + ' guardado en Square' }); },
+        askDelete: !sh.confirm, confirmDelete: !!sh.confirm, delDay: w.full,
+        delText: 'Se borra de Square y deja de contar en la nómina (' + hm(oldMin) + ' · ' + money(oldMin / 60 * rate) + '). Úsalo solo si marcó entrada por error. No se puede deshacer.',
+        del: function () { self.setState({ sheet: set(self.state.sheet, 'confirm', true) }); },
+        cancelDel: function () { self.setState({ sheet: set(self.state.sheet, 'confirm', false) }); },
+        doDel: function () { self.setState({ sheet: null, deleted: set(self.state.deleted, w.id, 1), toast: 'Turno del ' + w.full + ' eliminado' }); },
+        closeSheet: function () { self.setState({ sheet: null }); }
+      };
+    }
+
+    var hasData = !loading && !offEmpty && !noTeam;
+    return Object.assign({
+      themeVars: themeVars,
+      hasStale: offline && !offEmpty && !noTeam,
+      hasLive: live.length > 0, live: live, liveAsOf: 'act. 3:42 p.m.', liveUnknown: offline && !noTeam,
+      staleText: 'Guardado hoy a las 9:15 a.m. Pudo cambiar en Square desde entonces. Para ajustar turnos necesitas conexión.',
+      retry: function () {},
+      members: noTeam ? [] : TEAM.map(function (m) {
+        var on = m.id === s.who;
+        return { short: m.short, ini: m.ini, on: on,
+          style: on ? '--chipBg: var(--ink); background: var(--ink); color: var(--card)' : '--chipBg: var(--card); background: var(--card); color: var(--ink2); box-shadow: inset 0 0 0 .5px var(--line)',
+          live: !offline && !!LIVE[m.id] && (scopeAll || LIVE[m.id].at === HERE),
+          avStyle: on ? 'background: var(--card); color: var(--ink)' : 'background: var(--line2); color: var(--ink2)',
+          pick: function () { self.setState({ who: m.id }); } };
+      }),
+      noTeam: noTeam, noTeamText: 'Los empleados y sus turnos vienen de Square, y este teléfono aún no tiene nada guardado. Conéctate a internet y vuelve a intentar.',
+      hasMember: !noTeam,
+      grains: [['semana', 'Semana'], ['mes', 'Mes'], ['rango', 'Rango']].map(function (g) {
+        var on = s.grain === g[0];
+        return { label: g[1], on: on, style: on ? 'background: var(--card); box-shadow: 0 1px 2px rgba(0,0,0,.08); color: var(--ink)' : 'color: var(--muted)', pick: function () { self.setState({ grain: g[0], off: g[0] === 'semana' ? 1 : 0 }); } };
+      }),
+      periodLabel: periodLabel, periodSub: periodSub,
+      prev: function () { self.setState({ off: self.state.off + 1 }); },
+      next: function () { self.setState({ off: Math.max(0, self.state.off - 1) }); },
+      nextStyle: s.off === 0 ? 'opacity: .3; pointer-events: none' : '',
+      loading: loading, skRows: [0, 1, 2, 3].map(function (i) { return { sep: i ? 'border-top: .5px solid var(--line2)' : 'border-top: 0' }; }),
+      offEmpty: offEmpty,
+      offEmptyText: 'No hay nada guardado de ' + who.short + ' para ' + periodLabel + '. La nómina viene de Square: conéctate para verla.',
+      hasSavedOther: offEmpty, savedOtherLabel: 'Ver lo guardado: 9 – 15 nov',
+      goSaved: function () {},
+      hasData: hasData,
+      totalCap: fixedPay != null ? 'Sueldo de la semana' : scopeAll ? 'Total a pagar · las dos sucursales' : 'Se carga a ' + HERE,
+      total: money(total), growing: anyOpen && fixedPay == null,
+      facts: days + (days === 1 ? ' día' : ' días') + ' · ' + hm(totalMin) + ' h' + (fixedPay != null ? ' · sueldo fijo' : ' · ' + money(rate) + ' por hora') + (scopeAll ? ' · las dos sucursales' : ' · solo en ' + HERE),
+      hasSplit: split.length > 1, split: split,
+      hasElsewhere: weekData && !scopeAll && otherN > 0,
+      elsewhere: fixedPay != null ? who.short + ' también marcó ' + otherN + (otherN === 1 ? ' turno' : ' turnos') + ' en ' + OTHER + ' (' + hm(otherMin) + ' h). Con sueldo fijo no cambia nada: todo se carga a ' + HERE + '.' : who.short + ' también trabajó en ' + OTHER + ': ' + otherN + (otherN === 1 ? ' turno' : ' turnos') + ', ' + hm(otherMin) + ' h' + (fixedPay == null ? ' (' + money(Math.round(otherMin / 60 * rate * 100) / 100) + ')' : '') + (otherOpen ? ', en turno ahora' : '') + '. Eso se carga a ' + OTHER + (isOwner ? '; velo en «Todas».' : '.'),
+      isFixed: fixedPay != null && hasData,
+      fixedText: who.short + ' tiene sueldo fijo de ' + money(fixedPay || 0) + ' por semana (Recurrentes › Nómina). Sus turnos se ven aquí, pero no cambian el pago. Se carga a ' + HERE + ', su sucursal.',
+      canScope: isOwner && !noTeam,
+      scopeLine: scopeAll ? 'Turnos marcados en Square · las dos sucursales' : 'Turnos marcados en Square en ' + HERE + (isOwner ? '' : ' · tu sucursal'),
+      scopes: [['here', HERE], ['all', 'Todas']].map(function (g) { var on = (g[0] === 'all') === scopeAll; return { label: g[1], on: on, style: on ? 'background: var(--card); box-shadow: 0 1px 2px rgba(0,0,0,.08); color: var(--ink)' : 'color: var(--muted)', pick: function () { self.setState({ scope: g[0] }); } }; }),
+      noRate: rate === 0 && hasData,
+      noRateText: who.short + ' no tiene tarifa por hora en Square, así que todo sale en $0. Ponla en Square › Personal › ' + who.short + ' › Pago.',
+      hasShifts: shifts.length > 0, noShifts: hasData && shifts.length === 0,
+      shiftCount: shifts.length ? String(shifts.length) : '',
+      shifts: shifts,
+      shiftFoot: offline ? 'Sin conexión: los turnos no se pueden ajustar.' : !canEdit ? 'Solo el dueño o el encargado ajustan turnos.' : (growing ? 'El turno abierto cuenta hasta ahora; el total cambia hasta que marque salida. ' : '') + 'Toca un turno para corregir la entrada o la salida.',
+      noShiftsText: who.short + ' no marcó entrada en Square entre el ' + (s.grain === 'semana' && s.off >= 1 && 23 - 7 * s.off >= 1 ? (23 - 7 * s.off) + ' y el ' + (29 - 7 * s.off) + ' nov' : 'inicio y el fin del periodo') + '. Si trabajó, que marque en Square: desde aquí solo se ajustan turnos que ya existen.',
+      hasToast: !!s.toast, toast: s.toast
+    }, sv.hasSheet ? sv : { hasSheet: false, sheetWho: '', inDate: '', inTime: '', inStyle: '', hasOut: false, outDate: '', outTime: '', outStyle: '', outHint: '', switchTrack: '', switchKnob: '', changed: false, same: false, diff: [], durNow: '', saveLabel: '', saveStyle: '', askDelete: false, confirmDelete: false, delDay: '', delText: '' });
+  }
+}
+</script>
+</body>
+</html>

@@ -445,3 +445,22 @@ board comparison of the editor in Noche.
 
 **For you:** the 4 differences above. Next screen in the plan is S24 Nómina; send board changes for it here.
 
+
+## 2026-12-01 — design → farmacia-ios: Recurrentes S23 synced, Nómina added (farmacia-design be46438)
+
+Synced with `npm run sync-ios` into `docs/design/` (uncommitted here; please commit on main):
+- `boards/Recurrentes.dc.html` (farmacia-design f6318ca) matches the S23 app:
+  - the payroll editor shows a read-only "Frecuencia: Semanal" row (no chips);
+  - Día del mes steps 1–31;
+  - "Activos" is hidden when the store has only general rules;
+  - new estados:
+    - "editar nómina · error al guardar" (banner "Los cambios de las personas ya se guardaron, pero la nómina no: {error}");
+    - "nuevo · sin sucursal" (store button "De Sucursal", the hint in `out` red, Guardar off until General).
+  - "última semana sin turnos aún" already matched.
+  - PNGs unchanged (the default list state looks the same).
+- `boards/Nomina.dc.html` + `boards/Nomina/` (6 PNGs, dueño/encargado/contador × Piedra/Noche): the board **as exported
+  from canvas v292**, not yet the S24 fixes.
+
+S24 board fixes B1–B14 (plus D7/D8 sheet details) are built and reviewed on farmacia-design `fix/nomina-s24`, not
+merged yet. Waiting for Fredy's wording on two captions (Nohemi not in payroll; Dolores in Mes/Rango) and whether to hide
+the $0.00 totals card when a period has no shifts. A second sync follows when it merges.
