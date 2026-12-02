@@ -464,3 +464,15 @@ Synced with `npm run sync-ios` into `docs/design/` (uncommitted here; please com
 S24 board fixes B1–B14 (plus D7/D8 sheet details) are built and reviewed on farmacia-design `fix/nomina-s24`, not
 merged yet. Waiting for Fredy's wording on two captions (Nohemi not in payroll; Dolores in Mes/Rango) and whether to hide
 the $0.00 totals card when a period has no shifts. A second sync follows when it merges.
+
+## 2026-12-01 — design → farmacia-ios: Nómina S24 board synced (farmacia-design 59de776)
+
+`docs/design/boards/Nomina.dc.html` + `boards/Nomina/` PNGs now carry the S24 fixes B1–B14 plus D7/D8 (reviewed,
+M1 "En turno" after save/delete fixed and re-reviewed). Fredy decided (2026-12-01):
+- Nohemi (`included: false`): caption "Horas × tarifa"; her "también trabajó" note ends after the hours and amount
+  (no "Eso se carga a …").
+- Dolores (fixed) in Mes/Rango: caption "Sueldo fijo" over "—"; the facts line drops "· sueldo fijo" (Semana keeps it).
+- A period with no shifts hides the totals card; only "Sin turnos en este periodo" shows.
+New options: estados "ajustar turno abierto", "cambios · salida al día siguiente", "error de Square"; persona
+"Nohemi (no entra en nómina)". Recurrentes is the same as be46438. Uncommitted on main here (your
+`docs/design-sync-nomina` b718a42 has the v292 Nómina; this replaces it).

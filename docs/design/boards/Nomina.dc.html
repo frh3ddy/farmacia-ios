@@ -94,6 +94,16 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset
 </div>
 </sc-if>
 
+<!-- Square didn't answer (online) -->
+<sc-if value="{{loadError}}" hint-placeholder-val="{{ false }}">
+<div class="card" role="alert" style="margin: 12px 16px 0; padding: 26px 18px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center">
+<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--faint)"><path d="M12 3l9.5 17h-19z"></path><path d="M12 10v4M12 17h.01"></path></svg>
+<span style="font-size: 15px; font-weight: 650">No se pudo cargar de Square</span>
+<span style="font-size: 12.5px; line-height: 1.45; color: var(--muted)">Square no respondió. Intenta de nuevo en un momento.</span>
+<button onClick="{{retry}}" style="margin-top: 4px; min-height: 40px; padding: 0 18px; border-radius: 10px; background: var(--ink); color: var(--card); font-size: 13.5px; font-weight: 600">Reintentar</button>
+</div>
+</sc-if>
+
 <sc-if value="{{hasMember}}" hint-placeholder-val="{{ true }}">
 <!-- Period -->
 <div style="margin: 12px 16px 0; padding: 3px; border-radius: 10px; background: var(--line2); display: flex; gap: 3px" role="tablist" aria-label="Periodo">
@@ -132,19 +142,21 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset
 </div>
 </sc-if>
 
-<!-- Totals -->
+<!-- Totals (the card hides when the period has no shifts) -->
 <sc-if value="{{hasData}}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{hasTotals}}">
 <div class="card" style="margin: 8px 16px 0; padding: 14px 12px; display: flex; flex-direction: column; gap: 6px">
 <span class="cap">{{totalCap}}</span>
 <span style="display: flex; align-items: baseline; gap: 8px"><span class="num" style="font-size: 30px; font-weight: 500; letter-spacing: -0.05em; line-height: 1.05">{{total}}</span><sc-if value="{{growing}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 600; color: var(--ok)">y sigue sumando</span></sc-if></span>
 <span class="tnum" style="font-size: 11.5px; color: var(--ink2)">{{facts}}</span>
 <sc-if value="{{hasSplit}}" hint-placeholder-val="{{ false }}"><span style="margin-top: 4px; padding: 8px 10px; border-radius: 9px; background: var(--line2); display: flex; flex-direction: column; gap: 4px"><span class="cap">Se carga a cada sucursal por sus horas</span><sc-for list="{{split}}" as="x" hint-placeholder-count="2"><span style="display: flex; justify-content: space-between; gap: 8px; font-size: 12px"><span style="color: var(--ink2)">{{x.name}}</span><span class="num" style="font-weight: 600">{{x.val}}</span></span></sc-for></span></sc-if>
 <sc-if value="{{hasElsewhere}}" hint-placeholder-val="{{ false }}"><span class="note" style="margin-top: 4px; background: var(--line2); color: var(--ink2)"><span style="background: var(--faint); width: 6px; height: 6px; flex: none; margin-top: 5px; border-radius: 999px"></span><span>{{elsewhere}}</span></span></sc-if>
-<sc-if value="{{isFixed}}" hint-placeholder-val="{{ false }}"><span class="note" style="margin-top: 4px; background: color-mix(in oklab, var(--sel) 7%, var(--card)); color: var(--ink2)"><span style="background: var(--sel); width: 6px; height: 6px; flex: none; margin-top: 5px; border-radius: 999px"></span><span>{{fixedText}}</span></span></sc-if>
+<sc-if value="{{hasCfgNote}}" hint-placeholder-val="{{ false }}"><span class="note" style="margin-top: 4px; background: color-mix(in oklab, var(--sel) 7%, var(--card)); color: var(--ink2)"><span style="background: var(--sel); width: 6px; height: 6px; flex: none; margin-top: 5px; border-radius: 999px"></span><span>{{cfgNote}}</span></span></sc-if>
 <sc-if value="{{noRate}}" hint-placeholder-val="{{ false }}">
 <span class="note" style="margin-top: 4px; background: color-mix(in oklab, var(--out) 8%, var(--card)); color: var(--ink2)"><span style="background: var(--out); width: 6px; height: 6px; flex: none; margin-top: 5px; border-radius: 999px"></span><span>{{noRateText}}</span></span>
 </sc-if>
 </div>
+</sc-if>
 
 <div style="padding: 16px 20px 7px; display: flex; align-items: center; gap: 8px"><span class="cap">Turnos</span><span style="flex: 1; height: .5px; background: var(--line)"></span><span class="num" style="font-size: 11px; color: var(--muted)">{{shiftCount}}</span></div>
 <sc-if value="{{hasShifts}}" hint-placeholder-val="{{ true }}">
@@ -184,13 +196,15 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset
 </span>
 <span style="font-size: 12px; color: var(--muted); text-align: center">{{sheetWho}}</span>
 <div class="card" style="display: flex; flex-direction: column">
-<span style="min-height: 52px; padding: 8px 12px; display: flex; align-items: center; gap: 8px"><span style="flex: 1; font-size: 14px; font-weight: 600">Entrada</span><span class="field num">{{inDate}}</span><span class="field num" style="{{inStyle}}">{{inTime}}</span></span>
+<span style="min-height: 52px; padding: 8px 12px; display: flex; align-items: center; gap: 8px"><span style="flex: 1; font-size: 14px; font-weight: 600">Entrada</span><button onClick="{{bumpIn}}" class="field num" style="{{inStyle}}" aria-label="Cambiar hora de entrada">{{inTime}}</button></span>
+<sc-if value="{{openShift}}" hint-placeholder-val="{{ false }}">
 <button onClick="{{toggleOut}}" role="switch" aria-checked="{{hasOut}}" style="border-top: .5px solid var(--line2); min-height: 48px; padding: 8px 12px; display: flex; align-items: center; gap: 8px">
 <span style="flex: 1; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 14px; font-weight: 600">Marcó salida</span><span style="font-size: 11px; color: var(--muted)">{{outHint}}</span></span>
 <span style="{{switchTrack}}; width: 46px; height: 28px; flex: none; border-radius: 999px; position: relative"><span style="{{switchKnob}}; position: absolute; top: 3px; width: 22px; height: 22px; border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25)"></span></span>
 </button>
+</sc-if>
 <sc-if value="{{hasOut}}" hint-placeholder-val="{{ true }}">
-<span style="border-top: .5px solid var(--line2); min-height: 52px; padding: 8px 12px; display: flex; align-items: center; gap: 8px"><span style="flex: 1; font-size: 14px; font-weight: 600">Salida</span><span class="field num">{{outDate}}</span><button onClick="{{bumpOut}}" class="field num" style="{{outStyle}}" aria-label="Cambiar hora de salida">{{outTime}}</button></span>
+<span style="border-top: .5px solid var(--line2); min-height: 52px; padding: 8px 12px; display: flex; align-items: center; gap: 8px"><span style="flex: 1; font-size: 14px; font-weight: 600">Salida</span><button onClick="{{bumpOut}}" class="field num" style="{{outStyle}}" aria-label="{{outAria}}">{{outTime}}</button><sc-if value="{{outNextDay}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 600; color: var(--ink2)">+1 día</span></sc-if></span>
 </sc-if>
 </div>
 
@@ -203,9 +217,15 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset
 </div>
 </sc-if>
 <sc-if value="{{same}}" hint-placeholder-val="{{ true }}">
-<span style="display: flex; justify-content: space-between; padding: 0 4px; font-size: 13px"><span style="color: var(--ink2)">Duración · pago</span><span class="num" style="font-weight: 600">{{durNow}}</span></span>
+<span style="display: flex; justify-content: space-between; padding: 0 4px; font-size: 13px"><span style="color: var(--ink2)">{{durLabel}}</span><span class="num" style="font-weight: 600">{{durNow}}</span></span>
 </sc-if>
 
+<sc-if value="{{hasSheetErr}}" hint-placeholder-val="{{ false }}">
+<span role="alert" style="padding: 0 4px; font-size: 12px; font-weight: 600; color: var(--out)">{{sheetErr}}</span>
+</sc-if>
+<sc-if value="{{pastWeek}}" hint-placeholder-val="{{ false }}">
+<span style="padding: 0 4px; font-size: 11.5px; line-height: 1.4; color: var(--ink2)">Si esta semana ya se pagó, el cambio no corrige el gasto: ajústalo en Gastos.</span>
+</sc-if>
 <button onClick="{{save}}" style="{{saveStyle}}; height: 48px; border-radius: 12px; background: var(--ink); color: var(--card); display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600">{{saveLabel}}</button>
 <span style="font-size: 11px; line-height: 1.4; color: var(--muted); text-align: center">El cambio se guarda en Square.</span>
 
@@ -255,15 +275,27 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["piedra","nieve","noche"],"default":"piedra"},"estado":{"editor":"enum","options":["semana","en turno","cargando","sin turnos","sin tarifa","ajustar turno","cambios","eliminar","sin conexión · guardado","sin conexión · nada guardado","sin conexión · sin equipo"],"default":"en turno"},"rol":{"editor":"enum","options":["dueño","encargado","contador"],"default":"dueño"},"alcance":{"editor":"enum","options":["Oriente","Todas"],"default":"Oriente"},"persona":{"editor":"enum","options":["Jaquelín (2 sucursales)","Dolores (sueldo fijo)"],"default":"Jaquelín (2 sucursales)"},"$preview":{"width":402,"height":874}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["piedra","nieve","noche"],"default":"piedra"},"estado":{"editor":"enum","options":["semana","en turno","cargando","sin turnos","sin tarifa","ajustar turno","ajustar turno abierto","cambios","cambios · salida al día siguiente","eliminar","error de Square","sin conexión · guardado","sin conexión · nada guardado","sin conexión · sin equipo"],"default":"en turno"},"rol":{"editor":"enum","options":["dueño","encargado","contador"],"default":"dueño"},"alcance":{"editor":"enum","options":["Oriente","Todas"],"default":"Oriente"},"persona":{"editor":"enum","options":["Jaquelín (2 sucursales)","Dolores (sueldo fijo)","Nohemi (no entra en nómina)"],"default":"Jaquelín (2 sucursales)"},"$preview":{"width":402,"height":874}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    var e = props.estado;
+    var e = props.estado, p = props.persona || '';
+    var open = e === 'en turno' || e === 'ajustar turno abierto';
+    // Sheet states. The contador never gets the sheet: PUT/DELETE /labor/shifts answer 403.
+    var SHEETS = {
+      'ajustar turno': { id: 'mon' },
+      'ajustar turno abierto': { id: 'mon23', hasOut: false },
+      'cambios': { id: 'mon', outAdj: 9 },
+      'cambios · salida al día siguiente': { id: 'mon', outAdj: 557 }, // 2:48 p.m. → 12:05 a.m. the next day
+      'eliminar': { id: 'mon', confirm: true }
+    };
+    var sh = props.rol !== 'contador' && SHEETS[e];
+    var who = e === 'sin turnos' ? 'kar' : p.indexOf('Dolores') === 0 ? 'dol' : p.indexOf('Nohemi') === 0 ? 'noh' : 'jaq';
     this.state = {
-      who: e === 'sin turnos' ? 'kar' : props.persona && props.persona.indexOf('Dolores') === 0 ? 'dol' : 'jaq', scope: props.alcance === 'Todas' && props.rol === 'dueño' ? 'all' : 'here', grain: 'semana', off: e === 'en turno' ? 0 : 1,
-      sheet: (e === 'ajustar turno' || e === 'cambios' || e === 'eliminar') ? { id: 'mon', outAdj: e === 'cambios' ? 9 : 0, hasOut: true, confirm: e === 'eliminar' } : null,
-      deleted: {}, adj: {}, toast: ''
+      who: who, liveWho: open ? who : null, // whose shift today is still open in "en turno"
+      scope: props.alcance === 'Todas' && props.rol === 'dueño' ? 'all' : 'here', grain: 'semana', off: open ? 0 : 1,
+      sheet: sh ? { id: sh.id, inAdj: 0, outAdj: sh.outAdj || 0, hasOut: sh.hasOut !== false, confirm: !!sh.confirm } : null,
+      deleted: {}, edits: {}, toast: ''
     };
   }
   renderVals() { return Object.assign(this.renderBase(), this.tabVals()); }
@@ -286,16 +318,22 @@ class Component extends DCLogic {
     var canEdit = this.props.rol !== 'contador';
     var offline = e.indexOf('sin conexión') === 0;
     var noTeam = e === 'sin conexión · sin equipo';
+    var loadError = e === 'error de Square';
+    var blocked = noTeam || loadError;
     var offEmpty = e === 'sin conexión · nada guardado';
     var loading = e === 'cargando';
-    var growing = e === 'en turno';
     var rate = e === 'sin tarifa' ? 0 : 25;
-    function money(n) { return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    // Money in cents. A shift's pay is minutes/60 × rate, rounded half up to the cent (as the API does).
+    function money(c) { return '$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function pay(min) { return Math.round(min * rate * 100 / 60); }
     function hm(min) { return Math.floor(min / 60) + ':' + ('0' + (min % 60)).slice(-2); }
-    function clock(min) { var h = Math.floor(min / 60), m = min % 60, ap = h >= 12 ? 'p.m.' : 'a.m.'; var h12 = h % 12 || 12; return h12 + ':' + ('0' + m).slice(-2) + ' ' + ap; }
+    function clock(min) { min = min % 1440; var h = Math.floor(min / 60), m = min % 60, ap = h >= 12 ? 'p.m.' : 'a.m.'; var h12 = h % 12 || 12; return h12 + ':' + ('0' + m).slice(-2) + ' ' + ap; }
+    function clockDay(min) { return clock(min) + (min >= 1440 ? ' +1 día' : ''); } // a salida earlier than the entrada is the next day
     function set(o, k, v) { var c = Object.assign({}, o); c[k] = v; return c; }
+    function lasN(n) { return n === 2 ? 'las dos sucursales' : 'las ' + n + ' sucursales'; }
 
-    // GET /labor/team-members (Square). Cached on the phone with the last summaries viewed.
+    // GET /labor/team-members (Square). Kept in memory for the session (D10) with the summaries viewed, never on disk;
+    // cleared on lock, logout and store switch.
     var TEAM = [
       { id: 'jaq', name: 'Jaquelín Perez Asencion', short: 'Jaquelín', ini: 'JP' },
       { id: 'mar', name: 'Maribel Santamaria', short: 'Maribel', ini: 'MS' },
@@ -304,125 +342,157 @@ class Component extends DCLogic {
       { id: 'kar', name: 'Karla Ruiz', short: 'Karla', ini: 'KR' }
     ];
     var who = TEAM.filter(function (m) { return m.id === s.who; })[0];
-    // Open timecards right now (Square status OPEN), any store. Minutes from midnight; now = lunes 23 nov, 3:42 p.m.
-    var NOW = 942;
-    var HERE = 'Oriente', OTHER = 'Farmacia Lolita';
+    // Our stores, named as the data has them.
+    var HERE = 'Oriente', OTHER = 'Farmacia Lolita', STORES = [HERE, OTHER];
     var isOwner = this.props.rol === 'dueño';
     var scopeAll = isOwner && s.scope === 'all';
-    var fixedPay = s.who === 'dol' ? 1000 : null; // Recurrentes › Nómina: sueldo fijo, home store Oriente
-    var LIVE = { mar: { since: 895, at: HERE } };
-    if (growing) LIVE.jaq = { since: 480, at: HERE };
-    var live = offline ? [] : TEAM.filter(function (m) { return LIVE[m.id] && (scopeAll || LIVE[m.id].at === HERE); }).map(function (m, i) {
+    // GET /expenses/payroll-config (Recurrentes › Nómina) is OWNER and ACCOUNTANT: the encargado doesn't know who has a
+    // fixed salary or who is out of payroll, so for them everyone is hours × rate.
+    var cfgKnown = this.props.rol !== 'encargado';
+    var fixed = cfgKnown && s.who === 'dol';           // sueldo fijo, $1,000.00 a week, home store Oriente
+    var notIncluded = cfgKnown && s.who === 'noh';     // included: false
+    var FIXED_WEEK = 100000;
+    var fixedTotal = fixed && s.grain === 'semana';    // a month or a range isn't a whole number of weeks: no proration
+    var showPay = !fixed && rate > 0;                  // the sheet's "Pago del día"
+    var NOW = 942; // minutes from midnight: lunes 23 nov, 3:42 p.m.
+    // GET /labor/payroll-summary?teamMemberId&startDate&endDate (YYYY-MM-DD from the period, never weekOffset).
+    // The dueño sends no locationId (every store); encargado and contador send the session store, so they only get
+    // its shifts. Monday to Sunday, in the store's time zone. Minutes from midnight; a salida ≥ 1440 is the next day.
+    // Today is lunes 23 nov: this week has only today; last week is 16 – 22.
+    var WEEK = [
+      { id: 'mon', dow: 'Lun', day: 16, full: 'lunes 16 de noviembre', a: 480, b: 888 },
+      { id: 'tue', dow: 'Mar', day: 17, full: 'martes 17 de noviembre', a: 478, b: 902 },
+      { id: 'wed', dow: 'Mié', day: 18, full: 'miércoles 18 de noviembre', a: 485, b: 906 },
+      { id: 'thu', dow: 'Jue', day: 19, full: 'jueves 19 de noviembre', a: 476, b: 903 },
+      { id: 'fri', dow: 'Vie', day: 20, full: 'viernes 20 de noviembre', a: 482, b: 903 },
+      { id: 'sat', dow: 'Sáb', day: 21, full: 'sábado 21 de noviembre', a: 480, b: 898, at: 'Farmacia Lolita' }
+    ];
+    // Today's shift per person: open (no salida) for whoever is in OPEN, with its entrada; else 8:00 a.m. – 2:58 p.m.
+    var OPEN = { mar: 895 };
+    if (s.liveWho) OPEN[s.liveWho] = 480;
+    function today(x) { var o = OPEN[x]; return { id: 'mon23', dow: 'Lun', day: 23, full: 'lunes 23 de noviembre', a: o != null ? o : 480, b: o != null ? null : 898, now: NOW }; }
+    var WEEK0 = [today(s.who)];
+    // A saved edit replaces the shift's times, a delete hides it (the app refetches; the board just keeps them).
+    // Keyed by person, since every person shares the same sample shifts.
+    function key(w, x) { return (x || s.who) + ':' + w.id; }
+    function cur(w, x) { var c = s.edits[key(w, x)]; return c ? c : { a: w.a, b: w.b }; }
+
+    // GET /labor/active-shifts?locationId (open timecards): the same open shifts as above, so a saved salida, a moved
+    // entrada or a delete shows here too. now = lunes 23 nov, 3:42 p.m.
+    var LIVE = {};
+    Object.keys(OPEN).forEach(function (x) { var w = today(x), c = cur(w, x); if (!s.deleted[key(w, x)] && c.b == null) LIVE[x] = { since: c.a, at: HERE }; });
+    var live = offline || blocked ? [] : TEAM.filter(function (m) { return LIVE[m.id] && (scopeAll || LIVE[m.id].at === HERE); }).map(function (m, i) {
       var mins = NOW - LIVE[m.id].since;
-      return { name: m.name, since: clock(LIVE[m.id].since), dur: hm(mins) + ' h', where: LIVE[m.id].at === HERE ? 'en ' + HERE : 'en Lolita',
+      return { name: m.name, since: clock(LIVE[m.id].since), dur: hm(mins) + ' h', where: 'en ' + LIVE[m.id].at,
         aria: m.short + ' en turno desde ' + clock(LIVE[m.id].since) + ', ver su nómina',
         sep: i ? 'border-top: .5px solid var(--line2)' : 'border-top: 0',
         pick: function () { self.setState({ who: m.id, grain: 'semana', off: 0 }); } }; // the live shift is today, in this week
     });
 
-    // GET /labor/payroll-summary?teamMemberId&weekOffset — Monday to Sunday, in the store's time zone. Minutes from midnight.
-    // Today is lunes 23 nov: this week has only today; last week (16 – 22) is the one paid today (Gastos › Por pagar).
-    var WEEK = [
-      { id: 'mon', dow: 'Lun', day: 16, date: '16 nov', full: 'lunes 16 de noviembre', a: 480, b: 888 },
-      { id: 'tue', dow: 'Mar', day: 17, date: '17 nov', full: 'martes 17', a: 478, b: 902 },
-      { id: 'wed', dow: 'Mié', day: 18, date: '18 nov', full: 'miércoles 18', a: 485, b: 906 },
-      { id: 'thu', dow: 'Jue', day: 19, date: '19 nov', full: 'jueves 19', a: 476, b: 903 },
-      { id: 'fri', dow: 'Vie', day: 20, date: '20 nov', full: 'viernes 20', a: 482, b: 903 },
-      { id: 'sat', dow: 'Sáb', day: 21, date: '21 nov', full: 'sábado 21', a: 480, b: 898, at: 'Farmacia Lolita' }
-    ];
-    var WEEK0 = [
-      { id: 'mon23', dow: 'Lun', day: 23, date: '23 nov', full: 'lunes 23 de noviembre', a: 480, b: growing ? null : 898, now: 942 }
-    ];
     var DATA = s.grain === 'mes' ? WEEK.concat(WEEK0) : s.grain === 'semana' && s.off === 0 ? WEEK0 : s.grain === 'semana' && s.off === 1 ? WEEK : null;
-    var weekData = !!DATA && s.who !== 'kar' && !loading && !offEmpty && !noTeam;
+    var weekData = !!DATA && s.who !== 'kar' && !loading && !offEmpty && !blocked;
 
-    var shifts = [], totalMin = 0, days = 0, byStore = {}, byCost = {}, otherMin = 0, otherN = 0, otherOpen = false;
+    var shifts = [], totalMin = 0, days = 0, byStore = {}, byCost = {}, otherMin = 0, otherCost = 0, otherN = 0, otherOpen = false;
     if (weekData) DATA.forEach(function (w) {
-      if (s.deleted[w.id]) return;
-      var at = w.at || HERE;
-      var b = w.b == null ? null : w.b + (s.adj[w.id] || 0);
-      var open = b == null;
-      var mins = (open ? w.now : b) - w.a;
-      if (!scopeAll && at !== HERE) { otherMin += mins; otherN++; if (open) otherOpen = true; return; }
+      if (s.deleted[key(w)]) return;
+      var at = w.at || HERE, c = cur(w);
+      if (!isOwner && at !== HERE) return; // not in the encargado's or contador's summary at all
+      var open = c.b == null;
+      var mins = (open ? w.now : c.b) - c.a;
+      var cost = pay(mins);
+      if (!scopeAll && at !== HERE) { otherMin += mins; otherCost += cost; otherN++; if (open) otherOpen = true; return; }
       byStore[at] = (byStore[at] || 0) + mins;
       totalMin += mins; days++;
-      var cost = Math.round(mins / 60 * rate * 100) / 100;
-      byCost[at] = Math.round(((byCost[at] || 0) + cost) * 100) / 100;
+      byCost[at] = (byCost[at] || 0) + cost;
       var editable = canEdit && !offline;
       shifts.push({
-        dow: w.dow, day: String(w.day),
-        range: clock(w.a) + ' – ' + (open ? 'en turno' : clock(b)),
-        sub: (at === HERE ? HERE : 'Lolita') + ' · ' + (open ? 'En turno ahora · cuenta hasta que marque salida' : (s.adj[w.id] ? 'Ajustado' : 'Marcado en Square')),
+        dow: w.dow, day: String(w.day), isOpen: open,
+        range: clock(c.a) + ' – ' + (open ? 'en turno' : clockDay(c.b)),
+        sub: at + ' · ' + (open ? 'En turno ahora · cuenta hasta que marque salida' : 'Marcado en Square'),
         subStyle: open ? 'color: var(--ok); font-weight: 600' : 'color: var(--muted)',
-        dur: hm(mins), cost: fixedPay != null ? '—' : money(cost),
+        dur: hm(mins), cost: fixed ? '—' : money(cost),
         canEdit: editable,
         aria: w.full + ', ' + hm(mins) + ' horas' + (editable ? ', ajustar' : ''),
         sep: shifts.length ? 'border-top: .5px solid var(--line2)' : 'border-top: 0',
-        open: function () { if (editable) self.setState({ sheet: { id: w.id, outAdj: 0, hasOut: !open, confirm: false }, toast: '' }); }
+        open: function () { if (editable) self.setState({ sheet: { id: w.id, inAdj: 0, outAdj: 0, hasOut: !open, confirm: false }, toast: '' }); }
       });
     });
-    // The API totals minutes × rate once, so it can differ by cents from adding each row.
-    // Every number on screen adds up: each shift is rounded to the cent, a store's part is the sum of its
-    // shifts, and the total is the sum of the stores (today the API rounds the total once, from minutes).
-    var storeAmt = byCost;
-    var total = fixedPay != null ? fixedPay : Math.round(Object.keys(storeAmt).reduce(function (a, k) { return a + storeAmt[k]; }, 0) * 100) / 100;
-    var anyOpen = shifts.some(function (r) { return r.range.indexOf('en turno') >= 0; });
-    var split = scopeAll && fixedPay == null && Object.keys(byStore).length > 1
-      ? Object.keys(byStore).map(function (k) { return { name: k + ' · ' + hm(byStore[k]) + ' h', val: money(storeAmt[k]) }; }) : [];
+    // Every number adds up the way the API does: each shift is rounded to the cent, a store's part is the sum of its
+    // shifts in cents, and the total is the sum of the stores.
+    var total = fixedTotal ? FIXED_WEEK : Object.keys(byCost).reduce(function (a, k) { return a + byCost[k]; }, 0);
+    var anyOpen = shifts.some(function (r) { return r.isOpen; });
+    var split = scopeAll && !fixed && Object.keys(byStore).length > 1
+      ? Object.keys(byStore).map(function (k) { return { name: k + ' · ' + hm(byStore[k]) + ' h', val: money(byCost[k]) }; }) : [];
+    var worked = Object.keys(byStore);
+    var where = scopeAll && worked.length !== 1 ? lasN(worked.length || STORES.length) : 'solo en ' + (scopeAll ? worked[0] : HERE);
 
     // Period label
     var periodLabel, periodSub;
     if (s.grain === 'semana') {
       var d0 = 23 - 7 * s.off;
       periodLabel = s.off === 0 ? '23 – 29 nov 2026' : d0 >= 1 ? d0 + ' – ' + (d0 + 6) + ' nov 2026' : 'Hace ' + s.off + ' semanas';
-      periodSub = s.off === 0 ? 'Esta semana · lunes a domingo' : s.off === 1 ? 'Semana pasada · se paga hoy' : 'Hace ' + s.off + ' semanas';
+      periodSub = s.off === 0 ? 'Esta semana · lunes a domingo' : s.off === 1 ? 'Semana pasada' : 'Hace ' + s.off + ' semanas';
     }
     else if (s.grain === 'mes') { periodLabel = 'Noviembre 2026'; periodSub = 'Este mes · al lunes 23'; }
     else { periodLabel = '1 – 15 nov 2026'; periodSub = 'Rango · toca para cambiar fechas'; }
 
-    // Sheet
+    // Sheet: entrada and salida are time pickers on the shift's own day (here a tap moves them: entrada −10 min,
+    // salida +9 min). The "Marcó salida" switch is only for an open shift; a closed shift can't be reopened.
     var sh = s.sheet, sv = { hasSheet: false };
     if (sh) {
       var w = WEEK.concat(WEEK0).filter(function (x) { return x.id === sh.id; })[0];
-      var origB = w.b == null ? null : w.b + (s.adj[w.id] || 0);
-      var newB = sh.hasOut ? (origB == null ? w.now : origB) + sh.outAdj : null;
-      var oldMin = (origB == null ? w.now : origB) - w.a, newMin = (newB == null ? w.now : newB) - w.a;
-      var outChanged = (origB == null) !== (newB == null) || (origB != null && newB !== origB);
+      var c0 = cur(w), openShift = c0.b == null;
+      var newA = c0.a + sh.inAdj;
+      var newB = sh.hasOut ? (openShift ? w.now : c0.b) + sh.outAdj : null;
+      var oldMin = (openShift ? w.now : c0.b) - c0.a, newMin = (newB == null ? w.now : newB) - newA;
+      var inChanged = newA !== c0.a;
+      var outChanged = openShift !== (newB == null) || (!openShift && newB !== c0.b);
+      var changed = inChanged || outChanged;
+      var dayStart = (w.day - 23) * 1440; // minutes from today's midnight
+      var err = newB != null && newB === newA ? 'La salida debe ser después de la entrada.'
+        : dayStart + newA > NOW || (newB != null && dayStart + newB > NOW) ? 'No puede ser después de ahora.' : '';
       var diff = [];
-      if (outChanged) diff.push({ label: 'Salida', val: (origB == null ? 'sin salida' : clock(origB)) + ' → ' + (newB == null ? 'sin salida' : clock(newB)) });
-      if (outChanged && newMin !== oldMin) diff.push({ label: 'Duración', val: hm(oldMin) + ' → ' + hm(newMin) });
-      if (outChanged && newMin !== oldMin) diff.push({ label: 'Pago del día', val: money(oldMin / 60 * rate) + ' → ' + money(newMin / 60 * rate) });
+      if (inChanged) diff.push({ label: 'Entrada', val: clock(c0.a) + ' → ' + clock(newA) });
+      if (outChanged) diff.push({ label: 'Salida', val: (openShift ? 'sin salida' : clockDay(c0.b)) + ' → ' + (newB == null ? 'sin salida' : clockDay(newB)) });
+      if (newMin !== oldMin) diff.push({ label: 'Duración', val: hm(oldMin) + ' → ' + hm(newMin) });
+      if (newMin !== oldMin && showPay) diff.push({ label: 'Pago del día', val: money(pay(oldMin)) + ' → ' + money(pay(newMin)) });
+      var ok = changed && !err;
       sv = {
         hasSheet: true, sheetWho: who.name + ' · ' + w.full + ' · ' + (w.at || HERE),
-        inDate: w.date, inTime: clock(w.a), inStyle: '',
-        hasOut: sh.hasOut, outDate: w.date, outTime: newB == null ? '' : clock(newB),
+        inTime: clock(newA), inStyle: inChanged ? 'box-shadow: inset 0 0 0 1.5px var(--sel)' : '',
+        openShift: openShift, hasOut: sh.hasOut, outTime: newB == null ? '' : clock(newB), outNextDay: newB != null && newB >= 1440,
+        outAria: 'Cambiar hora de salida' + (newB != null && newB >= 1440 ? ', día siguiente' : ''),
         outStyle: outChanged ? 'box-shadow: inset 0 0 0 1.5px var(--sel)' : '',
         outHint: sh.hasOut ? 'Apágalo si sigue trabajando' : 'Sigue en turno: el tiempo cuenta hasta ahora',
-        toggleOut: function () { self.setState({ sheet: set(self.state.sheet, 'hasOut', !self.state.sheet.hasOut) }); },
+        toggleOut: function () { self.setState({ sheet: Object.assign({}, self.state.sheet, { hasOut: !self.state.sheet.hasOut, outAdj: 0 }) }); },
+        bumpIn: function () { self.setState({ sheet: set(self.state.sheet, 'inAdj', self.state.sheet.inAdj - 10) }); },
         bumpOut: function () { self.setState({ sheet: set(self.state.sheet, 'outAdj', self.state.sheet.outAdj + 9) }); },
         switchTrack: sh.hasOut ? 'background: var(--ok)' : 'background: var(--line)', switchKnob: sh.hasOut ? 'left: 21px' : 'left: 3px',
-        changed: outChanged, same: !outChanged, diff: diff,
-        durNow: hm(oldMin) + ' · ' + money(oldMin / 60 * rate),
-        saveLabel: outChanged ? 'Guardar cambios' : 'Sin cambios',
-        saveStyle: outChanged ? '' : 'opacity: .4; pointer-events: none',
-        save: function () { self.setState({ sheet: null, adj: set(self.state.adj, w.id, (self.state.adj[w.id] || 0) + sh.outAdj), toast: 'Turno del ' + w.full + ' guardado en Square' }); },
+        changed: changed, same: !changed, diff: diff,
+        durLabel: showPay ? 'Duración · pago' : 'Duración',
+        durNow: hm(oldMin) + (showPay ? ' · ' + money(pay(oldMin)) : ''),
+        hasSheetErr: !!err, sheetErr: err,
+        pastWeek: w.day < 23, // a week before this one may already be paid
+        saveLabel: changed ? 'Guardar cambios' : 'Sin cambios',
+        saveStyle: ok ? '' : 'opacity: .4; pointer-events: none',
+        save: function () { if (ok) self.setState({ sheet: null, edits: set(self.state.edits, key(w), { a: newA, b: newB }), toast: 'Turno del ' + w.full + ' guardado en Square' }); },
         askDelete: !sh.confirm, confirmDelete: !!sh.confirm, delDay: w.full,
-        delText: 'Se borra de Square y deja de contar en la nómina (' + hm(oldMin) + ' · ' + money(oldMin / 60 * rate) + '). Úsalo solo si marcó entrada por error. No se puede deshacer.',
+        delText: 'Se borra de Square y deja de contar en la nómina (' + hm(oldMin) + (showPay ? ' · ' + money(pay(oldMin)) : '') + '). Úsalo solo si marcó entrada por error. No se puede deshacer.',
         del: function () { self.setState({ sheet: set(self.state.sheet, 'confirm', true) }); },
         cancelDel: function () { self.setState({ sheet: set(self.state.sheet, 'confirm', false) }); },
-        doDel: function () { self.setState({ sheet: null, deleted: set(self.state.deleted, w.id, 1), toast: 'Turno del ' + w.full + ' eliminado' }); },
+        doDel: function () { self.setState({ sheet: null, deleted: set(self.state.deleted, key(w), 1), toast: 'Turno del ' + w.full + ' eliminado' }); },
         closeSheet: function () { self.setState({ sheet: null }); }
       };
     }
 
-    var hasData = !loading && !offEmpty && !noTeam;
+    var hasData = !loading && !offEmpty && !blocked;
     return Object.assign({
       themeVars: themeVars,
       hasStale: offline && !offEmpty && !noTeam,
       hasLive: live.length > 0, live: live, liveAsOf: 'act. 3:42 p.m.', liveUnknown: offline && !noTeam,
       staleText: 'Guardado hoy a las 9:15 a.m. Pudo cambiar en Square desde entonces. Para ajustar turnos necesitas conexión.',
       retry: function () {},
-      members: noTeam ? [] : TEAM.map(function (m) {
+      members: blocked ? [] : TEAM.map(function (m) {
         var on = m.id === s.who;
         return { short: m.short, ini: m.ini, on: on,
           style: on ? '--chipBg: var(--ink); background: var(--ink); color: var(--card)' : '--chipBg: var(--card); background: var(--card); color: var(--ink2); box-shadow: inset 0 0 0 .5px var(--line)',
@@ -430,8 +500,9 @@ class Component extends DCLogic {
           avStyle: on ? 'background: var(--card); color: var(--ink)' : 'background: var(--line2); color: var(--ink2)',
           pick: function () { self.setState({ who: m.id }); } };
       }),
-      noTeam: noTeam, noTeamText: 'Los empleados y sus turnos vienen de Square, y este teléfono aún no tiene nada guardado. Conéctate a internet y vuelve a intentar.',
-      hasMember: !noTeam,
+      noTeam: noTeam, noTeamText: 'Los empleados y sus turnos vienen de Square y aún no se han cargado. Conéctate a internet y vuelve a intentar.',
+      loadError: loadError,
+      hasMember: !blocked,
       grains: [['semana', 'Semana'], ['mes', 'Mes'], ['rango', 'Rango']].map(function (g) {
         var on = s.grain === g[0];
         return { label: g[1], on: on, style: on ? 'background: var(--card); box-shadow: 0 1px 2px rgba(0,0,0,.08); color: var(--ink)' : 'color: var(--muted)', pick: function () { self.setState({ grain: g[0], off: g[0] === 'semana' ? 1 : 0 }); } };
@@ -446,26 +517,29 @@ class Component extends DCLogic {
       hasSavedOther: offEmpty, savedOtherLabel: 'Ver lo guardado: 9 – 15 nov',
       goSaved: function () {},
       hasData: hasData,
-      totalCap: fixedPay != null ? 'Sueldo de la semana' : scopeAll ? 'Total a pagar · las dos sucursales' : 'Se carga a ' + HERE,
-      total: money(total), growing: anyOpen && fixedPay == null,
-      facts: days + (days === 1 ? ' día' : ' días') + ' · ' + hm(totalMin) + ' h' + (fixedPay != null ? ' · sueldo fijo' : ' · ' + money(rate) + ' por hora') + (scopeAll ? ' · las dos sucursales' : ' · solo en ' + HERE),
+      hasTotals: hasData && (shifts.length > 0 || (weekData && isOwner && !scopeAll && otherN > 0)),
+      totalCap: fixedTotal ? 'Sueldo de la semana' : fixed ? 'Sueldo fijo' : notIncluded ? 'Horas × tarifa' : scopeAll ? 'Total a pagar · ' + lasN(STORES.length) : 'Se carga a ' + HERE,
+      total: fixed && !fixedTotal ? '—' : money(total), growing: anyOpen && !fixed,
+      facts: days + (days === 1 ? ' día' : ' días') + ' · ' + hm(totalMin) + ' h' + (fixed ? (fixedTotal ? ' · sueldo fijo' : '') : ' · ' + money(rate * 100) + ' por hora') + ' · ' + where,
       hasSplit: split.length > 1, split: split,
-      hasElsewhere: weekData && !scopeAll && otherN > 0,
-      elsewhere: fixedPay != null ? who.short + ' también marcó ' + otherN + (otherN === 1 ? ' turno' : ' turnos') + ' en ' + OTHER + ' (' + hm(otherMin) + ' h). Con sueldo fijo no cambia nada: todo se carga a ' + HERE + '.' : who.short + ' también trabajó en ' + OTHER + ': ' + otherN + (otherN === 1 ? ' turno' : ' turnos') + ', ' + hm(otherMin) + ' h' + (fixedPay == null ? ' (' + money(Math.round(otherMin / 60 * rate * 100) / 100) + ')' : '') + (otherOpen ? ', en turno ahora' : '') + '. Eso se carga a ' + OTHER + (isOwner ? '; velo en «Todas».' : '.'),
-      isFixed: fixedPay != null && hasData,
-      fixedText: who.short + ' tiene sueldo fijo de ' + money(fixedPay || 0) + ' por semana (Recurrentes › Nómina). Sus turnos se ven aquí, pero no cambian el pago. Se carga a ' + HERE + ', su sucursal.',
-      canScope: isOwner && !noTeam,
-      scopeLine: scopeAll ? 'Turnos marcados en Square · las dos sucursales' : 'Turnos marcados en Square en ' + HERE + (isOwner ? '' : ' · tu sucursal'),
+      // Only the dueño's summary has the other store's shifts (encargado and contador get their store's only).
+      hasElsewhere: weekData && isOwner && !scopeAll && otherN > 0,
+      elsewhere: fixed ? who.short + ' también marcó ' + otherN + (otherN === 1 ? ' turno' : ' turnos') + ' en ' + OTHER + ' (' + hm(otherMin) + ' h). Con sueldo fijo no cambia nada: todo se carga a ' + HERE + '.' : who.short + ' también trabajó en ' + OTHER + ': ' + otherN + (otherN === 1 ? ' turno' : ' turnos') + ', ' + hm(otherMin) + ' h (' + money(otherCost) + ')' + (otherOpen ? ', en turno ahora' : '') + (notIncluded ? '.' : '. Eso se carga a ' + OTHER + '; velo en «Todas».'),
+      hasCfgNote: (fixed || notIncluded) && hasData,
+      cfgNote: fixed ? who.short + ' tiene sueldo fijo de ' + money(FIXED_WEEK) + ' por semana (Recurrentes › Nómina). Sus turnos se ven aquí, pero no cambian el pago. Se carga a ' + HERE + ', su sucursal.'
+        : who.short + ' no entra en la nómina (Recurrentes › Nómina). Sus turnos se ven aquí, pero no se pagan por nómina.',
+      canScope: isOwner && !blocked,
+      scopeLine: scopeAll ? 'Turnos marcados en Square · ' + lasN(STORES.length) : 'Turnos marcados en Square en ' + HERE + (isOwner ? '' : ' · tu sucursal'),
       scopes: [['here', HERE], ['all', 'Todas']].map(function (g) { var on = (g[0] === 'all') === scopeAll; return { label: g[1], on: on, style: on ? 'background: var(--card); box-shadow: 0 1px 2px rgba(0,0,0,.08); color: var(--ink)' : 'color: var(--muted)', pick: function () { self.setState({ scope: g[0] }); } }; }),
       noRate: rate === 0 && hasData,
       noRateText: who.short + ' no tiene tarifa por hora en Square, así que todo sale en $0. Ponla en Square › Personal › ' + who.short + ' › Pago.',
       hasShifts: shifts.length > 0, noShifts: hasData && shifts.length === 0,
       shiftCount: shifts.length ? String(shifts.length) : '',
       shifts: shifts,
-      shiftFoot: offline ? 'Sin conexión: los turnos no se pueden ajustar.' : !canEdit ? 'Solo el dueño o el encargado ajustan turnos.' : (growing ? 'El turno abierto cuenta hasta ahora; el total cambia hasta que marque salida. ' : '') + 'Toca un turno para corregir la entrada o la salida.',
+      shiftFoot: offline ? 'Sin conexión: los turnos no se pueden ajustar.' : !canEdit ? 'Solo el dueño o el encargado ajustan turnos.' : (anyOpen && !fixed ? 'El turno abierto cuenta hasta ahora; el total cambia hasta que marque salida. ' : '') + 'Toca un turno para corregir la entrada o la salida.',
       noShiftsText: who.short + ' no marcó entrada en Square entre el ' + (s.grain === 'semana' && s.off >= 1 && 23 - 7 * s.off >= 1 ? (23 - 7 * s.off) + ' y el ' + (29 - 7 * s.off) + ' nov' : 'inicio y el fin del periodo') + '. Si trabajó, que marque en Square: desde aquí solo se ajustan turnos que ya existen.',
       hasToast: !!s.toast, toast: s.toast
-    }, sv.hasSheet ? sv : { hasSheet: false, sheetWho: '', inDate: '', inTime: '', inStyle: '', hasOut: false, outDate: '', outTime: '', outStyle: '', outHint: '', switchTrack: '', switchKnob: '', changed: false, same: false, diff: [], durNow: '', saveLabel: '', saveStyle: '', askDelete: false, confirmDelete: false, delDay: '', delText: '' });
+    }, sv.hasSheet ? sv : { hasSheet: false, sheetWho: '', inTime: '', inStyle: '', openShift: false, hasOut: false, outTime: '', outNextDay: false, outAria: '', outStyle: '', outHint: '', switchTrack: '', switchKnob: '', changed: false, same: false, diff: [], durLabel: '', durNow: '', hasSheetErr: false, sheetErr: '', pastWeek: false, saveLabel: '', saveStyle: '', askDelete: false, confirmDelete: false, delDay: '', delText: '' });
   }
 }
 </script>
