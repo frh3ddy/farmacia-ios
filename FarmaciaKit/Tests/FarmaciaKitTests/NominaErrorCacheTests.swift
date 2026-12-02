@@ -28,10 +28,18 @@ struct NominaErrorTests {
         #expect(NominaError.text(late, action: .save) == "No puedes registrar horas futuras")
     }
 
-    @Test("given a 403, the access line (the client drops a 403's message)")
+    @Test("given a 403 with the server's reason, show it (store check or role at that store, ops #20)")
     func forbidden() {
         let denied = NetworkError.from(statusCode: 403, body: Data(#"{"message":"No tienes acceso a esta sucursal"}"#.utf8))!
-        #expect(NominaError.text(denied, action: .delete) == "No tienes acceso a esta sucursal.")
+        let role = NetworkError.from(statusCode: 403, body: Data(#"{"message":"Tu rol en esa sucursal no permite esto"}"#.utf8))!
+        #expect(NominaError.text(denied, action: .delete) == "No tienes acceso a esta sucursal")
+        #expect(NominaError.text(role, action: .save) == "Tu rol en esa sucursal no permite esto")
+    }
+
+    @Test("given a 403 with no body, the access line")
+    func forbiddenNoBody() {
+        let denied = NetworkError.from(statusCode: 403, body: Data())!
+        #expect(NominaError.text(denied, action: .save) == "No tienes acceso a esta sucursal.")
     }
 
     @Test("given a cancelled load (store switch), it should be ignored, not shown as an error")

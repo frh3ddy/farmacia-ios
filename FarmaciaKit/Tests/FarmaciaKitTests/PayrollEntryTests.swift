@@ -169,9 +169,9 @@ struct PayrollConflictTests {
 
     @Test("given a payroll 403 (a store this payer can't book), should say so in Spanish, not \"Acceso no autorizado\"")
     func payrollForbidden() {
-        #expect(GastoNuevoSave.message(for: .unauthorized, payroll: true)
+        #expect(GastoNuevoSave.message(for: .unauthorized(message: nil), payroll: true)
                 == "No tienes acceso a la sucursal donde se registra este pago. Pídele al dueño que lo registre.")
-        #expect(GastoNuevoSave.message(for: .unauthorized, payroll: false) == nil)
+        #expect(GastoNuevoSave.message(for: .unauthorized(message: nil), payroll: false) == nil)
     }
 
     @Test("given a payroll 400 or 404 from ask 25, should show the server's text",

@@ -93,7 +93,7 @@ struct AlreadyRegisteredTests {
     func no() {
         #expect(!NetworkError.httpError(statusCode: 400, message: "x").isConflict)
         #expect(!NetworkError.timeout.isConflict)
-        #expect(!NetworkError.unauthorized.isConflict)
+        #expect(!NetworkError.unauthorized(message: nil).isConflict)
     }
 }
 

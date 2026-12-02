@@ -12,9 +12,9 @@ public enum NominaError {
         case .httpError(_, let message):
             // 400 and 404 on these routes are Spanish (ops O2 adds more 400s).
             return message.flatMap { $0.isEmpty ? nil : $0 } ?? fallback(action)
-        case .unauthorized:
-            // The client drops a 403's body; on these routes a 403 is the store check (ops O1).
-            return "No tienes acceso a esta sucursal."
+        case .unauthorized(let message):
+            // A 403 here is the store check (ops O1) or the role at that store (ops #20); its reason is Spanish.
+            return message ?? "No tienes acceso a esta sucursal."
         case .serverError(let message):
             // Shift writes answer 502s in Spanish since ops 469c9df; loads still send English 502s.
             guard action != .load, !message.isEmpty else { return squareDown(action) }
