@@ -14,7 +14,7 @@ every path below was checked against the ops controllers.
 `labor.controller.ts` / `labor.service.ts` (`GET /labor/team-members`, `GET /labor/active-shifts`,
 `GET /labor/payroll-summary`, `PUT|DELETE /labor/shifts/:id`), `auth.guard.ts` (`scopedLocationId`,
 `assertLocationAccess`), `GET /expenses/payroll-config` (S23).
-**Status:** approved by Fredy (2026-12-01): D1–D11 as proposed. Ops O1–O4 built on farmacia-ops `fix/labor-shift-store-access` (a5907af, ec4176d), in review, not deployed. Board fixes B1–B14 sent to the design session.
+**Status:** approved by Fredy (2026-12-01): D1–D11 as proposed. Ops O1–O3 deployed in 469c9df (farmacia-ops main, 2026-12-02; branch `fix/labor-shift-store-access` a5907af, ec4176d); O4 (codes) declined, status mapping stays. Board fixes B1–B14 sent to the design session. Steps 1–8 built on `feature/nomina` (not committed yet); step 9 (simulator smoke) and step 10's reviews open.
 
 Goal: Más › Nómina opens a new screen for the owner, the manager and the accountant. It shows who is clocked in now, a
 person's shifts from Square for a week, a month or a range, what those shifts cost and which store pays for them, and
@@ -77,6 +77,15 @@ Cashier never reaches it (Más hides Nómina). Tab bar as drawn: five tabs for d
   `locationId`/`locationName`** (O3).
 - **`DELETE /labor/shifts/:id`** (owner, manager): deletes the timecard in Square. Same missing store check (O1).
   404 as above; Square down → 502 "Failed to delete shift in Square".
+- **Since 469c9df (deployed 2026-12-02, ops O1–O3):** `PUT`/`DELETE /labor/shifts/:id` read the shift from Square
+  first and check access to its store: 403 "No tienes acceso a esta sucursal" (owner always passes), 404 "No se encontró
+  el turno <id> en Square". `PUT` 400s in Spanish, checked before Square: "La salida debe ser después de la entrada",
+  "No puedes registrar horas futuras" (1 minute of slack), "Un turno cerrado necesita hora de salida" (`endAt: null` on a
+  closed shift is refused, accepted on an open one), "Hora no válida: usa fecha y hora con zona…". Square's refusals and
+  read failures are Spanish 502s: "Square no aceptó el cambio del turno; no se cambió nada" (PUT), "Square no borró el
+  turno; inténtalo de nuevo" (DELETE), "No pudimos leer el turno en Square; inténtalo de nuevo" (both). The PUT answer
+  adds `locationId`/`locationName`. Still no `code` (O4 declined). Also live: POST/PUT `/expenses/recurring` 409
+  `PAYROLL_RULE_EXISTS` (S23).
 - **No labor error carries a `code`.** Spanish messages: the 400s above, 403, 404. English: 502s and "teamMemberId is
   required" (O4).
 - **`GET /expenses/payroll-config`** (owner, accountant; S23): `mode HOURS|FIXED`, `fixedAmount` (one week), `included`,
@@ -270,14 +279,14 @@ Logic in FarmaciaKit, RED → GREEN → REFACTOR (`cd FarmaciaKit && swift test 
 injected. Fixtures: Oriente and Farmacia Lolita, Jaquelín ($25.00/h, 6 shifts 16–21 nov, Saturday at Lolita),
 Dolores (FIXED $1,000 home Oriente), Karla (no shifts), now = lunes 23 nov 2026 3:42 p.m.
 
-1. **Models (FarmaciaKit).** `PayrollSummaryRecord.shifts: [Shift]` (`id`, `day: StoreDay`, `startAt: Date`, `endAt:
+1. ✅ **Models (FarmaciaKit).** `PayrollSummaryRecord.shifts: [Shift]` (`id`, `day: StoreDay`, `startAt: Date`, `endAt:
    Date?`, `isOpen`, `workedMinutes`, `hourlyRate`/`cost` as cents `Decimal`, `locationId?`, `locationName?`);
    `ActiveShiftRecord`. Old fixtures without `shifts` still decode.
    - given a shift with `cost: 192.5`, `cost` should be 192.50
    - given `endAt: null`, the shift should be open
    - given `startAt: "2026-11-16T08:00:00-06:00"`, the store-clock time should read "8:00 a.m." on any device time zone
    - given an active shift with `name: null`, it should decode and display "Sin nombre en Square"
-2. **Periods (FarmaciaKit, D3).** `NominaPeriod` (grain, offset or range) → `startDate`/`endDate`, label, sub,
+2. ✅ **Periods (FarmaciaKit, D3).** `NominaPeriod` (grain, offset or range) → `startDate`/`endDate`, label, sub,
    `canGoNext`.
    - given Semana offset 0 on lunes 23 nov, params 2026-11-23…2026-11-29, "23 – 29 nov 2026", "Esta semana · lunes a
      domingo", `canGoNext` false
@@ -285,7 +294,7 @@ Dolores (FIXED $1,000 home Oriente), Karla (no shifts), now = lunes 23 nov 2026 
    - given Mes on 23 nov, 2026-11-01…2026-11-30, "Noviembre 2026", "Este mes · al lunes 23"
    - given Rango 1 – 15 nov, label "1 – 15 nov 2026"; given end after today, it should be refused
    - given a week across years (28 dic – 3 ene), "28 dic 2026 – 3 ene 2027"
-3. **Team (FarmaciaKit, D1, D9).** `NominaTeam.make(members:active:role:scope:storeId:)` → chips (short name,
+3. ✅ **Team (FarmaciaKit, D1, D9).** `NominaTeam.make(members:active:role:scope:storeId:)` → chips (short name,
    initials, live) and the "En turno" rows.
    - given a manager at Oriente and 5 members (one only at Lolita), 4 chips
    - given Karla live at Oriente but assigned only to Lolita, she should get a chip
@@ -293,7 +302,7 @@ Dolores (FIXED $1,000 home Oriente), Karla (no shifts), now = lunes 23 nov 2026 
    - given Maribel live since 2:55 p.m. and fetched at 3:42 p.m., row "en Oriente · desde 2:55 p.m." "0:47 h", caption
      "act. 3:42 p.m."; live people first in the chips
    - given "Maria Dolores Santamaria", "Dolores" and "DS"
-4. **Summary (FarmaciaKit, D2, D4, D5, D6).** `NominaSummary.make(record:config:role:scope:storeId:offline:)` → rows,
+4. ✅ **Summary (FarmaciaKit, D2, D4, D5, D6).** `NominaSummary.make(record:config:role:scope:storeId:offline:)` → rows,
    caption, total, facts, split, notes, footer, per-row `canEdit`.
    - given Jaquelín's week 16 – 22 nov in "Oriente" (owner), 5 rows ($170.00, $176.67, $175.42, $177.92, $175.42),
      total $875.43, facts "5 días · 35:01 h · $25.00 por hora · solo en Oriente", and the note "Jaquelín también trabajó en Farmacia Lolita: 1 turno, 6:58 h ($174.17). Eso se carga a Farmacia
@@ -308,7 +317,7 @@ Dolores (FIXED $1,000 home Oriente), Karla (no shifts), now = lunes 23 nov 2026 
    - given manager and a Lolita shift, `canEdit` false; given accountant, every row false and footer "Solo el dueño o
      el encargado ajustan turnos."; given offline, false and "Sin conexión: los turnos no se pueden ajustar."
    - given `locationId: null`, the row "otra ubicación de Square", not editable
-5. **Shift edit (FarmaciaKit, D7, D8).** `ShiftEdit` from a shift + now: entrada/salida, switch (open shifts only),
+5. ✅ **Shift edit (FarmaciaKit, D7, D8).** `ShiftEdit` from a shift + now: entrada/salida, switch (open shifts only),
    validation, diff lines, `canSave`, PUT body, delete text, toasts.
    - given a closed shift 8:00–2:48 and salida moved to 2:57, diff "Salida 2:48 p.m. → 2:57 p.m.", "Duración 6:48 →
      6:57", "Pago del día $170.00 → $173.75"; body only `endAt: "2026-11-16T14:57:00-06:00"`
@@ -321,16 +330,16 @@ Dolores (FIXED $1,000 home Oriente), Karla (no shifts), now = lunes 23 nov 2026 
    - given a fixed-salary person, no "Pago del día" line
    - given a shift in last week, the "Si esta semana ya se pagó…" line; this week, none
    - given delete of 16 nov, "¿Eliminar el turno del lunes 16 de noviembre?" and "(6:48 · $170.00)"; toasts as D7/D8
-6. **Errors and cache (FarmaciaKit, D10, D11).** `NominaError.text(_:)` by status; `NominaCache` key rules and "Ver lo
+6. ✅ **Errors and cache (FarmaciaKit, D10, D11).** `NominaError.text(_:)` by status; `NominaCache` key rules and "Ver lo
    guardado" pick.
    - given a 502 with "Failed to update shift in Square", "Square no respondió. Intenta de nuevo en un momento."
    - given a 404 "No se encontró el turno x en Square" or a 403 "No tienes acceso a esta sucursal", that message
    - given Jaquelín cached for 9 – 15 nov and 16 – 22 nov and asked for 23 – 29 nov offline, "Ver lo guardado: 16 – 22
      nov"; given a store switch, the cache should be empty
-7. **API (app).** `laborActiveShifts` (`/labor/active-shifts?locationId`); `payroll-summary` with
+7. ✅ **API (app).** `laborActiveShifts` (`/labor/active-shifts?locationId`); `payroll-summary` with
    `startDate`/`endDate` and `locationId` per D2; reuse `laborTeamMembers`, `laborUpdateShift`, `laborDeleteShift`,
    `payrollConfig`. Decode with FarmaciaKit's records.
-8. **View (app).** `NominaView` (pushed from Más), the scope switch, chips, "En turno ahora", period bar and Rango sheet,
+8. ✅ **View (app).** `NominaView` (pushed from Más), the scope switch, chips, "En turno ahora", period bar and Rango sheet,
    totals card, shift list, `ShiftSheet` (D7, D8), offline banner and cards (D10), error card (D11), toasts.
    `NominaViewModel` (`@Observable`, one load task cancelled on chip/period/scope change so a late answer can't
    overwrite a newer one). Drop `PayrollView.swift` and `PayrollViewModel`'s shift code; MoreView links `NominaView`.
@@ -344,6 +353,86 @@ Dolores (FIXED $1,000 home Oriente), Karla (no shifts), now = lunes 23 nov 2026 
    timecard edits: note which).
 10. `graphify update .` (`--force`: PayrollView is deleted), `/tdd-review`, `swiftui-pro`, `swift-concurrency-pro`
     (load cancellation, refetch after save), fix the findings, report in `tasks/ios-handoff.md`.
+
+## As built (steps 1–8)
+
+- **Step 1:** `PayrollSummaryRecord.Shift` is decoded leniently (a shift without a readable start is dropped, not the
+  summary), so old fixtures still decode. Times go through `StoreClock` (Mexico City): `time` ("8:00 a.m."), `rfc3339`
+  ("…-06:00", seconds 00), `date` (RFC3339 with or without fractional seconds). The PUT answer decodes into the same
+  `Shift` through `ShiftEnvelope`, with `locationId` optional (today's API has none; ops O3 adds it).
+- **Step 2:** `NominaPeriod` is an enum (`week(offset:)`, `month(offset:)`, `custom`). A past month's sub reads "Mes
+  completo" (the epic only had the current month's). `isBeforeThisWeek` drives the D7 paid-week line.
+- **Step 3:** chips are ordered en turno first, then by short name. A live person with no name shows "Sin nombre en
+  Square". `NominaScope.make(role:storeId:wantsAll:)` gives managers and accountants the session store whatever is asked.
+- **Step 4:** `NominaSummary.paysByHour` (not a fixed salary, Square has a rate) decides the sheet's "Pago del día" and
+  the delete text's money. A fixed salary's caption in Mes/Rango reads "Sueldo fijo" with total "—". Rows show "(+1 día)"
+  on a salida the next day.
+- **Step 5:** entrada and salida are kept as store-clock minutes on the shift's day; a salida earlier than the entrada is
+  the next day, an equal one is the error "La salida debe ser después de la entrada.". A salida or entrada after now is
+  "No puede ser después de ahora.". No 24-hour cap (with the day fixed, a shift can't pass 24 h).
+- **Step 6 (departure, D11):** a 403 reads "No tienes acceso a esta sucursal." from the status, because the app's
+  `NetworkError.from` drops a 403's body (`.unauthorized`). A 5xx loses its status in `.serverError`: on a shift save or
+  delete the API's own message is shown (Spanish since 469c9df: "Square no aceptó el cambio del turno; no se cambió
+  nada", "Square no borró el turno; inténtalo de nuevo", "No pudimos leer el turno en Square; inténtalo de nuevo"), with
+  our line only when it's empty; loads (still English 502s) always get "Square no respondió. Intenta de nuevo en un
+  momento.". 400 and 404 show the API's message, which is how ops O2's 400s reach the sheet. Nothing branches on the text.
+- **Step 6 (cache):** `NominaCache` keys the session on employee + store + PIN-login time (`AuthManager.sessionStartedAt`,
+  new; a refresh keeps it), so another employee, a store switch or a new PIN login empties it. Memory only.
+- **Step 7:** `APIClient.activeShifts`, `updateShift`, `deleteShift`; endpoint `laborActiveShifts`. **Departure (D9):**
+  the owner asks active-shifts for every store once and the scope filters on the phone, so "Oriente"/"Todas" needs no
+  call; managers and accountants send the session store. Owner payroll-summary: no `locationId` (D2); others: the
+  session store.
+- **Step 8:** `NominaView` (chips, En turno, period bar, totals, shifts, offline cards, Rango sheet, `ShiftSheet`) and
+  `NominaViewModel` (`@Observable`; one summary task cancelled on every change; refetch summary and active shifts after a
+  save or delete, and after a 404). Pickers run in the store's time zone (`.environment(\.timeZone, StoreClock.timeZone)`).
+  Non-editable rows aren't buttons. `PayrollView.swift` is deleted; MoreView and S21's `PaySheet` "Revisar turnos" open
+  `NominaView`. `PayrollViewModel` keeps only what `ExpenseFormView` uses; `Models/Payroll.swift` lost
+  `UpdateShiftTimesRequest`/`ShiftUpdateResponse`.
+- **Works on both APIs:** before 469c9df (no store check, English 502s, PUT answer without store) and after (403 store
+  check, Spanish 400/502, store in the PUT answer): the app checks the shift's store itself (D6), maps by status and
+  refetches after a change instead of reading the PUT answer.
+
+- **Review fixes (reviewer, 2026-12-02):**
+  - **H1:** a closed shift longer than a day lost a day: the sheet rebuilt the salida's day from "earlier than the
+    entrada = next day", so an untouched 25 h shift read as changed ("Duración 25:00 → 1:00") and moving only the entrada
+    sent a salida 24 h early. `ShiftEdit` now keeps the salida's day offset from the shift until the salida is picked
+    (then the rule applies; the "Marcó salida" switch uses now's day), and the check is "salida ≤ entrada" on the full
+    dates, so an untouched exactly-24 h shift has no error. Rows and the sheet say "(+1 día)" / "(+2 días)".
+  - **L1:** `AuthManager.clearSession` also empties `NominaSessionCache`.
+  - **L2:** `loadTeam` and `loadActive` return on a cancelled task (`NominaError.isCancelled`: `CancellationError` or
+    `NetworkError.cancelled`), so a store switch doesn't flash the error card. **L3:** `configure` cancels the summary
+    task.
+  - **L5:** the Rango sheet hangs off the period bar, not next to the shift sheet on the ScrollView. **L6:** Cancelar is
+    disabled while saving.
+
+## Decisions after the build (Fredy, 2026-12-02)
+
+- A fixed salary in Mes and Rango shows "—" (no proration). Confirmed.
+- "Revisar turnos" in Por pagar's pay sheet opens Nómina on that person and that week: `PayDraft.reviewTarget` (the
+  first person still checked, else the first; the occurrence's week) and `NominaStart.make` (that person if they have a
+  chip, else the first chip; the week as `NominaPeriod.containing`, so last week is "Semana pasada"). `NominaView` takes
+  `initialMemberId` and `initialWeek`; from Más it opens on the first chip and this week.
+
+## Open items
+
+- Low (review L7): on a multi-day shift any Salida edit drops the kept day offset (scrolling the picker away and back
+  turns 25 h into 1 h and enables "Guardar cambios"); the diff shows "Duración 25:00 → 1:00", so it isn't silent.
+- Low (review L8): if Por pagar's first checked person has no chip (e.g. a fixed salary homed here but not assigned in
+  Square), "Revisar turnos" opens on the first chip with no hint.
+- Low (review L9): a pending "Revisar turnos" target survives a failed or offline team load and can override a chip or
+  period the user picked before a later refresh succeeds.
+
+- Step 9 simulator smoke (coordinator): owner, manager, accountant; light and dark; offline with and without a cached
+  period; Square sandbox shift edits (add a salida to an open shift, next-day salida, delete).
+- Step 10: `graphify update . --force` done with this build; `/tdd-review` and a `swift-concurrency-pro` pass still open.
+- Low: the "En turno ahora" durations and open-shift costs are as of the last load (no timer, by D4/D9); pull to refresh
+  updates them.
+- Low: someone with hours at the store but no Square assignment and not clocked in has no chip (same as S23).
+- Low: two people editing the same shift: the last save wins (ops PUT writes with the version it just read).
+- Low: `ExpenseFormView` still loads payroll through the old `PayrollViewModel` (Double money); redo with that form.
+- Low: a 401 without a body also reads "No tienes acceso a esta sucursal." in this screen (`.unauthorized` is shared).
+- Low (L4, review): a shift the app can't decode (no readable start) is dropped from the summary instead of failing
+  it, so the rows (and the total) could miss it silently.
 
 ## Not in this epic
 

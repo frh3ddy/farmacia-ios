@@ -3,10 +3,10 @@ import FarmaciaKit
 
 // MARK: - Payroll ViewModel
 
-/// Backing state for the payroll (nómina) features:
+/// Fills payroll notes in `ExpenseFormView` (editing an old expense):
 /// - Team members pulled from Square
 /// - Payroll summary (hours, worked days, cost) for a week or custom date range
-/// - Shift start/end time adjustments
+/// The Nómina screen and shift edits are `NominaView` / `NominaViewModel` (S24).
 ///
 /// Timezone note: the backend computes periods and durations against the
 /// business timezone (America/Mexico_City) and returns durations as
@@ -20,7 +20,6 @@ class PayrollViewModel: ObservableObject {
     @Published var summary: PayrollSummary?
     @Published var isLoadingMembers = false
     @Published var isLoadingSummary = false
-    @Published var isSavingShift = false
     @Published var errorMessage: String?
     @Published var showError = false
     
@@ -118,105 +117,5 @@ class PayrollViewModel: ObservableObject {
             errorMessage = "Error al cargar la nómina"
             showError = true
         }
-    }
-    
-    // MARK: - Shift Time Adjustment
-    
-    /// Persists new start/end times for a shift.
-    /// The dates passed in must carry the correct wall-clock time; they are
-    /// serialized with the device's offset which Square interprets correctly.
-    func updateShiftTimes(shiftId: String, startAt: Date, endAt: Date?) async -> Bool {
-        isSavingShift = true
-        defer { isSavingShift = false }
-        
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime]
-        
-        let request = UpdateShiftTimesRequest(
-            startAt: formatter.string(from: startAt),
-            endAt: endAt.map { formatter.string(from: $0) }
-        )
-        
-        do {
-            let response: ShiftUpdateResponse = try await apiClient.request(
-                endpoint: .laborUpdateShift(id: shiftId),
-                body: request
-            )
-            
-            // Patch the shift in the local summary so totals refresh instantly
-            if let current = summary,
-               let index = current.shifts.firstIndex(where: { $0.shiftId == shiftId }) {
-                var patchedShifts = current.shifts
-                patchedShifts[index] = response.data
-                // Recompute totals from the patched shifts
-                let totalMinutes = patchedShifts.reduce(0) { $0 + $1.workedMinutes }
-                let workedDays = Set(patchedShifts.map { $0.date }).count
-                let cost = (Double(totalMinutes) / 60.0) * current.hourlyRate
-                summary = PayrollSummary(
-                    teamMemberId: current.teamMemberId,
-                    period: current.period,
-                    hourlyRate: current.hourlyRate,
-                    currency: current.currency,
-                    totalWorkedMinutes: totalMinutes,
-                    totalHours: totalMinutes / 60,
-                    totalMinutes: totalMinutes % 60,
-                    workedDays: workedDays,
-                    totalCost: (cost * 100).rounded() / 100,
-                    shifts: patchedShifts
-                )
-            }
-            return true
-        } catch let error as NetworkError {
-            errorMessage = error.errorDescription
-            showError = true
-            return false
-        } catch {
-            errorMessage = "Error al actualizar el turno"
-            showError = true
-            return false
-        }
-    }
-
-    // MARK: - Shift Deletion
-
-    /// Deletes a shift entirely (e.g. an accidental clock-in) and removes it
-    /// from the local summary so totals refresh instantly.
-    func deleteShift(shiftId: String) async -> Bool {
-        isSavingShift = true
-        defer { isSavingShift = false }
-
-        do {
-            try await apiClient.requestVoid(endpoint: .laborDeleteShift(id: shiftId))
-            patchSummaryAfterDelete(shiftId: shiftId)
-            return true
-        } catch let error as NetworkError {
-            errorMessage = error.errorDescription
-            showError = true
-            return false
-        } catch {
-            errorMessage = "Error al eliminar el turno"
-            showError = true
-            return false
-        }
-    }
-
-    private func patchSummaryAfterDelete(shiftId: String) {
-        guard let current = summary else { return }
-        let patchedShifts = current.shifts.filter { $0.shiftId != shiftId }
-        let totalMinutes = patchedShifts.reduce(0) { $0 + $1.workedMinutes }
-        let workedDays = Set(patchedShifts.map { $0.date }).count
-        let cost = (Double(totalMinutes) / 60.0) * current.hourlyRate
-        summary = PayrollSummary(
-            teamMemberId: current.teamMemberId,
-            period: current.period,
-            hourlyRate: current.hourlyRate,
-            currency: current.currency,
-            totalWorkedMinutes: totalMinutes,
-            totalHours: totalMinutes / 60,
-            totalMinutes: totalMinutes % 60,
-            workedDays: workedDays,
-            totalCost: (cost * 100).rounded() / 100,
-            shifts: patchedShifts
-        )
     }
 }

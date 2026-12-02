@@ -94,6 +94,7 @@ enum APIEndpoint {
     // MARK: - Labor / Payroll Endpoints (Square Team + Labor API)
     case laborTeamMembers
     case laborPayrollSummary
+    case laborActiveShifts
     case payrollConfig
     case updatePayrollConfig
     case laborUpdateShift(id: String)
@@ -239,6 +240,7 @@ enum APIEndpoint {
         // Labor / Payroll
         case .laborTeamMembers: return "/labor/team-members"
         case .laborPayrollSummary: return "/labor/payroll-summary"
+        case .laborActiveShifts: return "/labor/active-shifts"
         case .payrollConfig, .updatePayrollConfig: return "/expenses/payroll-config"
         case .laborUpdateShift(let id): return "/labor/shifts/\(id)"
         case .laborDeleteShift(let id): return "/labor/shifts/\(id)"
@@ -360,7 +362,7 @@ enum APIEndpoint {
             return .delete
             
         // Labor / Payroll
-        case .laborTeamMembers, .laborPayrollSummary, .payrollConfig:
+        case .laborTeamMembers, .laborPayrollSummary, .laborActiveShifts, .payrollConfig:
             return .get
         case .laborUpdateShift, .updatePayrollConfig:
             return .put

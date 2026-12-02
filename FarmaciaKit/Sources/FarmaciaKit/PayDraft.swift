@@ -221,6 +221,13 @@ public struct PayDraft: Sendable {
         if joinedIds.contains(id) { joinedIds.remove(id) } else { joinedIds.insert(id) }
     }
 
+    /// "Revisar turnos" (S24): Nómina on the first person still checked (else the first) and the occurrence's week.
+    public var reviewTarget: (memberId: String?, week: ClosedRange<StoreDay>) {
+        let people = occurrence.payroll ?? []
+        let person = people.first { !unchecked.contains($0.teamMemberId) } ?? people.first
+        return (person?.teamMemberId, occurrence.periodStart...occurrence.periodEnd)
+    }
+
     public var payrollNote: String {
         let s = occurrence.periodStart, e = occurrence.periodEnd
         let range = (s.month == e.month && s.year == e.year) ? "del \(s.day) al \(e.shortText)" : "del \(s.shortText) al \(e.shortText)"

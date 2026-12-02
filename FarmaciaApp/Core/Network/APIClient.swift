@@ -455,3 +455,25 @@ extension APIClient {
         let _: PayrollConfigEnvelope = try await request(endpoint: .updatePayrollConfig, body: changes)
     }
 }
+
+// MARK: - Nómina (S24)
+
+extension APIClient {
+    /// GET /labor/active-shifts: who is clocked in now. nil `locationId` = every store (owner only).
+    func activeShifts(locationId: String?) async throws -> [ActiveShiftRecord] {
+        let response: ActiveShiftsEnvelope = try await request(
+            endpoint: .laborActiveShifts, queryParams: locationId.map { ["locationId": $0] })
+        return response.data
+    }
+
+    /// PUT /labor/shifts/:id with only the changed times (owner, manager). Never queued offline.
+    func updateShift(id: String, _ body: ShiftUpdateBody) async throws -> PayrollSummaryRecord.Shift {
+        let response: ShiftEnvelope = try await request(endpoint: .laborUpdateShift(id: id), body: body)
+        return response.data
+    }
+
+    /// DELETE /labor/shifts/:id (owner, manager).
+    func deleteShift(id: String) async throws {
+        try await requestVoid(endpoint: .laborDeleteShift(id: id))
+    }
+}

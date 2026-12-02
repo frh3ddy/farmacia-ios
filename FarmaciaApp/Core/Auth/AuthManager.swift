@@ -65,6 +65,8 @@ final class AuthManager: ObservableObject {
     @Published private(set) var currentLocation: SessionLocation?
     @Published private(set) var availableLocations: [SessionLocation] = []
     @Published private(set) var sessionExpiresAt: Date?
+    /// When this PIN session began (a refresh keeps it). Screens key session-only caches on it (S24 D10).
+    private(set) var sessionStartedAt: Date?
     @Published var error: NetworkError?
     @Published var isLoading: Bool = false
     
@@ -206,6 +208,7 @@ final class AuthManager: ObservableObject {
             currentLocation = currentLoc
             availableLocations = response.accessibleLocations.map { SessionLocation(from: $0) }
             sessionExpiresAt = response.expiresAt
+            sessionStartedAt = Date()
             
             // Start session refresh timer
             startSessionRefreshTimer()
@@ -322,6 +325,8 @@ final class AuthManager: ObservableObject {
         currentLocation = nil
         availableLocations = []
         sessionExpiresAt = nil
+        sessionStartedAt = nil
+        NominaSessionCache.cache = NominaCache(session: "")
         authState = .needsPIN
         // Clear product cache on session end (logout / deactivation / expiry)
         ProductCacheManager.shared.clearAll()

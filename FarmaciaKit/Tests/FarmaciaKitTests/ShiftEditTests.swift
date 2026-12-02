@@ -1,0 +1,166 @@
+import Foundation
+import Testing
+@testable import FarmaciaKit
+
+// S24 step 5 (D7, D8): the "Ajustar turno" sheet.
+struct ShiftEditTests {
+    typealias F = NominaFixtures
+    static let monday = F.week[0] // 16 nov 8:00 – 2:48 p.m., Oriente, $170.00
+
+    func edit(_ shift: PayrollSummaryRecord.Shift = monday, paysByHour: Bool = true) -> ShiftEdit {
+        ShiftEdit(shift: shift, personName: "Jaquelín Perez Asencion", storeName: "Oriente", paysByHour: paysByHour,
+                  now: F.now)
+    }
+
+    @Test("given a closed shift and salida moved to 2:57, the diff and a body with only endAt")
+    func moveSalida() throws {
+        var e = edit()
+        e.setSalida(F.at(16, "14:57"))
+        #expect(e.diff == [.init(label: "Salida", value: "2:48 p.m. → 2:57 p.m."),
+                           .init(label: "Duración", value: "6:48 → 6:57"),
+                           .init(label: "Pago del día", value: "$170.00 → $173.75")])
+        #expect(e.body == ShiftUpdateBody(startAt: nil, endAt: "2026-11-16T14:57:00-06:00"))
+        #expect(e.canSave)
+        #expect(e.saveLabel == "Guardar cambios")
+        let json = String(decoding: try JSONEncoder().encode(e.body), as: UTF8.self)
+        #expect(json == #"{"endAt":"2026-11-16T14:57:00-06:00"}"#)
+    }
+
+    @Test("given a time picked on any day, the entrada stays on the shift's day")
+    func entradaDay() {
+        var e = edit()
+        e.setEntrada(F.at(20, "07:45"))
+        #expect(e.entrada == F.at(16, "07:45"))
+        #expect(e.body == ShiftUpdateBody(startAt: "2026-11-16T07:45:00-06:00", endAt: nil))
+        #expect(e.diff.first == .init(label: "Entrada", value: "8:00 a.m. → 7:45 a.m."))
+    }
+
+    @Test("given no change, canSave false and Sin cambios, with the duration and pay line")
+    func noChange() {
+        var e = edit()
+        e.setSalida(F.at(16, "14:48"))
+        #expect(!e.canSave)
+        #expect(e.saveLabel == "Sin cambios")
+        #expect(e.body == nil)
+        #expect(e.durationNow == "6:48 · $170.00")
+    }
+
+    @Test("given an open shift and the switch on, salida = now to the minute and only endAt is sent")
+    func closeOpen() {
+        let open = F.shift("now", day: 23, "08:00", nil, cost: "192.50")
+        var e = edit(open)
+        #expect(e.showsSwitch)
+        #expect(!e.hasSalida)
+        #expect(e.salidaHint == "Sigue en turno: el tiempo cuenta hasta ahora")
+        e.setHasSalida(true)
+        #expect(e.salida == F.at(23, "15:42"))
+        #expect(e.salidaHint == "Apágalo si sigue trabajando")
+        #expect(e.body == ShiftUpdateBody(startAt: nil, endAt: "2026-11-23T15:42:00-06:00"))
+        #expect(e.diff.first == .init(label: "Salida", value: "sin salida → 3:42 p.m."))
+    }
+
+    @Test("given a closed shift, no switch: endAt null is never sent")
+    func noReopen() {
+        var e = edit()
+        #expect(!e.showsSwitch)
+        e.setHasSalida(false)
+        #expect(e.hasSalida)
+        #expect(e.body == nil)
+    }
+
+    @Test("given entrada 10:00 p.m. and salida 6:00 a.m., the salida is the next day (+1 día), 8:00")
+    func overnight() {
+        let night = F.shift("n", day: 16, "22:00", "23:00", cost: "25.00")
+        var e = edit(night)
+        e.setSalida(F.at(16, "06:00"))
+        #expect(e.salida == F.at(17, "06:00"))
+        #expect(e.salidaIsNextDay)
+        #expect(e.diff.contains(.init(label: "Duración", value: "1:00 → 8:00")))
+    }
+
+    @Test("given salida = entrada, the error; given a salida after now, the future error")
+    func errors() {
+        var same = edit()
+        same.setSalida(F.at(16, "08:00"))
+        #expect(same.error == "La salida debe ser después de la entrada.")
+        #expect(!same.canSave)
+        var moved = edit()
+        moved.setEntrada(F.at(16, "14:48"))
+        #expect(moved.error == "La salida debe ser después de la entrada.")
+
+        let open = F.shift("now", day: 23, "08:00", nil, cost: "192.50")
+        var late = edit(open)
+        late.setHasSalida(true)
+        late.setSalida(F.at(23, "16:30"))
+        #expect(late.error == "No puede ser después de ahora.")
+        #expect(!late.canSave)
+    }
+
+    @Test("given a fixed-salary person, no Pago del día line")
+    func fixed() {
+        var e = edit(paysByHour: false)
+        e.setSalida(F.at(16, "14:57"))
+        #expect(!e.diff.contains { $0.label == "Pago del día" })
+        #expect(edit(paysByHour: false).durationNow == "6:48")
+    }
+
+    @Test("given a shift in last week, the paid-week line; this week, none")
+    func pastWeek() {
+        #expect(edit().pastWeekNote(today: F.today) == "Si esta semana ya se pagó, el cambio no corrige el gasto: ajústalo en Gastos.")
+        #expect(edit(F.shift("now", day: 23, "08:00", nil, cost: "1")).pastWeekNote(today: F.today) == nil)
+    }
+
+    @Test("given delete of 16 nov, the confirm title and text, and both toasts")
+    func delete() {
+        let e = edit()
+        #expect(e.whoLine == "Jaquelín Perez Asencion · lunes 16 de noviembre · Oriente")
+        #expect(e.deleteTitle == "¿Eliminar el turno del lunes 16 de noviembre?")
+        #expect(e.deleteText == "Se borra de Square y deja de contar en la nómina (6:48 · $170.00). Úsalo solo si marcó entrada por error. No se puede deshacer.")
+        #expect(edit(paysByHour: false).deleteText.hasPrefix("Se borra de Square y deja de contar en la nómina (6:48). "))
+        #expect(e.savedToast == "Turno del lunes 16 de noviembre guardado en Square")
+        #expect(e.deletedToast == "Turno del lunes 16 de noviembre eliminado")
+    }
+
+    // H1 (review): a closed shift longer than a day keeps its salida's day until the salida is edited.
+    static let long = PayrollSummaryRecord.Shift(id: "long", day: StoreDay(year: 2026, month: 11, day: 16),
+                                                 startAt: F.at(16, "20:00"), endAt: F.at(17, "21:00"), workedMinutes: 1500,
+                                                 hourlyRate: 25, cost: 625, locationId: "ori", locationName: "Oriente")
+
+    @Test("given a 25 h closed shift, untouched, isChanged false and body nil")
+    func longUntouched() {
+        let e = edit(Self.long)
+        #expect(!e.isChanged)
+        #expect(e.body == nil)
+        #expect(e.error == nil)
+        #expect(e.salida == F.at(17, "21:00"))
+        #expect(e.durationNow == "25:00 · $625.00")
+    }
+
+    @Test("given a 25 h shift with its entrada moved, the body has startAt only")
+    func longEntradaMoved() {
+        var e = edit(Self.long)
+        e.setEntrada(F.at(16, "20:30"))
+        #expect(e.body == ShiftUpdateBody(startAt: "2026-11-16T20:30:00-06:00", endAt: nil))
+        #expect(e.diff.contains(.init(label: "Duración", value: "25:00 → 24:30")))
+    }
+
+    @Test("given an exactly 24 h closed shift, untouched, no error; its salida edited to the entrada's time, the error")
+    func exactly24() {
+        let day = PayrollSummaryRecord.Shift(id: "d", day: StoreDay(year: 2026, month: 11, day: 16),
+                                             startAt: F.at(16, "08:00"), endAt: F.at(17, "08:00"), workedMinutes: 1440,
+                                             hourlyRate: 25, cost: 600, locationId: "ori", locationName: "Oriente")
+        var e = edit(day)
+        #expect(e.error == nil)
+        #expect(!e.isChanged)
+        e.setSalida(F.at(17, "08:00"))
+        #expect(e.error == "La salida debe ser después de la entrada.")
+    }
+
+    @Test("given a 25 h shift whose salida is edited to 9:30 p.m., the earlier-time rule applies: same day as entrada")
+    func longSalidaEdited() {
+        var e = edit(Self.long)
+        e.setSalida(F.at(17, "21:30"))
+        #expect(e.salida == F.at(16, "21:30"))
+        #expect(e.body == ShiftUpdateBody(startAt: nil, endAt: "2026-11-16T21:30:00-06:00"))
+    }
+}
