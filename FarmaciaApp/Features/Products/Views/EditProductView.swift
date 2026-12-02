@@ -31,7 +31,9 @@ struct EditProductView: View {
     @State private var sheet: EditProductSheet?
     @State private var isSubmitting = false
     @State private var confirmsArchive = false
-    @State private var errorMessage: String?
+    /// A refused save or archive, in an alert: the archive button sits at the bottom.
+    @State private var failure: (title: String, message: String)?
+    @State private var showsFailure = false
 
     @FocusState private var focusedField: EditProductField?
 
@@ -63,10 +65,6 @@ struct EditProductView: View {
     var body: some View {
         NavigationStack {
             Form {
-                if let errorMessage {
-                    Section { StatusLabel(errorMessage, tone: .critical) }
-                }
-
                 nameSection
                 categorySection
 
@@ -140,6 +138,11 @@ struct EditProductView: View {
                             .disabled(!draft.canSave)
                     }
                 }
+            }
+            .alert(failure?.title ?? "", isPresented: $showsFailure) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(failure?.message ?? "")
             }
             .task { await loadCategories() }
             .onChange(of: categoryPick) { _, category in
@@ -275,7 +278,7 @@ struct EditProductView: View {
             onChange(.saved)
             dismiss()
         } catch {
-            errorMessage = ProductEditDraft.message(for: error)
+            fail("No se pudo guardar", error)
         }
     }
 
@@ -287,8 +290,14 @@ struct EditProductView: View {
             onChange(.archived)
             dismiss()
         } catch {
-            errorMessage = ProductEditDraft.message(for: error)
+            fail("No se pudo archivar", error)
         }
+    }
+
+    private func fail(_ title: String, _ error: Error) {
+        guard !NetworkError.isCancellation(error) else { return }
+        failure = (title, ProductEditDraft.message(for: error))
+        showsFailure = true
     }
 }
 
