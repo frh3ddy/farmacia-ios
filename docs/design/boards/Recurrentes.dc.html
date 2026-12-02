@@ -75,6 +75,8 @@ input::placeholder{color:var(--faint)}
 </sc-if>
 
 <sc-if value="{{hasList}}" hint-placeholder-val="{{ true }}">
+<!-- Activos is hidden when the store has no rules of its own (only general ones). -->
+<sc-if value="{{hasRows}}">
 <div style="padding: 16px 4px 7px; display: flex; align-items: center; gap: 8px"><span class="cap">Activos</span><span style="flex: 1; height: .5px; background: var(--line)"></span><span class="tnum" style="font-size: 11px; color: var(--muted)">{{monthly}}</span></div>
 <div class="card" style="display: flex; flex-direction: column">
 <sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
@@ -103,6 +105,7 @@ input::placeholder{color:var(--faint)}
 </sc-if>
 </sc-for>
 </div>
+</sc-if>
 
 <!-- General rules (D6): owner and accountant only, from scope=general. Hidden when empty. -->
 <sc-if value="{{hasGen}}" hint-placeholder-val="{{ true }}">
@@ -135,6 +138,9 @@ input::placeholder{color:var(--faint)}
 <sc-if value="{{offline}}" hint-placeholder-val="{{ false }}">
 <div role="status" style="padding: 8px 10px; border-radius: 10px; font-size: 11.5px; line-height: 1.45; background: color-mix(in oklab, var(--low) 10%, var(--card)); box-shadow: inset 0 0 0 .5px color-mix(in oklab, var(--low) 30%, var(--line)); color: var(--ink2)">Sin conexión. Los recurrentes se cambian cuando vuelva la señal.</div>
 </sc-if>
+<sc-if value="{{hasErr}}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="padding: 8px 10px; border-radius: 10px; font-size: 11.5px; line-height: 1.45; background: color-mix(in oklab, var(--out) 10%, var(--card)); box-shadow: inset 0 0 0 .5px color-mix(in oklab, var(--out) 35%, var(--line)); color: var(--ink2)">{{errTxt}}</div>
+</sc-if>
 
 <!-- What -->
 <div class="card" style="display: flex; flex-direction: column">
@@ -143,7 +149,7 @@ input::placeholder{color:var(--faint)}
 <sc-if value="{{f.hasVendor}}" hint-placeholder-val="{{ true }}"><span class="row" style="border-top: .5px solid var(--line2)"><span class="lbl">A quién</span><span class="val" style="{{f.vendorStyle}}">{{f.vendor}}</span></span></sc-if>
 <span class="row" style="border-top: .5px solid var(--line2); flex-direction: column; align-items: stretch; gap: 6px"><span class="lbl">¿De quién es?</span>
 <span style="padding: 3px; border-radius: 10px; background: var(--line2); display: flex; gap: 3px"><button onClick="{{setHere}}" class="seg" style="{{f.hereStyle}}">De {{store}}</button><button onClick="{{setGeneral}}" class="seg" style="{{f.genStyle}}">General del negocio</button></span>
-<span style="font-size: 11px; line-height: 1.4; color: var(--muted)">{{f.whoseHint}}</span></span>
+<span style="{{f.whoseStyle}}; font-size: 11px; line-height: 1.4">{{f.whoseHint}}</span></span>
 </div>
 
 <!-- How much -->
@@ -199,9 +205,10 @@ input::placeholder{color:var(--faint)}
 <!-- When -->
 <span class="cap" style="padding: 4px 4px 0">Se repite</span>
 <div class="card" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 8px">
-<span class="scroll" style="display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none">
+<sc-if value="{{f.isPayroll}}" hint-placeholder-val="{{ false }}"><span style="display: flex; align-items: center; gap: 8px"><span style="flex: 1; font-size: 13px; color: var(--ink2)">Frecuencia</span><span style="font-size: 13px; font-weight: 600">Semanal</span></span></sc-if>
+<sc-if value="{{f.notPayroll}}" hint-placeholder-val="{{ true }}"><span class="scroll" style="display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none">
 <sc-for list="{{freqs}}" as="q" hint-placeholder-count="5"><button onClick="{{q.pick}}" class="chip" style="{{q.style}}">{{q.label}}</button></sc-for>
-</span>
+</span></sc-if>
 <sc-for list="{{sched}}" as="d" hint-placeholder-count="1"><span style="display: flex; align-items: center; gap: 8px"><span style="flex: 1; font-size: 13px; color: var(--ink2)">{{d.label}}</span><button onClick="{{d.tap}}" class="num" style="height: 32px; padding: 0 10px; border-radius: 8px; background: var(--line2); display: flex; align-items: center; font-size: 13px; font-weight: 600">{{d.val}}</button></span></sc-for>
 <sc-if value="{{f.hasDayHint}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; line-height: 1.4; color: var(--muted)">En meses más cortos, el último día</span></sc-if>
 <span style="font-size: 11.5px; font-weight: 600; color: var(--ink)">{{f.nextLine}}</span>
@@ -276,15 +283,17 @@ input::placeholder{color:var(--faint)}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["piedra","nieve","noche"],"default":"piedra"},"estado":{"editor":"enum","options":["lista","nuevo (en blanco)","nuevo · renta","editar luz (varía)","editar agua (cambia el día)","editar gas (en pausa)","editar nómina","vacío","sin conexión"],"default":"lista"},"rol":{"editor":"enum","options":["dueño","contador","encargado"],"default":"dueño"},"$preview":{"width":402,"height":874}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["piedra","nieve","noche"],"default":"piedra"},"estado":{"editor":"enum","options":["lista","nuevo (en blanco)","nuevo · renta","editar luz (varía)","editar agua (cambia el día)","editar gas (en pausa)","editar nómina","editar nómina · error al guardar","nuevo · sin sucursal","vacío","sin conexión"],"default":"lista"},"rol":{"editor":"enum","options":["dueño","contador","encargado"],"default":"dueño"},"$preview":{"width":402,"height":874}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
     var e = props.estado;
-    var OPEN = { 'nuevo (en blanco)': 'new-blank', 'nuevo · renta': 'new-renta', 'editar luz (varía)': 'luz', 'editar agua (cambia el día)': 'agua', 'editar gas (en pausa)': 'gas', 'editar nómina': 'nomina' };
+    var OPEN = { 'nuevo (en blanco)': 'new-blank', 'nuevo · renta': 'new-renta', 'editar luz (varía)': 'luz', 'editar agua (cambia el día)': 'agua', 'editar gas (en pausa)': 'gas', 'editar nómina': 'nomina', 'editar nómina · error al guardar': 'nomina', 'nuevo · sin sucursal': 'new-blank' };
     this.state = {
       edit: OPEN[e] || null,
       draft: e === 'editar agua (cambia el día)' ? { day: '25' } : null,
+      // S23: saving payroll stores the people first; if the rule then fails, the sheet stays open with this.
+      err: e === 'editar nómina · error al guardar' ? 'se perdió la conexión.' : '',
       toast: '', gone: {}, paused: {}
     };
   }
@@ -304,7 +313,9 @@ class Component extends DCLogic {
     var t = THEMES[this.props.theme] || THEMES.piedra;
     var themeVars = Object.keys(t).map(function (k) { return '--' + k + ':' + t[k]; }).join(';');
     var self = this, s = this.state, e = this.props.estado;
-    var STORE = 'Oriente';
+    // Sin sucursal (S23): a session with no store saves only general rules; the app labels the store "Sucursal".
+    var noStore = this.props.estado === 'nuevo · sin sucursal';
+    var STORE = noStore ? 'Sucursal' : 'Oriente';
     // "Se carga a" lists the stores the caller can access (from data, not hard-coded in the app).
     var STORES = [{ id: 'Oriente', label: 'Oriente' }, { id: 'Lolita', label: 'Farmacia Lolita' }];
     var TODAY = new Date(2026, 10, 23); // lunes 23 nov 2026 (the board's sample day)
@@ -354,7 +365,8 @@ class Component extends DCLogic {
     var FREQ = { semanal: 'Semanal', quincenal: 'Quincenal', mensual: 'Mensual', bimestral: 'Cada 2 meses', anual: 'Anual' };
     var PER_MONTH = { semanal: 52 / 12, quincenal: 26 / 12, mensual: 1, bimestral: 1 / 2, anual: 1 / 12 }; // D5
     var REM = { '-1': 'Sin aviso', '0': 'El mismo día', '1': '1 día antes', '3': '3 días antes', '7': '7 días antes' };
-    var DAYS = ['1', '5', '10', '15', '20', '23', '25', '28', '30'];
+    // Día del mes: the app shows a 1–31 picker; tapping here steps through the days.
+    var DAYS = Array.from({ length: 31 }, function (_, i) { return String(i + 1); });
     function isPaused(id) { return s.paused[id] != null ? s.paused[id] : !!(REC[id] || {}).paused; }
     function ruleLine(r) {
       var f = r.freq, txt = f === 'semanal' || f === 'quincenal' ? FREQ[f] + ' · cada ' + r.wd : f === 'anual' ? 'Anual · ' + shortDate(dateOf(r.prox)) : FREQ[f] + ' · día ' + r.day;
@@ -379,8 +391,7 @@ class Component extends DCLogic {
 
     // Payroll per person (payroll-config is one row per person for both stores, D7). Off = in no payroll.
     // A person new in Square has no config row: included, by hours.
-    var payDraft = s.edit === 'nomina' || s.edit === 'new-nomina' ? (s.draft || {}) : {};
-    var payPer = (payDraft.freq || 'semanal') === 'quincenal' ? 'por quincena' : 'por semana';
+    var payPer = 'por semana'; // payroll is always weekly (Fredy, S23)
     var STAFF = [
       { id: 'jaq', name: 'Jaquelín Perez Asencion', ini: 'JP', rate: 25, last: '35:01 h aquí', lastOther: ' (+6:58 h en Lolita)', lastAmt: 875.43, mode: 'horas', fixed: 1050 },
       { id: 'mar', name: 'Maribel Santamaria', ini: 'MS', rate: 25, last: '42:10 h', lastAmt: 1054.17, mode: 'horas', fixed: 1050 },
@@ -431,10 +442,10 @@ class Component extends DCLogic {
           edit: function () { if (canEdit) self.setState({ edit: id, draft: null, toast: '' }); } };
       });
     }
-    var list = empty ? [] : sorted(HERE), gen = empty || !canEdit ? [] : sorted(GEN);
+    var list = empty || noStore ? [] : sorted(HERE), gen = empty || !canEdit ? [] : sorted(GEN);
 
     // Editor
-    var sv = { hasSheet: false, sheetTitle: '', isEdit: false, f: {}, kinds: [], freqs: [], reminds: [], periods: [], sched: [], saveStyle: '', saveOff: 'true', pauseLabel: '', pauseLine: '' };
+    var sv = { hasSheet: false, hasErr: false, errTxt: '', sheetTitle: '', isEdit: false, f: {}, kinds: [], freqs: [], reminds: [], periods: [], sched: [], saveStyle: '', saveOff: 'true', pauseLabel: '', pauseLine: '' };
     if (s.edit) {
       var isNew = s.edit.indexOf('new-') === 0;
       var base = isNew ? QUICK[s.edit.slice(4)] || QUICK.blank : REC[s.edit];
@@ -457,7 +468,8 @@ class Component extends DCLogic {
         : f.freq === 'mensual' ? [['Día del mes', f.day, nextDay]]
         : [['Próximo pago', shortDate(nextD)]];
       var remTxt = REM[String(f.remind)];
-      var canSave = !offline && !!f.name && !!f.type && (f.kind !== 'fijo' || !!amount);
+      var needGeneral = noStore && !f.general;
+      var canSave = !offline && !needGeneral && !!f.name && !!f.type && (f.kind !== 'fijo' || !!amount);
       var paused = !isNew && isPaused(s.edit);
       var vendorTxt = f.vendor ? f.vendor + ' · ' : '';
       sv = {
@@ -469,7 +481,8 @@ class Component extends DCLogic {
         f: {
           hereStyle: !f.general ? seg : segOff,
           genStyle: f.general ? seg : f.kind === 'nomina' ? 'color: var(--faint); opacity: .5' : segOff,
-          whoseHint: f.kind === 'nomina' ? 'La nómina es de la sucursal donde se trabajó.' : f.general ? 'General: no es de una sucursal. Solo resta al total del negocio en Resultados, y aparece en Por pagar de las dos.' : 'Cuenta en lo que deja ' + STORE + '.',
+          whoseHint: needGeneral ? 'Sin sucursal en esta sesión: solo puedes guardarlo como general del negocio.' : f.kind === 'nomina' ? 'La nómina es de la sucursal donde se trabajó.' : f.general ? 'General: no es de una sucursal. Solo resta al total del negocio en Resultados, y aparece en Por pagar de las dos.' : 'Cuenta en lo que deja ' + STORE + '.',
+          whoseStyle: needGeneral ? 'color: var(--out)' : 'color: var(--muted)',
           periodHint: per === 'mismo' ? (weekly ? 'Ej.: lo que pagas el 1 dic cuenta en diciembre.' : 'Ej.: la renta del 1 dic cuenta en diciembre aunque la pagues el 28 nov.') : per === 'anterior' ? 'Ej.: lo que pagas el 5 dic es del servicio de noviembre.' : weekly ? 'Ej.: lo que pagas el lunes 7 dic cuenta en los ' + (f.freq === 'quincenal' ? 14 : 7) + ' días anteriores.' : 'Ej.: un recibo bimestral se reparte en sus 2 meses.',
           nameTxt: f.name || 'Ej.: Renta del local', nameStyle: f.name ? '' : 'color: var(--faint)',
           typeTxt: f.type || 'Elige', typeStyle: f.type ? '' : 'color: var(--faint)',
@@ -492,6 +505,7 @@ class Component extends DCLogic {
             : f.kind === 'nomina' ? 'Semana del 16 al 22 nov · ' + payEstP + ' personas · ~' + money(payEstN) + ' · ' + STORE + '. Toca para revisar y pagar.'
             : (f.kind === 'varia' ? (est != null ? '~' + money(est) + ' · ' : '') : amount ? money(amount) + ' · ' : '') + vendorTxt + STORE + '. Toca para registrar el pago.'
         },
+        hasErr: !!s.err, errTxt: 'Los cambios de las personas ya se guardaron, pero la nómina no: ' + s.err,
         sched: sched.map(function (d) { return { label: d[0], val: d[1], tap: d[2] || noop }; }),
         periods: (weekly ? [['mismo', 'Al mes en que vence'], ['recibo', 'A los días desde el pago anterior']] : [['mismo', 'Al mes en que vence'], ['anterior', 'Al mes anterior'], ['recibo', 'A los meses del recibo']]).map(function (k) {
           var on = per === k[0];
@@ -523,7 +537,7 @@ class Component extends DCLogic {
       hasToast: !!s.toast, toast: s.toast,
       isEmpty: canEdit && empty, isEmptyRO: !canEdit && empty, hasList: !empty,
       quick: QUICK_ORDER.map(function (q) { return { label: q[1], pick: function () { self.setState({ edit: 'new-' + q[0], draft: null, toast: '' }); } }; }),
-      rows: rowsOf(list), monthly: perMonth(list),
+      hasRows: list.length > 0, rows: rowsOf(list), monthly: perMonth(list),
       hasGen: gen.length > 0, genRows: rowsOf(gen), genMonthly: perMonth(gen),
       toggleAuto: function () { var f0 = self.state.draft || {}; var cur = f0.auto != null ? f0.auto : !!(REC[self.state.edit] || {}).auto; self.setState({ draft: set(f0, 'auto', !cur) }); },
       setHere: function () { self.setState({ draft: set(self.state.draft || {}, 'general', false) }); },

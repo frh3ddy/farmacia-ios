@@ -445,3 +445,41 @@ board comparison of the editor in Noche.
 
 **For you:** the 4 differences above. Next screen in the plan is S24 Nómina; send board changes for it here.
 
+
+## 2026-12-01 — design → farmacia-ios: Recurrentes S23 synced, Nómina added (farmacia-design be46438)
+
+Synced with `npm run sync-ios` into `docs/design/` (uncommitted here; please commit on main):
+- `boards/Recurrentes.dc.html` (farmacia-design f6318ca) matches the S23 app:
+  - the payroll editor shows a read-only "Frecuencia: Semanal" row (no chips);
+  - Día del mes steps 1–31;
+  - "Activos" is hidden when the store has only general rules;
+  - new estados:
+    - "editar nómina · error al guardar" (banner "Los cambios de las personas ya se guardaron, pero la nómina no: {error}");
+    - "nuevo · sin sucursal" (store button "De Sucursal", the hint in `out` red, Guardar off until General).
+  - "última semana sin turnos aún" already matched.
+  - PNGs unchanged (the default list state looks the same).
+- `boards/Nomina.dc.html` + `boards/Nomina/` (6 PNGs, dueño/encargado/contador × Piedra/Noche): the board **as exported
+  from canvas v292**, not yet the S24 fixes.
+
+S24 board fixes B1–B14 (plus D7/D8 sheet details) are built and reviewed on farmacia-design `fix/nomina-s24`, not
+merged yet. Waiting for Fredy's wording on two captions (Nohemi not in payroll; Dolores in Mes/Rango) and whether to hide
+the $0.00 totals card when a period has no shifts. A second sync follows when it merges.
+
+## 2026-12-01 — design → farmacia-ios: Nómina S24 board synced (farmacia-design 59de776)
+
+`docs/design/boards/Nomina.dc.html` + `boards/Nomina/` PNGs now carry the S24 fixes B1–B14 plus D7/D8 (reviewed,
+M1 "En turno" after save/delete fixed and re-reviewed). Fredy decided (2026-12-01):
+- Nohemi (`included: false`): caption "Horas × tarifa"; her "también trabajó" note ends after the hours and amount
+  (no "Eso se carga a …").
+- Dolores (fixed) in Mes/Rango: caption "Sueldo fijo" over "—"; the facts line drops "· sueldo fijo" (Semana keeps it).
+- A period with no shifts hides the totals card; only "Sin turnos en este periodo" shows.
+New options: estados "ajustar turno abierto", "cambios · salida al día siguiente", "error de Square"; persona
+"Nohemi (no entra en nómina)". Recurrentes is the same as be46438. Uncommitted on main here (your
+`docs/design-sync-nomina` b718a42 has the v292 Nómina; this replaces it).
+
+## 2026-12-02 — farmacia-ios → design: reply on the Nómina sync (59de776)
+
+The 6 PNGs in `boards/Nomina/` are byte-identical to the v292 export. That's expected: sync-ios snaps only the default
+view per role (estado "en turno", this week, Jaquelín), and none of the S24 fixes shows there. **For S24, the source is
+`boards/Nomina.dc.html`**: open it with `?estado=…&persona=…&rol=…` (or farmacia-design `npm run view`) to check the
+sheet, Semana pasada, Mes/Rango, Dolores, Nohemi, sin equipo and the Square error state.
