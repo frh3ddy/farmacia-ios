@@ -1,0 +1,113 @@
+import Foundation
+import Testing
+@testable import FarmaciaKit
+
+/// Editar producto (S38 #21): PATCH /products/:id takes only what changed; `''` clears,
+/// `null` is a 400, and `name` never goes with `useGeneratedName`.
+struct ProductEditDraftTests {
+    let draft = ProductEditDraft(name: "Gasa 10x10", description: "Estéril", categoryId: "cat-1",
+                                 sku: "GASA-10", gtin: "7503003406051")
+
+    func json(_ draft: ProductEditDraft) throws -> [String: Any] {
+        try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(draft.body)) as? [String: Any])
+    }
+
+    @Test("given nothing changed, should send an empty body, not be dirty, and not save")
+    func untouched() throws {
+        #expect(try json(draft).isEmpty)
+        #expect(!draft.isDirty)
+        #expect(!draft.canSave)
+    }
+
+    @Test("given only the SKU changed, should send only sku (trimmed)")
+    func onlyChanged() throws {
+        var edit = draft
+        edit.sku = "  GASA-11 "
+        #expect(try json(edit) as NSDictionary == ["sku": "GASA-11"])
+        #expect(edit.canSave)
+    }
+
+    @Test("given a field edited back to its value (or only spaces added), should not be dirty")
+    func editedBack() {
+        var edit = draft
+        edit.name = " Gasa 10x10 "
+        edit.sku = "X"
+        edit.sku = "GASA-10"
+        #expect(!edit.isDirty)
+    }
+
+    @Test("given description, SKU, code and category emptied, should send '' for each, never null")
+    func clears() throws {
+        var edit = draft
+        edit.description = "  "
+        edit.sku = ""
+        edit.gtin = ""
+        edit.categoryId = ""
+        let body = try json(edit)
+        #expect(body as NSDictionary == ["description": "", "sku": "", "gtin": "", "categoryId": ""])
+        #expect(!body.values.contains { $0 is NSNull })
+    }
+
+    @Test("given a product with no description, typing one should send it; leaving it blank sends nothing")
+    func fromNil() throws {
+        let bare = ProductEditDraft(name: "Algodón", description: nil, categoryId: nil, sku: nil, gtin: nil)
+        #expect(try json(bare).isEmpty)
+        var edit = bare
+        edit.description = "Rollo"
+        edit.categoryId = "cat-2"
+        #expect(try json(edit) as NSDictionary == ["description": "Rollo", "categoryId": "cat-2"])
+    }
+
+    @Test("given 'Usar nombre generado' on, should send useGeneratedName only, never with name")
+    func generatedName() throws {
+        var edit = draft
+        edit.name = "Otro nombre"
+        edit.useGeneratedName = true
+        let body = try json(edit)
+        #expect(body["useGeneratedName"] as? Bool == true)
+        #expect(body["name"] == nil)
+        #expect(edit.canSave)
+    }
+
+    @Test("given a blank name, should not save (the generated name doesn't need one)")
+    func blankName() {
+        var edit = draft
+        edit.name = "  "
+        #expect(edit.isDirty)
+        #expect(!edit.canSave)
+        edit.useGeneratedName = true
+        #expect(edit.canSave)
+    }
+
+    @Test("given a code of 8, 12, 13 or 14 digits, should be valid",
+          arguments: ["75030034", "750300340605", "7503003406099", "17503003406099"])
+    func validCodes(code: String) {
+        var edit = draft
+        edit.gtin = code
+        #expect(edit.gtinError == nil)
+        #expect(edit.canSave)
+    }
+
+    @Test("given a code that isn't 8, 12, 13 or 14 digits, should say so and not save",
+          arguments: ["1234567", "123456789", "75030034060A", "750300340605512"])
+    func invalidCodes(code: String) {
+        var edit = draft
+        edit.gtin = code
+        #expect(edit.gtinError == "El código de barras debe tener 8, 12, 13 o 14 dígitos")
+        #expect(!edit.canSave)
+    }
+
+    @Test("given 0 + 13 digits, should send the 13 (the API stores the 13)")
+    func leadingZero() throws {
+        var edit = draft
+        edit.gtin = "07503003406099"
+        #expect(try json(edit) as NSDictionary == ["gtin": "7503003406099"])
+    }
+
+    @Test("given 0 + the current 13-digit code, should not be a change")
+    func leadingZeroSame() {
+        var edit = draft
+        edit.gtin = "07503003406051"
+        #expect(!edit.isDirty)
+    }
+}
