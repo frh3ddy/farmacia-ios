@@ -147,7 +147,8 @@
 		FF00000100000002 /* SwiftyCrop in Frameworks */ = {isa = PBXBuildFile; productRef = FF00000200000002 /* SwiftyCrop */; };
 		FF00000100000003 /* FarmaciaKit in Frameworks */ = {isa = PBXBuildFile; productRef = FF00000200000003 /* FarmaciaKit */; };
 		GG00000100000001 /* Payroll.swift in Sources */ = {isa = PBXBuildFile; fileRef = GG00000200000001 /* Payroll.swift */; };
-		GG00000100000002 /* PayrollView.swift in Sources */ = {isa = PBXBuildFile; fileRef = GG00000200000002 /* PayrollView.swift */; };
+		GG00000100000002 /* NominaView.swift in Sources */ = {isa = PBXBuildFile; fileRef = GG00000200000002 /* NominaView.swift */; };
+		D24000000000000000000101 /* NominaViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D24100000000000000000101 /* NominaViewModel.swift */; };
 		GG00000100000003 /* PayrollViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = GG00000200000003 /* PayrollViewModel.swift */; };
 		JJ00000100000001 /* NetworkMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = JJ00000200000001 /* NetworkMonitor.swift */; };
 		JJ00000100000002 /* OfflineQueueManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = JJ00000200000002 /* OfflineQueueManager.swift */; };
@@ -296,7 +297,8 @@
 		F100000100000057 /* DeviceManagementView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceManagementView.swift; sourceTree = "<group>"; };
 		F100000100000058 /* OpeningCountSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpeningCountSection.swift; sourceTree = "<group>"; };
 		GG00000200000001 /* Payroll.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Payroll.swift; sourceTree = "<group>"; };
-		GG00000200000002 /* PayrollView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PayrollView.swift; sourceTree = "<group>"; };
+		GG00000200000002 /* NominaView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NominaView.swift; sourceTree = "<group>"; };
+		D24100000000000000000101 /* NominaViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NominaViewModel.swift; sourceTree = "<group>"; };
 		GG00000200000003 /* PayrollViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PayrollViewModel.swift; sourceTree = "<group>"; };
 		JJ00000200000001 /* NetworkMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkMonitor.swift; sourceTree = "<group>"; };
 		JJ00000200000002 /* OfflineQueueManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineQueueManager.swift; sourceTree = "<group>"; };
@@ -338,7 +340,8 @@
 				D21100000000000000000106 /* SnoozeStore.swift */,
 				D21100000000000000000201 /* GastoNuevoView.swift */,
 				D21100000000000000000202 /* GastoNuevoViewModel.swift */,
-				GG00000200000002 /* PayrollView.swift */,
+				GG00000200000002 /* NominaView.swift */,
+				D24100000000000000000101 /* NominaViewModel.swift */,
 				GG00000200000003 /* PayrollViewModel.swift */,
 			);
 			path = Views;
@@ -910,7 +913,8 @@
 				EE00000100000009 /* ProductPhotoPreviewView.swift in Sources */,
 				DD00000100000006 /* ProductPhotoFlow.swift in Sources */,
 				GG00000100000001 /* Payroll.swift in Sources */,
-				GG00000100000002 /* PayrollView.swift in Sources */,
+				GG00000100000002 /* NominaView.swift in Sources */,
+				D24000000000000000000101 /* NominaViewModel.swift in Sources */,
 				GG00000100000003 /* PayrollViewModel.swift in Sources */,
 				CA00000100000001 /* CachedProduct.swift in Sources */,
 				CA00000100000002 /* ProductCacheManager.swift in Sources */,

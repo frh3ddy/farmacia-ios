@@ -108,16 +108,3 @@ struct PayrollSummaryResponse: Decodable {
     let success: Bool
     let data: PayrollSummary
 }
-
-// MARK: - Shift Update
-
-struct UpdateShiftTimesRequest: Encodable {
-    let startAt: String?
-    let endAt: String?
-}
-
-struct ShiftUpdateResponse: Decodable {
-    let success: Bool
-    let message: String
-    let data: ShiftSummary
-}

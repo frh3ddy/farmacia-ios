@@ -133,7 +133,7 @@ public struct DueRow: Equatable, Sendable, Identifiable {
     }
 
     /// "Jaquelín Pérez" → "Jaquelín"; "María Dolores Santamaria" → "Dolores" (a leading María is part of a double name).
-    private static func shortName(_ full: String) -> String {
+    static func shortName(_ full: String) -> String {
         let words = full.split(separator: " ").map(String.init)
         guard let first = words.first else { return full }
         if words.count > 2, first.folding(options: .diacriticInsensitive, locale: nil).lowercased() == "maria" { return words[1] }

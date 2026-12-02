@@ -140,8 +140,11 @@ struct PaySheet: View {
         }
         Section {
             Text(draft.payrollNote).font(.footnote).foregroundStyle(Color.ds.muted)
-            // Today's Nómina until S24 (D5).
-            NavigationLink("Revisar turnos") { PayrollView() }.font(.footnote.weight(.semibold))
+            // S24: Nómina on the first person still checked and this week (Fredy 2026-12-02).
+            NavigationLink("Revisar turnos") {
+                NominaView(initialMemberId: draft.reviewTarget.memberId, initialWeek: draft.reviewTarget.week)
+                    .environmentObject(AuthManager.shared)
+            }.font(.footnote.weight(.semibold))
             DatePicker("Pagado el", selection: Binding(
                 get: { model.draft.map { Self.date(from: $0.payDate) } ?? .now },
                 set: { picked in model.draft?.setPayDate(StoreDay.today(now: picked)) }),

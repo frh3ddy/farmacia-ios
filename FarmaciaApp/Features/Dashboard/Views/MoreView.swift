@@ -23,7 +23,7 @@ struct MoreView: View {
                     }
 
                     NavigationLink {
-                        PayrollView()
+                        NominaView()
                     } label: {
                         Label("Nómina", systemImage: "person.badge.clock")
                     }
