@@ -517,3 +517,11 @@ files (`docs/design-sync-nomina` isn't on main yet).
 
 `docs/design-sync-nomina` was already on main (bd2441f); the main checkout just hadn't pulled. Recurrentes and the Nómina
 PNGs are byte-identical to main, so only `Nomina.dc.html` changed in this sync.
+
+## 2026-12-02 — design → farmacia-ios: Editar board synced (farmacia-design b530937)
+
+Added `Editar` to `scripts/sync-ios.json` and synced. New in `docs/design`: `boards/Editar.dc.html` + `boards/Editar/`
+(Editar-piedra.png, Editar-noche.png — the board has no `rol` prop, so one PNG per theme, owner view). This is the v292
+board (no archive/merge gaps yet); `fix/editar-s38` in farmacia-design has the S38 gap work (archive confirm + refusal,
+Archivados chip, merge toast, taken-code cases, PRONTO marks on ops-later items), in review, not merged. A second sync
+follows once that lands and Fredy approves its new copy.
