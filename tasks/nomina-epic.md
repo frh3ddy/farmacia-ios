@@ -454,6 +454,12 @@ Dolores (FIXED $1,000 home Oriente), Karla (no shifts), now = lunes 23 nov 2026 
 - Low: two people editing the same shift: the last save wins (ops PUT writes with the version it just read).
 - Low: `ExpenseFormView` still loads payroll through the old `PayrollViewModel` (Double money); redo with that form.
 - Low: a 401 without a body also reads "No tienes acceso a esta sucursal." in this screen (`.unauthorized` is shared).
+- Low (ops 326237d, live 2026-12-02): a manager who is only a cashier at the shift's store gets 403 "Tu rol en esa
+  sucursal no permite esto" on shift PUT/DELETE, but the app shows "No tienes acceso a esta sucursal." (`NetworkError.from`
+  drops a 403's body). The edit is still refused. Fix: read the 403's `code` in `NetworkError.from` (all screens), test
+  first.
+- Note (ops 326237d): GET /labor/team-members now trims a manager's staff and `locations[]` on the server, so D1's
+  client-side filter is a no-op. Left in place.
 - Low (L4, review): a shift the app can't decode (no readable start) is dropped from the summary instead of failing
   it, so the rows (and the total) could miss it silently.
 
