@@ -80,9 +80,7 @@ struct NominaView: View {
                 Task { await model.refresh() }
             }
         case .failed(let message):
-            RetryCard(message: message) { Task { await model.refresh() } }
-                .padding(.horizontal, DS.Space.gutterList)
-                .padding(.top, DS.Space.s6)
+            LoadErrorCard(message: message) { Task { await model.refresh() } }
         case .loaded:
             if let stale = model.teamStaleAt ?? staleSummaryAt {
                 staleBanner(stale)
@@ -262,12 +260,11 @@ struct NominaView: View {
                 model.loadSummary()
             }
         case .failed(let message):
-            RetryCard(message: message) { model.loadSummary() }
-                .padding(.horizontal, DS.Space.gutterList)
-                .padding(.top, DS.Space.s5)
+            LoadErrorCard(message: message) { model.loadSummary() }
         case .loaded:
             if let s = model.summary(offline: offline) {
-                totals(s)
+                // The card hides when the period has no shifts (Fredy 2026-12-01).
+                if s.showsTotals { totals(s) }
                 shifts(s)
             }
         }
@@ -359,6 +356,26 @@ private struct Note: View {
         .padding(DS.Space.s4)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.ds.line2, in: .rect(cornerRadius: 8))
+    }
+}
+
+/// "error de Square": online, but Square (or the API) didn't answer.
+private struct LoadErrorCard: View {
+    let message: String
+    let retry: () -> Void
+
+    var body: some View {
+        VStack(spacing: DS.Space.s4) {
+            Image(systemName: "exclamationmark.triangle").font(.title2).foregroundStyle(Color.ds.faint)
+            Text("No se pudo cargar de Square").font(.headline).foregroundStyle(Color.ds.ink)
+            Text(message).font(.footnote).foregroundStyle(Color.ds.muted).multilineTextAlignment(.center)
+            Button("Reintentar", action: retry).buttonStyle(.borderedProminent).tint(Color.ds.ink)
+        }
+        .padding(DS.Space.s7)
+        .frame(maxWidth: .infinity)
+        .dsCardBackground()
+        .padding(.horizontal, DS.Space.gutterList)
+        .padding(.top, DS.Space.s5)
     }
 }
 
@@ -473,10 +490,16 @@ private struct ShiftSheet: View {
                     }
                 }
                 if let salida = edit.salida {
-                    DatePicker(selection: Binding(get: { salida }, set: { model.edit?.setSalida($0) }),
-                               displayedComponents: .hourAndMinute) {
-                        Text("Salida" + edit.salidaDayText)
+                    // As the board: the time, then "+1 día" when the salida is on a later day.
+                    HStack {
+                        DatePicker("Salida", selection: Binding(get: { salida }, set: { model.edit?.setSalida($0) }),
+                                   displayedComponents: .hourAndMinute)
+                        if edit.salidaIsNextDay {
+                            Text(edit.salidaDayText.trimmingCharacters(in: .whitespaces))
+                                .font(.footnote.weight(.semibold)).foregroundStyle(Color.ds.ink2)
+                        }
                     }
+                    .accessibilityElement(children: .combine)
                 }
             }
             .environment(\.timeZone, StoreClock.timeZone)
@@ -487,18 +510,18 @@ private struct ShiftSheet: View {
                         LabeledContent(line.label) { Text(line.value).monospaced().fontWeight(.semibold) }
                     }
                 } else {
-                    LabeledContent("Duración · pago") { Text(edit.durationNow).monospaced().fontWeight(.semibold) }
+                    LabeledContent(edit.durationLabel) { Text(edit.durationNow).monospaced().fontWeight(.semibold) }
                 }
             } header: {
                 if edit.isChanged { Text("Vas a cambiar") }
             }
             .font(.footnote)
 
+            if let error = edit.error ?? model.sheetError {
+                Text(error).font(.footnote.weight(.semibold)).foregroundStyle(Color.ds.out)
+            }
             if let note = edit.pastWeekNote(today: .today()) {
                 Text(note).font(.footnote).foregroundStyle(Color.ds.ink2)
-            }
-            if let error = edit.error ?? model.sheetError {
-                Text(error).font(.footnote).foregroundStyle(Color.ds.out)
             }
 
             Section {

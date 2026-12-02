@@ -195,7 +195,7 @@ struct NominaSummaryTests {
         let closed = PayrollSummaryRecord.Shift(id: "n", day: s.day, startAt: s.startAt,
                                                 endAt: F.at(17, "06:00"), workedMinutes: 480, hourlyRate: 25,
                                                 cost: 200, locationId: "ori", locationName: "Oriente")
-        #expect(F.summary([closed]).rows.first?.range == "10:00 p.m. – 6:00 a.m. (+1 día)")
+        #expect(F.summary([closed]).rows.first?.range == "10:00 p.m. – 6:00 a.m. +1 día")
     }
 
     @Test("given a shift that ends two days later, the row says +2 días")
@@ -203,6 +203,46 @@ struct NominaSummaryTests {
         let s = PayrollSummaryRecord.Shift(id: "n", day: StoreDay(year: 2026, month: 11, day: 16), startAt: F.at(16, "22:00"),
                                            endAt: F.at(18, "06:00"), workedMinutes: 1920, hourlyRate: 25, cost: 800,
                                            locationId: "ori", locationName: "Oriente")
-        #expect(F.summary([s]).rows.first?.range == "10:00 p.m. – 6:00 a.m. (+2 días)")
+        #expect(F.summary([s]).rows.first?.range == "10:00 p.m. – 6:00 a.m. +2 días")
+    }
+
+    // Board sync (canvas 59de776) and Fredy 2026-12-01.
+    static let nohemiOff = F.config(#"{"teamMemberId":"noh","included":false,"mode":"HOURS"}"#)
+
+    @Test("given Nohemi out of payroll, caption Horas × tarifa and the Lolita note without Eso se carga")
+    func nohemi() {
+        let s = F.summary(name: "Nohemi", config: Self.nohemiOff)
+        #expect(s.caption == "Horas × tarifa")
+        #expect(s.elsewhere == "Nohemi también trabajó en Farmacia Lolita: 1 turno, 6:58 h ($174.17).")
+    }
+
+    @Test("given Dolores fixed in Mes, facts without · sueldo fijo; in Semana, with it")
+    func fixedFacts() {
+        let five = Array(F.week.prefix(5))
+        #expect(F.summary(five, name: "Dolores", config: F.doloresFixed, period: .month(offset: 0)).facts
+                == "5 días · 35:01 h · solo en Oriente")
+        #expect(F.summary(five, name: "Dolores", config: F.doloresFixed).facts == "5 días · 35:01 h · sueldo fijo · solo en Oriente")
+    }
+
+    @Test("given no shifts, the totals card hides; given only other-store shifts (owner, Oriente), it shows for the note")
+    func showsTotals() {
+        #expect(!F.summary([]).showsTotals)
+        #expect(F.summary().showsTotals)
+        #expect(F.summary([F.week[5]]).showsTotals)
+        #expect(!F.summary([F.week[5]], role: .manager).showsTotals)
+    }
+
+    @Test("given a fixed salary with an open shift, no open-shift footer sentence")
+    func fixedOpenFooter() {
+        let s = F.summary([F.shift("now", day: 23, "08:00", nil, cost: "192.50")], name: "Dolores", config: F.doloresFixed,
+                          period: .week(offset: 0))
+        #expect(s.footer == "Toca un turno para corregir la entrada o la salida.")
+    }
+
+    @Test("given Todas and shifts at one store only, facts say solo en that store")
+    func allOneStore() {
+        let s = F.summary(Array(F.week.prefix(5)), scope: .all)
+        #expect(s.facts == "5 días · 35:01 h · $25.00 por hora · solo en Oriente")
+        #expect(s.caption == "Total a pagar · las dos sucursales")
     }
 }

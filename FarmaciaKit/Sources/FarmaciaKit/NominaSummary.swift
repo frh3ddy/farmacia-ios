@@ -86,6 +86,9 @@ public struct NominaSummary: Equatable, Sendable {
     /// Whether a shift's cost is the person's pay (not a fixed salary, and Square has a rate): the sheet's "Pago del día".
     public let paysByHour: Bool
 
+    /// The totals card: hidden when the period has no shifts in scope, unless the other-store note has something to say.
+    public var showsTotals: Bool { !rows.isEmpty || elsewhere != nil }
+
     static let openFooter = "El turno abierto cuenta hasta ahora; el total cambia hasta que marque salida. "
 
     public static func make(_ input: Input) -> NominaSummary {
@@ -130,11 +133,19 @@ public struct NominaSummary: Equatable, Sendable {
         let storeCount = input.storeNames.count
         let allStores = storeCount == 2 ? "las dos sucursales" : "las \(storeCount) sucursales"
         let here = input.scope.storeId.flatMap { input.storeNames[$0] } ?? ""
+        let excluded = input.config?.included == false
         let caption = isFixed ? (isWeek ? "Sueldo de la semana" : "Sueldo fijo")
+            : excluded ? "Horas × tarifa"
             : input.scope == .all ? "Total a pagar · \(allStores)" : "Se carga a \(here)"
-        let where_ = input.scope == .all ? allStores : "solo en \(here)"
-        let pay = isFixed ? "sueldo fijo" : "\(ExpenseFormat.money(input.hourlyRate)) por hora"
-        let facts = "\(days) \(days == 1 ? "día" : "días") · \(ExpenseFormat.hours(minutes: minutes)) · \(pay) · \(where_)"
+        let worked = Array(Set(shown.map(storeName))).sorted()
+        let where_: String
+        if input.scope != .all { where_ = "solo en \(here)" }
+        else if worked.count == 1 { where_ = "solo en \(worked[0])" }
+        else { where_ = worked.count == 2 ? "las dos sucursales" : "las \(worked.count) sucursales" }
+        // A fixed salary over a month or a range says nothing about pay (Fredy 2026-12-01).
+        let pay: String? = isFixed ? (isWeek ? "sueldo fijo" : nil) : "\(ExpenseFormat.money(input.hourlyRate)) por hora"
+        let facts = ["\(days) \(days == 1 ? "día" : "días")", ExpenseFormat.hours(minutes: minutes), pay, where_]
+            .compactMap { $0 }.joined(separator: " · ")
 
         var split: [SplitLine] = []
         if input.scope == .all, !isFixed {
@@ -160,14 +171,16 @@ public struct NominaSummary: Equatable, Sendable {
             } else {
                 let money = ExpenseFormat.money(others.reduce(Decimal(0)) { $0 + $1.cost })
                 let live = others.contains(where: \.isOpen) ? ", en turno ahora" : ""
-                elsewhere = "\(name) también trabajó en \(other): \(turns), \(otherHours) (\(money))\(live). Eso se carga a \(other); velo en «Todas»."
+                // Out of payroll: nothing is charged anywhere, so no "Eso se carga a …" (Fredy 2026-12-01).
+                let charged = excluded ? "." : ". Eso se carga a \(other); velo en «Todas»."
+                elsewhere = "\(name) también trabajó en \(other): \(turns), \(otherHours) (\(money))\(live)\(charged)"
             }
         }
 
         let fixedNote = fixedAmount.map {
             "\(name) tiene sueldo fijo de \(ExpenseFormat.money($0)) por semana (Recurrentes › Nómina). Sus turnos se ven aquí, pero no cambian el pago. Se carga a \(home), su sucursal."
         }
-        let excludedNote = input.config?.included == false
+        let excludedNote = excluded
             ? "\(name) no entra en la nómina (Recurrentes › Nómina). Sus turnos se ven aquí, pero no se pagan por nómina." : nil
         let noRate = input.hourlyRate == 0 && !shown.isEmpty && !isFixed
         let noRateNote = noRate
@@ -177,7 +190,7 @@ public struct NominaSummary: Equatable, Sendable {
         let footer: String
         if input.offline { footer = "Sin conexión: los turnos no se pueden ajustar." }
         else if !(input.role == .owner || input.role == .manager) { footer = "Solo el dueño o el encargado ajustan turnos." }
-        else { footer = (anyOpen ? openFooter : "") + "Toca un turno para corregir la entrada o la salida." }
+        else { footer = (anyOpen && !isFixed ? openFooter : "") + "Toca un turno para corregir la entrada o la salida." }
 
         let b = input.period.bounds(today: input.today)
         let from = b.lowerBound.month == b.upperBound.month && b.lowerBound.year == b.upperBound.year

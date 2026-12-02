@@ -40,6 +40,8 @@ public struct ShiftEdit: Equatable, Sendable {
     /// Days from the shift's day to the salida's. Kept from the shift (a closed shift may pass midnight or last more
     /// than a day) until the salida is picked; nil then: "earlier than the entrada = next day".
     private var salidaDays: Int?
+    /// The closed shift's own offset; ≥ 1 means it already spans days, and picking a salida keeps that day (L7).
+    private let originalSalidaDays: Int?
 
     public init(shift: PayrollSummaryRecord.Shift, personName: String, storeName: String, paysByHour: Bool, now: Date) {
         self.shift = shift
@@ -50,6 +52,7 @@ public struct ShiftEdit: Equatable, Sendable {
         entradaMinute = Self.minuteOfDay(shift.startAt)
         salidaMinute = shift.endAt.map(Self.minuteOfDay)
         salidaDays = shift.endAt.map { shift.day.days(until: StoreDay.today(now: $0)) }
+        originalSalidaDays = salidaDays
     }
 
     // MARK: Fields
@@ -67,7 +70,7 @@ public struct ShiftEdit: Equatable, Sendable {
 
     public var hasSalida: Bool { salidaMinute != nil }
     public var salidaIsNextDay: Bool { hasSalida && salidaOffset > 0 }
-    /// " (+1 día)", " (+2 días)", or "" on the entrada's day.
+    /// " +1 día", " +2 días", or "" on the entrada's day.
     public var salidaDayText: String { hasSalida ? Self.laterDayText(salidaOffset) : "" }
     /// The switch is only for an open shift: on adds the salida; a closed shift can't be reopened.
     public var showsSwitch: Bool { shift.isOpen }
@@ -76,10 +79,11 @@ public struct ShiftEdit: Equatable, Sendable {
     /// The hour and minute of `picked` (store clock) on the shift's day.
     public mutating func setEntrada(_ picked: Date) { entradaMinute = Self.minuteOfDay(picked) }
 
-    /// The hour and minute of `picked`; earlier than the entrada means the next day.
+    /// The hour and minute of `picked`. A closed shift that already spans days keeps its salida's day (a 25 h shift
+    /// stays 25 h-ish); a same-day or open shift reads a time earlier than the entrada as the next day.
     public mutating func setSalida(_ picked: Date) {
         salidaMinute = Self.minuteOfDay(picked)
-        salidaDays = nil
+        salidaDays = (originalSalidaDays ?? 0) >= 1 ? originalSalidaDays : nil
     }
 
     public mutating func setHasSalida(_ on: Bool) {
@@ -132,6 +136,8 @@ public struct ShiftEdit: Equatable, Sendable {
         return lines
     }
 
+    public var durationLabel: String { paysByHour ? "Duración · pago" : "Duración" }
+
     /// "6:48 · $170.00" when nothing changed.
     public var durationNow: String {
         NominaSummary.clock(oldMinutes) + (paysByHour ? " · \(ExpenseFormat.money(pay(oldMinutes)))" : "")
@@ -180,12 +186,12 @@ public struct ShiftEdit: Equatable, Sendable {
                                            hour: minute / 60, minute: minute % 60))!
     }
 
-    /// " (+1 día)", " (+2 días)"; "" for the same day.
+    /// " +1 día", " +2 días"; "" for the same day (as the board: "12:05 a.m. +1 día").
     static func laterDayText(_ days: Int) -> String {
         switch days {
         case ...0: ""
-        case 1: " (+1 día)"
-        default: " (+\(days) días)"
+        case 1: " +1 día"
+        default: " +\(days) días"
         }
     }
 

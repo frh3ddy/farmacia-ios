@@ -144,7 +144,7 @@ struct ShiftEditTests {
         #expect(e.diff.contains(.init(label: "Duración", value: "25:00 → 24:30")))
     }
 
-    @Test("given an exactly 24 h closed shift, untouched, no error; its salida edited to the entrada's time, the error")
+    @Test("given an exactly 24 h closed shift, untouched, no error; its salida picked at the same time, still unchanged")
     func exactly24() {
         let day = PayrollSummaryRecord.Shift(id: "d", day: StoreDay(year: 2026, month: 11, day: 16),
                                              startAt: F.at(16, "08:00"), endAt: F.at(17, "08:00"), workedMinutes: 1440,
@@ -153,14 +153,53 @@ struct ShiftEditTests {
         #expect(e.error == nil)
         #expect(!e.isChanged)
         e.setSalida(F.at(17, "08:00"))
-        #expect(e.error == "La salida debe ser después de la entrada.")
+        #expect(e.error == nil)
+        #expect(!e.isChanged)
     }
 
-    @Test("given a 25 h shift whose salida is edited to 9:30 p.m., the earlier-time rule applies: same day as entrada")
-    func longSalidaEdited() {
+    // L7 (review): picking a salida on a shift that already spans days keeps its day offset.
+    @Test("given a 25 h shift with 9:30 p.m. picked, 25:30 h, not 1:30")
+    func longSalidaPicked() {
         var e = edit(Self.long)
-        e.setSalida(F.at(17, "21:30"))
-        #expect(e.salida == F.at(16, "21:30"))
-        #expect(e.body == ShiftUpdateBody(startAt: nil, endAt: "2026-11-16T21:30:00-06:00"))
+        e.setSalida(F.at(16, "21:30"))
+        #expect(e.salida == F.at(17, "21:30"))
+        #expect(e.diff.contains(.init(label: "Duración", value: "25:00 → 25:30")))
+        #expect(e.body == ShiftUpdateBody(startAt: nil, endAt: "2026-11-17T21:30:00-06:00"))
+    }
+
+    @Test("given a 25 h shift with the picker scrolled away and back to 9:00 p.m., unchanged and not isChanged")
+    func longPickerBack() {
+        var e = edit(Self.long)
+        e.setSalida(F.at(16, "06:00"))
+        e.setSalida(F.at(16, "21:00"))
+        #expect(e.salida == F.at(17, "21:00"))
+        #expect(!e.isChanged)
+        #expect(e.body == nil)
+    }
+
+    @Test("given a 73 h shift with a time picked, it keeps its 3 days")
+    func threeDays() {
+        let long = PayrollSummaryRecord.Shift(id: "l", day: StoreDay(year: 2026, month: 11, day: 16),
+                                              startAt: F.at(16, "20:00"), endAt: F.at(19, "21:00"), workedMinutes: 4380,
+                                              hourlyRate: 25, cost: 1825, locationId: "ori", locationName: "Oriente")
+        var e = edit(long)
+        e.setSalida(F.at(16, "22:00"))
+        #expect(e.salida == F.at(19, "22:00"))
+        #expect(e.salidaDayText == " +3 días")
+    }
+
+    @Test("given a same-day shift with a time before the entrada picked, still +1 día")
+    func sameDayEarlier() {
+        var e = edit()
+        e.setSalida(F.at(16, "07:00"))
+        #expect(e.salida == F.at(17, "07:00"))
+        #expect(e.salidaDayText == " +1 día")
+        #expect(e.diff.first == .init(label: "Salida", value: "2:48 p.m. → 7:00 a.m. +1 día"))
+    }
+
+    @Test("given a fixed salary or no rate, the label reads Duración; else Duración · pago")
+    func durationLabel() {
+        #expect(edit().durationLabel == "Duración · pago")
+        #expect(edit(paysByHour: false).durationLabel == "Duración")
     }
 }

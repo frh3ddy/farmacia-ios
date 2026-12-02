@@ -405,6 +405,26 @@ Dolores (FIXED $1,000 home Oriente), Karla (no shifts), now = lunes 23 nov 2026 
   - **L5:** the Rango sheet hangs off the period bar, not next to the shift sheet on the ScrollView. **L6:** Cancelar is
     disabled while saving.
 
+- **Board sync (canvas 59de776, design review), 2026-12-02:**
+  - **L7 (review):** picking a salida on a closed shift that already spans days keeps its day offset (a 25 h shift with
+    9:30 p.m. picked is 25:30 h; scrolling the picker away and back leaves it unchanged); "earlier than the entrada =
+    next day" only applies to same-day and open shifts.
+  - "+1 día" reads as the board: "6:00 a.m. +1 día" in rows and the diff, and next to the Salida picker ("+2 días",
+    "+3 días" for longer).
+  - The sheet's unchanged line reads "Duración" (no "· pago") for a fixed salary or no rate; the error sits above the
+    paid-week line, as drawn.
+  - The open-shift footer sentence is hidden for a fixed salary.
+  - In "Todas", a person who worked at one store only reads "· solo en {sucursal}"; two or more read "· las dos
+    sucursales" / "· las {n} sucursales" from the stores worked.
+  - "error de Square": a card "No se pudo cargar de Square" with the reason ("Square no respondió. Intenta de nuevo en
+    un momento.") and Reintentar, for the team and the summary.
+  - Checked: after a saved edit or delete the app refetches the summary **and** active shifts, so "En turno ahora" and
+    the chip dot update (`refetchAfterChange`).
+  - Compared with the board's new states: "ajustar turno abierto" (switch, no salida row) and "cambios · salida al día
+    siguiente" match; persona Nohemi matches after the fixes above. Left as is: the board's entrada and salida are
+    tap-to-bump fields with no date (the app uses iOS time pickers), and the board shows the "sin tarifa" note for a
+    fixed salary too (the app hides it: the rate doesn't change a fixed salary).
+
 ## Decisions after the build (Fredy, 2026-12-02)
 
 - A fixed salary in Mes and Rango shows "—" (no proration). Confirmed.
@@ -412,15 +432,15 @@ Dolores (FIXED $1,000 home Oriente), Karla (no shifts), now = lunes 23 nov 2026 
   first person still checked, else the first; the occurrence's week) and `NominaStart.make` (that person if they have a
   chip, else the first chip; the week as `NominaPeriod.containing`, so last week is "Semana pasada"). `NominaView` takes
   `initialMemberId` and `initialWeek`; from Más it opens on the first chip and this week.
+- (2026-12-01, with the board sync, canvas 59de776) A person out of payroll (`included: false`, e.g. Nohemi): the
+  caption is "Horas × tarifa", and the "también trabajó" note ends after the hours and amount, with no "Eso se carga
+  a …".
+- (2026-12-01) A fixed salary in Mes and Rango: "Sueldo fijo" over "—", and the facts line drops "· sueldo fijo"
+  (Semana keeps it).
+- (2026-12-01) A period with no shifts hides the totals card: only "Sin turnos en este periodo" shows (the card stays for
+  the owner when the only shifts are at the other store, for the note).
 
 ## Open items
-
-- Low (review L7): on a multi-day shift any Salida edit drops the kept day offset (scrolling the picker away and back
-  turns 25 h into 1 h and enables "Guardar cambios"); the diff shows "Duración 25:00 → 1:00", so it isn't silent.
-- Low (review L8): if Por pagar's first checked person has no chip (e.g. a fixed salary homed here but not assigned in
-  Square), "Revisar turnos" opens on the first chip with no hint.
-- Low (review L9): a pending "Revisar turnos" target survives a failed or offline team load and can override a chip or
-  period the user picked before a later refresh succeeds.
 
 - Step 9 simulator smoke (coordinator): owner, manager, accountant; light and dark; offline with and without a cached
   period; Square sandbox shift edits (add a salida to an open shift, next-day salida, delete).
