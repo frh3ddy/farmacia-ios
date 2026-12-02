@@ -354,7 +354,11 @@ class Component extends DCLogic {
     var FIXED_WEEK = 100000;
     var fixedTotal = fixed && s.grain === 'semana';    // a month or a range isn't a whole number of weeks: no proration
     var showPay = !fixed && rate > 0;                  // the sheet's "Pago del día"
-    var NOW = 942; // minutes from midnight: lunes 23 nov, 3:42 p.m.
+    var NOW = 942; // minutes from midnight: lunes 23 nov, 3:42 p.m. The app shows durations and costs as of the last load
+    // (no live timer; pull to refresh updates them).
+    // Entrada and Salida are iOS time pickers in the app; tapping here bumps them. A closed shift's salida lands on the day
+    // nearest its old salida, never before the entrada; an open shift's salida earlier than the entrada is the next day
+    // ("+1 día" / "+2 días").
     // GET /labor/payroll-summary?teamMemberId&startDate&endDate (YYYY-MM-DD from the period, never weekOffset).
     // The dueño sends no locationId (every store); encargado and contador send the session store, so they only get
     // its shifts. Monday to Sunday, in the store's time zone. Minutes from midnight; a salida ≥ 1440 is the next day.
@@ -531,7 +535,7 @@ class Component extends DCLogic {
       canScope: isOwner && !blocked,
       scopeLine: scopeAll ? 'Turnos marcados en Square · ' + lasN(STORES.length) : 'Turnos marcados en Square en ' + HERE + (isOwner ? '' : ' · tu sucursal'),
       scopes: [['here', HERE], ['all', 'Todas']].map(function (g) { var on = (g[0] === 'all') === scopeAll; return { label: g[1], on: on, style: on ? 'background: var(--card); box-shadow: 0 1px 2px rgba(0,0,0,.08); color: var(--ink)' : 'color: var(--muted)', pick: function () { self.setState({ scope: g[0] }); } }; }),
-      noRate: rate === 0 && hasData,
+      noRate: rate === 0 && hasData && !fixed, // a fixed salary doesn't use the rate (S24 app)
       noRateText: who.short + ' no tiene tarifa por hora en Square, así que todo sale en $0. Ponla en Square › Personal › ' + who.short + ' › Pago.',
       hasShifts: shifts.length > 0, noShifts: hasData && shifts.length === 0,
       shiftCount: shifts.length ? String(shifts.length) : '',
