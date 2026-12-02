@@ -1,6 +1,6 @@
 # S38 Editar producto (#21) — epic
 
-Status: **draft, follows the board; waiting for Fredy on D1–D2 (and OK on the rest)**. Nothing built.
+Status: **draft, follows the board; D1–D2 decided by Fredy; D3–D9 waiting for his OK**. Nothing built.
 
 Board: farmacia-design `boards/Editar.dc.html` (canvas v292, 2310e3c). It is not synced into `docs/design/` yet
 (design session: add it to `sync-ios.json` after Fredy's OK). API: farmacia-ops `tasks/inventory-handoff.md`, #21
@@ -29,11 +29,13 @@ The app follows `boards/Editar.dc.html`. Board gaps went to ops (farmacia-ops ha
 canvas v292) gaps"): new category, "desde" dates, the taken-code lookup and the merge preview are agreed; Deshacer stays
 out (Fredy, 2026-12-01: merge has no undo). Two need Fredy (ops is asking him too):
 
-- **D1 Name from parts (F):** the board's "Nombre base" + chips (Marca, Medida, Estéril, Piezas). Ops: `baseName` +
-  `nameIncludes` flags, name = base + parts (stored as today). Reverses the 2026-11-30 "whole name" call. Needs D2.
-  Medications keep their generated name and "Usar nombre generado"; no chips for Medicamentos/Vitaminas.
-- **D2 Información del producto (F):** editable marca/medida/estéril/piezas for non-medication products (new columns;
-  marca reuses the laboratory). Medication fields stay out (they drive equivalents and the generated name).
+- **D1 Name (Fredy, 2026-12-02): both.** Whole-name editing stays (plus "Usar nombre generado" for medications), and
+  build-from-parts is added for products that have the parts. Ops shape (planned): `nameMode` WHOLE | PARTS, `baseName`
+  + `nameIncludes { brand, size, sterile, pieces }`; `name` always holds the result; existing products start WHOLE.
+- **D2 Información del producto (Fredy, 2026-12-02): non-medication fields only:** marca (laboratorio), medida,
+  estéril, piezas. Medication data stays as created.
+- Ops order: barcodes (+ "desde", + new category) → merge (+ preview) → product info + name from parts. Exact shapes are
+  posted before each slice is built.
 
 Proposed, as drawn unless noted:
 - **D3 Categoría:** pickers from `GET /products/categories`, with "+ Nueva categoría/subcategoría" once ops ships it;
@@ -49,7 +51,7 @@ Proposed, as drawn unless noted:
 - **D8 Who:** owner only; "Editar" in the detail toolbar. Other roles keep "Editar precio".
 - **D9 Order:** slice 1 Editar (name as today until D1/D2 land, categoría, SKU, código principal, descripción, precio,
   pausar) + slice 2 archive, both on live APIs. Slice 3 codes + new category, slice 4 merge, after ops builds them.
-  Slice 5 name parts and Información del producto, if Fredy says yes to D1/D2.
+  Slice 5 Información del producto + name from parts (a WHOLE/PARTS switch), after ops builds it.
 
 ## Slices and steps (TDD; logic in FarmaciaKit)
 
