@@ -66,6 +66,21 @@ public enum BarcodeLookup {
         return [code] + padded.filter { $0 != code }
     }
 
+    /// Every form of the code (`codeVariants`) searched, keeping each exact answer. The taken-code check needs all
+    /// of them: a first hit that is only this product must not hide another product's 14-digit form.
+    public static func exactResponses<Response>(
+        of code: String,
+        isExact: (Response) -> Bool,
+        _ search: (String) async throws -> Response
+    ) async throws -> [Response] {
+        var exact: [Response] = []
+        for variant in codeVariants(code) {
+            let response = try await search(variant)
+            if isExact(response) { exact.append(response) }
+        }
+        return exact
+    }
+
     /// Searches the server one form of the code at a time (`codeVariants`) until one
     /// is an exact SKU/barcode hit; otherwise returns the scanned form's response.
     public static func searchVariants<Response>(

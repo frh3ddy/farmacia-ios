@@ -340,7 +340,7 @@ struct EditProductView: View {
                 let response: ProductBarcodesResponse = try await APIClient.shared.request(
                     endpoint: .setProductBarcodes(id: product.id), body: codes.body)
                 self.codes = BarcodeEditDraft(response.data)
-                ProductCacheManager.shared.setExtraCodes(response.data.rowCodes, productId: product.id)
+                ProductCacheManager.shared.setExtraCodes(response.data.rowCodes, main: response.data.main?.code, productId: product.id)
                 saved = true
             }
             onChange(.saved)

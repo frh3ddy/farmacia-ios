@@ -155,17 +155,18 @@ final class ProductCacheManager {
         try? context.save()
     }
     
-    /// An archived product leaves the cache at once (the next sync's removedIds would too).
-    /// Editar saved the codes: GET /products/:id (the detail's refresh) doesn't carry them,
-    /// so the offline scan gets them here until the next sync sends the row.
-    func setExtraCodes(_ codes: [ProductBarcode], productId: String) {
+    /// Editar saved the codes: GET /products/:id (the detail's refresh) doesn't carry the extra ones, and the
+    /// main code may have changed, so the offline scan gets both here until the next sync sends the row.
+    func setExtraCodes(_ codes: [ProductBarcode], main: String?, productId: String) {
         guard let context = modelContext,
               let row = try? context.fetch(FetchDescriptor<CachedProduct>(predicate: #Predicate { $0.id == productId })).first
         else { return }
         row.extraCodesJSON = ProductBarcode.cacheData(codes)
+        row.gtin = main
         try? context.save()
     }
 
+    /// An archived product leaves the cache at once (the next sync's removedIds would too).
     func deleteProduct(id: String) {
         guard let context = modelContext else { return }
         try? context.delete(model: CachedProduct.self, where: #Predicate<CachedProduct> { $0.id == id })

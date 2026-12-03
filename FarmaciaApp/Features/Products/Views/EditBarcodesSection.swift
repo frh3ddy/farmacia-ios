@@ -215,15 +215,17 @@ struct EditBarcodesSection: View {
         }
         check = .checking
         do {
-            let found = try await BarcodeLookup.searchVariants(of: code, isExact: { $0.exactMatch == true && !$0.data.isEmpty }) {
+            // Every form of the code: a first exact hit that is only this product must not hide another
+            // product that has the 14-digit form.
+            let answers = try await BarcodeLookup.exactResponses(of: code, isExact: { $0.exactMatch == true && !$0.data.isEmpty }) {
                 let response: ProductListResponse = try await APIClient.shared.request(
                     endpoint: .listProducts,
                     queryParams: ["locationId": locationId, "search": $0, "exact": "true", "limit": "20"]
                 )
                 return response
             }
-            let candidates = found.response.data.map { TakenCode.Candidate(id: $0.id, name: $0.displayName, createdAt: $0.createdAt) }
-            let owner = TakenCode.owner(of: candidates, exactMatch: found.exact, thisProductId: productId)
+            let candidates = answers.flatMap(\.data).map { TakenCode.Candidate(id: $0.id, name: $0.displayName, createdAt: $0.createdAt) }
+            let owner = TakenCode.owner(of: candidates, exactMatch: !answers.isEmpty, thisProductId: productId)
             var stock: [StoreStock] = []
             if let owner { stock = await APIClient.shared.storeStock(productId: owner.id) }
             guard !Task.isCancelled else { return }

@@ -185,6 +185,21 @@ struct BarcodeSearchVariantsTests {
         #expect(found.response.results == ["Aguja gris"])
     }
 
+    @Test("given the 13-digit form hits only this product and the 14-digit form another's, should return both exact answers")
+    func everyExactForm() async throws {
+        let server = FakeServer(["4968420506013": (true, ["Esta"]), "04968420506013": (true, ["Otro"])])
+        let answers = try await BarcodeLookup.exactResponses(of: "4968420506013", isExact: { $0.exact }) { server.search($0) }
+        #expect(answers.map(\.results) == [["Esta"], ["Otro"]])
+        #expect(server.asked == BarcodeLookup.codeVariants("4968420506013"))
+    }
+
+    @Test("given no form matches exactly, should return no exact answers")
+    func noExactForms() async throws {
+        let server = FakeServer(["4968420506013": (false, ["Aguja rosa"])])
+        let answers = try await BarcodeLookup.exactResponses(of: "4968420506013", isExact: { $0.exact }) { server.search($0) }
+        #expect(answers.isEmpty)
+    }
+
     @Test("given no form matches exactly, should return the scanned form's results as not exact")
     func noneExact() async throws {
         let server = FakeServer(["4968420506013": (false, ["Aguja rosa"])])

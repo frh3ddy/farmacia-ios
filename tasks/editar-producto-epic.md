@@ -218,6 +218,13 @@ every product row, `PATCH gtin` still sets the main code.
   - `GET /products/:id` has no `barcodes` (only list, search, scan and sync rows do).
   - The archive 409s have no `code`; the app uses status + stock (no message text).
 
+- **Review fixes (reviewer agent, 2026-12-03):** (Medium) the taken-code check stopped at the first exact hit, so a code
+  stored here as 13 digits and by another product as 14 looked free: `BarcodeLookup.exactResponses` asks every form and
+  `TakenCode.owner` sees all of them (2 tests). (Medium) after saving codes the cache kept the old main code in `gtin`:
+  `setExtraCodes(_:main:productId:)` now writes it too. (Low) the misplaced doc comment on `deleteProduct`. Left as
+  Lows: a failed PUT after a good PATCH resends the (idempotent) PATCH on retry; only the first other owner is
+  described when several own a code; `ProductEditDraft` still takes `gtin`.
+
 ### Slice 4 — Fusionar productos
 API: `GET /products/:id/merge-preview?into=<keptId>`, `POST /products/:id/merge { intoProductId }` (owner). `squareLinks`
 replaces `archivedSquareItems`. No undo (Fredy 2026-12-01).
