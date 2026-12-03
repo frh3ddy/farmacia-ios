@@ -8,7 +8,8 @@ import Foundation
 // cashiers don't get them; Por Vencer they do. The En Riesgo / Por Vencer chip
 // counts come from the aging ids (`RiskSet`), "—" when those failed to load.
 // Pausados shows only when the server counts paused products (a server
-// without stock alerts doesn't know the filter).
+// without stock alerts doesn't know the filter). Archivados (S38) is the owner's:
+// the API refuses the filter to anyone else, and ignores search with it.
 
 public enum ProductFilter: String, CaseIterable, Sendable {
     case all = "Todos"
@@ -19,6 +20,7 @@ public enum ProductFilter: String, CaseIterable, Sendable {
     case expiringSoon = "Por Vencer"
     case lowMargin = "Margen Bajo"
     case paused = "Pausados"
+    case archived = "Archivados"
 
     /// The `filter` query value for GET /products; nil for Todos.
     public var apiValue: String? {
@@ -31,6 +33,7 @@ public enum ProductFilter: String, CaseIterable, Sendable {
         case .expiringSoon: return "expiring"
         case .lowMargin: return "lowMargin"
         case .paused: return "paused"
+        case .archived: return "archived"
         }
     }
 
@@ -41,15 +44,19 @@ public enum ProductFilter: String, CaseIterable, Sendable {
         case .outOfStock, .atRisk: .critical
         case .lowStock, .expiringSoon, .lowMargin: .caution
         case .inStock: .positive
-        case .paused: .neutral
+        case .paused, .archived: .neutral
         }
     }
 
-    public static func visible(canViewCosts: Bool, showsPaused: Bool = false) -> [ProductFilter] {
+    /// The chip's badge; Todos and Archivados have no count to show.
+    public var showsCount: Bool { self != .all && self != .archived }
+
+    public static func visible(canViewCosts: Bool, showsPaused: Bool = false, showsArchived: Bool = false) -> [ProductFilter] {
         allCases.filter { filter in
             switch filter {
             case .atRisk, .lowMargin: canViewCosts
             case .paused: showsPaused
+            case .archived: showsArchived
             default: true
             }
         }
@@ -57,8 +64,8 @@ public enum ProductFilter: String, CaseIterable, Sendable {
 
     /// `filter` if the role may use it, else Todos (e.g. after switching to a store
     /// where this employee is a cashier).
-    public static func coerced(_ filter: ProductFilter, canViewCosts: Bool, showsPaused: Bool = false) -> ProductFilter {
-        visible(canViewCosts: canViewCosts, showsPaused: showsPaused).contains(filter) ? filter : .all
+    public static func coerced(_ filter: ProductFilter, canViewCosts: Bool, showsPaused: Bool = false, showsArchived: Bool = false) -> ProductFilter {
+        visible(canViewCosts: canViewCosts, showsPaused: showsPaused, showsArchived: showsArchived).contains(filter) ? filter : .all
     }
 }
 

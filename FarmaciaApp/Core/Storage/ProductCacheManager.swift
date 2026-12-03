@@ -147,6 +147,13 @@ final class ProductCacheManager {
         try? context.save()
     }
     
+    /// An archived product leaves the cache at once (the next sync's removedIds would too).
+    func deleteProduct(id: String) {
+        guard let context = modelContext else { return }
+        try? context.delete(model: CachedProduct.self, where: #Predicate<CachedProduct> { $0.id == id })
+        try? context.save()
+    }
+
     // MARK: - Delta Sync
 
     private static let cursorKey = "products_sync_cursor"

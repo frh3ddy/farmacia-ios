@@ -126,6 +126,13 @@ enum APIEndpoint {
     case getProduct(id: String)
     case createProduct
     case updateProductPrice(id: String)
+    /// Editar producto (S38, owner): only the changed fields (ProductEditDraft.Body).
+    case updateProduct(id: String)
+    /// Flat list with parentId (CategoryTree).
+    case productCategories
+    /// Archivar / Desarchivar (owner, no body). Archive is refused while any store has stock.
+    case archiveProduct(id: String)
+    case unarchiveProduct(id: String)
     /// Sueltos: links (or with null, unlinks) a box to its suelto at the session's store.
     case setLooseLink(productId: String)
     /// Stock alerts O5: POST pauses at the body's store, DELETE (`?locationId=`) resumes.
@@ -271,6 +278,10 @@ enum APIEndpoint {
         case .getProduct(let id): return "/products/\(id)"
         case .createProduct: return "/products"
         case .updateProductPrice(let id): return "/products/\(id)/price"
+        case .updateProduct(let id): return "/products/\(id)"
+        case .productCategories: return "/products/categories"
+        case .archiveProduct(let id): return "/products/\(id)/archive"
+        case .unarchiveProduct(let id): return "/products/\(id)/unarchive"
         case .setLooseLink(let id): return "/products/\(id)/loose-link"
         case .pauseProduct(let id), .resumeProduct(let id): return "/products/\(id)/pause"
         case .listLooseLinks: return "/products/loose-links"
@@ -380,11 +391,13 @@ enum APIEndpoint {
             
         // Products
         case .listProducts, .getProduct, .productSuppliers, .productCostHistory, .supplierCatalog,
-             .productCounts, .productDeltaSync, .productStock, .listLooseLinks:
+             .productCounts, .productDeltaSync, .productStock, .listLooseLinks, .productCategories:
             return .get
+        case .archiveProduct, .unarchiveProduct:
+            return .post
         case .createProduct, .syncProductsToSquare, .createSupplier:
             return .post
-        case .updateProductPrice, .setLooseLink:
+        case .updateProductPrice, .setLooseLink, .updateProduct:
             return .patch
         case .pauseProduct:
             return .post

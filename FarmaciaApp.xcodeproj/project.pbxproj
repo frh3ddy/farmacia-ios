@@ -46,6 +46,7 @@
 		1CC8E0BA2B6C4966B77D1951 /* ProductCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C003E1536E46E7A7E549C6 /* ProductCard.swift */; };
 		9E25ADFE9081EC5831439365 /* ExpiringProductsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F15BF3D21F89E5EBF003160 /* ExpiringProductsViewModel.swift */; };
 		A72617238F43931DC3C57629 /* EditPriceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 551F6878C658EA6406F8A5A7 /* EditPriceView.swift */; };
+		E5D7A0010000000000000001 /* EditProductView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5D7A0010000000000000002 /* EditProductView.swift */; };
 		63F83CA069E14080BA3B586B /* SueltosView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C515886454E4BCC9378D6C2 /* SueltosView.swift */; };
 		D9EF26F62684DD7148010BB6 /* PauseProductView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B65A727428C4B657294A9AA1 /* PauseProductView.swift */; };
 		45189532FABABECCF0EDED9F /* CostSupplierSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10123B0496C1128D111248F /* CostSupplierSheet.swift */; };
@@ -192,6 +193,7 @@
 		3B554D9AF0B85104FDC78630 /* ProductRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductRow.swift; sourceTree = "<group>"; };
 		D0C003E1536E46E7A7E549C6 /* ProductCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductCard.swift; sourceTree = "<group>"; };
 		551F6878C658EA6406F8A5A7 /* EditPriceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditPriceView.swift; sourceTree = "<group>"; };
+		E5D7A0010000000000000002 /* EditProductView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditProductView.swift; sourceTree = "<group>"; };
 		2C515886454E4BCC9378D6C2 /* SueltosView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SueltosView.swift; sourceTree = "<group>"; };
 		B65A727428C4B657294A9AA1 /* PauseProductView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PauseProductView.swift; sourceTree = "<group>"; };
 		F10123B0496C1128D111248F /* CostSupplierSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CostSupplierSheet.swift; sourceTree = "<group>"; };
@@ -369,6 +371,7 @@
 				6D0C57A4A003A2A20B5377FE /* ReceivingRow.swift */,
 				C675966EAAE838142E37278B /* ProductBatchViewModel.swift */,
 				551F6878C658EA6406F8A5A7 /* EditPriceView.swift */,
+				E5D7A0010000000000000002 /* EditProductView.swift */,
 				2C515886454E4BCC9378D6C2 /* SueltosView.swift */,
 				B65A727428C4B657294A9AA1 /* PauseProductView.swift */,
 				F10123B0496C1128D111248F /* CostSupplierSheet.swift */,
@@ -799,6 +802,7 @@
 				7BBE7156191797A1D07BEAE3 /* ReceivingRow.swift in Sources */,
 				B9E53ECCEE227AA469A1BEBC /* ProductBatchViewModel.swift in Sources */,
 				A72617238F43931DC3C57629 /* EditPriceView.swift in Sources */,
+				E5D7A0010000000000000001 /* EditProductView.swift in Sources */,
 				63F83CA069E14080BA3B586B /* SueltosView.swift in Sources */,
 				D9EF26F62684DD7148010BB6 /* PauseProductView.swift in Sources */,
 				45189532FABABECCF0EDED9F /* CostSupplierSheet.swift in Sources */,

@@ -39,7 +39,23 @@ struct ProductFilterTests {
 
     @Test("given an owner and a server that counts paused products, should offer every filter")
     func owner() {
-        #expect(ProductFilter.visible(canViewCosts: true, showsPaused: true) == ProductFilter.allCases)
+        #expect(ProductFilter.visible(canViewCosts: true, showsPaused: true, showsArchived: true) == ProductFilter.allCases)
+    }
+
+    @Test("given the Archivados chip, should send filter=archived, neutral, with no count badge")
+    func archived() {
+        #expect(ProductFilter.archived.apiValue == "archived")
+        #expect(ProductFilter.archived.tone == .neutral)
+        #expect(!ProductFilter.archived.showsCount)
+        #expect(!ProductFilter.all.showsCount)
+        #expect(ProductFilter.paused.showsCount)
+    }
+
+    @Test("given someone who isn't the owner, should not offer Archivados, and move off it")
+    func archivedOwnerOnly() {
+        #expect(!ProductFilter.visible(canViewCosts: true, showsPaused: true).contains(.archived))
+        #expect(ProductFilter.coerced(.archived, canViewCosts: true, showsPaused: true) == .all)
+        #expect(ProductFilter.coerced(.archived, canViewCosts: true, showsPaused: true, showsArchived: true) == .archived)
     }
 
     @Test("given the Pausados chip, should send filter=paused, in a neutral tone")

@@ -23,7 +23,7 @@ public enum NetworkError: LocalizedError {
     case cancelled
     /// A positive adjustment for a product with no cost on record (UNIT_COST_REQUIRED).
     case unitCostRequired(message: String)
-    /// A transfer the API refused with a stable code (`NetworkError.refusalCodes`).
+    /// A request the API refused with a stable code (`NetworkError.refusalCodes`).
     case refused(Refusal)
 
     public struct Refusal: Equatable, Sendable {
@@ -33,21 +33,25 @@ public enum NetworkError: LocalizedError {
         public let productId: String?
         /// INSUFFICIENT_STOCK: what the store has.
         public let available: Int?
+        /// SKU_TAKEN: the product that already has the SKU.
+        public let productName: String?
 
-        public init(code: String, message: String, productId: String?, available: Int?) {
+        public init(code: String, message: String, productId: String?, available: Int?, productName: String? = nil) {
             self.code = code
             self.message = message
             self.productId = productId
             self.available = available
+            self.productName = productName
         }
     }
 
-    /// The transfer codes whose details the screen needs (which product, how many).
+    /// The codes whose details the screen needs (which product, how many): transfers,
+    /// and SKU_TAKEN from Editar producto (which product has the SKU).
     public static let refusalCodes: Set<String> = [
         "NO_ITEMS", "TOO_MANY_ITEMS", "INVALID_QUANTITY", "DUPLICATE_PRODUCT", "SAME_LOCATION",
         "DESTINATION_NOT_CUT_OVER", "PRODUCT_NOT_SOLD_AT_LOCATION", "INSUFFICIENT_STOCK",
         "RECEIVE_ON_SEND_NOT_ALLOWED", "INVALID_ITEM", "LOCATION_NOT_CUT_OVER",
-        "CLIENT_REQUEST_ID_REUSED",
+        "CLIENT_REQUEST_ID_REUSED", "SKU_TAKEN",
     ]
 
     public var errorDescription: String? {
@@ -165,7 +169,8 @@ extension NetworkError {
         guard let response = try? JSONDecoder().decode(APIErrorResponse.self, from: body),
               let code = response.code, refusalCodes.contains(code) else { return nil }
         return .refused(Refusal(code: code, message: response.displayMessage,
-                                productId: response.productId, available: response.available))
+                                productId: response.productId, available: response.available,
+                                productName: response.productName))
     }
 
     /// The API's ISO timestamps carry milliseconds (JS toISOString); accept both forms.
@@ -203,6 +208,8 @@ public struct APIErrorResponse: Decodable {
     /// Transfer refusals: the item named, and (INSUFFICIENT_STOCK) what the store has.
     public let productId: String?
     public let available: Int?
+    /// SKU_TAKEN (PATCH /products/:id): the product that has the SKU.
+    public let productName: String?
     
     public var displayMessage: String {
         message ?? error ?? "Ocurrió un error desconocido"

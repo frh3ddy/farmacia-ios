@@ -10,6 +10,8 @@ struct ProductDetailView: View {
     @Environment(\.dismiss) var dismiss
     let product: Product
     var onProductUpdated: ((Product) -> Void)? = nil
+    /// Archived from Editar: the list drops it (this screen then closes).
+    var onProductArchived: ((String) -> Void)? = nil
     
     /// Every sheet this screen opens, on one `.sheet(item:)`: two can never
     /// compete for the same presentation host, and each carries its own data
@@ -49,6 +51,8 @@ struct ProductDetailView: View {
     @State private var offlineQueue = OfflineQueueManager.shared
     @State private var storeStock: [StoreStock] = []
     @State private var storeStockLoaded = false
+    /// Set by Editar's archive: the screen closes once the sheet is gone.
+    @State private var wasArchived = false
 
     private var canEditPrice: Bool {
         PriceEditing.canEdit(isOwner: authManager.isOwner, isManager: authManager.isManager, tracksInventory: displayProduct.tracksInventory)
@@ -103,7 +107,16 @@ struct ProductDetailView: View {
         .navigationTitle("Producto")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if canEditPrice {
+            // Editar producto is the owner's (S38); other roles keep Editar precio.
+            if authManager.isOwner {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Editar", systemImage: "pencil") {
+                        sheet = .edit
+                    }
+                    // The list row lacks the description and medication link; the form starts from the full product.
+                    .disabled(currentProduct == nil)
+                }
+            } else if canEditPrice {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Editar precio", systemImage: "pencil") {
                         sheet = .editPrice
@@ -111,8 +124,27 @@ struct ProductDetailView: View {
                 }
             }
         }
-        .sheet(item: $sheet) { sheet in
+        .sheet(item: $sheet, onDismiss: {
+            // Drop the row only once the sheet is gone: removing it earlier pops this detail from under the sheet.
+            if wasArchived {
+                onProductArchived?(product.id)
+                dismiss()
+            }
+        }) { sheet in
             switch sheet {
+            case .edit:
+                EditProductView(product: displayProduct) { change in
+                    switch change {
+                    case .saved:
+                        Task { await refreshProduct() }
+                    case .updated(let updated):
+                        applyPauseChange(updated)
+                        Task { await refreshProduct() }
+                    case .archived:
+                        ProductCacheManager.shared.deleteProduct(id: product.id)
+                        wasArchived = true
+                    }
+                }
             case .editPrice:
                 EditPriceView(product: displayProduct) { updatedProduct in
                     currentProduct = updatedProduct
@@ -482,7 +514,8 @@ struct ProductDetailView: View {
                          currentLocationId: authManager.currentLocation?.id)
     }
 
-    /// The API answers the updated row (stockAlert included): no refetch.
+    /// The API answers the updated row (stockAlert included): no refetch. Editar's
+    /// price change comes here too.
     private func applyPauseChange(_ updated: Product) {
         currentProduct = updated
         onProductUpdated?(updated)
@@ -709,6 +742,7 @@ struct ProductDetailResponse: Decodable {
 
 /// What `ProductDetailView`'s single sheet shows.
 private enum DetailSheet: Identifiable {
+    case edit
     case editPrice
     case receive
     case adjust(AdjustmentType)
@@ -718,6 +752,7 @@ private enum DetailSheet: Identifiable {
 
     var id: String {
         switch self {
+        case .edit: "edit"
         case .editPrice: "editPrice"
         case .receive: "receive"
         case .adjust(let type): "adjust-\(type.id)"
