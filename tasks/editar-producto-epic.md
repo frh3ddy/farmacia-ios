@@ -113,6 +113,12 @@ Archive/unarchive calls, the stock refusal, the "Archivados" chip, removal from 
   its alert while the confirm dialog is still closing (different views, not the stacked-modifier pattern; check in the
   simulator).
 
+- **Slice 5 note (ops, 2026-12-03):** a PARTS product refuses a bare `name` / `useGeneratedName` with 400 "En modo de
+  partes el nombre se construye solo…". The Editar screen must know a product's `nameMode`: for PARTS, edit the base and
+  the chosen parts; to give it a direct name, send `nameMode: 'WHOLE'` with `name` in the same PATCH. Until ops
+  deploys (one push for all of #21) no product is PARTS, so the screen as built is not affected. `labName` matches an
+  existing laboratory ignoring case and keeps its stored casing.
+
 ### Slice 3 — Codes (after ops builds) · Slice 4 — Merge (after ops builds)
 Planned when the shapes are live; the board's flows as decided in D5–D6.
 
