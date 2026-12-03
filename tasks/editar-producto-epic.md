@@ -120,8 +120,101 @@ Archive/unarchive calls, the stock refusal, the "Archivados" chip, removal from 
   deploys (one push for all of #21) no product is PARTS, so the screen as built is not affected. `labName` matches an
   existing laboratory ignoring case and keeps its stored casing.
 
-### Slice 3 — Codes (after ops builds) · Slice 4 — Merge (after ops builds)
-Planned when the shapes are live; the board's flows as decided in D5–D6.
+## Slices 3–5 (all #21 API live in prod since ops 58cc20f; plan written 2026-12-03)
+
+One branch and one review per slice, stacked: `feature/editar-barcodes` (step 0 + slice 3) → `feature/editar-merge`
+(slice 4) → `feature/editar-info` (slice 5). Each is tested first, reviewed by the `reviewer` agent, then sent to the
+reviewer session, and merged only with Fredy's OK. Board: `docs/design/boards/Editar.dc.html` and `Productos.dc.html` at
+farmacia-design 24fe5af (synced on `docs/design-sync-editar-s38` until it merges; or read farmacia-design directly).
+Shapes: farmacia-ops `tasks/inventory-handoff.md`, entries 2026-12-02 "barcodes + new category" and "merge + preview",
+2026-12-03 "product info + name from parts" and its fix note.
+
+### Step 0 — Archive matches the board (slice 2 follow-up)
+- The confirm text and the refusal follow the board: the 409 "Tiene existencias; ajústalas antes de archivar" shows the
+  stock per store (from `GET /products/:id/stock`) and a "Contar existencias" action that opens the app's count flow for
+  this product (if the count flow can take a product; else it closes Editar and says where to count). A product with
+  no stock archives in one step and the toast reads "«{nombre}» archivado · Puedes desarchivarlo en Productos ›
+  Archivados".
+- Test first: the refusal text for the stock per store and the toast text (FarmaciaKit).
+
+### Slice 3 — Códigos de barras and "+ Nueva categoría"
+API: `GET/PUT /products/:id/barcodes` (owner, manager reads), `POST /products/categories`, `barcodes: [{code, kind}]` on
+every product row, `PATCH gtin` still sets the main code.
+- **Models (FarmaciaKit):** `ProductBarcodes { main: Code?, extra: [Code], retired: [Code] }`, `Code { code, since,
+  retiredAt }` (dates are ISO strings); `ProductBarcodesRequest` (the PUT replaces the whole set).
+- **`BarcodeEditDraft` (FarmaciaKit, test first):** starts from GET; actions `makeMain(code)` (old main becomes
+  extra), `retire(code)` (not the main), `remove(code)` (not the main; the only code can't be removed: "Es el único
+  código. Agrega otro para cambiarlo."), `add(code, asNewPresentation:)` (the new code becomes main and the old main is
+  retired when on, the board's default; else it's extra); validation 8/12/13/14 digits, `0`+13 → 13 (reuse
+  `ProductEditDraft`'s rule), a code already in this product is refused ("Ese código ya está en este producto"); `body`
+  = `{ main, extra, retired }`; `isDirty`; the sections and tags (PRINCIPAL / ADICIONAL / YA NO LLEGA) and the meta
+  line ("Desde 4 sep 2026"; retired: "Sigue escaneando lo que queda en anaquel · desde …") through `StoreClock`/
+  `LocalDay`, never a hand-rolled formatter.
+- **Taken code (FarmaciaKit, test first):** `TakenCode.make(scanRows:, stockRows:, thisProductId:)` drops this product's
+  own row and describes the other: name, "12 uds en Oriente", "creado el 19 nov". Three cases as the board draws them:
+  free ("No está en el catálogo · se agregará a este producto"), taken by a live product (offers "Revisar fusión", slice
+  4), taken by an archived product or one at another store (the scan doesn't find those, so the board has its own wording
+  and the app can only say it's free; check what the PUT answers). Lookup: `GET /products?search=<code>&exact=true` then
+  `GET /products/:id/stock`.
+- **Offline scan:** `Product.barcodes` is decoded and cached (`CachedProduct` gets an optional `extraCodesJSON`: a
+  lightweight SwiftData migration, nil for old rows), and `BarcodeLookup.matches` and `ProductCacheManager.findByGtin`
+  also match extra and retired codes. Test first on `BarcodeLookup.matches`.
+- **Category:** "+ Nueva categoría" and "+ Nueva subcategoría" in the pickers: a small name sheet, `POST
+  /products/categories { name, parentId? }`, then the new one is selected and `CategoryTree` includes it; 409 "Ya
+  existe esa categoría", 400/404 shown as the API's Spanish. Test first on `CategoryTree.adding(_:)`.
+- **App:** a "Códigos de barras" section in `EditProductView` (the one gtin field is replaced), the add-code flow
+  with Escanear (reuse the scanner), the expanding row actions, a save that PUTs only when the codes changed (a main
+  change can 502 from Square: "No se pudo guardar en Square; no se cambió nada"), then refetches the product.
+- **Smoke (local API restarted by Fredy; products with no Square mapping work, Square returns 401 locally):** add an
+  extra code and scan it; make main; retire; remove; "nueva presentación" on and off; a code that is already another
+  product's; a new category and subcategory; offline scan of an extra code.
+
+### Slice 4 — Fusionar productos
+API: `GET /products/:id/merge-preview?into=<keptId>`, `POST /products/:id/merge { intoProductId }` (owner). `squareLinks`
+replaces `archivedSquareItems`. No undo (Fredy 2026-12-01).
+- **Models (FarmaciaKit):** `MergePreview` (barcodes with `becomes`, `lots{count,units,byStore[…keptBefore,keptAfter]}`,
+  `movements{…}`, `supplierCosts[…]`, `squareLinks`); `MergeResult`.
+- **`MergeSummary` (FarmaciaKit, test first):** the sheet's lines from the preview: "Código … · principal", "Existencia
+  12 uds en 1 lote · Oriente", "Movimientos 3 · ventas y recepción" (only the non-zero kinds), "Costos de proveedor
+  Mx $11.45", "{Tienda} pasa de 26 a 38 uds", the "Se archiva X / Se queda Y" header, the footer "No se puede
+  deshacer." and "El producto archivado sale de Square; sus ventas pasadas se quedan en el historial de este." (shown
+  when `squareLinks` > 0). Money in Decimal.
+- **Refusals (test first, by status, Spanish text shown as the API sends it):** units differ, open transfer or count,
+  archived, "se vende solo en…", self-merge, Yastás; 502 Square.
+- **Entry points:** from the taken-code card ("Revisar fusión", as drawn) **and** a "Fusionar productos" row in Editar
+  with a product picker (reuse `ProductSearchPicker`, excluding this product). Which product stays: this one (the
+  board's "Se queda Gasa 10x10 c/10"; `:id` is merged away, so the call is made on the other product with
+  `intoProductId` = this one).
+- **App:** a sheet with the preview, a destructive "Fusionar" button, loading and error states; on success: the toast
+  "Productos fusionados · {n} uds pasaron a este" with no Deshacer, the merged product leaves the list and cache
+  (`removeProduct`, and sync `removedIds`), this product refetches.
+- **Smoke:** merge two local test products with stock in two stores (no Square mapping); a refused merge (different
+  units); the preview numbers match the result.
+
+### Slice 5 — Información del producto y nombre por partes
+API: `PATCH /products/:id` with `labId`/`labName`, `size`, `isSterile`, `pieces`, `nameMode` WHOLE|PARTS, `baseName`,
+`nameParts` (subset of brand, size, sterile, pieces). `GET /products/:id` returns `laboratory`.
+- **`ProductEditDraft` grows (test first):** Información (non-medication products only; medications keep the whole name
+  and "Usar nombre generado", no chips): marca (a laboratory picked or typed: `labId` for a known one, `labName` for a
+  new one, `''` clears), medida (text, `''` clears), estéril (bool), piezas (positive integer, "Las piezas deben ser un
+  número entero mayor que cero"). Name: a Completo/Por partes switch (`nameMode`); in PARTS mode the body carries
+  `baseName` and `nameParts` and **never** `name` or `useGeneratedName`; to give a PARTS product a whole name, the body
+  sends `nameMode: 'WHOLE'` together with `name`; switching back remembers the base and parts. The built name preview
+  ("Así se ve en la app" and "En Square y el ticket") is computed in FarmaciaKit with the server's order: base → marca →
+  medida → "Estéril" (only when isSterile) → `c/<pieces>`; a chosen part with no value is left out; it's a preview, the
+  server's name wins after save.
+- **Laboratories:** how the app lists them: check `GET /laboratories` or the products' labs in the API; if no list route
+  exists, typing a name (`labName`) is enough (the server matches an existing one ignoring case).
+- **App:** the "Información del producto" section and the "Nombre base" + chips in `EditProductView`; hidden for
+  medications; the category note from the board ("Cambian los campos de Información del producto…") when the category
+  changes; shows `laboratory.name`.
+- **Smoke:** a non-medication product: set marca, medida, estéril, piezas; switch to Por partes and pick parts; the
+  preview and the saved name match; switch back to Completo with a direct name; a medication shows none of it.
+
+### Order and smokes
+Build 3, review, then 4 on top, then 5. Simulator checks need the local API restarted by Fredy (ops 58cc20f has the
+routes; the running process predates it). The Square sandbox token is expired: a barcode-main change, archive or merge
+on a product with a Square mapping returns 502 locally, so smoke with unmapped products.
 
 ## Not in this epic
-Editing medication fields; undoing a merge.
+Editing medication fields; undoing a merge; per-store merge or code rules.
