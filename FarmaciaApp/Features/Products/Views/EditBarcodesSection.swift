@@ -20,6 +20,8 @@ struct EditBarcodesSection: View {
     @Binding var isAdding: Bool
     @Binding var typed: String
     let onScan: () -> Void
+    /// "Revisar fusión": the code is another product's.
+    let onMerge: (TakenCode.Candidate) -> Void
 
     @State private var openCode: String?
     @State private var asNewPresentation = true
@@ -28,7 +30,7 @@ struct EditBarcodesSection: View {
     private enum Check: Equatable {
         case idle, checking
         /// The checked code and what the check found.
-        case done(String, TakenCode)
+        case done(String, TakenCode, TakenCode.Candidate?)
         case failed
     }
 
@@ -157,7 +159,7 @@ struct EditBarcodesSection: View {
                 }
                 .buttonStyle(.bordered)
                 .frame(maxWidth: .infinity)
-                if case .ready(let code) = newCode, check == .done(code, .free) {
+                if case .ready(let code) = newCode, case .done(let checked, .free, _) = check, checked == code {
                     Button("Agregar código") {
                         change { $0.add(code, asNewPresentation: asNewPresentation) }
                         isAdding = false
@@ -176,7 +178,7 @@ struct EditBarcodesSection: View {
     @ViewBuilder
     private func checkResult(_ draft: BarcodeEditDraft, code: String) -> some View {
         switch check {
-        case .done(let checked, _) where checked != code:
+        case .done(let checked, _, _) where checked != code:
             ProgressView()
                 .accessibilityLabel("Revisando el código")
         case .idle, .checking:
@@ -184,7 +186,7 @@ struct EditBarcodesSection: View {
                 .accessibilityLabel("Revisando el código")
         case .failed:
             StatusLabel("No se pudo revisar el código. Revisa la conexión e intenta de nuevo.", tone: .caution)
-        case .done(_, .free):
+        case .done(_, .free, _):
             Text(TakenCode.freeText)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -194,11 +196,18 @@ struct EditBarcodesSection: View {
                     Text("Pasa a ser el principal; \(main) queda como «ya no llega» y sigue escaneando lo que queda en anaquel")
                 }
             }
-        case .done(_, .taken(let title, let detail)):
+        case .done(_, .taken(let title, let detail), let owner):
             VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                 StatusLabel(title, tone: .caution)
                 Text(detail)
                     .font(.footnote)
+                if let owner {
+                    Text("Si es el mismo producto con nueva presentación, fusiónalos: todo pasa a este producto y el otro se archiva.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    Button("Revisar fusión") { onMerge(owner) }
+                        .buttonStyle(.bordered)
+                }
             }
         }
     }
@@ -229,7 +238,7 @@ struct EditBarcodesSection: View {
             var stock: [StoreStock] = []
             if let owner { stock = await APIClient.shared.storeStock(productId: owner.id) }
             guard !Task.isCancelled else { return }
-            check = .done(code, TakenCode.make(owner: owner, stock: stock))
+            check = .done(code, TakenCode.make(owner: owner, stock: stock), owner)
         } catch {
             guard !Task.isCancelled, !NetworkError.isCancellation(error) else { return }
             check = .failed

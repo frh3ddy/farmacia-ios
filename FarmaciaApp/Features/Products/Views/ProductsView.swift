@@ -265,7 +265,8 @@ struct ProductsView: View {
                         onProductUpdated: { updatedProduct in
                             viewModel.updateProduct(updatedProduct)
                         },
-                        onProductArchived: { _ in viewModel.productArchived(product) }
+                        onProductArchived: { _ in viewModel.productArchived(product) },
+                        onProductMerged: { viewModel.removeProduct(id: $0) }
                     )
                 }
             }
@@ -507,7 +508,8 @@ struct ProductsView: View {
             onProductUpdated: { updatedProduct in
                 viewModel.updateProduct(updatedProduct)
             },
-            onProductArchived: { _ in viewModel.productArchived(product) }
+            onProductArchived: { _ in viewModel.productArchived(product) },
+                        onProductMerged: { viewModel.removeProduct(id: $0) }
         )
     }
 

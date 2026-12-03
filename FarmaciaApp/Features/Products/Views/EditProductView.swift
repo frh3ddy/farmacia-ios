@@ -15,6 +15,8 @@ struct EditProductView: View {
         /// Precio or Pausar answered the updated row.
         case updated(Product)
         case archived
+        /// Fusionar: the other product (merged away) and the units that came to this one.
+        case merged(id: String, units: Int)
         /// Archive refused with stock: "Contar existencias" (Editar is closing).
         case countStock
     }
@@ -39,6 +41,8 @@ struct EditProductView: View {
     @State private var isSubmitting = false
     /// What the archive sheet ended with; Editar closes once that sheet is gone.
     @State private var archiveOutcome: ArchiveProductSheet.Outcome?
+    /// Set when a merge went through; Editar closes once that sheet is gone.
+    @State private var mergeOutcome: (id: String, units: Int)?
     /// A refused save, in an alert.
     @State private var failure: (title: String, message: String)?
     @State private var showsFailure = false
@@ -77,7 +81,9 @@ struct EditProductView: View {
                 categorySection
 
                 EditBarcodesSection(productId: product.id, draft: $codes, failed: codesFailed,
-                                    isAdding: $isAddingCode, typed: $newCodeText) { sheet = .scanCode }
+                                    isAdding: $isAddingCode, typed: $newCodeText,
+                                    onScan: { sheet = .scanCode },
+                                    onMerge: { sheet = .merge(MergeTarget(id: $0.id, name: $0.name)) })
 
                 Section("SKU") {
                     TextField("SKU", text: $draft.sku)
@@ -104,6 +110,12 @@ struct EditProductView: View {
                             }
                         }
                     }
+                }
+
+                Section {
+                    Button("Fusionar productos") { sheet = .merge(nil) }
+                } footer: {
+                    Text("Une un producto duplicado con este: el otro se archiva y todo lo suyo pasa aquí.")
                 }
 
                 Section {
@@ -162,6 +174,11 @@ struct EditProductView: View {
                 }
             }
             .sheet(item: $sheet, onDismiss: {
+                if let merged = mergeOutcome {
+                    onChange(.merged(id: merged.id, units: merged.units))
+                    dismiss()
+                    return
+                }
                 switch archiveOutcome {
                 case .archived: onChange(.archived); dismiss()
                 case .count: onChange(.countStock); dismiss()
@@ -183,6 +200,10 @@ struct EditProductView: View {
                     ArchiveProductSheet(product: product) { archiveOutcome = $0 }
                 case .scanCode:
                     codeScanner
+                case .merge(let target):
+                    MergeProductsSheet(kept: product, preset: target) { mergedId, units in
+                        mergeOutcome = (mergedId, units)
+                    }
                 case .newCategory(let parentId):
                     NewCategorySheet(parent: parentId.flatMap { id in tree?.categories.first { $0.id == id } }) { created in
                         tree = tree?.adding(created)
@@ -360,6 +381,8 @@ struct EditProductView: View {
 
 private enum EditProductSheet: Identifiable {
     case price, pause, archive, scanCode
+    /// Fusionar productos: the duplicate when it comes from a taken code, else nil (pick one).
+    case merge(MergeTarget?)
     /// "+ Nueva categoría" (no parent) or "+ Nueva subcategoría" (the category's id).
     case newCategory(parent: String?)
 
@@ -369,6 +392,7 @@ private enum EditProductSheet: Identifiable {
         case .pause: "pause"
         case .archive: "archive"
         case .scanCode: "scan-code"
+        case .merge: "merge"
         case .newCategory(let parent): "new-category-\(parent ?? "")"
         }
     }

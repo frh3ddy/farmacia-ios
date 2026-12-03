@@ -247,6 +247,22 @@ replaces `archivedSquareItems`. No undo (Fredy 2026-12-01).
 - **Smoke:** merge two local test products with stock in two stores (no Square mapping); a refused merge (different
   units); the preview numbers match the result.
 
+### As built (slice 4, `feature/editar-merge`, not smoked yet)
+- **FarmaciaKit (test first, `MergeSummaryTests`, 11 tests):** `MergePreview` (decodes the real shape; cost as an exact
+  `Decimal`), `MergeResult` (`kept` isn't decoded: the app refetches), `MergeRequest`, and `MergeSummary`: the header,
+  the lines (codes as "adicional"/"ya no llega", Existencia per store, Movimientos only the non-zero kinds, Costos de
+  proveedor, "Se mantiene"), the foot (per-store "pasa de X a Y uds", Square line only when `squareLinks` > 0),
+  `toast(units:)` and `failure(for:)` by status (the API's Spanish as sent; Square 502 and no connection offer Reintentar).
+- **App:** `MergeProductsSheet` (a picker, or a preset duplicate, then the preview and a destructive "Fusionar"; the
+  same sheet, so no stacked presentations); `.merge(MergeTarget?)` in Editar's single sheet host; a "Fusionar productos"
+  row in Editar; "Revisar fusión" on the taken-code card (`EditBarcodesSection`). This product stays, so the call is
+  `POST /products/{other}/merge { intoProductId: this }`. After it, Editar closes, the detail drops the merged product
+  from the cache and the list (`onProductMerged`: Productos and Alertas), refetches itself, and shows the toast in a
+  `ToastBanner` on the detail.
+- Units in the toast come from the preview's `lots.units` (the result only counts lots).
+- Departure: no Deshacer (Fredy), and "Pasa a este producto" says "adicional" for the merged main code (the API turns it
+  into an extra code), where the board's older copy said "principal".
+
 ### Slice 5 — Información del producto y nombre por partes
 API: `PATCH /products/:id` with `labId`/`labName`, `size`, `isSterile`, `pieces`, `nameMode` WHOLE|PARTS, `baseName`,
 `nameParts` (subset of brand, size, sterile, pieces). `GET /products/:id` returns `laboratory`.
