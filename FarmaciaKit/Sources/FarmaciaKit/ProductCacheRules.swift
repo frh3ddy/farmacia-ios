@@ -17,8 +17,9 @@ public struct ProductCacheScope: Equatable, Sendable {
 
     /// Stored next to the cache (SyncMetadata). Its format differs from any older
     /// rule's key, so a cache saved under one is cleared and downloaded again: one
-    /// that may hold costs, or rows saved before products carried a barcode.
-    public var key: String { "store:\(locationId)|gtin" }
+    /// that may hold costs, or rows saved before products carried a barcode (`|gtin`)
+    /// or their extra and retired codes (`|codes`, S38).
+    public var key: String { "store:\(locationId)|gtin|codes" }
 
     /// Rows saved for another store, or for an unknown scope (an older cache),
     /// must not be shown.
@@ -87,10 +88,11 @@ public enum BarcodeLookup {
         gtinLengths.contains(code.count) && code.allSatisfy(\.isASCIIDigit)
     }
 
-    /// Whether a product is one of a scan's matches: its SKU (any letter case) or its
-    /// barcode is one of the scan's `codeVariants`.
-    public static func matches(sku: String?, gtin: String?, variants: [String]) -> Bool {
+    /// Whether a product is one of a scan's matches: its SKU (any letter case), its
+    /// barcode, or one of its extra or retired codes is one of the scan's `codeVariants`.
+    public static func matches(sku: String?, gtin: String?, barcodes: [ProductBarcode] = [], variants: [String]) -> Bool {
         if let gtin, variants.contains(gtin) { return true }
+        if barcodes.contains(where: { variants.contains($0.code) }) { return true }
         guard let sku = sku?.lowercased() else { return false }
         return variants.contains { $0.lowercased() == sku }
     }

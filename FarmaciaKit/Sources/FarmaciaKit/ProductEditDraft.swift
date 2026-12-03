@@ -62,7 +62,13 @@ public struct ProductEditDraft: Equatable, Sendable {
     }
 
     public var canSave: Bool {
-        isDirty && (useGeneratedName || !Self.trimmed(name).isEmpty) && gtinError == nil
+        // An unchanged code isn't checked: one stored before the rule must not block other edits.
+        isDirty && (useGeneratedName || !Self.trimmed(name).isEmpty) && (gtinError == nil || body.gtin == nil)
+    }
+
+    /// Guardar with Editar's codes section: something changed (fields or codes) and the fields are valid.
+    public func canSave(codes: BarcodeEditDraft?) -> Bool {
+        isDirty ? canSave : codes?.isDirty == true && !Self.trimmed(name).isEmpty
     }
 
     private static func trimmed(_ s: String) -> String { s.trimmingCharacters(in: .whitespacesAndNewlines) }

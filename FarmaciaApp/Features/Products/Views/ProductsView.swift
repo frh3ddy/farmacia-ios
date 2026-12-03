@@ -777,7 +777,7 @@ struct ProductsView: View {
         // cache (whole catalog, indexed). Open a product only if it's the one match:
         // a barcode shared by several goes to the server, which lists them all.
         let inMemory = viewModel.products.filter {
-            BarcodeLookup.matches(sku: $0.sku, gtin: $0.gtin, variants: variants)
+            BarcodeLookup.matches(sku: $0.sku, gtin: $0.gtin, barcodes: $0.barcodes ?? [], variants: variants)
         }
         let cache = ProductCacheManager.shared
         var seen = Set<String>()

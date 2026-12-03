@@ -28,6 +28,11 @@ struct ProductCacheScopeTests {
         #expect(centro.needsClear(storedKey: "store:centro"))
     }
 
+    @Test("given a cache saved before rows carried extra and retired codes, should clear (download it again with them)")
+    func beforeExtraCodes() {
+        #expect(centro.needsClear(storedKey: "store:centro|gtin"))
+    }
+
     @Test("given a key stored by the previous version of this rule (store plus cost visibility), should clear")
     func previousRuleKey() {
         #expect(centro.needsClear(storedKey: "centro|costs"))
@@ -135,6 +140,18 @@ struct BarcodeMatchTests {
     @Test("given neither, should not match")
     func neither() {
         #expect(!BarcodeLookup.matches(sku: "8857379", gtin: nil, variants: scan))
+    }
+
+    @Test("given the scan is one of the product's extra or retired codes, should match", arguments: ["EXTRA", "RETIRED"])
+    func byExtraCode(kind: String) {
+        let codes = [ProductBarcode(code: "3664798067460", kind: kind)]
+        #expect(BarcodeLookup.matches(sku: "8857379", gtin: "7501111111111", barcodes: codes, variants: scan))
+    }
+
+    @Test("given extra codes that aren't the scan, should not match")
+    func otherExtraCode() {
+        let codes = [ProductBarcode(code: "7502222222222", kind: "EXTRA")]
+        #expect(!BarcodeLookup.matches(sku: "8857379", gtin: nil, barcodes: codes, variants: scan))
     }
 }
 

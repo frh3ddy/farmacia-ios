@@ -110,4 +110,42 @@ struct ProductEditDraftTests {
         edit.gtin = "07503003406051"
         #expect(!edit.isDirty)
     }
+
+    // MARK: With the codes (slice 3)
+
+    var codes: BarcodeEditDraft {
+        BarcodeEditDraft(ProductBarcodes(main: .init(code: "7503003406051", since: "2026-09-04T18:00:00Z", retiredAt: nil),
+                                         extra: [.init(code: "7503003406068", since: "2026-09-04T18:00:00Z", retiredAt: nil)],
+                                         retired: []))
+    }
+
+    @Test("given only the codes changed, Guardar should be on")
+    func savesCodesOnly() {
+        var changed = codes
+        changed.makeMain("7503003406068")
+        #expect(draft.canSave(codes: changed))
+    }
+
+    @Test("given nothing changed, or the codes not loaded, Guardar should be off")
+    func nothingChanged() {
+        #expect(!draft.canSave(codes: codes))
+        #expect(!draft.canSave(codes: nil))
+    }
+
+    @Test("given changed codes but a blank name, Guardar should be off")
+    func codesWithBlankName() {
+        var changed = codes
+        changed.makeMain("7503003406068")
+        var edit = draft
+        edit.name = "  "
+        #expect(!edit.canSave(codes: changed))
+    }
+
+    @Test("given a stored code that isn't valid (no longer edited here), other changes should still save")
+    func legacyCodeDoesNotBlock() {
+        var edit = ProductEditDraft(name: "Gasa", description: nil, categoryId: nil, sku: nil, gtin: "12345")
+        edit.name = "Gasa 10x10"
+        #expect(edit.canSave)
+        #expect(edit.canSave(codes: nil))
+    }
 }

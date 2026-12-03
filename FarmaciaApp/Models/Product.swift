@@ -38,6 +38,8 @@ struct Product: Codable, Identifiable, Equatable, Hashable {
     var stockAlert: StockAlert? = nil
     /// Set for a medication (GET /products/:id sends the row): Editar offers "Usar nombre generado".
     var medicationDefinitionId: String? = nil
+    /// Extra and retired codes (every GET /products row; nil from GET /products/:id), scanned like `gtin`.
+    var barcodes: [ProductBarcode]? = nil
     
     var displayName: String {
         ProductName.display(name: name, item: squareProductName, variation: squareVariationName)

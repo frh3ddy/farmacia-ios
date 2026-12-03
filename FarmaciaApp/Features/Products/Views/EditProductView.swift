@@ -31,6 +31,11 @@ struct EditProductView: View {
     @State private var categoryPick = ""
     @State private var subcategoryPick = ""
     @State private var sheet: EditProductSheet?
+    /// Códigos de barras (GET /products/:id/barcodes); nil until loaded.
+    @State private var codes: BarcodeEditDraft?
+    @State private var codesFailed = false
+    @State private var isAddingCode = false
+    @State private var newCodeText = ""
     @State private var isSubmitting = false
     /// What the archive sheet ended with; Editar closes once that sheet is gone.
     @State private var archiveOutcome: ArchiveProductSheet.Outcome?
@@ -71,18 +76,8 @@ struct EditProductView: View {
                 nameSection
                 categorySection
 
-                Section {
-                    TextField("Escanear o escribir", text: $draft.gtin)
-                        .keyboardType(.numberPad)
-                        .formField(.gtin, focus: $focusedField)
-                    if let gtinError = draft.gtinError {
-                        StatusLabel(gtinError, tone: .critical)
-                    }
-                } header: {
-                    Text("Código de barras")
-                } footer: {
-                    Text("Square recibe este código.")
-                }
+                EditBarcodesSection(productId: product.id, draft: $codes, failed: codesFailed,
+                                    isAdding: $isAddingCode, typed: $newCodeText) { sheet = .scanCode }
 
                 Section("SKU") {
                     TextField("SKU", text: $draft.sku)
@@ -119,8 +114,8 @@ struct EditProductView: View {
             .disabled(isSubmitting)
             .navigationTitle("Editar producto")
             .navigationBarTitleDisplayMode(.inline)
-            .formKeyboard(focus: $focusedField, order: FocusOrder([.name, .gtin, .sku, .description]))
-            .interactiveDismissDisabled(isSubmitting || draft.isDirty)
+            .formKeyboard(focus: $focusedField, order: FocusOrder([.name, .sku, .description]))
+            .interactiveDismissDisabled(isSubmitting || draft.isDirty || codes?.isDirty == true)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancelar") { dismiss() }
@@ -132,7 +127,7 @@ struct EditProductView: View {
                             .accessibilityLabel("Guardando")
                     } else {
                         Button("Guardar") { Task { await save() } }
-                            .disabled(!draft.canSave)
+                            .disabled(!draft.canSave(codes: codes))
                     }
                 }
             }
@@ -142,14 +137,26 @@ struct EditProductView: View {
                 Text(failure?.message ?? "")
             }
             .task { await loadCategories() }
-            .onChange(of: categoryPick) { _, category in
+            .task { await loadCodes() }
+            .onChange(of: categoryPick) { old, category in
+                // "+ Nueva categoría" is a picker row: keep the old pick and ask for the name.
+                if category == Self.newCategoryTag {
+                    categoryPick = old
+                    sheet = .newCategory(parent: nil)
+                    return
+                }
                 // A new category starts without a subcategory.
                 if tree?.selection(for: draft.categoryId).category != category {
                     subcategoryPick = ""
                     draft.categoryId = category
                 }
             }
-            .onChange(of: subcategoryPick) { _, sub in
+            .onChange(of: subcategoryPick) { old, sub in
+                if sub == Self.newCategoryTag {
+                    subcategoryPick = old
+                    sheet = .newCategory(parent: categoryPick)
+                    return
+                }
                 if !sub.isEmpty || draft.categoryId != categoryPick {
                     draft.categoryId = sub.isEmpty ? categoryPick : sub
                 }
@@ -174,6 +181,17 @@ struct EditProductView: View {
                     }
                 case .archive:
                     ArchiveProductSheet(product: product) { archiveOutcome = $0 }
+                case .scanCode:
+                    codeScanner
+                case .newCategory(let parentId):
+                    NewCategorySheet(parent: parentId.flatMap { id in tree?.categories.first { $0.id == id } }) { created in
+                        tree = tree?.adding(created)
+                        if created.parentId == nil {
+                            categoryPick = created.id
+                        } else {
+                            subcategoryPick = created.id
+                        }
+                    }
                 }
             }
         }
@@ -211,12 +229,13 @@ struct EditProductView: View {
                 Picker("Categoría", selection: $categoryPick) {
                     Text("Sin categoría").tag("")
                     ForEach(tree.categories) { Text($0.name).tag($0.id) }
+                    Text("+ Nueva categoría").tag(Self.newCategoryTag)
                 }
-                let subs = tree.subcategories(of: categoryPick)
-                if !subs.isEmpty {
+                if !categoryPick.isEmpty {
                     Picker("Subcategoría", selection: $subcategoryPick) {
                         Text("Elegir").tag("")
-                        ForEach(subs) { Text($0.name).tag($0.id) }
+                        ForEach(tree.subcategories(of: categoryPick)) { Text($0.name).tag($0.id) }
+                        Text("+ Nueva subcategoría").tag(Self.newCategoryTag)
                     }
                 }
             } else if categoriesFailed {
@@ -260,7 +279,38 @@ struct EditProductView: View {
         }
     }
 
+    private static let newCategoryTag = "__new"
+
+    private var codeScanner: some View {
+        NavigationStack {
+            ProductBarcodeScanner(simulatedData: ScanFlowSheet.simulatedCode) { result in
+                sheet = nil
+                if case .success(let code) = result {
+                    newCodeText = code
+                    isAddingCode = true
+                }
+            }
+            .ignoresSafeArea(edges: .bottom)
+            .navigationTitle("Escanear código")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancelar") { sheet = nil }
+                }
+            }
+        }
+    }
+
     // MARK: - Actions
+
+    private func loadCodes() async {
+        do {
+            let response: ProductBarcodesResponse = try await APIClient.shared.request(endpoint: .productBarcodes(id: product.id))
+            codes = BarcodeEditDraft(response.data)
+        } catch {
+            if !NetworkError.isCancellation(error) { codesFailed = true }
+        }
+    }
 
     private func loadCategories() async {
         do {
@@ -275,14 +325,28 @@ struct EditProductView: View {
         }
     }
 
+    /// PATCH what changed, then PUT the codes when they changed (a new main code goes
+    /// to Square first: 502 and nothing changes). Either way the detail re-fetches.
     private func save() async {
         isSubmitting = true
         defer { isSubmitting = false }
+        var saved = false
         do {
-            try await APIClient.shared.requestVoid(endpoint: .updateProduct(id: product.id), body: draft.body)
+            if draft.isDirty {
+                try await APIClient.shared.requestVoid(endpoint: .updateProduct(id: product.id), body: draft.body)
+                saved = true
+            }
+            if let codes, codes.isDirty {
+                let response: ProductBarcodesResponse = try await APIClient.shared.request(
+                    endpoint: .setProductBarcodes(id: product.id), body: codes.body)
+                self.codes = BarcodeEditDraft(response.data)
+                ProductCacheManager.shared.setExtraCodes(response.data.rowCodes, productId: product.id)
+                saved = true
+            }
             onChange(.saved)
             dismiss()
         } catch {
+            if saved { onChange(.saved) }
             fail("No se pudo guardar", error)
         }
     }
@@ -294,9 +358,87 @@ struct EditProductView: View {
     }
 }
 
-private enum EditProductSheet: String, Identifiable {
-    case price, pause, archive
-    var id: String { rawValue }
+private enum EditProductSheet: Identifiable {
+    case price, pause, archive, scanCode
+    /// "+ Nueva categoría" (no parent) or "+ Nueva subcategoría" (the category's id).
+    case newCategory(parent: String?)
+
+    var id: String {
+        switch self {
+        case .price: "price"
+        case .pause: "pause"
+        case .archive: "archive"
+        case .scanCode: "scan-code"
+        case .newCategory(let parent): "new-category-\(parent ?? "")"
+        }
+    }
 }
 
-private enum EditProductField: Hashable { case name, gtin, sku, description }
+private enum EditProductField: Hashable { case name, sku, description }
+
+// MARK: - Nueva categoría / subcategoría
+
+/// POST /products/categories `{ name, parentId? }`; the API's Spanish on 400/404/409
+/// ("Ya existe esa categoría").
+private struct NewCategorySheet: View {
+    @Environment(\.dismiss) private var dismiss
+
+    let parent: ProductCategory?
+    let onCreated: (ProductCategory) -> Void
+
+    @State private var name = ""
+    @State private var isSaving = false
+    @State private var failure: String?
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Nombre", text: $name)
+                        .focused($focused)
+                        .submitLabel(.done)
+                        .onSubmit { Task { await save() } }
+                    if let failure {
+                        StatusLabel(failure, tone: .critical)
+                    }
+                } footer: {
+                    if let parent { Text("Dentro de \(parent.name)") }
+                }
+            }
+            .navigationTitle(parent == nil ? "Nueva categoría" : "Nueva subcategoría")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancelar") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    if isSaving {
+                        ProgressView().accessibilityLabel("Guardando")
+                    } else {
+                        Button("Agregar") { Task { await save() } }
+                            .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+                }
+            }
+            .onAppear { focused = true }
+        }
+        .presentationDetents([.medium])
+        .interactiveDismissDisabled(isSaving)
+    }
+
+    private func save() async {
+        let request = CreateCategoryRequest(name: name, parentId: parent?.id)
+        guard !isSaving, !request.name.isEmpty else { return }
+        isSaving = true
+        defer { isSaving = false }
+        do {
+            let response: CreateCategoryResponse = try await APIClient.shared.request(endpoint: .createCategory, body: request)
+            onCreated(response.data.category)
+            dismiss()
+        } catch {
+            guard !NetworkError.isCancellation(error) else { return }
+            failure = ProductEditDraft.message(for: error)
+        }
+    }
+}

@@ -61,7 +61,7 @@ final class ProductCacheManager {
     /// Indexed lookup on normalizedSku — no full-table scan, no in-memory filtering.
     /// NOTE: rows cached before normalizedSku existed have nil and are missed;
     /// the server exact-search (level 2) covers them, and warm-up repopulates.
-    /// Products with this barcode, up to `limit` (like findBySku).
+    /// Products with this barcode, as the main code or an extra or retired one, up to `limit` (like findBySku).
     func findByGtin(_ gtin: String, limit: Int = 2) -> [Product] {
         guard let context = modelContext else { return [] }
         var descriptor = FetchDescriptor<CachedProduct>(
@@ -70,7 +70,15 @@ final class ProductCacheManager {
             }
         )
         descriptor.fetchLimit = limit
-        return ((try? context.fetch(descriptor)) ?? []).map { $0.toProduct() }
+        let byMain = ((try? context.fetch(descriptor)) ?? []).map { $0.toProduct() }
+        guard byMain.count < limit else { return byMain }
+        // ponytail: extra codes are few, so the rows that have any are read and matched here
+        // (no index on the encoded list); a column of codes if they grow to thousands.
+        let withExtras = FetchDescriptor<CachedProduct>(predicate: #Predicate { $0.extraCodesJSON != nil })
+        let byExtra = ((try? context.fetch(withExtras)) ?? [])
+            .map { $0.toProduct() }
+            .filter { BarcodeLookup.matches(sku: nil, gtin: nil, barcodes: $0.barcodes ?? [], variants: [gtin]) }
+        return Array((byMain + byExtra.filter { extra in !byMain.contains { $0.id == extra.id } }).prefix(limit))
     }
 
     func findBySku(_ sku: String, limit: Int = 2) -> [Product] {
@@ -148,6 +156,16 @@ final class ProductCacheManager {
     }
     
     /// An archived product leaves the cache at once (the next sync's removedIds would too).
+    /// Editar saved the codes: GET /products/:id (the detail's refresh) doesn't carry them,
+    /// so the offline scan gets them here until the next sync sends the row.
+    func setExtraCodes(_ codes: [ProductBarcode], productId: String) {
+        guard let context = modelContext,
+              let row = try? context.fetch(FetchDescriptor<CachedProduct>(predicate: #Predicate { $0.id == productId })).first
+        else { return }
+        row.extraCodesJSON = ProductBarcode.cacheData(codes)
+        try? context.save()
+    }
+
     func deleteProduct(id: String) {
         guard let context = modelContext else { return }
         try? context.delete(model: CachedProduct.self, where: #Predicate<CachedProduct> { $0.id == id })
