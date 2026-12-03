@@ -27,6 +27,8 @@ struct MergeProductsSheet: View {
     @State private var target: MergeTarget?
     @State private var picked: Product?
     @State private var pickedThis = false
+    /// The merge is in flight: the sheet can't be closed (it would strand the result).
+    @State private var isMerging = false
     @FocusState private var focus: PickerField?
 
     private enum PickerField: Hashable { case search }
@@ -42,7 +44,9 @@ struct MergeProductsSheet: View {
         NavigationStack {
             Group {
                 if let target {
-                    MergePreviewView(kept: kept, target: target, onMerged: { units in
+                    MergePreviewView(kept: kept, target: target, isMerging: $isMerging,
+                                     onBack: preset == nil ? { self.target = nil } : nil,
+                                     onMerged: { units in
                         onMerged(target.id, units)
                         dismiss()
                     })
@@ -55,9 +59,11 @@ struct MergeProductsSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancelar") { dismiss() }
+                        .disabled(isMerging)
                 }
             }
         }
+        .interactiveDismissDisabled(isMerging)
         .presentationDetents([.large])
     }
 
@@ -99,11 +105,13 @@ private struct MergePreviewView: View {
 
     let kept: Product
     let target: MergeTarget
+    @Binding var isMerging: Bool
+    /// "Elegir otro": back to the picker, when the duplicate was picked here.
+    let onBack: (() -> Void)?
     let onMerged: (_ units: Int) -> Void
 
     @State private var preview: MergePreview?
     @State private var failure: MergeSummary.Failure?
-    @State private var isMerging = false
     @State private var isLoading = true
 
     private var summary: MergeSummary? {
@@ -140,6 +148,9 @@ private struct MergePreviewView: View {
                     StatusLabel(failure.message, tone: .critical)
                     if failure.canRetry {
                         Button("Reintentar") { Task { await retry() } }
+                    }
+                    if let onBack {
+                        Button("Elegir otro producto", action: onBack)
                     }
                 }
             }
@@ -182,7 +193,28 @@ private struct MergePreviewView: View {
             onMerged(preview.lots.units)
         } catch {
             guard !NetworkError.isCancellation(error) else { return }
-            failure = MergeSummary.failure(for: error)
+            if MergeSummary.isLostAnswer(error) {
+                await settleLostAnswer(error, units: preview.lots.units)
+            } else {
+                failure = MergeSummary.failure(for: error)
+            }
+        }
+    }
+
+    /// The POST timed out or lost its connection: it may have committed. Ask the preview again before offering
+    /// a retry (a second POST would only say the product is archived).
+    private func settleLostAnswer(_ error: Error, units: Int) async {
+        var recheck: Error?
+        do {
+            let _: MergePreviewResponse = try await APIClient.shared.request(
+                endpoint: .mergePreview(id: target.id), queryParams: ["into": kept.id])
+        } catch {
+            recheck = error
+        }
+        switch MergeSummary.afterLostAnswer(preview: recheck) {
+        case .merged: onMerged(units)
+        case .notMerged: failure = MergeSummary.failure(for: error)
+        case .unknown: failure = MergeSummary.unknownOutcome
         }
     }
 }

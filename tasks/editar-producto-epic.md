@@ -288,5 +288,13 @@ Build 3, review, then 4 on top, then 5. Simulator checks need the local API rest
 routes; the running process predates it). The Square sandbox token is expired: a barcode-main change, archive or merge
 on a product with a Square mapping returns 502 locally, so smoke with unmapped products.
 
+- **Review fixes (reviewer agent, 2026-12-03):** (High) the merge sheet could be closed mid-merge, stranding the result:
+  Cancelar is disabled and the sheet can't be swiped away while merging. (Medium) a timeout or lost connection on the POST
+  asks the preview again (`MergeSummary.afterLostAnswer`): 404/409 means it went through (toast, refresh), a readable
+  preview means retry is safe, otherwise "No sabemos si se fusionó…" with no blind retry. (Medium) after a merge the
+  detail also refreshes stock, lots, activity and costs (`refreshDependentData`). (Medium) "Elegir otro producto" when
+  the duplicate was picked in the sheet and its preview is refused. Low, left: unsaved Editar edits are dropped when
+  Editar closes after a merge; per-kind movement counts; other caches keep the merged row until the next sync.
+
 ## Not in this epic
 Editing medication fields; undoing a merge; per-store merge or code rules.

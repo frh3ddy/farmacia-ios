@@ -181,6 +181,35 @@ public struct MergeSummary: Equatable, Sendable {
         }
     }
 
+    /// What a lost answer left behind.
+    public enum LostAnswerOutcome: Equatable, Sendable {
+        /// The preview answers again: the merge didn't happen and trying again is safe.
+        case notMerged
+        /// The merged product now refuses (404 gone, 409 archived): the merge went through.
+        case merged
+        case unknown
+    }
+
+    /// The POST timed out or lost its connection: it may have committed. Ask the preview again: a product that
+    /// was previewable before and now answers 404 or 409 is the merge having happened (a second POST would only
+    /// say "archivado").
+    public static func isLostAnswer(_ error: Error) -> Bool {
+        switch error as? NetworkError {
+        case .timeout?, .networkUnavailable?: true
+        default: false
+        }
+    }
+
+    /// Shown when the answer was lost and the preview can't tell either.
+    public static let unknownOutcome = Failure(
+        message: "No sabemos si se fusionó. Revisa el producto antes de intentar de nuevo.", canRetry: false)
+
+    public static func afterLostAnswer(preview error: Error?) -> LostAnswerOutcome {
+        guard let error else { return .notMerged }
+        if case .httpError(let status, _)? = error as? NetworkError, status == 404 || status == 409 { return .merged }
+        return .unknown
+    }
+
     /// By status, never by the text: the API's Spanish is shown as sent, and our own line stands in when it sent none.
     public static func failure(for error: Error) -> Failure {
         func text(_ message: String?, _ fallback: String) -> String {

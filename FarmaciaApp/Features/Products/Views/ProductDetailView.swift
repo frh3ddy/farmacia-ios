@@ -157,6 +157,8 @@ struct ProductDetailView: View {
                         ProductCacheManager.shared.deleteProduct(id: mergedId)
                         onProductMerged?(mergedId)
                         showMergeToast(MergeSummary.toast(units: units))
+                        // The merge moved lots, receivings, adjustments, sales and suppliers here.
+                        Task { await refreshDependentData() }
                         Task { await refreshProduct() }
                     case .countStock:
                         countsAfterEdit = true

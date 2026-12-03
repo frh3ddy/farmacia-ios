@@ -142,4 +142,37 @@ struct MergeSummaryTests {
         #expect(square.canRetry)
         #expect(MergeSummary.failure(for: NetworkError.networkUnavailable).canRetry)
     }
+
+    // MARK: A lost answer (the POST timed out): did the merge go through?
+
+    @Test("given the preview answers again after a lost answer, the merge did not happen and retrying is safe")
+    func lostAnswerNotMerged() {
+        #expect(MergeSummary.afterLostAnswer(preview: nil) == .notMerged)
+    }
+
+    @Test("given the preview now refuses with 404 or 409, the merged product is gone: the merge went through",
+          arguments: [404, 409])
+    func lostAnswerMerged(status: Int) {
+        #expect(MergeSummary.afterLostAnswer(preview: NetworkError.httpError(statusCode: status, message: "x")) == .merged)
+    }
+
+    @Test("given the preview can't be read either, the outcome is unknown")
+    func lostAnswerUnknown() {
+        #expect(MergeSummary.afterLostAnswer(preview: NetworkError.networkUnavailable) == .unknown)
+        #expect(MergeSummary.afterLostAnswer(preview: NetworkError.serverError(message: "x")) == .unknown)
+    }
+
+    @Test("the unknown outcome says so and offers no blind retry")
+    func unknownOutcomeText() {
+        #expect(MergeSummary.unknownOutcome.message == "No sabemos si se fusionó. Revisa el producto antes de intentar de nuevo.")
+        #expect(!MergeSummary.unknownOutcome.canRetry)
+    }
+
+    @Test("a lost answer is a timeout or no connection, never a refusal")
+    func isLostAnswer() {
+        #expect(MergeSummary.isLostAnswer(NetworkError.timeout))
+        #expect(MergeSummary.isLostAnswer(NetworkError.networkUnavailable))
+        #expect(!MergeSummary.isLostAnswer(NetworkError.httpError(statusCode: 409, message: "x")))
+        #expect(!MergeSummary.isLostAnswer(NetworkError.serverError(message: "x")))
+    }
 }
