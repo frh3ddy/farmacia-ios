@@ -24,6 +24,8 @@ class ProductsViewModel: ObservableObject {
     @Published var isLoading = false
     @Published var isLoadingMore = false
     @Published var showError = false
+    /// Desarchivar taps in flight (a double tap would get "No está archivado").
+    private var unarchiving: Set<String> = []
     @Published var errorMessage = ""
     /// The list's last load failed with nothing of it on screen (empty row says so).
     @Published private(set) var loadFailed = false
@@ -344,6 +346,9 @@ class ProductsViewModel: ObservableObject {
 
     /// Desarchivar (owner). The next sync brings it back to the cache.
     func unarchive(_ product: Product) async {
+        guard !unarchiving.contains(product.id) else { return }
+        unarchiving.insert(product.id)
+        defer { unarchiving.remove(product.id) }
         do {
             try await apiClient.requestVoid(endpoint: .unarchiveProduct(id: product.id))
             removeProduct(id: product.id)
@@ -354,7 +359,7 @@ class ProductsViewModel: ObservableObject {
         }
     }
 
-        /// A newly created product, reported once on create and again once its
+    /// A newly created product, reported once on create and again once its
     /// photo is uploaded: insert it the first time, update it after that.
     func upsertProduct(_ product: Product) {
         if products.contains(where: { $0.id == product.id }) {

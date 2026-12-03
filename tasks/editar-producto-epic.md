@@ -95,11 +95,23 @@ Archive/unarchive calls, the stock refusal, the "Archivados" chip, removal from 
   Square" (`SquareSyncStatusLine` is the failed-push warning for receivings, it doesn't fit); the archive confirm's
   copy is new (the board has none). No separate view model: the view is thin like Editar precio, rules in FarmaciaKit.
 - Open:
-  - **Ops:** PATCH changes `name` but not `squareProductName`, and the app (and the API's catalog view) show
-    `squareProductName` first, so a renamed product keeps its old name on screen until the worker's catalog sync
-    rewrites it (never, for a product not in Square). Ask ops to set `squareProductName` with `name`.
+  - **Ops (fixed, farmacia-ops `fix/product-rename-display-name` aeba225, in review, ships with all of #21 in one
+    push):** PATCH now sets `squareProductName` with `name`. Until that deploys, a renamed product keeps its old name on
+    screen (never updates for a product not in Square). Fredy decides whether Editar ships before it, with the name
+    field hidden (proposed), shown, or held.
   - Smoke (step 6): owner edits name, categoría, SKU (taken → message), description clear; a medication's generated
     name; archive with stock (409 text) and without; Archivados → Desarchivar; a manager still sees "Editar precio".
+
+- **Review fixes (reviewer agent, 2026-12-03):** (Medium) archiving removed the list row while the Editar sheet was still
+  closing, popping the detail from under it: the row is now removed in the sheet's `onDismiss`, with `dismiss()`.
+  (Medium) archiving from Alertas left the row there (and a second Archivar got a 409): Alertas' detail now passes
+  `onProductArchived` and `AlertListViewModel.remove(id:)` drops the row. (Low) Desarchivar ignores a second tap while
+  one is in flight.
+- Low, left: Editar opened before the detail's first refresh may lack `medicationDefinitionId` / `squareDescription`
+  (the toggle is hidden and the fields empty, nothing is lost); after Desarchivar the product reaches the local cache on
+  the next Todos sync (the scanner falls back to the server meanwhile); a fast local archive refusal could try to show
+  its alert while the confirm dialog is still closing (different views, not the stacked-modifier pattern; check in the
+  simulator).
 
 ### Slice 3 — Codes (after ops builds) · Slice 4 — Merge (after ops builds)
 Planned when the shapes are live; the board's flows as decided in D5–D6.

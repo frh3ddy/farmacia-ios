@@ -123,7 +123,11 @@ struct ProductDetailView: View {
             }
         }
         .sheet(item: $sheet, onDismiss: {
-            if wasArchived { dismiss() }
+            // Drop the row only once the sheet is gone: removing it earlier pops this detail from under the sheet.
+            if wasArchived {
+                onProductArchived?(product.id)
+                dismiss()
+            }
         }) { sheet in
             switch sheet {
             case .edit:
@@ -136,7 +140,6 @@ struct ProductDetailView: View {
                         Task { await refreshProduct() }
                     case .archived:
                         ProductCacheManager.shared.deleteProduct(id: product.id)
-                        onProductArchived?(product.id)
                         wasArchived = true
                     }
                 }

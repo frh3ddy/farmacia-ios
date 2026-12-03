@@ -41,7 +41,7 @@ struct StockAlertProductsView: View {
                 }
                 ForEach(viewModel.rows) { product in
                     NavigationLink {
-                        ProductDetailView(product: product) { viewModel.update($0) }
+                        ProductDetailView(product: product, onProductUpdated: { viewModel.update($0) }, onProductArchived: { viewModel.remove(id: $0) })
                     } label: {
                         VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                             ProductRow(product: product, showsMargin: authManager.canViewCosts)

@@ -58,6 +58,9 @@ final class AlertListViewModel: ObservableObject {
         await run(ticket)
     }
 
+    /// A product archived from its detail leaves every alert list.
+    func remove(id: String) { rows.removeAll { $0.id == id } }
+
     /// A row changed on the detail (paused, restocked): update it, or drop it if it left the list.
     func update(_ product: Product) {
         guard let list = load.query?.alert, let index = rows.firstIndex(where: { $0.id == product.id }) else { return }
