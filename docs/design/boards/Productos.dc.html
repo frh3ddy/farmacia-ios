@@ -45,6 +45,14 @@ input::placeholder{color:var(--faint)}
 </div>
 </sc-if>
 
+<!-- Toast after archiving from Editar -->
+<sc-if value="{{hasArchToast}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="position: absolute; left: 12px; right: 12px; top: 358px; z-index: 12; min-height: 48px; padding: 4px 4px 4px 14px; border-radius: 12px; background: var(--ink); color: var(--card); display: flex; align-items: center; gap: 8px; box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.4)">
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12.5px; font-weight: 600">«Gasa 10x10 c/10» archivado</span><span class="tnum" style="font-size: 11px; opacity: .7">Puedes desarchivarlo en Productos › Archivados</span></span>
+<button onClick="{{closeArchToast}}" aria-label="Cerrar aviso" style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; color: var(--card)">×</button>
+</div>
+</sc-if>
+
 <!-- Toast after creating from the scanner -->
 <sc-if value="{{hasCreated}}" hint-placeholder-val="{{ false }}">
 <div role="status" style="position: absolute; left: 12px; right: 12px; top: 358px; z-index: 12; min-height: 48px; padding: 4px 4px 4px 14px; border-radius: 12px; background: var(--ink); color: var(--card); display: flex; align-items: center; gap: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.2)">
@@ -466,6 +474,27 @@ input::placeholder{color:var(--faint)}
 </sc-for>
 </div>
 </sc-if>
+<!-- Archivados (dueño only): GET /products?filter=archived; Desarchivar = POST /products/:id/unarchive -->
+<sc-if value="{{hasArchRows}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="overflow: hidden">
+<sc-for list="{{archRows}}" as="a" hint-placeholder-count="3">
+<div style="{{a.sep}}; padding: 11px 12px 11px 14px; display: flex; align-items: center; gap: 11px">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px">
+<span style="font-size: 14px; line-height: 1.25; font-weight: 600; letter-spacing: -0.012em; color: var(--muted)">{{a.name}}</span>
+<sc-if value="{{a.hasTags}}" hint-placeholder-val="{{ false }}">
+<span style="display: flex; flex-wrap: wrap; gap: 3px">
+<sc-for list="{{a.tags}}" as="t" hint-placeholder-count="3"><span class="tnum" style="padding: 1px 5px; border-radius: 5px; box-shadow: inset 0 0 0 .5px var(--line); font-size: 11px; font-weight: 400; color: var(--muted)">{{t}}</span></sc-for>
+</span>
+</sc-if>
+<span class="tnum" style="font-size: 11px; line-height: 1.35; color: var(--muted)">{{a.codeHead}}<span style="font-weight: 600; color: var(--ink2)">{{a.codeTail}}</span></span>
+</span>
+<button onClick="{{a.unarchive}}" aria-label="{{a.aria}}" style="min-height: 44px; flex: none; display: flex; align-items: center">
+<span style="height: 32px; padding: 0 11px; border-radius: 8.5px; background: var(--card); box-shadow: inset 0 0 0 .5px var(--line); display: flex; align-items: center; font-size: 12px; font-weight: 600; color: var(--ink)">Desarchivar</span>
+</button>
+</div>
+</sc-for>
+</div>
+</sc-if>
 <!-- Search found more outside the active chip -->
 <sc-if value="{{hasFallback}}" hint-placeholder-val="{{ false }}">
 <button onClick="{{fallbackGo}}" style="min-height: 44px; padding: 0 12px; border-radius: 10px; background: var(--line2); display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--ink2)">
@@ -520,13 +549,15 @@ input::placeholder{color:var(--faint)}
 </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;piedra&quot;,&quot;nieve&quot;,&quot;noche&quot;],&quot;default&quot;:&quot;piedra&quot;},&quot;rol&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;encargado&quot;,&quot;cajero&quot;,&quot;dueño&quot;],&quot;default&quot;:&quot;dueño&quot;},&quot;estado&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;ninguno&quot;,&quot;vencidos&quot;,&quot;porvencer&quot;,&quot;sinstock&quot;,&quot;bajo&quot;,&quot;riesgo&quot;,&quot;margen&quot;,&quot;pausados&quot;],&quot;default&quot;:&quot;vencidos&quot;},&quot;trabajo&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;oriente&quot;,&quot;lolita&quot;],&quot;default&quot;:&quot;oriente&quot;},&quot;regreso&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;ninguno&quot;,&quot;producto creado&quot;],&quot;default&quot;:&quot;producto creado&quot;},&quot;sync&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;sincronizando&quot;,&quot;aldia&quot;,&quot;sinconexion&quot;,&quot;error&quot;],&quot;default&quot;:&quot;aldia&quot;},&quot;$preview&quot;:{&quot;width&quot;:402,&quot;height&quot;:874}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;piedra&quot;,&quot;nieve&quot;,&quot;noche&quot;],&quot;default&quot;:&quot;piedra&quot;},&quot;rol&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;encargado&quot;,&quot;cajero&quot;,&quot;dueño&quot;],&quot;default&quot;:&quot;dueño&quot;},&quot;estado&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;ninguno&quot;,&quot;vencidos&quot;,&quot;porvencer&quot;,&quot;sinstock&quot;,&quot;bajo&quot;,&quot;riesgo&quot;,&quot;margen&quot;,&quot;pausados&quot;,&quot;archivados&quot;],&quot;default&quot;:&quot;vencidos&quot;},&quot;trabajo&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;oriente&quot;,&quot;lolita&quot;],&quot;default&quot;:&quot;oriente&quot;},&quot;regreso&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;ninguno&quot;,&quot;producto creado&quot;,&quot;producto archivado&quot;],&quot;default&quot;:&quot;producto creado&quot;},&quot;sync&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;sincronizando&quot;,&quot;aldia&quot;,&quot;sinconexion&quot;,&quot;error&quot;],&quot;default&quot;:&quot;aldia&quot;},&quot;$preview&quot;:{&quot;width&quot;:402,&quot;height&quot;:874}}">
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { sel: null, detent: 'medium', okSupply: {}, bchip: 'pedir', compact: false, all: false, q: '', chip: null, cat: null, sub: null, attrs: {}, sup: null, supB: null, sort: 'rel', buy: false, sheet: null };
+    this.state = { sel: null, detent: 'medium', okSupply: {}, bchip: 'pedir', compact: false, all: false, q: '', chip: null, cat: null, sub: null, attrs: {}, sup: null, supB: null, sort: 'rel', buy: false, sheet: null, archToast: false };
     // Back from Escanear after Dar de alta: the list as it was (the search that found nothing), the new product's sheet open.
     if (props.regreso === 'producto creado') Object.assign(this.state, { q: 'suero', sel: 'Suero oral sabor coco 625 ml', created: true });
+    // Back from Editar after archiving (D-M3): a plain toast, not tied to any product in this list.
+    if (props.regreso === 'producto archivado') this.state.archToast = true;
   }
   renderVals() { return Object.assign(this.renderBase(), this.swVals(), this.tabVals()); }
 
@@ -648,8 +679,10 @@ class Component extends DCLogic {
       { id: 'bajo', label: 'Stock bajo', tone: 'low', explain: 'Les quedan menos de 2 semanas de venta y menos de lo que normalmente tienes. Los que se venden poco no entran: tener 1 de uno lento no es stock bajo.' },
       { id: 'riesgo', label: 'Sin venta en 90 días', tone: 'low', explain: 'Con existencia y sin ventas en 90 días o más.' },
       { id: 'margen', label: 'Margen bajo', tone: 'low', explain: 'Ganan menos de 20% del precio de venta (el límite de esta sucursal, en Ajustes). Revisa el precio o busca otro proveedor.', manager: true },
-      { id: 'pausados', label: 'Pausados', tone: 'mute', explain: 'Dejan de alertar en esta sucursal. Se reanudan solos al recibir mercancía, o desde el producto.' }
-    ].filter(function (c) { return isManager || !c.manager; });
+      { id: 'pausados', label: 'Pausados', tone: 'mute', explain: 'Dejan de alertar en esta sucursal. Se reanudan solos al recibir mercancía, o desde el producto.' },
+      // GET /products?filter=archived, OWNER only (403 for the rest); POST /products/:id/unarchive, OWNER. Catalog-wide, not per store.
+      { id: 'archivados', label: 'Archivados', tone: 'mute', explain: 'No salen en la lista, la búsqueda ni el escaneo, en ninguna sucursal. Su historial se queda. Desarchiva uno para volver a venderlo.', owner: true }
+    ].filter(function (c) { return (isManager || !c.manager) && (isOwner || !c.owner); });
     var propChip = this.props.estado && this.props.estado !== 'ninguno' ? this.props.estado : null;
     var chip = s.chip === null ? propChip : (s.chip === '' ? null : s.chip);
     if (chip && !CHIPS.some(function (c) { return c.id === chip; })) chip = null;
@@ -687,6 +720,15 @@ class Component extends DCLogic {
     var activeLabel = buy ? (bchip === 'todo' ? '' : bObj.label) : (chipObj ? chipObj.label : '');
     var list = base.filter(function (it) { return buy ? bObj.test(it) : (!chip || it.f[chip]); });
     var outside = base.length - list.length;
+    // Archived products (archive is refused while any store has stock, so they arrive with 0 uds). Same search and filters as the list.
+    var ARCH = [
+      { name: 'Gasa 10x10 c/10 Quirmex', base: 'Gasa', tags: ['10x10 cm', 'Estéril', '10 pz', 'Quirmex'], sust: '', code: '7503003406099', cat: 'Curación', sub: 'Gasas y vendas', attrs: { 'Estéril': 'Sí', 'Medida': '10x10 cm' }, sup: 'Mx' },
+      { name: 'Loratadina 10 mg c/10', base: 'Loratadina', tags: ['10 mg', '10 tab'], sust: 'loratadina', code: '7501088611105', cat: 'Medicamentos', sub: 'Antialérgicos', attrs: { 'Forma': 'Tabletas' }, sup: 'Nadro' },
+      { name: 'Termómetro digital flexible', sust: '', code: '7501234511200', cat: 'Pilas y otros', sub: 'Termómetros', attrs: {}, sup: 'Marzam' }
+    ];
+    var isArch = !buy && chip === 'archivados';
+    var archList = ARCH.filter(function (p) { return !(s.unarch && s.unarch[p.code]) && matchQ({ p: p }) && matchF({ p: p }); });
+    var listN = isArch ? archList.length : list.length;
 
     // Sorting: "Relevancia" uses the order that makes sense for the active chip.
     var SORTS = [
@@ -906,6 +948,7 @@ class Component extends DCLogic {
       scopeName: scopeName, scopeAria: 'Sucursal: ' + scopeName,
       hasCreated: !!s.created && !!sv, createdText: 'Producto creado', createdSub: 'Suero oral sabor coco 625 ml · entraron 6 a ' + FULL[wk],
       closeCreated: function () { self.setState({ created: false }); },
+      hasArchToast: !!s.archToast, closeArchToast: function () { self.setState({ archToast: false }); },
       q: s.q, hasQ: !!s.q, setQ: function (e) { self.setState({ q: e.target.value }); }, clearQ: function () { self.setState({ q: '' }); },
 
       chips: buy ? BUY_CHIPS.map(function (c) {
@@ -918,7 +961,7 @@ class Component extends DCLogic {
           stick: on && c.id !== 'pedir' ? 'position: sticky; left: 0; right: 0; z-index: 1; background: var(--paper); padding: 0 4px; margin: 0 -4px' : '', aria: on ? c.label + ', quitar' : c.label,
           pick: function () { self.setState({ bchip: on ? 'pedir' : c.id }); } };
       }) : CHIPS.map(function (c) {
-        var n = base.filter(function (it) { return it.f[c.id]; }).length;
+        var n = c.id === 'archivados' ? archList.length : base.filter(function (it) { return it.f[c.id]; }).length;
         var on = c.id === chip;
         return { label: c.label, count: String(n), on: on,
           style: on ? 'background: var(--ink); color: var(--card)' : (n ? 'background: var(--card); color: var(--ink2); box-shadow: inset 0 0 0 .5px var(--line)' : 'background: transparent; color: var(--faint); box-shadow: 0 0 0 .5px var(--line)'),
@@ -970,11 +1013,11 @@ class Component extends DCLogic {
         if (qn) parts.push('«' + s.q.trim() + '»');
         if (s.cat) parts.push(s.sub || s.cat);
         if (supF) parts.push(supF);
-        var n = list.length + (list.length === 1 ? ' producto' : ' productos');
+        var n = listN + (listN === 1 ? ' producto' : ' productos');
         if (!parts.length) return s.all && !buy ? 'Todo el catálogo · 3,389' : n;
         return parts.join(' · ') + ' — ' + n;
       })(),
-      sortPhrase: sort === 'rel' || PHRASE[eff] ? PHRASE[eff] : '', countTxt: s.all && !anyFilter && !buy ? '3,389' : String(list.length),
+      sortPhrase: sort === 'rel' || PHRASE[eff] ? PHRASE[eff] : '', countTxt: s.all && !anyFilter && !buy ? '3,389' : String(listN),
       hasClear: [activeLabel, qn, s.cat, supF].filter(Boolean).length >= 2,
       clearAll: function () { self.setState(supSet(null, { q: '', chip: '', bchip: 'pedir', cat: null, sub: null, attrs: {} })); },
       hasFallback: !!qn && !!activeLabel && outside > 0,
@@ -994,7 +1037,13 @@ class Component extends DCLogic {
           pick: function () { self.setState(supSet(x, { sheet: null })); } };
       }),
       hasExplain: buy || !!chipObj, explain: buy ? bObj.explain : (chipObj ? chipObj.explain : ''),
-      rows: rows, hasRows: rows.length > 0, noRows: rows.length === 0,
+      rows: rows, hasRows: rows.length > 0, noRows: listN === 0,
+      archRows: archList.map(function (p, i) {
+        return { name: p.name, tags: p.tags || [], hasTags: !!(p.tags && p.tags.length), codeHead: p.code.slice(0, -5), codeTail: p.code.slice(-5),
+          sep: i ? 'border-top: .5px solid var(--line2)' : 'border-top: 0', aria: 'Desarchivar ' + p.name,
+          unarchive: function () { var u = Object.assign({}, self.state.unarch); u[p.code] = true; self.setState({ unarch: u }); } };
+      }),
+      hasArchRows: isArch && archList.length > 0,
       emptyTitle: qn ? 'Sin resultados para «' + s.q.trim() + '»' : 'Nada con estos filtros',
       resetAll: function () { self.setState(supSet(null, { q: '', chip: '', cat: null, sub: null, attrs: {} })); },
 
@@ -1004,7 +1053,7 @@ class Component extends DCLogic {
       closeSheets: function () { self.setState({ sheet: null }); },
       clearFilters: function () { self.setState(supSet(null, { cat: null, sub: null, attrs: {} })); },
       cats: cats, hasCat: !!s.cat, noCat: !s.cat, catName: s.cat || '', subs: subs, attrGroups: attrGroups, sups: sups,
-      seeLabel: 'Ver ' + list.length + (list.length === 1 ? ' producto' : ' productos'),
+      seeLabel: 'Ver ' + listN + (listN === 1 ? ' producto' : ' productos'),
       sorts: SORTS.map(function (o, i) { var on = o.id === sort; return { label: o.label, hint: o.hint, on: on, sep: i ? 'border-top: .5px solid var(--line2)' : '', pick: function () { self.setState({ sort: o.id, sheet: null }); } }; })
     };
   }
