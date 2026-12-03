@@ -169,6 +169,55 @@ every product row, `PATCH gtin` still sets the main code.
   extra code and scan it; make main; retire; remove; "nueva presentación" on and off; a code that is already another
   product's; a new category and subcategory; offline scan of an extra code.
 
+### As built (step 0 + slice 3, `feature/editar-barcodes`, not smoked yet)
+
+- ✅ Step 0 (f328c48): `ArchiveText` (FarmaciaKit): the 409 is told apart by status plus `GET /products/:id/stock`
+  (the archive 409s carry no code): stores with stock as "26 uds" rows, the hint "Déjalas en 0 en cada sucursal y
+  vuelve a archivar. Para {otras}, cambia a esa/cada sucursal.", the confirm text and the toast. 7 tests.
+  `ArchiveProductSheet` replaces the confirmation dialog (one sheet, confirm → refusal in place, through Editar's one
+  `.sheet(item:)`); "Contar existencias" closes Editar and the detail opens its Corrección de Conteo once the sheet is
+  gone; Productos shows the toast (`ToastBanner`) after the archive. A 409 with no stock ("Ya está archivado") and any
+  other failure show the API's Spanish in the sheet.
+- ✅ Slice 3 (ce4bf99):
+  - `ProductBarcodes` / `ProductBarcodesResponse` / `ProductBarcodesRequest` (the PUT always sends `main`, `null` when
+    there is none: the API 400s without the key), `ProductBarcode { code, kind }` on rows (`kind` as text so an
+    unknown kind can't fail a list), `rowCodes` for the cache after a PUT.
+  - `BarcodeEditDraft`: rows main → extra → retired; `makeMain` (old main → extra, a retired code un-retires),
+    `retire` (extra only, dated now), `remove` (not the main, never the only code), `add(_:asNewPresentation:)`
+    (on, or no main yet: it becomes main and the old main is retired; else extra), `newCode` (incomplete while
+    typing 1–7 or 9–11 digits; refused: not 8/12/13/14 digits, or "Ese código ya está en este producto"; 0 + 13 → 13),
+    `actions(for:)` as the board, `tag`, `meta` ("Desde 4 sep 2026" in the store's day via `StoreClock` +
+    `DisplayDate.day`), `body`, `isDirty`. A code that changes kind goes last in its group.
+  - `TakenCode`: `owner(of:exactMatch:thisProductId:)` (only an exact match, never this product) and
+    `make(owner:stock:now:)` → free, or "Este código ya es de otro producto" + "«name» · 12 uds en Oriente · creado el
+    19 nov". The app runs the scan's `searchVariants` (exact, every code form), then the owner's stock.
+  - `CategoryTree.adding(_:)`, `CreateCategoryRequest` (trimmed name, no `parentId` key at the top level),
+    `CreateCategoryResponse`.
+  - Offline scan: `BarcodeLookup.matches(sku:gtin:barcodes:variants:)` matches extra and retired codes;
+    `Product.barcodes` decoded; `CachedProduct.extraCodesJSON: Data?` (a new optional attribute on the unversioned
+    schema = SwiftData's automatic lightweight migration, nil on old rows and for products with no extra codes);
+    `findByGtin` also reads the rows that have extra codes and matches them in memory (few rows; ponytail note);
+    `ProductCacheScope.key` gains `|codes`, so each phone's cache is cleared and downloaded once with the codes.
+    A detail refresh (GET /products/:id has no `barcodes`) keeps the cached codes; a PUT writes them
+    (`setExtraCodes`).
+  - `ProductEditDraft.canSave(codes:)` (fields or codes changed, fields valid); an unchanged stored code no longer
+    blocks other edits (the code field is gone from the form). 28 tests for slice 3.
+  - App: `EditBarcodesSection` replaces the "Código de barras" field: rows that open their actions, the add form
+    (Escanear through Editar's one sheet: `ProductBarcodeScanner`), the check, "Es la nueva presentación" (on by
+    default, shown when there is a main code). Guardar PATCHes what changed, then PUTs the codes when they changed;
+    a failure after a successful step still refreshes the detail. "+ Nueva categoría" / "+ Nueva subcategoría" are
+    picker rows that open a name sheet (also through the one sheet); the new one is selected. The subcategory
+    picker now shows whenever a category is picked (so "+ Nueva subcategoría" is reachable).
+- Departures from the board: no toast with Deshacer for code edits (they wait for Guardar; Cancelar drops them);
+  the taken-code box has Cancelar only and no fusion hint until slice 4 adds "Revisar fusión"; a retired code's
+  "desde" is its `retiredAt` (when it stopped arriving), the board shows `since`; the category note stays out (slice 5).
+- API gaps (checked in farmacia-ops `product-barcodes.ts`, `products.service.ts`):
+  - `PUT /products/:id/barcodes` does not refuse a code that is on another product (`ProductBarcode` is unique only
+    per product), so a code of an archived product or another store's one-store product (which the scan can't see)
+    is saved on both. The app can only say "No está en el catálogo" for those two board states.
+  - `GET /products/:id` has no `barcodes` (only list, search, scan and sync rows do).
+  - The archive 409s have no `code`; the app uses status + stock (no message text).
+
 ### Slice 4 — Fusionar productos
 API: `GET /products/:id/merge-preview?into=<keptId>`, `POST /products/:id/merge { intoProductId }` (owner). `squareLinks`
 replaces `archivedSquareItems`. No undo (Fredy 2026-12-01).
