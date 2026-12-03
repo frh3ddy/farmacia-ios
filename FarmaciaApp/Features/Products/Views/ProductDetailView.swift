@@ -113,6 +113,8 @@ struct ProductDetailView: View {
                     Button("Editar", systemImage: "pencil") {
                         sheet = .edit
                     }
+                    // The list row lacks the description and medication link; the form starts from the full product.
+                    .disabled(currentProduct == nil)
                 }
             } else if canEditPrice {
                 ToolbarItem(placement: .topBarTrailing) {

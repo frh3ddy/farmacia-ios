@@ -107,8 +107,9 @@ Archive/unarchive calls, the stock refusal, the "Archivados" chip, removal from 
   (Medium) archiving from Alertas left the row there (and a second Archivar got a 409): Alertas' detail now passes
   `onProductArchived` and `AlertListViewModel.remove(id:)` drops the row. (Low) Desarchivar ignores a second tap while
   one is in flight.
-- Low, left: Editar opened before the detail's first refresh may lack `medicationDefinitionId` / `squareDescription`
-  (the toggle is hidden and the fields empty, nothing is lost); after Desarchivar the product reaches the local cache on
+- Fixed: Editar is disabled until the detail's first refresh has loaded the full product (the list row lacks
+  `medicationDefinitionId` / `squareDescription`, so the form would start with empty fields and no "Usar nombre generado").
+- Low, left: after Desarchivar the product reaches the local cache on
   the next Todos sync (the scanner falls back to the server meanwhile); a fast local archive refusal could try to show
   its alert while the confirm dialog is still closing (different views, not the stacked-modifier pattern; check in the
   simulator).
