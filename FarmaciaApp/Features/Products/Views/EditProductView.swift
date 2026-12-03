@@ -54,7 +54,8 @@ struct EditProductView: View {
         _product = State(initialValue: product)
         _draft = State(initialValue: ProductEditDraft(name: product.name, description: product.squareDescription,
                                                       categoryId: product.categoryId, sku: product.sku,
-                                                      gtin: product.gtin))
+                                                      gtin: product.gtin, info: product.editInfo,
+                                                      supportsInfo: product.medicationDefinitionId == nil))
     }
 
     private var canEditPrice: Bool {
@@ -78,6 +79,8 @@ struct EditProductView: View {
         NavigationStack {
             Form {
                 nameSection
+
+                infoSection
                 categorySection
 
                 EditBarcodesSection(productId: product.id, draft: $codes, failed: codesFailed,
@@ -222,14 +225,26 @@ struct EditProductView: View {
 
     private var nameSection: some View {
         Section {
-            TextField("Nombre", text: $draft.name, axis: .vertical)
-                .formField(.name, focus: $focusedField)
-                .disabled(draft.useGeneratedName)
-                .foregroundStyle(draft.useGeneratedName ? .secondary : .primary)
-            if !draft.useGeneratedName, let hint = ProductName.lengthHint(draft.name) {
-                Text(hint.text)
-                    .font(.caption)
-                    .foregroundStyle(hint.tone.color)
+            if draft.allowsParts {
+                Picker("Nombre", selection: $draft.info.nameMode) {
+                    Text("Completo").tag(NameMode.whole)
+                    Text("Por partes").tag(NameMode.parts)
+                }
+                .pickerStyle(.segmented)
+            }
+            if draft.allowsParts && draft.info.nameMode == .parts {
+                TextField("Nombre base: Gasa, Cepillo dental…", text: $draft.info.baseName, axis: .vertical)
+                    .formField(.name, focus: $focusedField)
+            } else {
+                TextField("Nombre", text: $draft.name, axis: .vertical)
+                    .formField(.name, focus: $focusedField)
+                    .disabled(draft.useGeneratedName)
+                    .foregroundStyle(draft.useGeneratedName ? .secondary : .primary)
+                if !draft.useGeneratedName, let hint = ProductName.lengthHint(draft.name) {
+                    Text(hint.text)
+                        .font(.caption)
+                        .foregroundStyle(hint.tone.color)
+                }
             }
             if product.medicationDefinitionId != nil {
                 Toggle("Usar nombre generado", isOn: $draft.useGeneratedName)
@@ -239,6 +254,54 @@ struct EditProductView: View {
         } footer: {
             if draft.useGeneratedName {
                 Text("Al guardar, el nombre se arma con el principio activo y la forma.")
+            } else if draft.allowsParts && draft.info.nameMode == .parts {
+                Text("Sin medida ni presentación: se agregan solas")
+            } else if draft.allowsParts {
+                Text("Así sale en la app, en Square y en el ticket")
+            }
+        }
+    }
+
+    /// Información del producto (marca, medida, estéril, piezas) and, in Por partes, which of them go in the name.
+    /// Not for medications: their data stays as created.
+    @ViewBuilder
+    private var infoSection: some View {
+        if draft.supportsInfo {
+            Section("Información del producto") {
+                TextField("Marca", text: $draft.info.brandName)
+                    .textInputAutocapitalization(.words)
+                TextField("Medida (10 × 10 cm)", text: $draft.info.size)
+                Toggle("Estéril", isOn: $draft.info.isSterile)
+                TextField("Piezas", text: $draft.piecesText)
+                    .keyboardType(.numberPad)
+                if let error = draft.piecesError {
+                    Text(error).font(.caption).foregroundStyle(Color.ds.out)
+                }
+            }
+            if draft.info.nameMode == .parts {
+                Section {
+                    LabeledContent("Así se ve", value: draft.builtName.isEmpty ? "Sin nombre" : draft.builtName)
+                    FlowLayout(spacing: DS.Spacing.xs) {
+                        ForEach(NamePart.allCases, id: \.self) { part in
+                            let on = draft.info.nameParts.contains(part)
+                            Button {
+                                if on { draft.info.nameParts.remove(part) } else { draft.info.nameParts.insert(part) }
+                            } label: {
+                                Text((on ? "✓ " : "") + part.label)
+                                    .font(.footnote.weight(.semibold))
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                                    .background(on ? Color.ds.ink : Color.ds.line2, in: .rect(cornerRadius: 8.5))
+                                    .foregroundStyle(on ? Color.ds.paper : Color.ds.ink2)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                } header: {
+                    Text("En Square y el ticket")
+                } footer: {
+                    Text("Incluir en este nombre. Al guardar, el nombre se arma con la base y las partes elegidas.")
+                }
             }
         }
     }

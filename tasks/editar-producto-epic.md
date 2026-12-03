@@ -295,6 +295,21 @@ on a product with a Square mapping returns 502 locally, so smoke with unmapped p
   detail also refreshes stock, lots, activity and costs (`refreshDependentData`). (Medium) "Elegir otro producto" when
   the duplicate was picked in the sheet and its preview is refused. Low, left: unsaved Editar edits are dropped when
   Editar closes after a merge; per-kind movement counts; other caches keep the merged row until the next sync.
+### As built (slice 5, `feature/editar-info`, not smoked yet)
+- **FarmaciaKit (test first, `ProductInfoDraftTests`, 16 tests):** `NameMode`, `NamePart`, `ProductInfo`,
+  `ProductNameParts.build` (base → marca → medida → "Estéril" → "c/N", a chosen part with no value left out), and
+  `ProductEditDraft` grows `info`, `piecesText`, `supportsInfo`: the body sends `labName` (or `labId: ''` to clear),
+  `size`, `isSterile`, `pieces` only when changed; switching to Por partes sends `nameMode` + `baseName` + `nameParts`
+  (never `name` or `useGeneratedName`); staying in Por partes sends only a changed base or parts; going back to
+  Completo sends `nameMode: WHOLE` **with** `name`. Por partes needs a base name. A medication has no info and no parts.
+  Piezas must be a positive whole number (and can't be emptied once set: the API can't clear them).
+- **App:** `Product` decodes `size`, `isSterile`, `pieces`, `nameMode`, `baseName`, `nameParts`, `laboratory` (GET
+  /products/:id sends the row; Editar is disabled until that load finished); `EditProductView` gets the Completo / Por
+  partes switch, "Nombre base", an "Información del producto" section (marca, medida, estéril, piezas), the "En Square y
+  el ticket" chips and the "Así se ve" preview.
+- Departures: the board's "Información del producto" is a link to another screen; it's an inline section here. The board
+  has a "Marca" picker; the app takes the typed name (the server matches an existing laboratory ignoring case). No category
+  note.
 
 ## Not in this epic
 Editing medication fields; undoing a merge; per-store merge or code rules.
