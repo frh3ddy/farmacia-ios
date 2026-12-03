@@ -265,7 +265,7 @@ struct ProductsView: View {
                         onProductUpdated: { updatedProduct in
                             viewModel.updateProduct(updatedProduct)
                         },
-                        onProductArchived: viewModel.removeProduct
+                        onProductArchived: { _ in viewModel.productArchived(product) }
                     )
                 }
             }
@@ -295,6 +295,8 @@ struct ProductsView: View {
                 }
             }
             .animation(.easeInOut(duration: 0.25), value: showSyncBanner)
+            .overlay(alignment: .bottom) { ToastBanner(text: viewModel.toast, dismiss: viewModel.dismissToast) }
+            .animation(.easeInOut(duration: 0.25), value: viewModel.toast)
             .alert("Sincronización Square", isPresented: $showSyncResult) {
                 Button("OK", role: .cancel) {}
             } message: {
@@ -505,7 +507,7 @@ struct ProductsView: View {
             onProductUpdated: { updatedProduct in
                 viewModel.updateProduct(updatedProduct)
             },
-            onProductArchived: viewModel.removeProduct
+            onProductArchived: { _ in viewModel.productArchived(product) }
         )
     }
 

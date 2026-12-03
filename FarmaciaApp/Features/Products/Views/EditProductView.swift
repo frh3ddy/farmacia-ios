@@ -15,6 +15,8 @@ struct EditProductView: View {
         /// Precio or Pausar answered the updated row.
         case updated(Product)
         case archived
+        /// Archive refused with stock: "Contar existencias" (Editar is closing).
+        case countStock
     }
 
     @EnvironmentObject private var authManager: AuthManager
@@ -30,8 +32,9 @@ struct EditProductView: View {
     @State private var subcategoryPick = ""
     @State private var sheet: EditProductSheet?
     @State private var isSubmitting = false
-    @State private var confirmsArchive = false
-    /// A refused save or archive, in an alert: the archive button sits at the bottom.
+    /// What the archive sheet ended with; Editar closes once that sheet is gone.
+    @State private var archiveOutcome: ArchiveProductSheet.Outcome?
+    /// A refused save, in an alert.
     @State private var failure: (title: String, message: String)?
     @State private var showsFailure = false
 
@@ -109,14 +112,8 @@ struct EditProductView: View {
                 }
 
                 Section {
-                    Button("Archivar producto", role: .destructive) { confirmsArchive = true }
+                    Button("Archivar producto", role: .destructive) { sheet = .archive }
                         .frame(maxWidth: .infinity)
-                        .confirmationDialog("¿Archivar \(product.displayName)?", isPresented: $confirmsArchive,
-                                            titleVisibility: .visible) {
-                            Button("Archivar", role: .destructive) { Task { await archive() } }
-                        } message: {
-                            Text("Sale de la lista, la búsqueda y Square. Su historial se queda; puedes desarchivarlo desde Productos › Archivados.")
-                        }
                 }
             }
             .disabled(isSubmitting)
@@ -157,7 +154,13 @@ struct EditProductView: View {
                     draft.categoryId = sub.isEmpty ? categoryPick : sub
                 }
             }
-            .sheet(item: $sheet) { sheet in
+            .sheet(item: $sheet, onDismiss: {
+                switch archiveOutcome {
+                case .archived: onChange(.archived); dismiss()
+                case .count: onChange(.countStock); dismiss()
+                case nil: break
+                }
+            }) { sheet in
                 switch sheet {
                 case .price:
                     EditPriceView(product: product) { updated in
@@ -169,6 +172,8 @@ struct EditProductView: View {
                         product = updated
                         onChange(.updated(updated))
                     }
+                case .archive:
+                    ArchiveProductSheet(product: product) { archiveOutcome = $0 }
                 }
             }
         }
@@ -282,18 +287,6 @@ struct EditProductView: View {
         }
     }
 
-    private func archive() async {
-        isSubmitting = true
-        defer { isSubmitting = false }
-        do {
-            try await APIClient.shared.requestVoid(endpoint: .archiveProduct(id: product.id))
-            onChange(.archived)
-            dismiss()
-        } catch {
-            fail("No se pudo archivar", error)
-        }
-    }
-
     private func fail(_ title: String, _ error: Error) {
         guard !NetworkError.isCancellation(error) else { return }
         failure = (title, ProductEditDraft.message(for: error))
@@ -302,7 +295,7 @@ struct EditProductView: View {
 }
 
 private enum EditProductSheet: String, Identifiable {
-    case price, pause
+    case price, pause, archive
     var id: String { rawValue }
 }
 

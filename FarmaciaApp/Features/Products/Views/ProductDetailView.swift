@@ -53,6 +53,8 @@ struct ProductDetailView: View {
     @State private var storeStockLoaded = false
     /// Set by Editar's archive: the screen closes once the sheet is gone.
     @State private var wasArchived = false
+    /// Set by Editar's archive refusal ("Contar existencias"): the count opens once Editar is gone.
+    @State private var countsAfterEdit = false
 
     private var canEditPrice: Bool {
         PriceEditing.canEdit(isOwner: authManager.isOwner, isManager: authManager.isManager, tracksInventory: displayProduct.tracksInventory)
@@ -129,6 +131,9 @@ struct ProductDetailView: View {
             if wasArchived {
                 onProductArchived?(product.id)
                 dismiss()
+            } else if countsAfterEdit {
+                countsAfterEdit = false
+                selectAdjustment(.countCorrection)
             }
         }) { sheet in
             switch sheet {
@@ -143,6 +148,8 @@ struct ProductDetailView: View {
                     case .archived:
                         ProductCacheManager.shared.deleteProduct(id: product.id)
                         wasArchived = true
+                    case .countStock:
+                        countsAfterEdit = true
                     }
                 }
             case .editPrice:
