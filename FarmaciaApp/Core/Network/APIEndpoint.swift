@@ -133,6 +133,11 @@ enum APIEndpoint {
     /// Archivar / Desarchivar (owner, no body). Archive is refused while any store has stock.
     case archiveProduct(id: String)
     case unarchiveProduct(id: String)
+    case mergePreview(id: String)
+    case mergeProduct(id: String)
+    case productBarcodes(id: String)
+    case setProductBarcodes(id: String)
+    case createCategory
     /// Sueltos: links (or with null, unlinks) a box to its suelto at the session's store.
     case setLooseLink(productId: String)
     /// Stock alerts O5: POST pauses at the body's store, DELETE (`?locationId=`) resumes.
@@ -282,6 +287,10 @@ enum APIEndpoint {
         case .productCategories: return "/products/categories"
         case .archiveProduct(let id): return "/products/\(id)/archive"
         case .unarchiveProduct(let id): return "/products/\(id)/unarchive"
+        case .mergePreview(let id): return "/products/\(id)/merge-preview"
+        case .mergeProduct(let id): return "/products/\(id)/merge"
+        case .productBarcodes(let id), .setProductBarcodes(let id): return "/products/\(id)/barcodes"
+        case .createCategory: return "/products/categories"
         case .setLooseLink(let id): return "/products/\(id)/loose-link"
         case .pauseProduct(let id), .resumeProduct(let id): return "/products/\(id)/pause"
         case .listLooseLinks: return "/products/loose-links"
@@ -391,10 +400,13 @@ enum APIEndpoint {
             
         // Products
         case .listProducts, .getProduct, .productSuppliers, .productCostHistory, .supplierCatalog,
-             .productCounts, .productDeltaSync, .productStock, .listLooseLinks, .productCategories:
+             .productCounts, .productDeltaSync, .productStock, .listLooseLinks, .productCategories, .productBarcodes,
+             .mergePreview:
             return .get
-        case .archiveProduct, .unarchiveProduct:
+        case .archiveProduct, .unarchiveProduct, .createCategory, .mergeProduct:
             return .post
+        case .setProductBarcodes:
+            return .put
         case .createProduct, .syncProductsToSquare, .createSupplier:
             return .post
         case .updateProductPrice, .setLooseLink, .updateProduct:

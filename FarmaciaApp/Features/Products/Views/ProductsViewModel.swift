@@ -34,6 +34,9 @@ class ProductsViewModel: ObservableObject {
     // /products/counts, whole catalog) whenever it's available; falls back
     // to a page-based estimate from `products` only if that request fails.
     @Published var counts = ProductCounts()
+    /// "«…» archivado · …" after Editar's archive (ToastBanner).
+    @Published private(set) var toast: String?
+    private var toastTask: Task<Void, Never>?
     /// False until counts arrive: the chips show "—", not a 0 that reads as "none"
     /// (the start screen has no page to estimate from when GET /products/counts fails).
     @Published private(set) var countsKnown = false
@@ -336,6 +339,23 @@ class ProductsViewModel: ObservableObject {
     }
 
     /// Archived (Editar) or unarchived (Archivados): off this list and the cache.
+    /// Archived from Editar: the row leaves, and the toast says where to bring it back.
+    func productArchived(_ product: Product) {
+        removeProduct(id: product.id)
+        toast = ArchiveText.toast(name: product.displayName)
+        toastTask?.cancel()
+        toastTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(6))
+            guard !Task.isCancelled else { return }
+            self?.toast = nil
+        }
+    }
+
+    func dismissToast() {
+        toastTask?.cancel()
+        toast = nil
+    }
+
     func removeProduct(id: String) {
         products.removeAll { $0.id == id }
         recomputeFilteredProducts()

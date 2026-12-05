@@ -15,6 +15,10 @@ struct EditProductView: View {
         /// Precio or Pausar answered the updated row.
         case updated(Product)
         case archived
+        /// Fusionar: the other product (merged away) and the units that came to this one.
+        case merged(id: String, units: Int)
+        /// Archive refused with stock: "Contar existencias" (Editar is closing).
+        case countStock
     }
 
     @EnvironmentObject private var authManager: AuthManager
@@ -29,9 +33,17 @@ struct EditProductView: View {
     @State private var categoryPick = ""
     @State private var subcategoryPick = ""
     @State private var sheet: EditProductSheet?
+    /// Códigos de barras (GET /products/:id/barcodes); nil until loaded.
+    @State private var codes: BarcodeEditDraft?
+    @State private var codesFailed = false
+    @State private var isAddingCode = false
+    @State private var newCodeText = ""
     @State private var isSubmitting = false
-    @State private var confirmsArchive = false
-    /// A refused save or archive, in an alert: the archive button sits at the bottom.
+    /// What the archive sheet ended with; Editar closes once that sheet is gone.
+    @State private var archiveOutcome: ArchiveProductSheet.Outcome?
+    /// Set when a merge went through; Editar closes once that sheet is gone.
+    @State private var mergeOutcome: (id: String, units: Int)?
+    /// A refused save, in an alert.
     @State private var failure: (title: String, message: String)?
     @State private var showsFailure = false
 
@@ -42,7 +54,8 @@ struct EditProductView: View {
         _product = State(initialValue: product)
         _draft = State(initialValue: ProductEditDraft(name: product.name, description: product.squareDescription,
                                                       categoryId: product.categoryId, sku: product.sku,
-                                                      gtin: product.gtin))
+                                                      gtin: product.gtin, info: product.editInfo,
+                                                      supportsInfo: product.medicationDefinitionId == nil))
     }
 
     private var canEditPrice: Bool {
@@ -66,20 +79,14 @@ struct EditProductView: View {
         NavigationStack {
             Form {
                 nameSection
+
+                infoSection
                 categorySection
 
-                Section {
-                    TextField("Escanear o escribir", text: $draft.gtin)
-                        .keyboardType(.numberPad)
-                        .formField(.gtin, focus: $focusedField)
-                    if let gtinError = draft.gtinError {
-                        StatusLabel(gtinError, tone: .critical)
-                    }
-                } header: {
-                    Text("Código de barras")
-                } footer: {
-                    Text("Square recibe este código.")
-                }
+                EditBarcodesSection(productId: product.id, draft: $codes, failed: codesFailed,
+                                    isAdding: $isAddingCode, typed: $newCodeText,
+                                    onScan: { sheet = .scanCode },
+                                    onMerge: { sheet = .merge(MergeTarget(id: $0.id, name: $0.name)) })
 
                 Section("SKU") {
                     TextField("SKU", text: $draft.sku)
@@ -109,21 +116,21 @@ struct EditProductView: View {
                 }
 
                 Section {
-                    Button("Archivar producto", role: .destructive) { confirmsArchive = true }
+                    Button("Fusionar productos") { sheet = .merge(nil) }
+                } footer: {
+                    Text("Une un producto duplicado con este: el otro se archiva y todo lo suyo pasa aquí.")
+                }
+
+                Section {
+                    Button("Archivar producto", role: .destructive) { sheet = .archive }
                         .frame(maxWidth: .infinity)
-                        .confirmationDialog("¿Archivar \(product.displayName)?", isPresented: $confirmsArchive,
-                                            titleVisibility: .visible) {
-                            Button("Archivar", role: .destructive) { Task { await archive() } }
-                        } message: {
-                            Text("Sale de la lista, la búsqueda y Square. Su historial se queda; puedes desarchivarlo desde Productos › Archivados.")
-                        }
                 }
             }
             .disabled(isSubmitting)
             .navigationTitle("Editar producto")
             .navigationBarTitleDisplayMode(.inline)
-            .formKeyboard(focus: $focusedField, order: FocusOrder([.name, .gtin, .sku, .description]))
-            .interactiveDismissDisabled(isSubmitting || draft.isDirty)
+            .formKeyboard(focus: $focusedField, order: FocusOrder([.name, .sku, .description]))
+            .interactiveDismissDisabled(isSubmitting || draft.isDirty || codes?.isDirty == true)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancelar") { dismiss() }
@@ -135,7 +142,7 @@ struct EditProductView: View {
                             .accessibilityLabel("Guardando")
                     } else {
                         Button("Guardar") { Task { await save() } }
-                            .disabled(!draft.canSave)
+                            .disabled(!draft.canSave(codes: codes))
                     }
                 }
             }
@@ -145,19 +152,42 @@ struct EditProductView: View {
                 Text(failure?.message ?? "")
             }
             .task { await loadCategories() }
-            .onChange(of: categoryPick) { _, category in
+            .task { await loadCodes() }
+            .onChange(of: categoryPick) { old, category in
+                // "+ Nueva categoría" is a picker row: keep the old pick and ask for the name.
+                if category == Self.newCategoryTag {
+                    categoryPick = old
+                    sheet = .newCategory(parent: nil)
+                    return
+                }
                 // A new category starts without a subcategory.
                 if tree?.selection(for: draft.categoryId).category != category {
                     subcategoryPick = ""
                     draft.categoryId = category
                 }
             }
-            .onChange(of: subcategoryPick) { _, sub in
+            .onChange(of: subcategoryPick) { old, sub in
+                if sub == Self.newCategoryTag {
+                    subcategoryPick = old
+                    sheet = .newCategory(parent: categoryPick)
+                    return
+                }
                 if !sub.isEmpty || draft.categoryId != categoryPick {
                     draft.categoryId = sub.isEmpty ? categoryPick : sub
                 }
             }
-            .sheet(item: $sheet) { sheet in
+            .sheet(item: $sheet, onDismiss: {
+                if let merged = mergeOutcome {
+                    onChange(.merged(id: merged.id, units: merged.units))
+                    dismiss()
+                    return
+                }
+                switch archiveOutcome {
+                case .archived: onChange(.archived); dismiss()
+                case .count: onChange(.countStock); dismiss()
+                case nil: break
+                }
+            }) { sheet in
                 switch sheet {
                 case .price:
                     EditPriceView(product: product) { updated in
@@ -169,6 +199,23 @@ struct EditProductView: View {
                         product = updated
                         onChange(.updated(updated))
                     }
+                case .archive:
+                    ArchiveProductSheet(product: product) { archiveOutcome = $0 }
+                case .scanCode:
+                    codeScanner
+                case .merge(let target):
+                    MergeProductsSheet(kept: product, preset: target) { mergedId, units in
+                        mergeOutcome = (mergedId, units)
+                    }
+                case .newCategory(let parentId):
+                    NewCategorySheet(parent: parentId.flatMap { id in tree?.categories.first { $0.id == id } }) { created in
+                        tree = tree?.adding(created)
+                        if created.parentId == nil {
+                            categoryPick = created.id
+                        } else {
+                            subcategoryPick = created.id
+                        }
+                    }
                 }
             }
         }
@@ -178,14 +225,26 @@ struct EditProductView: View {
 
     private var nameSection: some View {
         Section {
-            TextField("Nombre", text: $draft.name, axis: .vertical)
-                .formField(.name, focus: $focusedField)
-                .disabled(draft.useGeneratedName)
-                .foregroundStyle(draft.useGeneratedName ? .secondary : .primary)
-            if !draft.useGeneratedName, let hint = ProductName.lengthHint(draft.name) {
-                Text(hint.text)
-                    .font(.caption)
-                    .foregroundStyle(hint.tone.color)
+            if draft.allowsParts {
+                Picker("Nombre", selection: $draft.info.nameMode) {
+                    Text("Completo").tag(NameMode.whole)
+                    Text("Por partes").tag(NameMode.parts)
+                }
+                .pickerStyle(.segmented)
+            }
+            if draft.allowsParts && draft.info.nameMode == .parts {
+                TextField("Nombre base: Gasa, Cepillo dental…", text: $draft.info.baseName, axis: .vertical)
+                    .formField(.name, focus: $focusedField)
+            } else {
+                TextField("Nombre", text: $draft.name, axis: .vertical)
+                    .formField(.name, focus: $focusedField)
+                    .disabled(draft.useGeneratedName)
+                    .foregroundStyle(draft.useGeneratedName ? .secondary : .primary)
+                if !draft.useGeneratedName, let hint = ProductName.lengthHint(draft.name) {
+                    Text(hint.text)
+                        .font(.caption)
+                        .foregroundStyle(hint.tone.color)
+                }
             }
             if product.medicationDefinitionId != nil {
                 Toggle("Usar nombre generado", isOn: $draft.useGeneratedName)
@@ -195,6 +254,54 @@ struct EditProductView: View {
         } footer: {
             if draft.useGeneratedName {
                 Text("Al guardar, el nombre se arma con el principio activo y la forma.")
+            } else if draft.allowsParts && draft.info.nameMode == .parts {
+                Text("Sin medida ni presentación: se agregan solas")
+            } else if draft.allowsParts {
+                Text("Así sale en la app, en Square y en el ticket")
+            }
+        }
+    }
+
+    /// Información del producto (marca, medida, estéril, piezas) and, in Por partes, which of them go in the name.
+    /// Not for medications: their data stays as created.
+    @ViewBuilder
+    private var infoSection: some View {
+        if draft.supportsInfo {
+            Section("Información del producto") {
+                TextField("Marca", text: $draft.info.brandName)
+                    .textInputAutocapitalization(.words)
+                TextField("Medida (10 × 10 cm)", text: $draft.info.size)
+                Toggle("Estéril", isOn: $draft.info.isSterile)
+                TextField("Piezas", text: $draft.piecesText)
+                    .keyboardType(.numberPad)
+                if let error = draft.piecesError {
+                    Text(error).font(.caption).foregroundStyle(Color.ds.out)
+                }
+            }
+            if draft.info.nameMode == .parts {
+                Section {
+                    LabeledContent("Así se ve", value: draft.builtName.isEmpty ? "Sin nombre" : draft.builtName)
+                    FlowLayout(spacing: DS.Spacing.xs) {
+                        ForEach(NamePart.allCases, id: \.self) { part in
+                            let on = draft.info.nameParts.contains(part)
+                            Button {
+                                if on { draft.info.nameParts.remove(part) } else { draft.info.nameParts.insert(part) }
+                            } label: {
+                                Text((on ? "✓ " : "") + part.label)
+                                    .font(.footnote.weight(.semibold))
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                                    .background(on ? Color.ds.ink : Color.ds.line2, in: .rect(cornerRadius: 8.5))
+                                    .foregroundStyle(on ? Color.ds.paper : Color.ds.ink2)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                } header: {
+                    Text("En Square y el ticket")
+                } footer: {
+                    Text("Incluir en este nombre. Al guardar, el nombre se arma con la base y las partes elegidas.")
+                }
             }
         }
     }
@@ -206,12 +313,13 @@ struct EditProductView: View {
                 Picker("Categoría", selection: $categoryPick) {
                     Text("Sin categoría").tag("")
                     ForEach(tree.categories) { Text($0.name).tag($0.id) }
+                    Text("+ Nueva categoría").tag(Self.newCategoryTag)
                 }
-                let subs = tree.subcategories(of: categoryPick)
-                if !subs.isEmpty {
+                if !categoryPick.isEmpty {
                     Picker("Subcategoría", selection: $subcategoryPick) {
                         Text("Elegir").tag("")
-                        ForEach(subs) { Text($0.name).tag($0.id) }
+                        ForEach(tree.subcategories(of: categoryPick)) { Text($0.name).tag($0.id) }
+                        Text("+ Nueva subcategoría").tag(Self.newCategoryTag)
                     }
                 }
             } else if categoriesFailed {
@@ -255,7 +363,38 @@ struct EditProductView: View {
         }
     }
 
+    private static let newCategoryTag = "__new"
+
+    private var codeScanner: some View {
+        NavigationStack {
+            ProductBarcodeScanner(simulatedData: ScanFlowSheet.simulatedCode) { result in
+                sheet = nil
+                if case .success(let code) = result {
+                    newCodeText = code
+                    isAddingCode = true
+                }
+            }
+            .ignoresSafeArea(edges: .bottom)
+            .navigationTitle("Escanear código")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancelar") { sheet = nil }
+                }
+            }
+        }
+    }
+
     // MARK: - Actions
+
+    private func loadCodes() async {
+        do {
+            let response: ProductBarcodesResponse = try await APIClient.shared.request(endpoint: .productBarcodes(id: product.id))
+            codes = BarcodeEditDraft(response.data)
+        } catch {
+            if !NetworkError.isCancellation(error) { codesFailed = true }
+        }
+    }
 
     private func loadCategories() async {
         do {
@@ -270,27 +409,29 @@ struct EditProductView: View {
         }
     }
 
+    /// PATCH what changed, then PUT the codes when they changed (a new main code goes
+    /// to Square first: 502 and nothing changes). Either way the detail re-fetches.
     private func save() async {
         isSubmitting = true
         defer { isSubmitting = false }
+        var saved = false
         do {
-            try await APIClient.shared.requestVoid(endpoint: .updateProduct(id: product.id), body: draft.body)
+            if draft.isDirty {
+                try await APIClient.shared.requestVoid(endpoint: .updateProduct(id: product.id), body: draft.body)
+                saved = true
+            }
+            if let codes, codes.isDirty {
+                let response: ProductBarcodesResponse = try await APIClient.shared.request(
+                    endpoint: .setProductBarcodes(id: product.id), body: codes.body)
+                self.codes = BarcodeEditDraft(response.data)
+                ProductCacheManager.shared.setExtraCodes(response.data.rowCodes, main: response.data.main?.code, productId: product.id)
+                saved = true
+            }
             onChange(.saved)
             dismiss()
         } catch {
+            if saved { onChange(.saved) }
             fail("No se pudo guardar", error)
-        }
-    }
-
-    private func archive() async {
-        isSubmitting = true
-        defer { isSubmitting = false }
-        do {
-            try await APIClient.shared.requestVoid(endpoint: .archiveProduct(id: product.id))
-            onChange(.archived)
-            dismiss()
-        } catch {
-            fail("No se pudo archivar", error)
         }
     }
 
@@ -301,9 +442,90 @@ struct EditProductView: View {
     }
 }
 
-private enum EditProductSheet: String, Identifiable {
-    case price, pause
-    var id: String { rawValue }
+private enum EditProductSheet: Identifiable {
+    case price, pause, archive, scanCode
+    /// Fusionar productos: the duplicate when it comes from a taken code, else nil (pick one).
+    case merge(MergeTarget?)
+    /// "+ Nueva categoría" (no parent) or "+ Nueva subcategoría" (the category's id).
+    case newCategory(parent: String?)
+
+    var id: String {
+        switch self {
+        case .price: "price"
+        case .pause: "pause"
+        case .archive: "archive"
+        case .scanCode: "scan-code"
+        case .merge: "merge"
+        case .newCategory(let parent): "new-category-\(parent ?? "")"
+        }
+    }
 }
 
-private enum EditProductField: Hashable { case name, gtin, sku, description }
+private enum EditProductField: Hashable { case name, sku, description }
+
+// MARK: - Nueva categoría / subcategoría
+
+/// POST /products/categories `{ name, parentId? }`; the API's Spanish on 400/404/409
+/// ("Ya existe esa categoría").
+private struct NewCategorySheet: View {
+    @Environment(\.dismiss) private var dismiss
+
+    let parent: ProductCategory?
+    let onCreated: (ProductCategory) -> Void
+
+    @State private var name = ""
+    @State private var isSaving = false
+    @State private var failure: String?
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Nombre", text: $name)
+                        .focused($focused)
+                        .submitLabel(.done)
+                        .onSubmit { Task { await save() } }
+                    if let failure {
+                        StatusLabel(failure, tone: .critical)
+                    }
+                } footer: {
+                    if let parent { Text("Dentro de \(parent.name)") }
+                }
+            }
+            .navigationTitle(parent == nil ? "Nueva categoría" : "Nueva subcategoría")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancelar") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    if isSaving {
+                        ProgressView().accessibilityLabel("Guardando")
+                    } else {
+                        Button("Agregar") { Task { await save() } }
+                            .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+                }
+            }
+            .onAppear { focused = true }
+        }
+        .presentationDetents([.medium])
+        .interactiveDismissDisabled(isSaving)
+    }
+
+    private func save() async {
+        let request = CreateCategoryRequest(name: name, parentId: parent?.id)
+        guard !isSaving, !request.name.isEmpty else { return }
+        isSaving = true
+        defer { isSaving = false }
+        do {
+            let response: CreateCategoryResponse = try await APIClient.shared.request(endpoint: .createCategory, body: request)
+            onCreated(response.data.category)
+            dismiss()
+        } catch {
+            guard !NetworkError.isCancellation(error) else { return }
+            failure = ProductEditDraft.message(for: error)
+        }
+    }
+}

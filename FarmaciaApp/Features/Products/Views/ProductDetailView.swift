@@ -12,6 +12,8 @@ struct ProductDetailView: View {
     var onProductUpdated: ((Product) -> Void)? = nil
     /// Archived from Editar: the list drops it (this screen then closes).
     var onProductArchived: ((String) -> Void)? = nil
+    /// A product was merged into this one: its id leaves the list.
+    var onProductMerged: ((String) -> Void)? = nil
     
     /// Every sheet this screen opens, on one `.sheet(item:)`: two can never
     /// compete for the same presentation host, and each carries its own data
@@ -53,6 +55,9 @@ struct ProductDetailView: View {
     @State private var storeStockLoaded = false
     /// Set by Editar's archive: the screen closes once the sheet is gone.
     @State private var wasArchived = false
+    @State private var mergeToast: String?
+    /// Set by Editar's archive refusal ("Contar existencias"): the count opens once Editar is gone.
+    @State private var countsAfterEdit = false
 
     private var canEditPrice: Bool {
         PriceEditing.canEdit(isOwner: authManager.isOwner, isManager: authManager.isManager, tracksInventory: displayProduct.tracksInventory)
@@ -104,6 +109,8 @@ struct ProductDetailView: View {
         .safeAreaInset(edge: .bottom) {
             actionBar
         }
+        .overlay(alignment: .bottom) { ToastBanner(text: mergeToast) { mergeToast = nil } }
+        .animation(.easeInOut(duration: 0.25), value: mergeToast)
         .navigationTitle("Producto")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -129,6 +136,9 @@ struct ProductDetailView: View {
             if wasArchived {
                 onProductArchived?(product.id)
                 dismiss()
+            } else if countsAfterEdit {
+                countsAfterEdit = false
+                selectAdjustment(.countCorrection)
             }
         }) { sheet in
             switch sheet {
@@ -143,6 +153,15 @@ struct ProductDetailView: View {
                     case .archived:
                         ProductCacheManager.shared.deleteProduct(id: product.id)
                         wasArchived = true
+                    case .merged(let mergedId, let units):
+                        ProductCacheManager.shared.deleteProduct(id: mergedId)
+                        onProductMerged?(mergedId)
+                        showMergeToast(MergeSummary.toast(units: units))
+                        // The merge moved lots, receivings, adjustments, sales and suppliers here.
+                        Task { await refreshDependentData() }
+                        Task { await refreshProduct() }
+                    case .countStock:
+                        countsAfterEdit = true
                     }
                 }
             case .editPrice:
@@ -559,6 +578,14 @@ struct ProductDetailView: View {
         guard expectsStoreStock else { return }
         storeStock = await APIClient.shared.storeStock(productId: product.id)
         storeStockLoaded = true
+    }
+
+    private func showMergeToast(_ text: String) {
+        mergeToast = text
+        Task {
+            try? await Task.sleep(for: .seconds(5))
+            if mergeToast == text { mergeToast = nil }
+        }
     }
 
     private func refreshProduct() async {

@@ -17,6 +17,14 @@ public struct ProductEditDraft: Equatable, Sendable {
         public var categoryId: String?
         public var sku: String?
         public var gtin: String?
+        public var labId: String?
+        public var labName: String?
+        public var size: String?
+        public var isSterile: Bool?
+        public var pieces: Int?
+        public var nameMode: String?
+        public var baseName: String?
+        public var nameParts: [String]?
     }
 
     private let original: Body
@@ -29,8 +37,19 @@ public struct ProductEditDraft: Equatable, Sendable {
     public var categoryId: String
     public var sku: String
     public var gtin: String
+    /// Marca, medida, estéril, piezas and the name mode; only a non-medication product has them (`supportsInfo`).
+    public var info: ProductInfo
+    /// Typed piezas ("" = none).
+    public var piecesText: String
+    public let supportsInfo: Bool
+    private let originalInfo: ProductInfo
 
-    public init(name: String, description: String?, categoryId: String?, sku: String?, gtin: String?) {
+    public init(name: String, description: String?, categoryId: String?, sku: String?, gtin: String?,
+                info: ProductInfo = ProductInfo(), supportsInfo: Bool = false) {
+        self.info = info
+        self.originalInfo = info
+        self.piecesText = info.pieces.map(String.init) ?? ""
+        self.supportsInfo = supportsInfo
         self.name = name
         self.description = description ?? ""
         self.categoryId = categoryId ?? ""
@@ -40,16 +59,70 @@ public struct ProductEditDraft: Equatable, Sendable {
                         categoryId: self.categoryId, sku: Self.trimmed(self.sku), gtin: Self.code(self.gtin))
     }
 
+    /// Por partes only for a product that has the parts (not a medication).
+    public var allowsParts: Bool { supportsInfo }
+
+    private var mode: NameMode { supportsInfo ? info.nameMode : .whole }
+
+    /// The piezas typed, when they are a positive whole number.
+    private var pieces: Int? {
+        let text = Self.trimmed(piecesText)
+        guard let n = Int(text), n > 0 else { return nil }
+        return n
+    }
+
+    /// The server's own words. Nothing is checked when the product has no info; an emptied field is an error only
+    /// when the product had piezas (the API can't clear them).
+    public var piecesError: String? {
+        guard supportsInfo else { return nil }
+        if Self.trimmed(piecesText).isEmpty && originalInfo.pieces == nil { return nil }
+        return pieces == nil ? "Las piezas deben ser un número entero mayor que cero" : nil
+    }
+
+    /// What the name will read in Por partes ("Así se ve en la app").
+    public var builtName: String {
+        ProductNameParts.build(base: info.baseName, parts: info.nameParts, brandName: info.brandName,
+                               size: info.size, isSterile: info.isSterile, pieces: pieces)
+    }
+
     public var body: Body {
         func changed(_ value: String, _ old: String?) -> String? { value == old ? nil : value }
-        return Body(
-            name: useGeneratedName ? nil : changed(Self.trimmed(name), original.name),
-            useGeneratedName: useGeneratedName ? true : nil,
+        var body = Body(
             description: changed(Self.trimmed(description), original.description),
             categoryId: changed(categoryId, original.categoryId),
             sku: changed(Self.trimmed(sku), original.sku),
             gtin: changed(Self.code(gtin), original.gtin)
         )
+        guard supportsInfo else {
+            body.name = useGeneratedName ? nil : changed(Self.trimmed(name), original.name)
+            body.useGeneratedName = useGeneratedName ? true : nil
+            return body
+        }
+        let brand = Self.trimmed(info.brandName), oldBrand = Self.trimmed(originalInfo.brandName)
+        if brand != oldBrand {
+            if brand.isEmpty { body.labId = "" } else { body.labName = brand }
+        }
+        body.size = changed(Self.trimmed(info.size), Self.trimmed(originalInfo.size))
+        body.isSterile = info.isSterile != originalInfo.isSterile ? info.isSterile : nil
+        if piecesError == nil, let n = pieces, n != originalInfo.pieces { body.pieces = n }
+        let parts = NamePart.allCases.filter { info.nameParts.contains($0) }.map(\.rawValue)
+        let oldParts = NamePart.allCases.filter { originalInfo.nameParts.contains($0) }.map(\.rawValue)
+        switch (originalInfo.nameMode, info.nameMode) {
+        case (.whole, .parts):
+            body.nameMode = NameMode.parts.rawValue
+            body.baseName = Self.trimmed(info.baseName)
+            body.nameParts = parts
+        case (.parts, .whole):
+            body.nameMode = NameMode.whole.rawValue
+            body.name = Self.trimmed(name)
+        case (.parts, .parts):
+            body.baseName = changed(Self.trimmed(info.baseName), Self.trimmed(originalInfo.baseName))
+            body.nameParts = parts == oldParts ? nil : parts
+        case (.whole, .whole):
+            body.name = useGeneratedName ? nil : changed(Self.trimmed(name), original.name)
+            body.useGeneratedName = useGeneratedName ? true : nil
+        }
+        return body
     }
 
     public var isDirty: Bool { body != Body() }
@@ -62,7 +135,18 @@ public struct ProductEditDraft: Equatable, Sendable {
     }
 
     public var canSave: Bool {
-        isDirty && (useGeneratedName || !Self.trimmed(name).isEmpty) && gtinError == nil
+        // An unchanged code isn't checked: one stored before the rule must not block other edits.
+        isDirty && nameOK && piecesError == nil && (gtinError == nil || body.gtin == nil)
+    }
+
+    /// The name is there: the whole name (or the generated one), or the base name in Por partes.
+    private var nameOK: Bool {
+        mode == .parts ? !Self.trimmed(info.baseName).isEmpty : useGeneratedName || !Self.trimmed(name).isEmpty
+    }
+
+    /// Guardar with Editar's codes section: something changed (fields or codes) and the fields are valid.
+    public func canSave(codes: BarcodeEditDraft?) -> Bool {
+        isDirty ? canSave : codes?.isDirty == true && nameOK && piecesError == nil
     }
 
     private static func trimmed(_ s: String) -> String { s.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -79,12 +163,15 @@ private extension Character {
 }
 
 extension ProductEditDraft {
-    /// What Editar shows when a save (or archive) fails: SKU_TAKEN by its code, naming
-    /// the product that has the SKU; otherwise the API's Spanish. Never the message text.
+    /// What Editar shows when a save (or archive) fails: SKU_TAKEN / BARCODE_TAKEN by their code, naming
+    /// the product that has the SKU or the code; otherwise the API's Spanish. Never the message text.
     public static func message(for error: Error) -> String {
-        if case .refused(let refusal) = error as? NetworkError, refusal.code == "SKU_TAKEN",
-           let owner = refusal.productName, !owner.isEmpty {
-            return "Ese SKU ya es de «\(owner)»."
+        if case .refused(let refusal) = error as? NetworkError, let owner = refusal.productName, !owner.isEmpty {
+            switch refusal.code {
+            case "SKU_TAKEN": return "Ese SKU ya es de «\(owner)»."
+            case "BARCODE_TAKEN": return "Ese código ya es de «\(owner)»."
+            default: break
+            }
         }
         return (error as? NetworkError)?.errorDescription ?? "No se pudo guardar el producto"
     }

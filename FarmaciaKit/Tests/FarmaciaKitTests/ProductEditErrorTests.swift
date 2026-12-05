@@ -27,6 +27,18 @@ struct ProductEditErrorTests {
         #expect(ProductEditDraft.message(for: try error(409, json)) == "Ese SKU ya es de «Gasa 5x5».")
     }
 
+    @Test("given BARCODE_TAKEN (PUT /products/:id/barcodes), should say whose code it is, by the code whatever the message says")
+    func barcodeTakenText() throws {
+        let json = #"{"code":"BARCODE_TAKEN","message":"The code is taken","productId":"p2","productName":"Gasa 5x5"}"#
+        #expect(ProductEditDraft.message(for: try error(409, json)) == "Ese código ya es de «Gasa 5x5».")
+    }
+
+    @Test("given BARCODE_TAKEN without a product name, should show the API's message")
+    func barcodeTakenNoName() throws {
+        let json = #"{"code":"BARCODE_TAKEN","message":"El código 7501 ya es de otro producto"}"#
+        #expect(ProductEditDraft.message(for: try error(409, json)) == "El código 7501 ya es de otro producto")
+    }
+
     @Test("given SKU_TAKEN without a product name, should show the API's message")
     func skuTakenNoName() throws {
         let json = #"{"code":"SKU_TAKEN","message":"Ya existe un producto con ese SKU"}"#

@@ -40,4 +40,33 @@ struct CategoryTreeTests {
         let response = try JSONDecoder().decode(ProductCategoriesResponse.self, from: Data(json.utf8))
         #expect(CategoryTree(response.categories).subcategories(of: "a").map(\.id) == ["b"])
     }
+
+    @Test("given a new category from POST /products/categories, should add it at the top level and select it")
+    func addsCategory() {
+        let added = tree.adding(ProductCategory(id: "bebe", name: "Bebé", parentId: nil))
+        #expect(added.categories.map(\.id) == ["cur", "med", "lost", "bebe"])
+        #expect(added.selection(for: "bebe") == CategoryTree.Selection(category: "bebe", subcategory: nil))
+    }
+
+    @Test("given a new subcategory, should add it under its category and select both")
+    func addsSubcategory() {
+        let added = tree.adding(ProductCategory(id: "jer", name: "Jeringas", parentId: "cur"))
+        #expect(added.subcategories(of: "cur").map(\.id) == ["gasas", "vendas", "jer"])
+        #expect(added.selection(for: "jer") == CategoryTree.Selection(category: "cur", subcategory: "jer"))
+    }
+
+    @Test("given the API's POST answer, should decode the category under data")
+    func decodesCreated() throws {
+        let json = #"{"success":true,"data":{"category":{"id":"x","name":"X","parentId":"cur","squareCategoryId":null}}}"#
+        let created = try JSONDecoder().decode(CreateCategoryResponse.self, from: Data(json.utf8))
+        #expect(created.data.category == ProductCategory(id: "x", name: "X", parentId: "cur"))
+    }
+
+    @Test("given a name and parent, the POST body should send them; a top-level one leaves parentId out")
+    func createBody() throws {
+        let sub = String(decoding: try JSONEncoder().encode(CreateCategoryRequest(name: " Jeringas ", parentId: "cur")), as: UTF8.self)
+        #expect(sub.contains(#""name":"Jeringas""#) && sub.contains(#""parentId":"cur""#))
+        let top = String(decoding: try JSONEncoder().encode(CreateCategoryRequest(name: "Bebé", parentId: nil)), as: UTF8.self)
+        #expect(!top.contains("parentId"))
+    }
 }

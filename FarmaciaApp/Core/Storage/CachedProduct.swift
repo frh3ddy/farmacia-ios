@@ -13,6 +13,9 @@ final class CachedProduct {
     var normalizedSku: String?
     /// The barcode (digits, so no normalizing) for the scanner's lookup.
     var gtin: String?
+    /// Extra and retired codes (`ProductBarcode.cacheData`), for the offline scan. Added
+    /// in S38 as optional (a lightweight migration): nil on older rows and when there are none.
+    var extraCodesJSON: Data?
     var categoryId: String?
     var categoryName: String?
     
@@ -50,6 +53,7 @@ final class CachedProduct {
         self.sku = product.sku
         self.normalizedSku = product.sku?.lowercased()
         self.gtin = product.gtin
+        self.extraCodesJSON = ProductBarcode.cacheData(product.barcodes ?? [])
         self.categoryId = product.categoryId
         self.categoryName = product.category?.name
         self.squareProductName = product.squareProductName
@@ -74,6 +78,8 @@ final class CachedProduct {
         sku = product.sku
         normalizedSku = product.sku?.lowercased()
         gtin = product.gtin
+        // GET /products/:id has no `barcodes` (nil): keep what the list or sync saved.
+        if let barcodes = product.barcodes { extraCodesJSON = ProductBarcode.cacheData(barcodes) }
         categoryId = product.categoryId
         categoryName = product.category?.name
         squareProductName = product.squareProductName
@@ -116,7 +122,8 @@ final class CachedProduct {
             hasSquareSync: hasSquareSync,
             tracksInventory: tracksInventory,
             gtin: gtin,
-            stockAlert: StockAlert(cacheData: stockAlertData)
+            stockAlert: StockAlert(cacheData: stockAlertData),
+            barcodes: ProductBarcode.decode(cacheData: extraCodesJSON)
         )
     }
 }

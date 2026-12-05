@@ -3,6 +3,11 @@ import FarmaciaKit
 
 // MARK: - Product
 
+struct ProductLaboratory: Codable, Equatable, Hashable {
+    let id: String
+    let name: String
+}
+
 struct Product: Codable, Identifiable, Equatable, Hashable {
     let id: String
     let name: String
@@ -38,7 +43,25 @@ struct Product: Codable, Identifiable, Equatable, Hashable {
     var stockAlert: StockAlert? = nil
     /// Set for a medication (GET /products/:id sends the row): Editar offers "Usar nombre generado".
     var medicationDefinitionId: String? = nil
+    /// Extra and retired codes (every GET /products row; nil from GET /products/:id), scanned like `gtin`.
+    var barcodes: [ProductBarcode]? = nil
+    /// Product info and the name mode (GET /products/:id sends the row; medications have none of it).
+    var size: String? = nil
+    var isSterile: Bool? = nil
+    var pieces: Int? = nil
+    /// "WHOLE" or "PARTS".
+    var nameMode: String? = nil
+    var baseName: String? = nil
+    var nameParts: [String]? = nil
+    var laboratory: ProductLaboratory? = nil
     
+    /// Where Editar's info and name mode start from.
+    var editInfo: ProductInfo {
+        ProductInfo(brandName: laboratory?.name ?? "", size: size ?? "", isSterile: isSterile ?? false, pieces: pieces,
+                    nameMode: NameMode(rawValue: nameMode ?? "") ?? .whole, baseName: baseName ?? "",
+                    nameParts: Set((nameParts ?? []).compactMap(NamePart.init(rawValue:))))
+    }
+
     var displayName: String {
         ProductName.display(name: name, item: squareProductName, variation: squareVariationName)
     }

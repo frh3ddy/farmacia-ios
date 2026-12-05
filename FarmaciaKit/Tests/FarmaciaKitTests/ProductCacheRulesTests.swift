@@ -28,6 +28,11 @@ struct ProductCacheScopeTests {
         #expect(centro.needsClear(storedKey: "store:centro"))
     }
 
+    @Test("given a cache saved before rows carried extra and retired codes, should clear (download it again with them)")
+    func beforeExtraCodes() {
+        #expect(centro.needsClear(storedKey: "store:centro|gtin"))
+    }
+
     @Test("given a key stored by the previous version of this rule (store plus cost visibility), should clear")
     func previousRuleKey() {
         #expect(centro.needsClear(storedKey: "centro|costs"))
@@ -136,6 +141,18 @@ struct BarcodeMatchTests {
     func neither() {
         #expect(!BarcodeLookup.matches(sku: "8857379", gtin: nil, variants: scan))
     }
+
+    @Test("given the scan is one of the product's extra or retired codes, should match", arguments: ["EXTRA", "RETIRED"])
+    func byExtraCode(kind: String) {
+        let codes = [ProductBarcode(code: "3664798067460", kind: kind)]
+        #expect(BarcodeLookup.matches(sku: "8857379", gtin: "7501111111111", barcodes: codes, variants: scan))
+    }
+
+    @Test("given extra codes that aren't the scan, should not match")
+    func otherExtraCode() {
+        let codes = [ProductBarcode(code: "7502222222222", kind: "EXTRA")]
+        #expect(!BarcodeLookup.matches(sku: "8857379", gtin: nil, barcodes: codes, variants: scan))
+    }
 }
 
 struct BarcodeSearchVariantsTests {
@@ -166,6 +183,21 @@ struct BarcodeSearchVariantsTests {
         let found = try await BarcodeLookup.searchVariants(of: "4968420506013", isExact: { $0.exact }) { server.search($0) }
         #expect(found.exact)
         #expect(found.response.results == ["Aguja gris"])
+    }
+
+    @Test("given the 13-digit form hits only this product and the 14-digit form another's, should return both exact answers")
+    func everyExactForm() async throws {
+        let server = FakeServer(["4968420506013": (true, ["Esta"]), "04968420506013": (true, ["Otro"])])
+        let answers = try await BarcodeLookup.exactResponses(of: "4968420506013", isExact: { $0.exact }) { server.search($0) }
+        #expect(answers.map(\.results) == [["Esta"], ["Otro"]])
+        #expect(server.asked == BarcodeLookup.codeVariants("4968420506013"))
+    }
+
+    @Test("given no form matches exactly, should return no exact answers")
+    func noExactForms() async throws {
+        let server = FakeServer(["4968420506013": (false, ["Aguja rosa"])])
+        let answers = try await BarcodeLookup.exactResponses(of: "4968420506013", isExact: { $0.exact }) { server.search($0) }
+        #expect(answers.isEmpty)
     }
 
     @Test("given no form matches exactly, should return the scanned form's results as not exact")

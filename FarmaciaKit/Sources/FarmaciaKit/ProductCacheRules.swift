@@ -17,8 +17,9 @@ public struct ProductCacheScope: Equatable, Sendable {
 
     /// Stored next to the cache (SyncMetadata). Its format differs from any older
     /// rule's key, so a cache saved under one is cleared and downloaded again: one
-    /// that may hold costs, or rows saved before products carried a barcode.
-    public var key: String { "store:\(locationId)|gtin" }
+    /// that may hold costs, or rows saved before products carried a barcode (`|gtin`)
+    /// or their extra and retired codes (`|codes`, S38).
+    public var key: String { "store:\(locationId)|gtin|codes" }
 
     /// Rows saved for another store, or for an unknown scope (an older cache),
     /// must not be shown.
@@ -65,6 +66,21 @@ public enum BarcodeLookup {
         return [code] + padded.filter { $0 != code }
     }
 
+    /// Every form of the code (`codeVariants`) searched, keeping each exact answer. The taken-code check needs all
+    /// of them: a first hit that is only this product must not hide another product's 14-digit form.
+    public static func exactResponses<Response>(
+        of code: String,
+        isExact: (Response) -> Bool,
+        _ search: (String) async throws -> Response
+    ) async throws -> [Response] {
+        var exact: [Response] = []
+        for variant in codeVariants(code) {
+            let response = try await search(variant)
+            if isExact(response) { exact.append(response) }
+        }
+        return exact
+    }
+
     /// Searches the server one form of the code at a time (`codeVariants`) until one
     /// is an exact SKU/barcode hit; otherwise returns the scanned form's response.
     public static func searchVariants<Response>(
@@ -87,10 +103,11 @@ public enum BarcodeLookup {
         gtinLengths.contains(code.count) && code.allSatisfy(\.isASCIIDigit)
     }
 
-    /// Whether a product is one of a scan's matches: its SKU (any letter case) or its
-    /// barcode is one of the scan's `codeVariants`.
-    public static func matches(sku: String?, gtin: String?, variants: [String]) -> Bool {
+    /// Whether a product is one of a scan's matches: its SKU (any letter case), its
+    /// barcode, or one of its extra or retired codes is one of the scan's `codeVariants`.
+    public static func matches(sku: String?, gtin: String?, barcodes: [ProductBarcode] = [], variants: [String]) -> Bool {
         if let gtin, variants.contains(gtin) { return true }
+        if barcodes.contains(where: { variants.contains($0.code) }) { return true }
         guard let sku = sku?.lowercased() else { return false }
         return variants.contains { $0.lowercased() == sku }
     }
