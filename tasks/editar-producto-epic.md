@@ -311,5 +311,10 @@ on a product with a Square mapping returns 502 locally, so smoke with unmapped p
   has a "Marca" picker; the app takes the typed name (the server matches an existing laboratory ignoring case). No category
   note.
 
+- **BARCODE_TAKEN (ops 04bbda7, not deployed yet):** `PUT /products/:id/barcodes` answers 409 `BARCODE_TAKEN {productId,
+  productName}` for a code another product owns (any kind, archived included; only codes added in that PUT). The app
+  words it by code, "Ese código ya es de «…»." (`ProductEditDraft.message`), and never sends `allowDuplicate`. Closes
+  the race with the pre-check and the archived / other-store blind spot.
+
 ## Not in this epic
 Editing medication fields; undoing a merge; per-store merge or code rules.

@@ -163,12 +163,15 @@ private extension Character {
 }
 
 extension ProductEditDraft {
-    /// What Editar shows when a save (or archive) fails: SKU_TAKEN by its code, naming
-    /// the product that has the SKU; otherwise the API's Spanish. Never the message text.
+    /// What Editar shows when a save (or archive) fails: SKU_TAKEN / BARCODE_TAKEN by their code, naming
+    /// the product that has the SKU or the code; otherwise the API's Spanish. Never the message text.
     public static func message(for error: Error) -> String {
-        if case .refused(let refusal) = error as? NetworkError, refusal.code == "SKU_TAKEN",
-           let owner = refusal.productName, !owner.isEmpty {
-            return "Ese SKU ya es de «\(owner)»."
+        if case .refused(let refusal) = error as? NetworkError, let owner = refusal.productName, !owner.isEmpty {
+            switch refusal.code {
+            case "SKU_TAKEN": return "Ese SKU ya es de «\(owner)»."
+            case "BARCODE_TAKEN": return "Ese código ya es de «\(owner)»."
+            default: break
+            }
         }
         return (error as? NetworkError)?.errorDescription ?? "No se pudo guardar el producto"
     }

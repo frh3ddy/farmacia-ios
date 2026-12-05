@@ -46,12 +46,12 @@ public enum NetworkError: LocalizedError {
     }
 
     /// The codes whose details the screen needs (which product, how many): transfers,
-    /// and SKU_TAKEN from Editar producto (which product has the SKU).
+    /// and SKU_TAKEN / BARCODE_TAKEN from Editar producto (which product has the SKU or the code).
     public static let refusalCodes: Set<String> = [
         "NO_ITEMS", "TOO_MANY_ITEMS", "INVALID_QUANTITY", "DUPLICATE_PRODUCT", "SAME_LOCATION",
         "DESTINATION_NOT_CUT_OVER", "PRODUCT_NOT_SOLD_AT_LOCATION", "INSUFFICIENT_STOCK",
         "RECEIVE_ON_SEND_NOT_ALLOWED", "INVALID_ITEM", "LOCATION_NOT_CUT_OVER",
-        "CLIENT_REQUEST_ID_REUSED", "SKU_TAKEN",
+        "CLIENT_REQUEST_ID_REUSED", "SKU_TAKEN", "BARCODE_TAKEN",
     ]
 
     public var errorDescription: String? {
