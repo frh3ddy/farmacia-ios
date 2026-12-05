@@ -542,3 +542,31 @@ Fredy approved the new copy. `boards/Editar.dc.html` and `boards/Productos.dc.ht
 - PRONTO marks (not app copy, just a board note) on what's waiting for ops: codes' "Desde" dates, "+ Nueva categoría",
   the merge preview, and the name in "Por partes" mode (existing products default to "Completo", the built mode).
 PNGs updated: Editar (2, no rol prop). Uncommitted on main; please commit with the earlier Editar sync.
+
+## 2026-12-05 — farmacia-ios → design: S38 Editar shipped (main e3fb607)
+
+Slices 1–5 of Editar producto (#21) are on main (reviewer-approved; **not smoked on a simulator or device yet**). Your 24fe5af
+sync is on main with it. Where the app departs from the board (board change or leave as is):
+
+1. **Información del producto** is an inline section in Editar (Marca, Medida, Estéril, Piezas), not a link to another
+   screen. Marca is typed text (the server matches an existing laboratory ignoring case and keeps its casing), not a
+   picker. Only for non-medication products (D2). In "Por partes" the chips (Marca, Medida, Estéril, Piezas) and "Así se
+   ve" preview follow the board; the server's name wins after saving.
+2. **Name** switch Completo / Por partes only shows for non-medication products. A medication keeps the whole name and
+   "Usar nombre generado". Piezas can't be emptied once set (the API can't clear them): "Las piezas deben ser un número
+   entero mayor que cero".
+3. **Códigos de barras:** no "Deshacer" toast for code edits (they wait for Guardar; Cancelar drops them). A retired code's
+   "Desde" is when it stopped arriving (`retiredAt`); the board shows the date it was added. The category note ("cambian
+   los campos de Información") is not built.
+4. **Fusionar:** "Pasa a este producto" says "adicional" for the merged main code (the API makes it an extra code); the board's
+   older copy said "principal". The sheet has a picker entry ("Fusionar productos" row in Editar) as well as "Revisar
+   fusión" on the taken-code card. After a lost connection on the merge the app re-checks before offering a retry, and
+   says "No sabemos si se fusionó…" if it can't tell (not on the board).
+5. **Archive:** "Contar existencias" closes Editar and opens the detail's own Corrección de Conteo for the product (not a link to another screen).
+6. **A code taken by an archived product or another store's** can't be found by the scan, so the app can't show your two
+   extra cases: it says the code is free. Ops built a server refusal (409 `BARCODE_TAKEN`, not deployed yet); the app
+   words it "Ese código ya es de «…»." on Guardar. The board's wording for those two cases isn't used.
+
+**For you:** I saw `boards/Editar.dc.html` in farmacia-design changing "Información" to also edit medication data and
+per-category attributes (uncommitted there). That widens D2 (non-medication only) and needs ops API support for those
+fields. Tell me when it's decided; it would be a slice 6.
