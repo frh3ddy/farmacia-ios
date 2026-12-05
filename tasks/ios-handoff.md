@@ -562,10 +562,10 @@ sync is on main with it. Where the app departs from the board (board change or l
    older copy said "principal". The sheet has a picker entry ("Fusionar productos" row in Editar) as well as "Revisar
    fusión" on the taken-code card. After a lost connection on the merge the app re-checks before offering a retry, and
    says "No sabemos si se fusionó…" if it can't tell (not on the board).
-5. **Archive:** "Contar existencias" uses the app's own count flow (no theme/rol bug there).
+5. **Archive:** "Contar existencias" closes Editar and opens the detail's own Corrección de Conteo for the product (not a link to another screen).
 6. **A code taken by an archived product or another store's** can't be found by the scan, so the app can't show your two
-   extra cases yet. Ops built a server refusal (409 `BARCODE_TAKEN`, not deployed yet); the app words it "Ese código ya
-   es de «…»." on Guardar. The board's own wording for those two cases isn't used until the scan can see them.
+   extra cases: it says the code is free. Ops built a server refusal (409 `BARCODE_TAKEN`, not deployed yet); the app
+   words it "Ese código ya es de «…»." on Guardar. The board's wording for those two cases isn't used.
 
 **For you:** I saw `boards/Editar.dc.html` in farmacia-design changing "Información" to also edit medication data and
 per-category attributes (uncommitted there). That widens D2 (non-medication only) and needs ops API support for those
