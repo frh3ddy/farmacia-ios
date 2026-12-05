@@ -41,20 +41,44 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 
 <div class="scroll" style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 4px 12px 34px; display: flex; flex-direction: column; gap: 7px">
 
-<!-- Name + photo -->
-<div class="card" style="padding: 12px; display: flex; gap: 12px; align-items: flex-start">
+<!-- PRONTO tags mark what ops hasn't built yet (S38 D9 slices 3–5). They are board marks, not app copy:
+     the app leaves each piece out until its API ships. -->
+
+<!-- Name + photo. Completo = PATCH /products/:id { name } (live; medications also get "Usar nombre generado").
+     Por partes = nameMode PARTS + baseName + nameIncludes (PRONTO, ops slice 5), only for products that have the parts.
+     Existing products start in Completo. -->
+<div class="card" style="padding: 2px 12px 12px; display: flex; flex-direction: column; gap: 6px">
+<div role="radiogroup" aria-label="Nombre" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px">
+<sc-for list="{{nameModes}}" as="m" hint-placeholder-count="2">
+<button role="radio" aria-checked="{{m.on}}" onClick="{{m.pick}}" style="height: 44px; display: flex; align-items: center">
+<span style="{{m.style}}; flex: 1; height: 32px; border-radius: 8.5px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; font-weight: 600; transition: background-color 180ms, color 180ms">{{m.label}}<sc-if value="{{m.soon}}" hint-placeholder-val="{{ false }}"><span class="tag">PRONTO</span></sc-if></span>
+</button>
+</sc-for>
+</div>
+<div style="display: flex; gap: 12px; align-items: flex-start">
+<sc-if value="{{byParts}}" hint-placeholder-val="{{ true }}">
 <label style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
 <span class="cap">Nombre base</span>
 <textarea class="field" rows="2" placeholder="Gasa, Amoxicilina, Cepillo dental…" value="{{base}}" onInput="{{setBase}}" style="resize: none; font-size: 15px; font-weight: 600; letter-spacing: -0.012em; line-height: 1.24; font-family: inherit"></textarea>
 <span style="font-size: 11px; color: var(--faint)">Sin medida ni presentación: se agregan solas</span>
 </label>
+</sc-if>
+<sc-if value="{{byWhole}}" hint-placeholder-val="{{ false }}">
+<label style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<span class="cap">Nombre</span>
+<textarea class="field" rows="2" placeholder="Gasa 10x10 cm c/10" value="{{whole}}" onInput="{{setWhole}}" style="resize: none; font-size: 15px; font-weight: 600; letter-spacing: -0.012em; line-height: 1.24; font-family: inherit"></textarea>
+<span style="font-size: 11px; color: var(--faint)">Así sale en la app, en Square y en el ticket</span>
+</label>
+</sc-if>
 <button aria-label="Ver o cambiar foto" style="width: 64px; height: 64px; flex: none; border-radius: 10px; background: var(--thumb); box-shadow: inset 0 0 0 1px var(--line); display: flex; align-items: center; justify-content: center; color: var(--ink2)">
 <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"></path><path d="M3 8v8l9 5 9-5V8"></path><path d="M12 13v8"></path></svg>
 </button>
 </div>
+</div>
 
-<!-- Classification: feeds the generated names -->
-<div class="sechead"><span class="cap">Clasificación</span><span style="flex: 1; height: .5px; background: var(--line)"></span></div>
+<!-- Classification: feeds the generated names. Pickers: GET /products/categories (live).
+     "+ Nueva categoría/subcategoría" = POST /products/categories (PRONTO, ops slice 3, with barcodes). -->
+<div class="sechead"><span class="cap">Clasificación</span><span style="flex: 1; height: .5px; background: var(--line)"></span><span class="tag">PRONTO</span><span style="font-size: 11px; color: var(--faint)">+ Nueva categoría</span></div>
 <div class="card">
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))">
 <label class="row" style="border-right: .5px solid var(--line2)"><span class="cap">Categoría</span>
@@ -72,10 +96,13 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 <sc-if value="{{catChanged}}" hint-placeholder-val="{{ false }}">
 <div style="margin: 0 12px 10px; padding: 8px 10px; border-radius: 8px; background: var(--line2); font-size: 11.5px; line-height: 1.4; color: var(--ink2)">{{catNote}}</div>
 </sc-if>
-<a href="NewProduct.dc.html" class="link" style="border-top: .5px solid var(--line2)"><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12.5px; font-weight: 600; color: var(--ink)">Información del producto</span><span style="font-size: 11px; color: var(--faint)">Marca Quirmex · 10 cm × 10 cm · Estéril · 10 piezas</span></span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--muted)"><path d="M9 18l6-6-6-6"></path></svg></a>
+<!-- Información del producto (PRONTO, ops slice 5, D2): marca, medida, estéril and piezas are editable for
+     non-medication products only; medication data stays as created. -->
+<a href="NewProduct.dc.html" class="link" style="border-top: .5px solid var(--line2)"><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--ink)">Información del producto<span class="tag">PRONTO</span></span><span style="font-size: 11px; color: var(--faint)">Marca Quirmex · 10 cm × 10 cm · Estéril · 10 piezas</span></span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--muted)"><path d="M9 18l6-6-6-6"></path></svg></a>
 </div>
 
-<!-- Generated names -->
+<!-- Generated names (Por partes only; in Completo the name above is the whole answer) -->
+<sc-if value="{{byParts}}" hint-placeholder-val="{{ true }}">
 <div class="card" style="display: flex; flex-direction: column">
 <div class="row">
 <span class="cap">Así se ve en la app</span>
@@ -100,8 +127,10 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 </span>
 </div>
 </div>
+</sc-if>
 
-<!-- Barcodes -->
+<!-- Barcodes. Código principal = PATCH gtin (live). Adicional / ya no llega and their "Desde" dates =
+     GET/PUT /products/:id/barcodes { code, since, retiredAt } (PRONTO, ops slice 3). -->
 <div class="sechead"><span class="cap">Códigos de barras</span><span style="flex: 1; height: .5px; background: var(--line)"></span></div>
 <div class="card">
 <sc-for list="{{codes}}" as="c" hint-placeholder-count="1">
@@ -112,7 +141,7 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 <span class="num" style="{{c.codeStyle}}; font-size: 14px; font-weight: 500; letter-spacing: -0.02em">{{c.code}}</span>
 <span class="tag" style="{{c.tagStyle}}">{{c.tag}}</span>
 </span>
-<span style="font-size: 11px; color: var(--faint)">{{c.meta}}</span>
+<span style="display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--faint)">{{c.meta}}<span class="tag">PRONTO</span></span>
 </span>
 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{c.chevron}}; color: var(--muted); transition: transform 180ms"><path d="M9 18l6-6-6-6"></path></svg>
 </button>
@@ -161,14 +190,16 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 </div>
 </sc-if>
 
-<!-- Code belongs to another product -->
+<!-- Code belongs to another product. Active product here: scan GET /products?search=<code>&exact=true + GET /products/:id/stock (live).
+     Archived, or another store's one-store product: that search leaves them out, so today the code reads as free;
+     these two need the ops taken-code lookup (PRONTO). -->
 <sc-if value="{{isTaken}}" hint-placeholder-val="{{ false }}">
 <div style="display: flex; flex-direction: column; gap: 8px">
 <div style="padding: 10px; border-radius: 8px; background: color-mix(in oklab, var(--low) 8%, var(--card)); display: flex; flex-direction: column; gap: 4px">
-<span style="font-size: 12.5px; font-weight: 600; color: var(--ink)">Este código ya es de otro producto</span>
-<span style="font-size: 11.5px; line-height: 1.4; color: var(--ink2)">«Gasa 10x10 c/10 Quirmex» · <span class="num">12 uds</span> en Oriente · creado el <span class="num">19 nov</span></span>
+<span style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--ink)">{{tk.title}}<sc-if value="{{tk.soon}}" hint-placeholder-val="{{ false }}"><span class="tag">PRONTO</span></sc-if></span>
+<span style="font-size: 11.5px; line-height: 1.4; color: var(--ink2)">«{{tk.name}}» · <span class="num">{{tk.qty}}</span>{{tk.where}}<span class="num">{{tk.created}}</span></span>
 </div>
-<span style="font-size: 11.5px; line-height: 1.4; color: var(--muted)">Si es el mismo producto con nueva presentación, fusiónalos: todo pasa a este producto y el otro se archiva.</span>
+<span style="font-size: 11.5px; line-height: 1.4; color: var(--muted)">{{tk.hint}}</span>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
 <button onClick="{{cancelAdd}}" style="height: 44px; border-radius: 11px; background: var(--line2); display: flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 600">Cancelar</button>
 <button onClick="{{openMerge}}" style="height: 44px; border-radius: 11px; background: var(--ink); color: var(--card); display: flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 600">Revisar fusión</button>
@@ -206,7 +237,7 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 <div style="display: flex; flex-direction: column; padding: 8px 4px 0">
 <button style="min-height: 44px; display: flex; align-items: center; font-size: 12.5px; font-weight: 600; color: var(--ink)">Pausar venta</button>
 <span style="font-size: 11px; line-height: 1.35; color: var(--faint); margin-top: -6px">Deja de aparecer en Square sin perder historial</span>
-<button style="min-height: 44px; display: flex; align-items: center; font-size: 12.5px; font-weight: 600; color: var(--out)">Archivar producto</button>
+<button onClick="{{openArchive}}" style="min-height: 44px; display: flex; align-items: center; font-size: 12.5px; font-weight: 600; color: var(--out)">Archivar producto</button>
 </div>
 </div>
 
@@ -216,41 +247,79 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 <button aria-label="Cerrar" onClick="{{closeMerge}}" style="position: absolute; inset: 0; background: rgba(0, 0, 0, 0.32)"></button>
 <div role="dialog" aria-modal="true" aria-labelledby="mg-title" style="position: absolute; left: 0; right: 0; bottom: 0; background: var(--paper); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.22); padding: 8px 12px 34px; display: flex; flex-direction: column; gap: 8px">
 <span style="align-self: center; width: 36px; height: 5px; border-radius: 999px; background: var(--line)"></span>
-<h3 id="mg-title" style="margin: 8px 4px 0; font-size: 16px; font-weight: 650; letter-spacing: -0.03em">Fusionar productos</h3>
+<!-- POST /products/:id/merge { intoProductId } and the preview GET /products/:id/merge-preview?into= (PRONTO, ops slice 4). No undo (Fredy, 2026-12-01). -->
+<h3 id="mg-title" style="margin: 8px 4px 0; display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 650; letter-spacing: -0.03em">Fusionar productos<span class="tag">PRONTO</span></h3>
 <div class="card" style="padding: 10px 12px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px">
-<span style="display: flex; flex-direction: column; gap: 3px"><span class="cap">Se archiva</span><span style="font-size: 12.5px; font-weight: 600; color: var(--muted)">Gasa 10x10 c/10 Quirmex</span></span>
+<span style="display: flex; flex-direction: column; gap: 3px"><span class="cap">{{tk.leftCap}}</span><span style="font-size: 12.5px; font-weight: 600; color: var(--muted)">{{tk.name}}</span></span>
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--muted)"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
 <span style="display: flex; flex-direction: column; gap: 3px"><span class="cap">Se queda</span><span style="font-size: 12.5px; font-weight: 600">Gasa 10x10 c/10</span></span>
 </div>
 <div class="card" style="padding: 2px 12px">
 <span class="cap" style="display: block; padding: 10px 0 4px">Pasa a este producto</span>
 <div style="display: flex; justify-content: space-between; gap: 8px; min-height: 36px; align-items: center; border-top: .5px solid var(--line2)"><span style="font-size: 12.5px; color: var(--ink2)">Código</span><span class="num" style="font-size: 12.5px; font-weight: 500">7503003406099 · principal</span></div>
-<div style="display: flex; justify-content: space-between; gap: 8px; min-height: 36px; align-items: center; border-top: .5px solid var(--line2)"><span style="font-size: 12.5px; color: var(--ink2)">Existencia</span><span class="num" style="font-size: 12.5px; font-weight: 500">12 uds en 1 lote · Oriente</span></div>
-<div style="display: flex; justify-content: space-between; gap: 8px; min-height: 36px; align-items: center; border-top: .5px solid var(--line2)"><span style="font-size: 12.5px; color: var(--ink2)">Movimientos</span><span class="num" style="font-size: 12.5px; font-weight: 500">3 · ventas y recepción</span></div>
+<div style="display: flex; justify-content: space-between; gap: 8px; min-height: 36px; align-items: center; border-top: .5px solid var(--line2)"><span style="font-size: 12.5px; color: var(--ink2)">Existencia</span><span class="num" style="font-size: 12.5px; font-weight: 500">{{tk.stock}}</span></div>
+<div style="display: flex; justify-content: space-between; gap: 8px; min-height: 36px; align-items: center; border-top: .5px solid var(--line2)"><span style="font-size: 12.5px; color: var(--ink2)">Movimientos</span><span class="num" style="font-size: 12.5px; font-weight: 500">{{tk.moves}}</span></div>
 <div style="display: flex; justify-content: space-between; gap: 8px; min-height: 36px; align-items: center; border-top: .5px solid var(--line2)"><span style="font-size: 12.5px; color: var(--ink2)">Costos de proveedor</span><span class="num" style="font-size: 12.5px; font-weight: 500">Mx $11.45</span></div>
 <div style="display: flex; justify-content: space-between; gap: 8px; min-height: 36px; align-items: center; border-top: .5px solid var(--line2)"><span style="font-size: 12.5px; color: var(--ink2)">Se mantiene</span><span style="font-size: 12.5px">nombre, precio y foto de este</span></div>
 </div>
-<span style="padding: 0 4px; font-size: 11.5px; line-height: 1.4; color: var(--muted)">Oriente pasa de 26 a 38 uds. El producto archivado sale de Square; sus ventas pasadas se quedan en el historial de este.</span>
+<span style="padding: 0 4px; font-size: 11.5px; line-height: 1.4; color: var(--muted)">{{tk.foot}}</span>
+<span style="padding: 0 4px; font-size: 11.5px; font-weight: 600; color: var(--ink2)">No se puede deshacer.</span>
 <button onClick="{{confirmMerge}}" style="margin-top: 4px; height: 46px; border-radius: 12px; background: var(--ink); color: var(--card); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600">Fusionar</button>
 </div>
 </div>
 </sc-if>
 
-<!-- Toast -->
+<!-- Archive: POST /products/:id/archive, OWNER (live). Confirm first; the API refuses (409) while any store has stock. -->
+<sc-if value="{{archOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 10">
+<button aria-label="Cerrar" onClick="{{closeArchive}}" style="position: absolute; inset: 0; background: rgba(0, 0, 0, 0.32)"></button>
+<div role="dialog" aria-modal="true" aria-labelledby="ar-title" style="position: absolute; left: 0; right: 0; bottom: 0; background: var(--paper); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.22); padding: 8px 12px 34px; display: flex; flex-direction: column; gap: 8px">
+<span style="align-self: center; width: 36px; height: 5px; border-radius: 999px; background: var(--line)"></span>
+<sc-if value="{{archConfirm}}" hint-placeholder-val="{{ true }}">
+<h3 id="ar-title" style="margin: 8px 4px 0; font-size: 16px; font-weight: 650; letter-spacing: -0.03em">Archivar producto</h3>
+<span style="padding: 0 4px; font-size: 12.5px; line-height: 1.4; color: var(--ink2)">«{{archName}}» sale de la lista, la búsqueda, el escaneo y Square en todas las sucursales. Su historial se queda.</span>
+<span style="padding: 0 4px; font-size: 11.5px; line-height: 1.4; color: var(--muted)">Puedes desarchivarlo en Productos › Archivados.</span>
+<div style="margin-top: 4px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+<button onClick="{{closeArchive}}" style="height: 46px; border-radius: 12px; background: var(--line2); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600">Cancelar</button>
+<!-- This sample has stock, so Archivar opens the refusal. A product with 0 existencias in every store archives at once: -->
+<!-- the API succeeds, and the app goes straight back to Productos with the toast (D-M3; no in-between screen here). -->
+<sc-if value="{{archHasStock}}" hint-placeholder-val="{{ true }}"><button onClick="{{confirmArchive}}" style="height: 46px; border-radius: 12px; background: var(--out); color: var(--card); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600">Archivar</button></sc-if>
+<sc-if value="{{archNoStock}}" hint-placeholder-val="{{ false }}"><a href="Productos.dc.html?regreso=producto+archivado" style="height: 46px; border-radius: 12px; background: var(--out); color: var(--card); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; text-decoration: none">Archivar</a></sc-if>
+</div>
+</sc-if>
+<sc-if value="{{archRefused}}" hint-placeholder-val="{{ false }}">
+<!-- 409 message, word for word. Where the stock is: GET /products/:id/stock (every store). -->
+<h3 id="ar-title" style="margin: 8px 4px 0; display: flex; align-items: flex-start; gap: 6px; font-size: 16px; line-height: 1.25; font-weight: 650; letter-spacing: -0.03em"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--out)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v6M12 16.5v.5"></path></svg>Tiene existencias; ajústalas antes de archivar</h3>
+<div class="card" style="padding: 2px 12px">
+<sc-for list="{{archStock}}" as="b" hint-placeholder-count="2">
+<div style="{{b.sep}}; display: flex; justify-content: space-between; gap: 8px; min-height: 36px; align-items: center"><span style="font-size: 12.5px; color: var(--ink2)">{{b.store}}</span><span class="num" style="font-size: 12.5px; font-weight: 500">{{b.qty}}</span></div>
+</sc-for>
+</div>
+<span style="padding: 0 4px; font-size: 11.5px; line-height: 1.4; color: var(--muted)">Déjalas en 0 en cada sucursal y vuelve a archivar. Para Farmacia Lolita, cambia a esa sucursal.</span>
+<div style="margin-top: 4px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+<button onClick="{{closeArchive}}" style="height: 46px; border-radius: 12px; background: var(--line2); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600">Cerrar</button>
+<a href="Ajustar.dc.html?modo=contar" style="height: 46px; border-radius: 12px; background: var(--ink); color: var(--card); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; text-decoration: none">Contar existencias</a>
+</div>
+</sc-if>
+</div>
+</div>
+</sc-if>
+
+<!-- Toast. Code edits wait for Guardar, so they can be undone; a merge is saved at once and has no undo. -->
 <sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}">
 <div role="status" style="position: absolute; left: 12px; right: 12px; bottom: 34px; z-index: 20; min-height: 48px; padding: 4px 4px 4px 14px; border-radius: 12px; background: var(--card); box-shadow: 0 0 0 .5px var(--line), 0 8px 24px -10px rgba(0, 0, 0, 0.4); display: flex; align-items: center; gap: 10px">
 <span style="flex: 1; font-size: 12.5px; font-weight: 600">{{toast}}</span>
-<button onClick="{{undo}}" style="min-height: 40px; padding: 0 10px; font-size: 12.5px; font-weight: 600">Deshacer</button>
+<sc-if value="{{canUndo}}" hint-placeholder-val="{{ true }}"><button onClick="{{undo}}" style="min-height: 44px; padding: 0 10px; font-size: 12.5px; font-weight: 600">Deshacer</button></sc-if>
 </div>
 </sc-if>
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["piedra","nieve","noche"],"default":"piedra"},"codigoEscaneado":{"editor":"enum","options":["libre","de otro producto"],"default":"libre"},"$preview":{"width":402,"height":874}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["piedra","nieve","noche"],"default":"piedra"},"codigoEscaneado":{"editor":"enum","options":["libre","de otro producto","de un archivado","de otra sucursal"],"default":"libre"},"nombre":{"editor":"enum","options":["completo","por partes"],"default":"completo"},"archivar":{"editor":"enum","options":["no","confirmar","con existencias","archivado"],"default":"no"},"$preview":{"width":402,"height":874}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { base: 'Gasa', cat: 'curacion', sub: 'Gasas y vendas', inName: { medida: true, piezas: true, esteril: false, marca: false }, codes: [{ code: '7503003406051', role: 'main', since: '4 sep 2026' }], open: -1, adding: false, newCode: '', checked: '', retireOld: true, merging: false, toast: '', prev: null, dirty: false };
+    this.state = { base: 'Gasa', cat: 'curacion', sub: 'Gasas y vendas', inName: { medida: true, piezas: true, esteril: false, marca: false }, codes: [{ code: '7503003406051', role: 'main', since: '4 sep 2026' }], open: -1, adding: false, newCode: '', checked: '', retireOld: true, merging: false, toast: '', prev: null, dirty: false, mode: '', whole: 'Gasa 10x10 c/10', arch: ({ confirmar: 'confirm', 'con existencias': 'refused', archivado: 'confirm' })[props.archivar] || '' };
   }
   renderVals() {
     var THEMES = {
@@ -262,10 +331,28 @@ class Component extends DCLogic {
     var themeVars = Object.keys(t).map(function (k) { return '--' + k + ':' + t[k]; }).join(';');
     var self = this, s = this.state;
     var NEW_CODE = '7503003406099';
-    var taken = (this.props.codigoEscaneado || 'libre') !== 'libre';
+    var scanned = this.props.codigoEscaneado || 'libre';
+    var taken = scanned !== 'libre';
+    // Who owns the scanned code. soon = the scan can't find it yet (needs the ops lookup).
+    var TAKEN = {
+      'de otro producto': { title: 'Este código ya es de otro producto', soon: false, name: 'Gasa 10x10 c/10 Quirmex', qty: '12 uds', where: ' en Oriente · creado el ', created: '19 nov',
+        hint: 'Si es el mismo producto con nueva presentación, fusiónalos: todo pasa a este producto y el otro se archiva.',
+        leftCap: 'Se archiva', stock: '12 uds en 1 lote · Oriente', moves: '3 · ventas y recepción',
+        foot: 'Oriente pasa de 26 a 38 uds. El producto archivado sale de Square; sus ventas pasadas se quedan en el historial de este.', toast: 'Productos fusionados · 12 uds pasaron a este' },
+      'de un archivado': { title: 'Este código es de un producto archivado', soon: true, name: 'Gasa 10x10 c/10 Quirmex', qty: '0 uds', where: ' · creado el ', created: '2 mar',
+        hint: 'No sale al buscar ni al escanear. Si es el mismo producto, fusiónalos: su código e historial pasan a este.',
+        leftCap: 'Archivado', stock: '0 uds', moves: '9 · ventas, recepción y ajuste',
+        foot: 'Las existencias no cambian. Sus ventas pasadas se quedan en el historial de este.', toast: 'Productos fusionados' },
+      'de otra sucursal': { title: 'Este código es de un producto de Farmacia Lolita', soon: true, name: 'Gasa 10x10 c/10 Quirmex', qty: '5 uds', where: ' en Farmacia Lolita · creado el ', created: '19 nov',
+        hint: 'No sale al escanear aquí. Si es el mismo producto, fusiónalos: todo pasa a este producto y el otro se archiva.',
+        leftCap: 'Se archiva', stock: '5 uds en 1 lote · Farmacia Lolita', moves: '4 · ventas y recepción',
+        foot: 'Farmacia Lolita pasa de 7 a 12 uds. El producto archivado sale de Square; sus ventas pasadas se quedan en el historial de este.', toast: 'Productos fusionados · 5 uds pasaron a este' }
+    };
+    var tk = TAKEN[scanned] || TAKEN['de otro producto'];
+    var mode = s.mode || (this.props.nombre === 'completo' ? 'whole' : 'parts');
 
-    function save(codes, toast) {
-      self.setState({ prev: self.state.codes, codes: codes, open: -1, adding: false, newCode: '', checked: '', merging: false, toast: toast, dirty: true });
+    function save(codes, toast, noUndo) {
+      self.setState({ prev: noUndo ? null : self.state.codes, codes: codes, open: -1, adding: false, newCode: '', checked: '', merging: false, toast: toast, dirty: true });
       var stamp = toast;
       setTimeout(function () { if (self.state.toast === stamp) self.setState({ toast: '' }); }, 5000);
     }
@@ -321,6 +408,23 @@ class Component extends DCLogic {
     return {
       themeVars: themeVars, base: s.base,
       setBase: function (e) { self.setState({ base: e.target.value, dirty: true }); },
+      byParts: mode === 'parts', byWhole: mode === 'whole', whole: s.whole,
+      setWhole: function (e) { self.setState({ whole: e.target.value, dirty: true }); },
+      nameModes: [{ id: 'whole', label: 'Completo', soon: false }, { id: 'parts', label: 'Por partes', soon: true }].map(function (m) {
+        var on = mode === m.id;
+        return { label: m.label, soon: m.soon, on: on, style: on ? 'background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 .5px var(--line)' : 'background: var(--line2); color: var(--muted)',
+          pick: function () { self.setState({ mode: m.id }); } };
+      }),
+      tk: tk,
+      archOpen: !!s.arch, archConfirm: s.arch === 'confirm', archRefused: s.arch === 'refused',
+      archNoStock: this.props.archivar === 'archivado', archHasStock: this.props.archivar !== 'archivado',
+      archName: mode === 'whole' ? s.whole : squareName,
+      // Same numbers as Productos (Gasa 10x10 c/10: 26 in Oriente, 7 in Farmacia Lolita).
+      archStock: [{ store: 'Oriente', qty: '26 uds' }, { store: 'Farmacia Lolita', qty: '7 uds' }].map(function (b, i) { b.sep = i ? 'border-top: .5px solid var(--line2)' : 'border-top: 0'; return b; }),
+      openArchive: function () { self.setState({ arch: 'confirm' }); },
+      closeArchive: function () { self.setState({ arch: '' }); },
+      // This sample has stock, so the API answers 409. A product with 0 existencias in every store archives at once
+      confirmArchive: function () { self.setState({ arch: 'refused' }); },
       appTitle: s.base || 'Sin nombre', appTags: PARTS.filter(function (p) { return p.k !== 'marca'; }).map(function (p) { return p.app; }), hasAppTags: true,
       appMeta: 'Quirmex · ' + (s.codes[0] ? s.codes[0].code : ''),
       squareName: squareName, nameParts: nameParts,
@@ -348,8 +452,8 @@ class Component extends DCLogic {
       merging: s.merging,
       openMerge: function () { self.setState({ merging: true }); },
       closeMerge: function () { self.setState({ merging: false }); },
-      confirmMerge: function () { var n = copy(); n.forEach(function (x) { if (x.role === 'main') x.role = 'retired'; }); n.unshift({ code: self.state.newCode || NEW_CODE, role: 'main', since: '23 nov 2026' }); save(n, 'Productos fusionados · 12 uds pasaron a este'); },
-      hasToast: !!s.toast, toast: s.toast,
+      confirmMerge: function () { var n = copy(); n.forEach(function (x) { if (x.role === 'main') x.role = 'retired'; }); n.unshift({ code: self.state.newCode || NEW_CODE, role: 'main', since: '23 nov 2026' }); save(n, tk.toast, true); },
+      hasToast: !!s.toast, toast: s.toast, canUndo: !!s.prev,
       undo: function () { if (self.state.prev) self.setState({ codes: self.state.prev, prev: null, toast: '' }); }
     };
   }

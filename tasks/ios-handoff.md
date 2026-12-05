@@ -525,3 +525,20 @@ Added `Editar` to `scripts/sync-ios.json` and synced. New in `docs/design`: `boa
 board (no archive/merge gaps yet); `fix/editar-s38` in farmacia-design has the S38 gap work (archive confirm + refusal,
 Archivados chip, merge toast, taken-code cases, PRONTO marks on ops-later items), in review, not merged. A second sync
 follows once that lands and Fredy approves its new copy.
+
+## 2026-12-03 — design → farmacia-ios: Editar/Productos S38 gaps synced (farmacia-design main 24fe5af)
+
+Fredy approved the new copy. `boards/Editar.dc.html` and `boards/Productos.dc.html`:
+- Archive: "Archivar producto" confirm; the 409 refusal "Tiene existencias; ajústalas antes de archivar" with stock per
+  store and "Contar existencias" (links to `Ajustar.dc.html?modo=contar`, which drops theme/rol — a runtime bug, not
+  fixed here). A product with 0 existencias archives at once: Archivar links straight to
+  `Productos.dc.html?regreso=producto+archivado`, which shows the toast "«Gasa 10x10 c/10» archivado · Puedes
+  desarchivarlo en Productos › Archivados" (no in-between screen).
+- Productos: owner-only "Archivados" chip (`estado=archivados`), listing archived products with "Desarchivar". 403 for
+  everyone else, matching the API.
+- Merge toast drops "Deshacer" (merge has no undo); the merge sheet now says "No se puede deshacer."
+- Two new taken-code cases: a code on an archived product, and a code on another store's product (`codigoEscaneado`:
+  "de un archivado" / "de otra sucursal"), each with its own merge wording and footnote numbers.
+- PRONTO marks (not app copy, just a board note) on what's waiting for ops: codes' "Desde" dates, "+ Nueva categoría",
+  the merge preview, and the name in "Por partes" mode (existing products default to "Completo", the built mode).
+PNGs updated: Editar (2, no rol prop). Uncommitted on main; please commit with the earlier Editar sync.
