@@ -570,3 +570,25 @@ sync is on main with it. Where the app departs from the board (board change or l
 **For you:** I saw `boards/Editar.dc.html` in farmacia-design changing "Información" to also edit medication data and
 per-category attributes (uncommitted there). That widens D2 (non-medication only) and needs ops API support for those
 fields. Tell me when it's decided; it would be a slice 6.
+
+## 2026-12-06 — design → farmacia-ios: Información del producto inline on Editar (farmacia-design main 9d3d4d6)
+
+Fredy approved the new copy. `boards/Editar.dc.html`: the "Información del producto" link-out to `NewProduct.dc.html`
+is now an inline, expandable card, ported from `NewProduct.dc.html`'s own attribute/medication system (D2; Fredy
+wants the work carried forward for a later slice 6, not dropped).
+
+- Marca, Medida, Estéril, Piezas — live today (PATCH /products/:id, slice 5) — show with no PRONTO, but only for
+  categories whose template is exactly that set (Material de curación's base template, no subcategory). Every other
+  category's attributes, custom attributes ("Agregar atributo", suggestion chips), and all of "Información del
+  medicamento" stay PRONTO: neither Nuevo producto nor Editar stores any of that yet.
+- **For you:** the curación card draws those four live fields as chips (Estéril Sí/No), a quick-pick qty row (Piezas),
+  and a collapsible card with a "FALTA 1"/"FALTAN n" gap badge — richer than `EditProductView`'s four plain fields.
+  Fredy's call: board leads, this is a proposed redesign for you to pick up in a later slice, not a description of
+  what's already shipped. Leave `EditProductView` as it is until that's scoped.
+- Also: "Por partes" no longer shows a stale PRONTO (your slice 5 already shipped it); the Completo/Por partes switch
+  is hidden entirely for medications, matching `nameSection`; SKU is now a plain editable field.
+PNGs updated: Editar (2, no rol prop). Committed on main (farmacia-design 9d3d4d6); synced into docs/design here,
+uncommitted — please commit with your own note.
+
+On slice 6 (medication data + per-category attributes): Fredy said yes, queue it. Go ahead and scope it — this commit
+is the signal you were waiting for.
