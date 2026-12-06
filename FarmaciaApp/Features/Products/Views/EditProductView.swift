@@ -268,12 +268,21 @@ struct EditProductView: View {
     private var infoSection: some View {
         if draft.supportsInfo {
             Section("Información del producto") {
-                TextField("Marca", text: $draft.info.brandName)
-                    .textInputAutocapitalization(.words)
-                TextField("Medida (10 × 10 cm)", text: $draft.info.size)
+                LabeledContent("Marca") {
+                    TextField("Opcional", text: $draft.info.brandName)
+                        .textInputAutocapitalization(.words)
+                        .multilineTextAlignment(.trailing)
+                }
+                LabeledContent("Medida") {
+                    TextField("10 × 10 cm", text: $draft.info.size)
+                        .multilineTextAlignment(.trailing)
+                }
                 Toggle("Estéril", isOn: $draft.info.isSterile)
-                TextField("Piezas", text: $draft.piecesText)
-                    .keyboardType(.numberPad)
+                LabeledContent("Piezas") {
+                    TextField("Opcional", text: $draft.piecesText)
+                        .keyboardType(.numberPad)
+                        .multilineTextAlignment(.trailing)
+                }
                 if let error = draft.piecesError {
                     Text(error).font(.caption).foregroundStyle(Color.ds.out)
                 }
