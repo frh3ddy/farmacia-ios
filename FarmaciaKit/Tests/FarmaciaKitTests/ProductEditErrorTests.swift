@@ -57,6 +57,17 @@ struct ProductEditErrorTests {
         #expect(ProductEditDraft.message(for: try error(status, json)) == message)
     }
 
+    @Test("given 400 NOT_A_MEDICATION, should be a refusal with Editar's Spanish, by the code whatever the message says")
+    func notAMedication() throws {
+        let err = try error(400, #"{"success":false,"code":"NOT_A_MEDICATION","message":"otro texto"}"#)
+        guard case .refused(let refusal) = err else {
+            Issue.record("expected .refused")
+            return
+        }
+        #expect(refusal.code == "NOT_A_MEDICATION")
+        #expect(ProductEditDraft.message(for: err) == "Este producto no es un medicamento: no tiene receta, controlado ni presentación.")
+    }
+
     @Test("given an error that isn't the API's, should show the fallback")
     func fallback() {
         #expect(ProductEditDraft.message(for: CancellationError()) == "No se pudo guardar el producto")

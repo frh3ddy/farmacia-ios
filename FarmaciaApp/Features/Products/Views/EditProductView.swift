@@ -56,7 +56,8 @@ struct EditProductView: View {
         _draft = State(initialValue: ProductEditDraft(name: product.name, description: product.squareDescription,
                                                       categoryId: product.categoryId, sku: product.sku,
                                                       gtin: product.gtin, info: product.editInfo,
-                                                      supportsInfo: product.medicationDefinitionId == nil))
+                                                      supportsInfo: product.medicationDefinitionId == nil,
+                                                      medication: product.editMedication))
     }
 
     private var canEditPrice: Bool {
@@ -82,6 +83,7 @@ struct EditProductView: View {
                 nameSection
 
                 infoSection
+                medicationSection
                 categorySection
 
                 EditBarcodesSection(productId: product.id, draft: $codes, failed: codesFailed,
@@ -349,6 +351,28 @@ struct EditProductView: View {
                 } footer: {
                     Text("Incluir en este nombre. Al guardar, el nombre se arma con la base y las partes elegidas.")
                 }
+            }
+        }
+    }
+
+    /// A medication's own presentación, receta and controlado (6b). The shared definition (principio activo,
+    /// forma, vía) isn't edited here.
+    @ViewBuilder
+    private var medicationSection: some View {
+        if let medication = Binding($draft.medication) {
+            Section {
+                LabeledContent("Presentación") {
+                    // No manual one: the placeholder is the derived presentación the API shows.
+                    TextField(product.manualPresentation == nil ? (product.presentation ?? "Automática") : "Automática",
+                              text: medication.presentation)
+                        .multilineTextAlignment(.trailing)
+                }
+                Toggle("Requiere receta", isOn: medication.requiresPrescription)
+                Toggle("Controlado", isOn: medication.isControlled)
+            } header: {
+                Text("Información del medicamento")
+            } footer: {
+                Text("Vacía, la presentación se arma sola con la forma y el contenido.")
             }
         }
     }

@@ -54,7 +54,20 @@ struct Product: Codable, Identifiable, Equatable, Hashable {
     var baseName: String? = nil
     var nameParts: [String]? = nil
     var laboratory: ProductLaboratory? = nil
-    
+    /// A medication's own fields (GET /products/:id sends the row). `presentation` is what shows (manual or
+    /// derived); `manualPresentation` is the owner's override, nil when the derived one is used.
+    var presentation: String? = nil
+    var manualPresentation: String? = nil
+    var requiresPrescription: Bool? = nil
+    var isControlled: Bool? = nil
+
+    /// Where Editar's medication section starts from; nil for a product that isn't a medication.
+    var editMedication: ProductEditDraft.MedicationFields? {
+        guard medicationDefinitionId != nil else { return nil }
+        return .init(presentation: manualPresentation ?? "", requiresPrescription: requiresPrescription ?? false,
+                     isControlled: isControlled ?? false)
+    }
+
     /// Where Editar's info and name mode start from.
     var editInfo: ProductInfo {
         ProductInfo(brandName: laboratory?.name ?? "", size: size ?? "", isSterile: isSterile ?? false, pieces: pieces,

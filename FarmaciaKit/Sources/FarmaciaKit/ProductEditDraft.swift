@@ -5,7 +5,8 @@ import Foundation
 // Editar producto (S38 #21, owner only): PATCH /products/:id takes only what
 // changed. A field left out stays; '' clears description, category, SKU and code;
 // null is a 400, so it's never sent. `useGeneratedName` (medications) rebuilds the
-// name on the server and can't go with `name` (400). The code is 8, 12, 13 or 14
+// name on the server and can't go with `name` (400). A medication (6b) also sends presentation ('' clears
+// the manual one), requiresPrescription and isControlled. The code is 8, 12, 13 or 14
 // digits; 0 + 13 digits is the same GTIN and the API stores the 13.
 
 public struct ProductEditDraft: Equatable, Sendable {
@@ -25,6 +26,23 @@ public struct ProductEditDraft: Equatable, Sendable {
         public var nameMode: String?
         public var baseName: String?
         public var nameParts: [String]?
+        public var presentation: String?
+        public var requiresPrescription: Bool?
+        public var isControlled: Bool?
+    }
+
+    /// A medication's own fields (6b, owner only). The shared MedicationDefinition is never edited from here.
+    public struct MedicationFields: Equatable, Sendable {
+        /// The manual presentación ("" = the one derived from the definition).
+        public var presentation: String
+        public var requiresPrescription: Bool
+        public var isControlled: Bool
+
+        public init(presentation: String, requiresPrescription: Bool, isControlled: Bool) {
+            self.presentation = presentation
+            self.requiresPrescription = requiresPrescription
+            self.isControlled = isControlled
+        }
     }
 
     private let original: Body
@@ -43,9 +61,15 @@ public struct ProductEditDraft: Equatable, Sendable {
     public var piecesText: String
     public let supportsInfo: Bool
     private let originalInfo: ProductInfo
+    /// Set only for a medication.
+    public var medication: MedicationFields?
+    private let originalMedication: MedicationFields?
+    public var isMedication: Bool { originalMedication != nil }
 
     public init(name: String, description: String?, categoryId: String?, sku: String?, gtin: String?,
-                info: ProductInfo = ProductInfo(), supportsInfo: Bool = false) {
+                info: ProductInfo = ProductInfo(), supportsInfo: Bool = false, medication: MedicationFields? = nil) {
+        self.medication = medication
+        self.originalMedication = medication
         self.info = info
         self.originalInfo = info
         self.piecesText = info.pieces.map(String.init) ?? ""
@@ -110,6 +134,11 @@ public struct ProductEditDraft: Equatable, Sendable {
             sku: changed(Self.trimmed(sku), original.sku),
             gtin: changed(Self.code(gtin), original.gtin)
         )
+        if let med = medication, let old = originalMedication {
+            body.presentation = changed(Self.trimmed(med.presentation), Self.trimmed(old.presentation))
+            body.requiresPrescription = med.requiresPrescription != old.requiresPrescription ? med.requiresPrescription : nil
+            body.isControlled = med.isControlled != old.isControlled ? med.isControlled : nil
+        }
         guard supportsInfo else {
             body.name = useGeneratedName ? nil : changed(Self.trimmed(name), original.name)
             body.useGeneratedName = useGeneratedName ? true : nil
@@ -189,6 +218,9 @@ extension ProductEditDraft {
             case "BARCODE_TAKEN": return "Ese código ya es de «\(owner)»."
             default: break
             }
+        }
+        if case .refused(let refusal) = error as? NetworkError, refusal.code == "NOT_A_MEDICATION" {
+            return "Este producto no es un medicamento: no tiene receta, controlado ni presentación."
         }
         return (error as? NetworkError)?.errorDescription ?? "No se pudo guardar el producto"
     }

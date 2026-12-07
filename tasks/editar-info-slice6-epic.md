@@ -44,6 +44,17 @@ Merging definitions, clearing Piezas (API can't), archived-product editing.
 - `EditProductView`: Información is a `DisclosureGroup` (open by default) with the gap badge in its header, Estéril as
   Sí/No chips, and a 1–4 quick-pick row under Piezas (the typed field stays). Marca stays typed text.
 
+## As built (6b, `feature/editar-medication-fields`, not committed; simulator smoke pending)
+- FarmaciaKit: `ProductEditDraft.MedicationFields` (presentation, requiresPrescription, isControlled) and `medication` /
+  `isMedication`; `supportsInfo` unchanged (false for a medication). `Body` sends only changed fields, the presentación
+  trimmed, `''` when cleared, never null. `NOT_A_MEDICATION` is a refusal code; `ProductEditDraft.message(for:)` reads
+  "Este producto no es un medicamento: no tiene receta, controlado ni presentación." by the code. Tests:
+  `ProductMedicationDraftTests` (9), `ProductEditErrorTests.notAMedication`.
+- App: `Product` decodes `presentation`, `manualPresentation`, `requiresPrescription`, `isControlled` (raw row on GET
+  /products/:id); `editMedication` starts the field from `manualPresentation` (empty = derived, shown as the placeholder).
+  `EditProductView.medicationSection`: Presentación field + Requiere receta / Controlado toggles, no PRONTO, footer
+  "Vacía, la presentación se arma sola con la forma y el contenido." The board has no copy for receta/controlado.
+
 ## Decided (Fredy, 2026-12-07)
 - **6b:** product-level fields only on a medication — `presentation`, `requiresPrescription`, `isControlled`. The shared
   `MedicationDefinition` is not edited or re-linked from Editar. **Owner only.**
