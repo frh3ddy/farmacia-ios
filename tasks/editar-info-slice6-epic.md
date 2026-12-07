@@ -113,3 +113,12 @@ Merging definitions, clearing Piezas (API can't), archived-product editing.
 - Attributes as parts of the Square/ticket name in Por partes: needs ops (name builder takes attribute keys as parts, rebuild on attributes save, Square rename, 32-char hint). Not asked of ops yet.
 - Attributes on medications (hidden today; the API allows them; the board marks it PRONTO).
 - 6d per-category template editor.
+
+## Slice 7 (proposed, Fredy 2026-12-07): fix what the cutover/creation missed, from Editar
+Why: prod copy has 459 products in "Medicamentos" without a MedicationDefinition (453 from the 2026-09 import; costs and opening batches are fine, only
+`medicationInfo` was never sent at approve-item), plus non-medicines (Colgate, Sensodyne) sitting in that category. Editar must let the owner: change the
+category (live), link a medicine to a definition, add attributes to non-medicines (live).
+- **7a — "Vincular a un medicamento"** (owner, only for a product with no definition): picker over existing definitions (search) or a small form
+  (name, form, route, strength, ingredients). Needs ops: POST /products/:id/medication, definitions search, form/route lists, ingredient suggestions. Asked 2026-12-07; waiting for the contract.
+- **7b — worklist (idea, not asked):** a "Por corregir" list in Productos (unlinked in Medicamentos, empty Marca/Medida) so the owner doesn't have to hunt. Needs a filter/endpoint from ops; decide after 7a.
+- Local testing: the app's product cache still holds the OLD local DB's rows; delete and reinstall the app after the prod-copy restore.
