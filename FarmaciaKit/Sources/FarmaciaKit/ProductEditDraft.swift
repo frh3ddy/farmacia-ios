@@ -45,7 +45,7 @@ public struct ProductEditDraft: Equatable, Sendable {
         }
     }
 
-    private let original: Body
+    private var original: Body
 
     public var name: String
     /// "Usar nombre generado": the server rebuilds the name; `name` is then ignored.
@@ -60,10 +60,10 @@ public struct ProductEditDraft: Equatable, Sendable {
     /// Typed piezas ("" = none).
     public var piecesText: String
     public let supportsInfo: Bool
-    private let originalInfo: ProductInfo
+    private var originalInfo: ProductInfo
     /// Set only for a medication.
     public var medication: MedicationFields?
-    private let originalMedication: MedicationFields?
+    private var originalMedication: MedicationFields?
     public var isMedication: Bool { originalMedication != nil }
 
     public init(name: String, description: String?, categoryId: String?, sku: String?, gtin: String?,
@@ -81,6 +81,18 @@ public struct ProductEditDraft: Equatable, Sendable {
         self.gtin = gtin ?? ""
         original = Body(name: Self.trimmed(name), description: Self.trimmed(self.description),
                         categoryId: self.categoryId, sku: Self.trimmed(self.sku), gtin: Self.code(self.gtin))
+    }
+
+    /// The PATCH went through: what is typed is now the baseline, so a retry of Guardar (a later step failed)
+    /// doesn't send it again.
+    public mutating func markSaved() {
+        original = Body(name: Self.trimmed(name), description: Self.trimmed(description), categoryId: categoryId,
+                        sku: Self.trimmed(sku), gtin: Self.code(gtin))
+        var saved = info
+        saved.pieces = pieces ?? originalInfo.pieces
+        originalInfo = saved
+        originalMedication = medication
+        useGeneratedName = false
     }
 
     /// Por partes only for a product that has the parts (not a medication).
@@ -190,9 +202,12 @@ public struct ProductEditDraft: Equatable, Sendable {
         mode == .parts ? !Self.trimmed(info.baseName).isEmpty : useGeneratedName || !Self.trimmed(name).isEmpty
     }
 
-    /// Guardar with Editar's codes section: something changed (fields or codes) and the fields are valid.
-    public func canSave(codes: BarcodeEditDraft?) -> Bool {
-        isDirty ? canSave : codes?.isDirty == true && nameOK && piecesError == nil
+    /// Guardar with Editar's codes and attributes: something changed (fields, codes or attributes), the fields are
+    /// valid, and changed attributes can be sent.
+    public func canSave(codes: BarcodeEditDraft?, attributes: AttributeEditDraft? = nil) -> Bool {
+        let attributesDirty = attributes?.isDirty == true
+        guard !attributesDirty || attributes?.error == nil else { return false }
+        return isDirty ? canSave : (codes?.isDirty == true || attributesDirty) && nameOK && piecesError == nil
     }
 
     private static func trimmed(_ s: String) -> String { s.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -219,8 +234,18 @@ extension ProductEditDraft {
             default: break
             }
         }
-        if case .refused(let refusal) = error as? NetworkError, refusal.code == "NOT_A_MEDICATION" {
-            return "Este producto no es un medicamento: no tiene receta, controlado ni presentación."
+        if case .refused(let refusal) = error as? NetworkError {
+            let key = refusal.key.flatMap { $0.isEmpty ? nil : $0 }
+            switch (refusal.code, key) {
+            case ("NOT_A_MEDICATION", _):
+                return "Este producto no es un medicamento: no tiene receta, controlado ni presentación."
+            case ("ATTRIBUTE_KEY_DUPLICATE", let key?): return "El atributo «\(key)» está repetido."
+            case ("ATTRIBUTE_INVALID", let key?): return "Revisa «\(key)»: el nombre lleva de 1 a 40 letras y el valor de 1 a 200."
+            case ("ATTRIBUTE_INVALID", nil): return "Cada atributo necesita un nombre (hasta 40 letras) y un valor (hasta 200)."
+            case ("ATTRIBUTE_LIMIT", _): return "Máximo 20 atributos por producto."
+            case ("PRODUCT_ARCHIVED", _): return "Este producto está archivado: ya no se edita."
+            default: break
+            }
         }
         return (error as? NetworkError)?.errorDescription ?? "No se pudo guardar el producto"
     }

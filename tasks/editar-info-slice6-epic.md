@@ -1,6 +1,6 @@
 # Editar producto — slice 6: medication data + per-category attributes (#21)
 
-Status: **scoped 2026-12-06; 6a built (see below), 6b/6c blocked.** Signal: design 9d3d4d6 ("Fredy said yes, queue it").
+Status: **scoped 2026-12-06; 6a, 6b built; 6c built (not committed, simulator smoke pending); 6d (template editor) open.** Signal: design 9d3d4d6 ("Fredy said yes, queue it").
 Follows `editar-producto-epic.md` slice 5 (Información del producto: Marca, Medida, Estéril, Piezas, non-medication only, D2).
 
 ## What the board asks for (`docs/design/boards/Editar.dc.html`)
@@ -54,6 +54,38 @@ Merging definitions, clearing Piezas (API can't), archived-product editing.
   /products/:id); `editMedication` starts the field from `manualPresentation` (empty = derived, shown as the placeholder).
   `EditProductView.medicationSection`: Presentación field + Requiere receta / Controlado toggles, no PRONTO, footer
   "Vacía, la presentación se arma sola con la forma y el contenido." The board has no copy for receta/controlado.
+
+## As built (6c, `feature/editar-attributes`, stacked on 6b; not committed; simulator smoke pending)
+- FarmaciaKit `ProductAttributes.swift`: `ProductAttribute`, `ProductAttributesRequest`, `ProductAttributesResponse`,
+  `AttributeKeysResponse`, and `AttributeEditDraft` — rows (stable `id`), `add(key:)` / `remove(id:)`, `canAdd` (< 20),
+  `body` (trimmed, a fully blank row left out), `isDirty` vs the loaded list, `error(for:)` / `error` mirroring the API
+  (key 1–40 and value 1–200 counted in UTF-16 like JS, a repeated key ignoring case flagged on the later row, ≤ 20),
+  `suggestions(_:)` (API order, minus used keys ignoring case, at most 4 — the board's slice). `ProductEditDraft.canSave(codes:attributes:)`:
+  changed attributes alone allow Guardar, invalid changed ones block it. `NetworkError.Refusal.key` / `APIErrorResponse.key`;
+  ATTRIBUTE_INVALID / ATTRIBUTE_KEY_DUPLICATE / ATTRIBUTE_LIMIT / PRODUCT_ARCHIVED are refusal codes and
+  `ProductEditDraft.message(for:)` reads them by code, naming the key for INVALID / DUPLICATE.
+  Tests: `AttributeEditDraftTests` (18), `AttributeSaveTests` (3), `AttributeErrorTests` (4); red first, and the ones the
+  stub passed by accident (trim, blank row, 40/200 edges, 20-row cap) proven by mutating the code.
+- App: `APIEndpoint.setProductAttributes(id:)` (PUT) and `.productAttributeKeys` (GET, `categoryId` query only when the
+  draft has one; re-loaded when the category changes). `Product.attributes` (detail GET only; nil = not loaded, so the
+  section shows "No se pudieron cargar los atributos" and never PUTs over an unloaded list). `EditProductView.attributesSection`
+  after Información, non-medication only: name / Valor fields, ✕ "Quitar atributo", the row's error under it,
+  "Agregar atributo", chips "+ Key". Guardar: PATCH → codes PUT → attributes PUT (each only when changed); a failure keeps
+  the typed drafts; after a good PUT the draft resets to the answer.
+- Departures from the board: its own Section titled "Otros atributos" right after the Información card, not a separator
+  inside the card; no typed per-category fields (chips/colors/qty) — the API stores plain text, so every row is free text;
+  no PRONTO.
+- Fixed: after the PATCH goes through, `ProductEditDraft.markSaved()` rebaselines the draft, so a retry after a later step fails no longer re-sends it (2 tests).
+- Open: merge sheet doesn't list attributes
+  (ops note above); the per-category template editor is 6d.
+
+## 6d — per-category attribute template editor (not built)
+- API (deployed): GET /products/categories/:id/attribute-template → `{keys}` (owner, manager; 404 for an unknown category —
+  show an error, not an empty list); PUT same path `{keys:[String]}` owner only, same cleaning as attribute keys
+  (trimmed, 1–40, unique ignoring case, ≤ 20; ATTRIBUTE_INVALID / ATTRIBUTE_KEY_DUPLICATE / ATTRIBUTE_LIMIT).
+- Needs: a design/board placement (category management screen, or from Editar's Clasificación?), a FarmaciaKit
+  `AttributeTemplateDraft` (reorderable key list; can reuse `AttributeEditDraft`'s key rules), endpoints, and Fredy's call
+  on whether templates should pre-fill empty rows on a product of that category or stay suggestions only (today: chips first).
 
 ## Decided (Fredy, 2026-12-07)
 - **6b:** product-level fields only on a medication — `presentation`, `requiresPrescription`, `isControlled`. The shared

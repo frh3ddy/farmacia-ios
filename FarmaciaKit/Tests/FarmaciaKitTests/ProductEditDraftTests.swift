@@ -203,3 +203,32 @@ struct ProductInfoGapTests {
         #expect(!d.hasPieces(3))
     }
 }
+
+/// After the PATCH goes through, a retry of Guardar (a later step failed) must not send it again.
+struct ProductEditDraftSavedTests {
+    func draft() -> ProductEditDraft {
+        ProductEditDraft(name: "Gasa", description: "x", categoryId: nil, sku: "G1", gtin: nil,
+                         info: ProductInfo(brandName: "Nipro", size: "5x5", pieces: 10), supportsInfo: true)
+    }
+
+    @Test("given the PATCH was sent, when marked saved, should have nothing left to send")
+    func cleanAfterSaved() {
+        var d = draft()
+        d.description = "nuevo"
+        d.info.size = "10x10"
+        d.piecesText = "20"
+        #expect(d.isDirty)
+        d.markSaved()
+        #expect(!d.isDirty)
+    }
+
+    @Test("given marked saved, when edited again, should send only the new change")
+    func onlyNewChange() {
+        var d = draft()
+        d.description = "nuevo"
+        d.markSaved()
+        d.info.isSterile = true
+        #expect(d.body.description == nil)
+        #expect(d.body.isSterile == true)
+    }
+}
