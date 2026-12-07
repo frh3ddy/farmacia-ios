@@ -59,3 +59,6 @@ Merging definitions, clearing Piezas (API can't), archived-product editing.
   GET/PUT /products/categories/:id/attribute-template `{keys}` (PUT owner only). Codes: ATTRIBUTE_INVALID / ATTRIBUTE_KEY_DUPLICATE
   (both carry `key`), ATTRIBUTE_LIMIT, PRODUCT_ARCHIVED. Limits: ≤20, key 1–40, value 1–200. Remember the SPA allow-list
   (`/products` is already an api prefix).
+- Merge (ops, 2026-12-07): the merged product's attributes move to the kept one (kept value wins a repeated key, case-insensitive;
+  rest appended up to 20; merged ends with none). merge-preview doesn't return them; the sheet doesn't list them yet (ask ops for a count if wanted).
+- GET /products/categories/:id/attribute-template is 404 for an unknown category (same as PUT) — handle it, not `{keys: []}`.
