@@ -38,7 +38,7 @@ reviewer agent before the reviewer session; branch `feature/editar-info-card` fo
 ## Not in this slice
 Merging definitions, clearing Piezas (API can't), archived-product editing.
 
-## As built (6a, `feature/editar-info-card`, not smoked on a simulator yet)
+## As built (6a, `feature/editar-info-card`, smoked on iPhone 17 sim 2026-12-07: badge FALTAN 3→2, chips, quick pick; REVISAR + collapse not exercised)
 - `ProductEditDraft.infoGapCount` / `infoGapLabel` ("FALTA 1" / "FALTAN n"; nil at 0), 4 tests. Counts Marca, Medida and
   Piezas; Estéril is a Bool in the app (Sí/No), so it can never be "missing" — the board's count may include it.
 - `EditProductView`: Información is a `DisclosureGroup` (open by default) with the gap badge in its header, Estéril as
