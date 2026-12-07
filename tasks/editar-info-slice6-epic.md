@@ -62,3 +62,4 @@ Merging definitions, clearing Piezas (API can't), archived-product editing.
 - Merge (ops, 2026-12-07): the merged product's attributes move to the kept one (kept value wins a repeated key, case-insensitive;
   rest appended up to 20; merged ends with none). merge-preview doesn't return them; the sheet doesn't list them yet (ask ops for a count if wanted).
 - GET /products/categories/:id/attribute-template is 404 for an unknown category (same as PUT) — handle it, not `{keys: []}`.
+- Same 404 for GET /products/attribute-keys?categoryId=<unknown>: never send a stale/deleted categoryId; omit the param for a product with no category.
