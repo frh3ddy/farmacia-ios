@@ -108,3 +108,8 @@ Merging definitions, clearing Piezas (API can't), archived-product editing.
 - Same 404 for GET /products/attribute-keys?categoryId=<unknown>: never send a stale/deleted categoryId; omit the param for a product with no category.
 
 - Por partes prefill (Fredy, 2026-12-07): `ProductEditDraft.selectNameMode(_:)` starts an empty base name from the current name when switching Completo → Por partes (4 tests). No token stripping: if the name already holds marca/medida/piezas, the owner trims the base and ticks the chips.
+
+## Parked (Fredy, 2026-12-07 — "Hold")
+- Attributes as parts of the Square/ticket name in Por partes: needs ops (name builder takes attribute keys as parts, rebuild on attributes save, Square rename, 32-char hint). Not asked of ops yet.
+- Attributes on medications (hidden today; the API allows them; the board marks it PRONTO).
+- 6d per-category template editor.
