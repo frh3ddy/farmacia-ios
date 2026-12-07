@@ -51,3 +51,11 @@ Merging definitions, clearing Piezas (API can't), archived-product editing.
   storage design; iOS waits for the contract. Per-category templates are part of the same ask.
 - Ops contract needed: PATCH fields for the three medication fields, and an attributes read/write (shape ops's call,
   `code`-based errors as slices 3–5).
+
+## Contract as built by ops (2026-12-07, local + in review, NOT deployed — wait for the sha)
+- 6b `feature/product-medication-fields`: PATCH /products/:id `presentation` ('' clears), `requiresPrescription`, `isControlled`; 400 `NOT_A_MEDICATION`.
+- 6c `feature/product-attributes` (migration approved by Fredy): detail GET /products/:id has `attributes: [{key,value}]`;
+  PUT /products/:id/attributes `{attributes}` → `{data:{attributes}}`; GET /products/attribute-keys?categoryId= → `{keys:[{key,count}]}`;
+  GET/PUT /products/categories/:id/attribute-template `{keys}` (PUT owner only). Codes: ATTRIBUTE_INVALID / ATTRIBUTE_KEY_DUPLICATE
+  (both carry `key`), ATTRIBUTE_LIMIT, PRODUCT_ARCHIVED. Limits: ≤20, key 1–40, value 1–200. Remember the SPA allow-list
+  (`/products` is already an api prefix).
