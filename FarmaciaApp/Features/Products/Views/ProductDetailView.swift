@@ -162,6 +162,9 @@ struct ProductDetailView: View {
                         Task { await refreshProduct() }
                     case .countStock:
                         countsAfterEdit = true
+                    case .medicationLink(let toast):
+                        showMergeToast(toast)
+                        Task { await refreshProduct() }
                     }
                 }
             case .editPrice:

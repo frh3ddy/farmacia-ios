@@ -37,6 +37,8 @@ public enum NetworkError: LocalizedError {
         public let productName: String?
         /// ATTRIBUTE_INVALID / ATTRIBUTE_KEY_DUPLICATE: the attribute named.
         public var key: String? = nil
+        /// DEFINITION_INVALID (Vincular a un medicamento): the field refused (form, route, strength, ingredients…).
+        public var field: String? = nil
 
         public init(code: String, message: String, productId: String?, available: Int?, productName: String? = nil) {
             self.code = code
@@ -55,6 +57,7 @@ public enum NetworkError: LocalizedError {
         "RECEIVE_ON_SEND_NOT_ALLOWED", "INVALID_ITEM", "LOCATION_NOT_CUT_OVER",
         "CLIENT_REQUEST_ID_REUSED", "SKU_TAKEN", "BARCODE_TAKEN", "NOT_A_MEDICATION",
         "ATTRIBUTE_INVALID", "ATTRIBUTE_KEY_DUPLICATE", "ATTRIBUTE_LIMIT", "PRODUCT_ARCHIVED",
+        "ALREADY_A_MEDICATION", "DEFINITION_NOT_FOUND", "DEFINITION_INVALID",
     ]
 
     public var errorDescription: String? {
@@ -174,6 +177,7 @@ extension NetworkError {
         var refusal = Refusal(code: code, message: response.displayMessage, productId: response.productId,
                               available: response.available, productName: response.productName)
         refusal.key = response.key
+        refusal.field = response.field
         return .refused(refusal)
     }
 
@@ -216,6 +220,8 @@ public struct APIErrorResponse: Decodable {
     public let productName: String?
     /// ATTRIBUTE_INVALID / ATTRIBUTE_KEY_DUPLICATE (PUT /products/:id/attributes): the attribute named.
     public let key: String?
+    /// DEFINITION_INVALID (POST /products/:id/medication): the field refused.
+    public let field: String?
 
     public var displayMessage: String {
         message ?? error ?? "Ocurrió un error desconocido"

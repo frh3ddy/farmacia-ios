@@ -141,6 +141,13 @@ enum APIEndpoint {
     case setProductAttributes(id: String)
     /// Suggestion chips (`?categoryId=` only for a category that exists: an unknown one is 404).
     case productAttributeKeys
+    /// Vincular a un medicamento (7a, owner): POST `{ definitionId }` or `{ definition }` links, DELETE unlinks.
+    case linkMedication(id: String)
+    case unlinkMedication(id: String)
+    /// `?q=` (max 20; empty q → []), the forms/routes, and every active ingredient (filtered in the app).
+    case medicationDefinitions
+    case medicationOptions
+    case activeIngredients
     case createCategory
     /// Sueltos: links (or with null, unlinks) a box to its suelto at the session's store.
     case setLooseLink(productId: String)
@@ -296,6 +303,10 @@ enum APIEndpoint {
         case .productBarcodes(let id), .setProductBarcodes(let id): return "/products/\(id)/barcodes"
         case .setProductAttributes(let id): return "/products/\(id)/attributes"
         case .productAttributeKeys: return "/products/attribute-keys"
+        case .linkMedication(let id), .unlinkMedication(let id): return "/products/\(id)/medication"
+        case .medicationDefinitions: return "/products/medication-definitions"
+        case .medicationOptions: return "/products/medication-options"
+        case .activeIngredients: return "/products/active-ingredients"
         case .createCategory: return "/products/categories"
         case .setLooseLink(let id): return "/products/\(id)/loose-link"
         case .pauseProduct(let id), .resumeProduct(let id): return "/products/\(id)/pause"
@@ -407,10 +418,12 @@ enum APIEndpoint {
         // Products
         case .listProducts, .getProduct, .productSuppliers, .productCostHistory, .supplierCatalog,
              .productCounts, .productDeltaSync, .productStock, .listLooseLinks, .productCategories, .productBarcodes,
-             .mergePreview, .productAttributeKeys:
+             .mergePreview, .productAttributeKeys, .medicationDefinitions, .medicationOptions, .activeIngredients:
             return .get
-        case .archiveProduct, .unarchiveProduct, .createCategory, .mergeProduct:
+        case .archiveProduct, .unarchiveProduct, .createCategory, .mergeProduct, .linkMedication:
             return .post
+        case .unlinkMedication:
+            return .delete
         case .setProductBarcodes, .setProductAttributes:
             return .put
         case .createProduct, .syncProductsToSquare, .createSupplier:

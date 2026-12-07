@@ -122,3 +122,20 @@ category (live), link a medicine to a definition, add attributes to non-medicine
   (name, form, route, strength, ingredients). Needs ops: POST /products/:id/medication, definitions search, form/route lists, ingredient suggestions. Asked 2026-12-07; waiting for the contract.
 - **7b — worklist (idea, not asked):** a "Por corregir" list in Productos (unlinked in Medicamentos, empty Marca/Medida) so the owner doesn't have to hunt. Needs a filter/endpoint from ops; decide after 7a.
 - Local testing: the app's product cache still holds the OLD local DB's rows; delete and reinstall the app after the prod-copy restore.
+
+## As built (7a, `feature/editar-medication-link`, not committed; ops NOT deployed — coded against the contract + ops's local uncommitted code; simulator smoke pending)
+- FarmaciaKit `MedicationLink.swift`: `ActiveIngredient(s)Response`, `MedicationDefinitionSummary` (+ `detail` "Tableta · Oral · 500 mg"),
+  `MedicationDefinitionsResponse`, `MedicationOptionsResponse`, `MedicationLabels` (Spanish FORM/ROUTE, same words as ops/web; unknown value →
+  "Nebulizer liquid"), `MedicationLinkRequest` (one of definitionId / definition, nil keys left out, cantidad as `Decimal`), and
+  `MedicationLinkDraft`: mode Buscar uno / Crear uno nuevo; ingredients by pick (sent as `activeIngredientId`) or typed (sent as `name`; a typed
+  name equal to an existing name or alias, any case/accent, is added by id), no duplicates, 1–10; `problem` mirrors DEFINITION_INVALID in the API's
+  order (forma, vía, concentración, ≥1 principio activo, a typed cantidad must be > 0, "0,5" accepted); `suggestions` by name or alias, case- and
+  accent-insensitive, ≤ 6, minus added. `MedicationLink.message(for:)` by code (DEFINITION_INVALID names the field; DEFINITION_NOT_FOUND,
+  ALREADY_A_MEDICATION, NOT_A_MEDICATION, PRODUCT_ARCHIVED); `failure(linking:)` / `failure(unlinking:)` are nil for ALREADY_A_MEDICATION /
+  NOT_A_MEDICATION (lost answer or a concurrent link: re-fetch, not an alert). `NetworkError.Refusal.field`; the three new codes are refusal codes.
+  Tests `MedicationLinkTests.swift` (27: draft 12, suggestions 4, labels 7, errors 4), red first.
+- App: `APIEndpoint` `.linkMedication` (POST) / `.unlinkMedication` (DELETE) `/products/:id/medication`, `.medicationDefinitions`,
+  `.medicationOptions`, `.activeIngredients`. New `MedicationLinkSheet` (pbxproj by hand). Editar: a row after the medication section — "Vincular a un
+  medicamento" (no definition) or "Quitar vínculo con el medicamento" (confirm dialog); disabled with "Guarda o descarta tus cambios antes." while
+  anything is typed (both close Editar). Success → `Change.medicationLink(toast:)` → detail re-fetches + toast.
+- Open: no "Usar nombre generado" prompt after linking (the toggle is in Editar once it reopens as a medication); no merge of definitions; 7b worklist.

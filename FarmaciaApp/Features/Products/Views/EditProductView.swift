@@ -19,6 +19,8 @@ struct EditProductView: View {
         case merged(id: String, units: Int)
         /// Archive refused with stock: "Contar existencias" (Editar is closing).
         case countStock
+        /// Vinculado a un medicamento, or the link quitado (7a): the detail re-fetches and shows the toast.
+        case medicationLink(toast: String)
     }
 
     @EnvironmentObject private var authManager: AuthManager
@@ -49,6 +51,9 @@ struct EditProductView: View {
     @State private var archiveOutcome: ArchiveProductSheet.Outcome?
     /// Set when a merge went through; Editar closes once that sheet is gone.
     @State private var mergeOutcome: (id: String, units: Int)?
+    /// Set when a link went through; Editar closes once that sheet is gone.
+    @State private var linked = false
+    @State private var confirmsUnlink = false
     /// A refused save, in an alert.
     @State private var failure: (title: String, message: String)?
     @State private var showsFailure = false
@@ -92,6 +97,7 @@ struct EditProductView: View {
                 infoSection
                 attributesSection
                 medicationSection
+                medicationLinkSection
                 categorySection
 
                 EditBarcodesSection(productId: product.id, draft: $codes, failed: codesFailed,
@@ -141,7 +147,7 @@ struct EditProductView: View {
             .navigationTitle("Editar producto")
             .navigationBarTitleDisplayMode(.inline)
             .formKeyboard(focus: $focusedField, order: FocusOrder([.name, .sku, .description]))
-            .interactiveDismissDisabled(isSubmitting || draft.isDirty || codes?.isDirty == true || attributes?.isDirty == true)
+            .interactiveDismissDisabled(isSubmitting || hasEdits)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancelar") { dismiss() }
@@ -188,7 +194,19 @@ struct EditProductView: View {
                     draft.categoryId = sub.isEmpty ? categoryPick : sub
                 }
             }
+            .confirmationDialog("¿Quitar el vínculo con el medicamento?", isPresented: $confirmsUnlink,
+                                titleVisibility: .visible) {
+                Button("Quitar vínculo", role: .destructive) { Task { await unlinkMedication() } }
+                Button("Cancelar", role: .cancel) {}
+            } message: {
+                Text("El producto se queda con su nombre, su categoría y su presentación; también se desmarcan receta y controlado. Los datos del medicamento no se borran: otros productos pueden usarlos.")
+            }
             .sheet(item: $sheet, onDismiss: {
+                if linked {
+                    onChange(.medicationLink(toast: MedicationLink.linkedToast))
+                    dismiss()
+                    return
+                }
                 if let merged = mergeOutcome {
                     onChange(.merged(id: merged.id, units: merged.units))
                     dismiss()
@@ -215,6 +233,8 @@ struct EditProductView: View {
                     ArchiveProductSheet(product: product) { archiveOutcome = $0 }
                 case .scanCode:
                     codeScanner
+                case .linkMedication:
+                    MedicationLinkSheet(product: product) { linked = true }
                 case .merge(let target):
                     MergeProductsSheet(kept: product, preset: target) { mergedId, units in
                         mergeOutcome = (mergedId, units)
@@ -451,6 +471,29 @@ struct EditProductView: View {
         }
     }
 
+    /// Vincular a un medicamento (7a) for a product with no definition; Quitar vínculo for a medication. Both close
+    /// Editar, so they wait until the typed edits are saved or dropped.
+    private var medicationLinkSection: some View {
+        Section {
+            if product.medicationDefinitionId == nil {
+                Button("Vincular a un medicamento") { sheet = .linkMedication }
+            } else {
+                Button("Quitar vínculo con el medicamento", role: .destructive) { confirmsUnlink = true }
+            }
+        } footer: {
+            if hasEdits {
+                Text("Guarda o descarta tus cambios antes.")
+            } else if product.medicationDefinitionId == nil {
+                Text("Para un medicamento que quedó sin principio activo, forma ni vía.")
+            }
+        }
+        .disabled(hasEdits)
+    }
+
+    private var hasEdits: Bool {
+        draft.isDirty || codes?.isDirty == true || attributes?.isDirty == true
+    }
+
     @ViewBuilder
     private var categorySection: some View {
         Section("Clasificación") {
@@ -601,6 +644,24 @@ struct EditProductView: View {
         }
     }
 
+    /// DELETE /products/:id/medication. NOT_A_MEDICATION means it is already unlinked: same as success.
+    private func unlinkMedication() async {
+        isSubmitting = true
+        defer { isSubmitting = false }
+        do {
+            try await APIClient.shared.requestVoid(endpoint: .unlinkMedication(id: product.id))
+        } catch {
+            guard !NetworkError.isCancellation(error) else { return }
+            if let message = MedicationLink.failure(unlinking: error) {
+                failure = ("No se pudo quitar el vínculo", message)
+                showsFailure = true
+                return
+            }
+        }
+        onChange(.medicationLink(toast: MedicationLink.unlinkedToast))
+        dismiss()
+    }
+
     private func fail(_ title: String, _ error: Error) {
         guard !NetworkError.isCancellation(error) else { return }
         failure = (title, ProductEditDraft.message(for: error))
@@ -609,7 +670,7 @@ struct EditProductView: View {
 }
 
 private enum EditProductSheet: Identifiable {
-    case price, pause, archive, scanCode
+    case price, pause, archive, scanCode, linkMedication
     /// Fusionar productos: the duplicate when it comes from a taken code, else nil (pick one).
     case merge(MergeTarget?)
     /// "+ Nueva categoría" (no parent) or "+ Nueva subcategoría" (the category's id).
@@ -621,6 +682,7 @@ private enum EditProductSheet: Identifiable {
         case .pause: "pause"
         case .archive: "archive"
         case .scanCode: "scan-code"
+        case .linkMedication: "link-medication"
         case .merge: "merge"
         case .newCategory(let parent): "new-category-\(parent ?? "")"
         }
