@@ -79,6 +79,23 @@ public struct ProductEditDraft: Equatable, Sendable {
         return pieces == nil ? "Las piezas deben ser un número entero mayor que cero" : nil
     }
 
+    /// How many of marca, medida and piezas are still empty (Estéril is always Sí or No, so never missing).
+    public var infoGapCount: Int {
+        [Self.trimmed(info.brandName).isEmpty, Self.trimmed(info.size).isEmpty, pieces == nil].filter { $0 }.count
+    }
+
+    /// Whether the typed piezas are this number (so " 2" or "02" light up the 2 quick pick).
+    public func hasPieces(_ n: Int) -> Bool { pieces == n }
+
+    /// The "FALTA 1 / FALTAN n" badge; nil when nothing is missing.
+    public var infoGapLabel: String? {
+        switch infoGapCount {
+        case 0: nil
+        case 1: "FALTA 1"
+        case let n: "FALTAN \(n)"
+        }
+    }
+
     /// What the name will read in Por partes ("Así se ve en la app").
     public var builtName: String {
         ProductNameParts.build(base: info.baseName, parts: info.nameParts, brandName: info.brandName,

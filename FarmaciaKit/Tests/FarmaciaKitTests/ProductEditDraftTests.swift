@@ -149,3 +149,57 @@ struct ProductEditDraftTests {
         #expect(edit.canSave(codes: nil))
     }
 }
+
+/// The "FALTA 1 / FALTAN n" badge on Editar's Información card (board 9d3d4d6).
+struct ProductInfoGapTests {
+    func draft(brand: String = "", size: String = "", pieces: Int? = nil) -> ProductEditDraft {
+        ProductEditDraft(name: "Gasa", description: nil, categoryId: nil, sku: nil, gtin: nil,
+                         info: ProductInfo(brandName: brand, size: size, pieces: pieces), supportsInfo: true)
+    }
+
+    @Test("given marca, medida and piezas all empty, should be 3 missing and say FALTAN 3")
+    func allEmpty() {
+        #expect(draft().infoGapCount == 3)
+        #expect(draft().infoGapLabel == "FALTAN 3")
+    }
+
+    @Test("given one empty, should say FALTA 1")
+    func one() {
+        let d = draft(brand: "Nipro", size: "10 × 10 cm")
+        #expect(d.infoGapCount == 1)
+        #expect(d.infoGapLabel == "FALTA 1")
+    }
+
+    @Test("given everything filled, should have no badge")
+    func none() {
+        let d = draft(brand: "Nipro", size: "10 × 10 cm", pieces: 10)
+        #expect(d.infoGapCount == 0)
+        #expect(d.infoGapLabel == nil)
+    }
+
+    @Test("given a blank marca, should count as missing")
+    func blankBrand() {
+        var d = draft(brand: "Nipro", size: "x", pieces: 10)
+        d.info.brandName = "   "
+        #expect(d.infoGapCount == 1)
+    }
+
+    @Test("given piezas that aren't a positive number, should count as missing")
+    func badPieces() {
+        var d = draft(brand: "Nipro", size: "x", pieces: 10)
+        d.piecesText = "0"
+        #expect(d.infoGapCount == 1)
+        d.piecesText = "abc"
+        #expect(d.infoGapCount == 1)
+    }
+
+    @Test("given piezas typed with spaces or a leading zero, should match that quick pick")
+    func quickPickMatch() {
+        var d = draft()
+        d.piecesText = " 2"
+        #expect(d.hasPieces(2))
+        d.piecesText = "02"
+        #expect(d.hasPieces(2))
+        #expect(!d.hasPieces(3))
+    }
+}

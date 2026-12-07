@@ -1,6 +1,6 @@
 # Editar producto — slice 6: medication data + per-category attributes (#21)
 
-Status: **scoped 2026-12-06, not approved, nothing built.** Signal: design 9d3d4d6 ("Fredy said yes, queue it").
+Status: **scoped 2026-12-06; 6a built (see below), 6b/6c blocked.** Signal: design 9d3d4d6 ("Fredy said yes, queue it").
 Follows `editar-producto-epic.md` slice 5 (Información del producto: Marca, Medida, Estéril, Piezas, non-medication only, D2).
 
 ## What the board asks for (`docs/design/boards/Editar.dc.html`)
@@ -18,8 +18,7 @@ Follows `editar-producto-epic.md` slice 5 (Información del producto: Marca, Med
 - **No store for per-category or custom attributes.** Nothing to PATCH.
 
 ## Proposed order
-- **6a — curación card redesign** (iOS only, no ops dependency). Steps: FarmaciaKit `InfoGap.count` (missing of Marca/Medida/
-  Estéril/Piezas) red→green; `EditProductView` card; simulator check. Smallest, unblocked; do first.
+- **6a — curación card redesign** (iOS only, no ops dependency). Steps: FarmaciaKit `ProductEditDraft.infoGapCount` (empty Marca/Medida/Piezas) red→green; `EditProductView` card; simulator check. Smallest, unblocked; do first.
 - **6b — medication fields.** Blocked on ops. Needs Fredy's decision first (see questions), then an API contract.
 - **6c — per-category + custom attributes.** Blocked on ops: needs a data model (JSON attributes per product, or typed
   per-category columns) and a category→template source. Largest; do last, possibly never if 6a covers daily use.
@@ -38,3 +37,17 @@ reviewer agent before the reviewer session; branch `feature/editar-info-card` fo
 
 ## Not in this slice
 Merging definitions, clearing Piezas (API can't), archived-product editing.
+
+## As built (6a, `feature/editar-info-card`, not smoked on a simulator yet)
+- `ProductEditDraft.infoGapCount` / `infoGapLabel` ("FALTA 1" / "FALTAN n"; nil at 0), 4 tests. Counts Marca, Medida and
+  Piezas; Estéril is a Bool in the app (Sí/No), so it can never be "missing" — the board's count may include it.
+- `EditProductView`: Información is a `DisclosureGroup` (open by default) with the gap badge in its header, Estéril as
+  Sí/No chips, and a 1–4 quick-pick row under Piezas (the typed field stays). Marca stays typed text.
+
+## Decided (Fredy, 2026-12-07)
+- **6b:** product-level fields only on a medication — `presentation`, `requiresPrescription`, `isControlled`. The shared
+  `MedicationDefinition` is not edited or re-linked from Editar. **Owner only.**
+- **6c:** yes, fully custom attributes on any product (the board's "Agregar atributo" + suggestion chips). Ops owns the
+  storage design; iOS waits for the contract. Per-category templates are part of the same ask.
+- Ops contract needed: PATCH fields for the three medication fields, and an attributes read/write (shape ops's call,
+  `code`-based errors as slices 3–5).

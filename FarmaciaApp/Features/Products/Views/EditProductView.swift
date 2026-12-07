@@ -29,6 +29,7 @@ struct EditProductView: View {
     @State private var product: Product
     @State private var draft: ProductEditDraft
     @State private var tree: CategoryTree?
+    @State private var infoExpanded = true
     @State private var categoriesFailed = false
     @State private var categoryPick = ""
     @State private var subcategoryPick = ""
@@ -262,29 +263,66 @@ struct EditProductView: View {
         }
     }
 
+    private func infoChip(_ title: String, on: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.footnote.weight(.semibold))
+                .padding(.horizontal, 10)
+                .frame(minWidth: 44, minHeight: 44)
+                .background(on ? Color.ds.ink : Color.ds.line2, in: .rect(cornerRadius: 8.5))
+                .foregroundStyle(on ? Color.ds.paper : Color.ds.ink2)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
     /// Información del producto (marca, medida, estéril, piezas) and, in Por partes, which of them go in the name.
     /// Not for medications: their data stays as created.
     @ViewBuilder
     private var infoSection: some View {
         if draft.supportsInfo {
-            Section("Información del producto") {
-                LabeledContent("Marca") {
-                    TextField("Opcional", text: $draft.info.brandName)
-                        .textInputAutocapitalization(.words)
-                        .multilineTextAlignment(.trailing)
-                }
-                LabeledContent("Medida") {
-                    TextField("10 × 10 cm", text: $draft.info.size)
-                        .multilineTextAlignment(.trailing)
-                }
-                Toggle("Estéril", isOn: $draft.info.isSterile)
-                LabeledContent("Piezas") {
-                    TextField("Opcional", text: $draft.piecesText)
-                        .keyboardType(.numberPad)
-                        .multilineTextAlignment(.trailing)
-                }
-                if let error = draft.piecesError {
-                    Text(error).font(.caption).foregroundStyle(Color.ds.out)
+            Section {
+                DisclosureGroup(isExpanded: $infoExpanded) {
+                    LabeledContent("Marca") {
+                        TextField("Opcional", text: $draft.info.brandName)
+                            .textInputAutocapitalization(.words)
+                            .multilineTextAlignment(.trailing)
+                    }
+                    LabeledContent("Medida") {
+                        TextField("10 × 10 cm", text: $draft.info.size)
+                            .multilineTextAlignment(.trailing)
+                    }
+                    LabeledContent("Estéril") {
+                        HStack(spacing: DS.Spacing.xs) {
+                            infoChip("Sí", on: draft.info.isSterile) { draft.info.isSterile = true }
+                            infoChip("No", on: !draft.info.isSterile) { draft.info.isSterile = false }
+                        }
+                    }
+                    LabeledContent("Piezas") {
+                        TextField("Opcional", text: $draft.piecesText)
+                            .keyboardType(.numberPad)
+                            .multilineTextAlignment(.trailing)
+                    }
+                    HStack(spacing: DS.Spacing.xs) {
+                        ForEach([1, 2, 3, 4], id: \.self) { n in
+                            infoChip("\(n)", on: draft.hasPieces(n)) { draft.piecesText = String(n) }
+                        }
+                    }
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel("Piezas, opciones rápidas")
+                    if let error = draft.piecesError {
+                        Text(error).font(.caption).foregroundStyle(Color.ds.out)
+                    }
+                } label: {
+                    HStack {
+                        Text("Información del producto")
+                        Spacer()
+                        if draft.piecesError != nil {
+                            Text("REVISAR").font(.caption2.weight(.bold)).foregroundStyle(Color.ds.out)
+                        } else if let gap = draft.infoGapLabel {
+                            Text(gap).font(.caption2.weight(.bold)).foregroundStyle(Color.ds.out)
+                        }
+                    }
                 }
             }
             if draft.info.nameMode == .parts {
