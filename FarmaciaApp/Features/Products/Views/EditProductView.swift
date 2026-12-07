@@ -238,7 +238,7 @@ struct EditProductView: View {
     private var nameSection: some View {
         Section {
             if draft.allowsParts {
-                Picker("Nombre", selection: $draft.info.nameMode) {
+                Picker("Nombre", selection: Binding(get: { draft.info.nameMode }, set: { draft.selectNameMode($0) })) {
                     Text("Completo").tag(NameMode.whole)
                     Text("Por partes").tag(NameMode.parts)
                 }

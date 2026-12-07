@@ -106,3 +106,5 @@ Merging definitions, clearing Piezas (API can't), archived-product editing.
   rest appended up to 20; merged ends with none). merge-preview doesn't return them; the sheet doesn't list them yet (ask ops for a count if wanted).
 - GET /products/categories/:id/attribute-template is 404 for an unknown category (same as PUT) — handle it, not `{keys: []}`.
 - Same 404 for GET /products/attribute-keys?categoryId=<unknown>: never send a stale/deleted categoryId; omit the param for a product with no category.
+
+- Por partes prefill (Fredy, 2026-12-07): `ProductEditDraft.selectNameMode(_:)` starts an empty base name from the current name when switching Completo → Por partes (4 tests). No token stripping: if the name already holds marca/medida/piezas, the owner trims the base and ticks the chips.

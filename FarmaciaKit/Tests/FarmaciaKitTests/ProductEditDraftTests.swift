@@ -232,3 +232,43 @@ struct ProductEditDraftSavedTests {
         #expect(d.body.isSterile == true)
     }
 }
+
+/// Switching Completo → Por partes starts the base name from the name already there.
+struct ProductEditNameModeTests {
+    func draft(name: String = "Gasa 10x10 c/10 Quirmex", base: String = "") -> ProductEditDraft {
+        ProductEditDraft(name: name, description: nil, categoryId: nil, sku: nil, gtin: nil,
+                         info: ProductInfo(baseName: base), supportsInfo: true)
+    }
+
+    @Test("given an empty base name, when switching to Por partes, should prefill it with the current name")
+    func prefills() {
+        var d = draft()
+        d.selectNameMode(.parts)
+        #expect(d.info.nameMode == .parts)
+        #expect(d.info.baseName == "Gasa 10x10 c/10 Quirmex")
+    }
+
+    @Test("given a base name already typed, when switching to Por partes, should keep it")
+    func keepsBase() {
+        var d = draft(base: "Gasa")
+        d.selectNameMode(.parts)
+        #expect(d.info.baseName == "Gasa")
+    }
+
+    @Test("given the name was edited before switching, should prefill with the edited name, trimmed")
+    func usesEditedName() {
+        var d = draft()
+        d.name = "  Gasa estéril  "
+        d.selectNameMode(.parts)
+        #expect(d.info.baseName == "Gasa estéril")
+    }
+
+    @Test("given switching back to Completo, should leave the base name alone")
+    func backToWhole() {
+        var d = draft()
+        d.selectNameMode(.parts)
+        d.selectNameMode(.whole)
+        #expect(d.info.nameMode == .whole)
+        #expect(d.info.baseName == "Gasa 10x10 c/10 Quirmex")
+    }
+}

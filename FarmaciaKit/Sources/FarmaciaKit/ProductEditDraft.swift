@@ -95,6 +95,12 @@ public struct ProductEditDraft: Equatable, Sendable {
         useGeneratedName = false
     }
 
+    /// Completo / Por partes. Switching to Por partes with no base name yet starts it from the name already there.
+    public mutating func selectNameMode(_ mode: NameMode) {
+        info.nameMode = mode
+        if mode == .parts, Self.trimmed(info.baseName).isEmpty { info.baseName = Self.trimmed(name) }
+    }
+
     /// Por partes only for a product that has the parts (not a medication).
     public var allowsParts: Bool { supportsInfo }
 
