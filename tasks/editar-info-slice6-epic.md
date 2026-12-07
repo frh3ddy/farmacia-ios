@@ -1,0 +1,115 @@
+# Editar producto — slice 6: medication data + per-category attributes (#21)
+
+Status: **scoped 2026-12-06; 6a, 6b built; 6c built (not committed, simulator smoke pending); 6d (template editor) open.** Signal: design 9d3d4d6 ("Fredy said yes, queue it").
+Follows `editar-producto-epic.md` slice 5 (Información del producto: Marca, Medida, Estéril, Piezas, non-medication only, D2).
+
+## What the board asks for (`docs/design/boards/Editar.dc.html`)
+1. **Curación card redesign** (live fields only, no new API): Información as a collapsible card, Estéril as Sí/No chips,
+   Piezas quick-pick qty row, "FALTA 1 / FALTAN n" gap badge. Board leads. Pure UI + a FarmaciaKit gap-count rule.
+2. **Other categories' attributes, custom attributes ("Agregar atributo", suggestion chips)** — PRONTO on the board.
+3. **"Información del medicamento"** (principio activo, forma, vía, concentración, presentación) — PRONTO on the board.
+
+## What the API has today (farmacia-ops `prisma/schema.prisma`)
+- Product: `labId`, `size`, `isSterile`, `pieces`, `presentation`, `medicationType`, `medicationDefinitionId`,
+  `requiresPrescription`, `isControlled`. Written by `PATCH /products/:id` only for the slice-5 four (non-medication).
+- `MedicationDefinition` (form, route, strength, ingredients with concentration) exists but is **read-only to Editar**:
+  no endpoint edits it, and one definition is shared by many products (brand/generic equivalence), so editing it from one
+  product's screen changes every product linked to it.
+- **No store for per-category or custom attributes.** Nothing to PATCH.
+
+## Proposed order
+- **6a — curación card redesign** (iOS only, no ops dependency). Steps: FarmaciaKit `ProductEditDraft.infoGapCount` (empty Marca/Medida/Piezas) red→green; `EditProductView` card; simulator check. Smallest, unblocked; do first.
+- **6b — medication fields.** Blocked on ops. Needs Fredy's decision first (see questions), then an API contract.
+- **6c — per-category + custom attributes.** Blocked on ops: needs a data model (JSON attributes per product, or typed
+  per-category columns) and a category→template source. Largest; do last, possibly never if 6a covers daily use.
+
+## Questions for Fredy / ops before 6b–6c
+1. Medication edit: change this product's link to a different `MedicationDefinition` (pick), edit the shared definition
+   (affects all linked products — owner-only?), or only the product-level `presentation` / `requiresPrescription` /
+   `isControlled`? Recommend the last two first: no shared-data risk.
+2. Are per-category attributes wanted at all for the real catalog (~curación, medicines, grocery)? Which categories?
+3. Who may edit medication data (owner only vs manager)?
+4. Ops: endpoint + error codes for 6b/6c; same `code`-based errors as slices 3–5.
+
+## Rules carried over
+TDD in FarmaciaKit first; no `message` branching; new `.swift` files under `FarmaciaApp/` go in `project.pbxproj` by hand;
+reviewer agent before the reviewer session; branch `feature/editar-info-card` for 6a.
+
+## Not in this slice
+Merging definitions, clearing Piezas (API can't), archived-product editing.
+
+## As built (6a, `feature/editar-info-card`, smoked on iPhone 17 sim 2026-12-07: badge FALTAN 3→2, chips, quick pick; REVISAR + collapse not exercised)
+- `ProductEditDraft.infoGapCount` / `infoGapLabel` ("FALTA 1" / "FALTAN n"; nil at 0), 4 tests. Counts Marca, Medida and
+  Piezas; Estéril is a Bool in the app (Sí/No), so it can never be "missing" — the board's count may include it.
+- `EditProductView`: Información is a `DisclosureGroup` (open by default) with the gap badge in its header, Estéril as
+  Sí/No chips, and a 1–4 quick-pick row under Piezas (the typed field stays). Marca stays typed text.
+
+## As built (6b, `feature/editar-medication-fields`, not committed; simulator smoke pending)
+- FarmaciaKit: `ProductEditDraft.MedicationFields` (presentation, requiresPrescription, isControlled) and `medication` /
+  `isMedication`; `supportsInfo` unchanged (false for a medication). `Body` sends only changed fields, the presentación
+  trimmed, `''` when cleared, never null. `NOT_A_MEDICATION` is a refusal code; `ProductEditDraft.message(for:)` reads
+  "Este producto no es un medicamento: no tiene receta, controlado ni presentación." by the code. Tests:
+  `ProductMedicationDraftTests` (9), `ProductEditErrorTests.notAMedication`.
+- App: `Product` decodes `presentation`, `manualPresentation`, `requiresPrescription`, `isControlled` (raw row on GET
+  /products/:id); `editMedication` starts the field from `manualPresentation` (empty = derived, shown as the placeholder).
+  `EditProductView.medicationSection`: Presentación field + Requiere receta / Controlado toggles, no PRONTO, footer
+  "Vacía, la presentación se arma sola con la forma y el contenido." The board has no copy for receta/controlado.
+
+## As built (6c, `feature/editar-attributes`, stacked on 6b; not committed; simulator smoke pending)
+- FarmaciaKit `ProductAttributes.swift`: `ProductAttribute`, `ProductAttributesRequest`, `ProductAttributesResponse`,
+  `AttributeKeysResponse`, and `AttributeEditDraft` — rows (stable `id`), `add(key:)` / `remove(id:)`, `canAdd` (< 20),
+  `body` (trimmed, a fully blank row left out), `isDirty` vs the loaded list, `error(for:)` / `error` mirroring the API
+  (key 1–40 and value 1–200 counted in UTF-16 like JS, a repeated key ignoring case flagged on the later row, ≤ 20),
+  `suggestions(_:)` (API order, minus used keys ignoring case, at most 4 — the board's slice). `ProductEditDraft.canSave(codes:attributes:)`:
+  changed attributes alone allow Guardar, invalid changed ones block it. `NetworkError.Refusal.key` / `APIErrorResponse.key`;
+  ATTRIBUTE_INVALID / ATTRIBUTE_KEY_DUPLICATE / ATTRIBUTE_LIMIT / PRODUCT_ARCHIVED are refusal codes and
+  `ProductEditDraft.message(for:)` reads them by code, naming the key for INVALID / DUPLICATE.
+  Tests: `AttributeEditDraftTests` (18), `AttributeSaveTests` (3), `AttributeErrorTests` (4); red first, and the ones the
+  stub passed by accident (trim, blank row, 40/200 edges, 20-row cap) proven by mutating the code.
+- App: `APIEndpoint.setProductAttributes(id:)` (PUT) and `.productAttributeKeys` (GET, `categoryId` query only when the
+  draft has one; re-loaded when the category changes). `Product.attributes` (detail GET only; nil = not loaded, so the
+  section shows "No se pudieron cargar los atributos" and never PUTs over an unloaded list). `EditProductView.attributesSection`
+  after Información, non-medication only: name / Valor fields, ✕ "Quitar atributo", the row's error under it,
+  "Agregar atributo", chips "+ Key". Guardar: PATCH → codes PUT → attributes PUT (each only when changed); a failure keeps
+  the typed drafts; after a good PUT the draft resets to the answer.
+- Departures from the board: its own Section titled "Otros atributos" right after the Información card, not a separator
+  inside the card; no typed per-category fields (chips/colors/qty) — the API stores plain text, so every row is free text;
+  no PRONTO.
+- Fixed: after the PATCH goes through, `ProductEditDraft.markSaved()` rebaselines the draft, so a retry after a later step fails no longer re-sends it (2 tests).
+- Open: merge sheet doesn't list attributes
+  (ops note above); the per-category template editor is 6d.
+
+## 6d — per-category attribute template editor (not built)
+- API (deployed): GET /products/categories/:id/attribute-template → `{keys}` (owner, manager; 404 for an unknown category —
+  show an error, not an empty list); PUT same path `{keys:[String]}` owner only, same cleaning as attribute keys
+  (trimmed, 1–40, unique ignoring case, ≤ 20; ATTRIBUTE_INVALID / ATTRIBUTE_KEY_DUPLICATE / ATTRIBUTE_LIMIT).
+- Needs: a design/board placement (category management screen, or from Editar's Clasificación?), a FarmaciaKit
+  `AttributeTemplateDraft` (reorderable key list; can reuse `AttributeEditDraft`'s key rules), endpoints, and Fredy's call
+  on whether templates should pre-fill empty rows on a product of that category or stay suggestions only (today: chips first).
+
+## Decided (Fredy, 2026-12-07)
+- **6b:** product-level fields only on a medication — `presentation`, `requiresPrescription`, `isControlled`. The shared
+  `MedicationDefinition` is not edited or re-linked from Editar. **Owner only.**
+- **6c:** yes, fully custom attributes on any product (the board's "Agregar atributo" + suggestion chips). Ops owns the
+  storage design; iOS waits for the contract. Per-category templates are part of the same ask.
+- Ops contract needed: PATCH fields for the three medication fields, and an attributes read/write (shape ops's call,
+  `code`-based errors as slices 3–5).
+
+## Contract as built by ops (2026-12-07, local + in review, NOT deployed — wait for the sha)
+- 6b `feature/product-medication-fields`: PATCH /products/:id `presentation` ('' clears), `requiresPrescription`, `isControlled`; 400 `NOT_A_MEDICATION`.
+- 6c `feature/product-attributes` (migration approved by Fredy): detail GET /products/:id has `attributes: [{key,value}]`;
+  PUT /products/:id/attributes `{attributes}` → `{data:{attributes}}`; GET /products/attribute-keys?categoryId= → `{keys:[{key,count}]}`;
+  GET/PUT /products/categories/:id/attribute-template `{keys}` (PUT owner only). Codes: ATTRIBUTE_INVALID / ATTRIBUTE_KEY_DUPLICATE
+  (both carry `key`), ATTRIBUTE_LIMIT, PRODUCT_ARCHIVED. Limits: ≤20, key 1–40, value 1–200. Remember the SPA allow-list
+  (`/products` is already an api prefix).
+- Merge (ops, 2026-12-07): the merged product's attributes move to the kept one (kept value wins a repeated key, case-insensitive;
+  rest appended up to 20; merged ends with none). merge-preview doesn't return them; the sheet doesn't list them yet (ask ops for a count if wanted).
+- GET /products/categories/:id/attribute-template is 404 for an unknown category (same as PUT) — handle it, not `{keys: []}`.
+- Same 404 for GET /products/attribute-keys?categoryId=<unknown>: never send a stale/deleted categoryId; omit the param for a product with no category.
+
+- Por partes prefill (Fredy, 2026-12-07): `ProductEditDraft.selectNameMode(_:)` starts an empty base name from the current name when switching Completo → Por partes (4 tests). No token stripping: if the name already holds marca/medida/piezas, the owner trims the base and ticks the chips.
+
+## Parked (Fredy, 2026-12-07 — "Hold")
+- Attributes as parts of the Square/ticket name in Por partes: needs ops (name builder takes attribute keys as parts, rebuild on attributes save, Square rename, 32-char hint). Not asked of ops yet.
+- Attributes on medications (hidden today; the API allows them; the board marks it PRONTO).
+- 6d per-category template editor.

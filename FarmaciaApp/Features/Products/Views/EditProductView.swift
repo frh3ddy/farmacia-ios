@@ -29,6 +29,7 @@ struct EditProductView: View {
     @State private var product: Product
     @State private var draft: ProductEditDraft
     @State private var tree: CategoryTree?
+    @State private var infoExpanded = true
     @State private var categoriesFailed = false
     @State private var categoryPick = ""
     @State private var subcategoryPick = ""
@@ -38,6 +39,11 @@ struct EditProductView: View {
     @State private var codesFailed = false
     @State private var isAddingCode = false
     @State private var newCodeText = ""
+    /// Otros atributos (6c, not for a medication), from the detail GET; nil when it didn't send them, so a PUT never
+    /// wipes a list that wasn't loaded.
+    @State private var attributes: AttributeEditDraft?
+    /// GET /products/attribute-keys (template first), for the suggestion chips.
+    @State private var attributeKeys: [String] = []
     @State private var isSubmitting = false
     /// What the archive sheet ended with; Editar closes once that sheet is gone.
     @State private var archiveOutcome: ArchiveProductSheet.Outcome?
@@ -55,7 +61,10 @@ struct EditProductView: View {
         _draft = State(initialValue: ProductEditDraft(name: product.name, description: product.squareDescription,
                                                       categoryId: product.categoryId, sku: product.sku,
                                                       gtin: product.gtin, info: product.editInfo,
-                                                      supportsInfo: product.medicationDefinitionId == nil))
+                                                      supportsInfo: product.medicationDefinitionId == nil,
+                                                      medication: product.editMedication))
+        _attributes = State(initialValue: product.medicationDefinitionId == nil
+                            ? product.attributes.map(AttributeEditDraft.init) : nil)
     }
 
     private var canEditPrice: Bool {
@@ -81,6 +90,8 @@ struct EditProductView: View {
                 nameSection
 
                 infoSection
+                attributesSection
+                medicationSection
                 categorySection
 
                 EditBarcodesSection(productId: product.id, draft: $codes, failed: codesFailed,
@@ -130,7 +141,7 @@ struct EditProductView: View {
             .navigationTitle("Editar producto")
             .navigationBarTitleDisplayMode(.inline)
             .formKeyboard(focus: $focusedField, order: FocusOrder([.name, .sku, .description]))
-            .interactiveDismissDisabled(isSubmitting || draft.isDirty || codes?.isDirty == true)
+            .interactiveDismissDisabled(isSubmitting || draft.isDirty || codes?.isDirty == true || attributes?.isDirty == true)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancelar") { dismiss() }
@@ -142,7 +153,7 @@ struct EditProductView: View {
                             .accessibilityLabel("Guardando")
                     } else {
                         Button("Guardar") { Task { await save() } }
-                            .disabled(!draft.canSave(codes: codes))
+                            .disabled(!draft.canSave(codes: codes, attributes: attributes))
                     }
                 }
             }
@@ -153,6 +164,7 @@ struct EditProductView: View {
             }
             .task { await loadCategories() }
             .task { await loadCodes() }
+            .task(id: draft.categoryId) { await loadAttributeKeys() }
             .onChange(of: categoryPick) { old, category in
                 // "+ Nueva categoría" is a picker row: keep the old pick and ask for the name.
                 if category == Self.newCategoryTag {
@@ -226,7 +238,7 @@ struct EditProductView: View {
     private var nameSection: some View {
         Section {
             if draft.allowsParts {
-                Picker("Nombre", selection: $draft.info.nameMode) {
+                Picker("Nombre", selection: Binding(get: { draft.info.nameMode }, set: { draft.selectNameMode($0) })) {
                     Text("Completo").tag(NameMode.whole)
                     Text("Por partes").tag(NameMode.parts)
                 }
@@ -262,29 +274,66 @@ struct EditProductView: View {
         }
     }
 
+    private func infoChip(_ title: String, on: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.footnote.weight(.semibold))
+                .padding(.horizontal, 10)
+                .frame(minWidth: 44, minHeight: 44)
+                .background(on ? Color.ds.ink : Color.ds.line2, in: .rect(cornerRadius: 8.5))
+                .foregroundStyle(on ? Color.ds.paper : Color.ds.ink2)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
     /// Información del producto (marca, medida, estéril, piezas) and, in Por partes, which of them go in the name.
     /// Not for medications: their data stays as created.
     @ViewBuilder
     private var infoSection: some View {
         if draft.supportsInfo {
-            Section("Información del producto") {
-                LabeledContent("Marca") {
-                    TextField("Opcional", text: $draft.info.brandName)
-                        .textInputAutocapitalization(.words)
-                        .multilineTextAlignment(.trailing)
-                }
-                LabeledContent("Medida") {
-                    TextField("10 × 10 cm", text: $draft.info.size)
-                        .multilineTextAlignment(.trailing)
-                }
-                Toggle("Estéril", isOn: $draft.info.isSterile)
-                LabeledContent("Piezas") {
-                    TextField("Opcional", text: $draft.piecesText)
-                        .keyboardType(.numberPad)
-                        .multilineTextAlignment(.trailing)
-                }
-                if let error = draft.piecesError {
-                    Text(error).font(.caption).foregroundStyle(Color.ds.out)
+            Section {
+                DisclosureGroup(isExpanded: $infoExpanded) {
+                    LabeledContent("Marca") {
+                        TextField("Opcional", text: $draft.info.brandName)
+                            .textInputAutocapitalization(.words)
+                            .multilineTextAlignment(.trailing)
+                    }
+                    LabeledContent("Medida") {
+                        TextField("10 × 10 cm", text: $draft.info.size)
+                            .multilineTextAlignment(.trailing)
+                    }
+                    LabeledContent("Estéril") {
+                        HStack(spacing: DS.Spacing.xs) {
+                            infoChip("Sí", on: draft.info.isSterile) { draft.info.isSterile = true }
+                            infoChip("No", on: !draft.info.isSterile) { draft.info.isSterile = false }
+                        }
+                    }
+                    LabeledContent("Piezas") {
+                        TextField("Opcional", text: $draft.piecesText)
+                            .keyboardType(.numberPad)
+                            .multilineTextAlignment(.trailing)
+                    }
+                    HStack(spacing: DS.Spacing.xs) {
+                        ForEach([1, 2, 3, 4], id: \.self) { n in
+                            infoChip("\(n)", on: draft.hasPieces(n)) { draft.piecesText = String(n) }
+                        }
+                    }
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel("Piezas, opciones rápidas")
+                    if let error = draft.piecesError {
+                        Text(error).font(.caption).foregroundStyle(Color.ds.out)
+                    }
+                } label: {
+                    HStack {
+                        Text("Información del producto")
+                        Spacer()
+                        if draft.piecesError != nil {
+                            Text("REVISAR").font(.caption2.weight(.bold)).foregroundStyle(Color.ds.out)
+                        } else if let gap = draft.infoGapLabel {
+                            Text(gap).font(.caption2.weight(.bold)).foregroundStyle(Color.ds.out)
+                        }
+                    }
                 }
             }
             if draft.info.nameMode == .parts {
@@ -311,6 +360,93 @@ struct EditProductView: View {
                 } footer: {
                     Text("Incluir en este nombre. Al guardar, el nombre se arma con la base y las partes elegidas.")
                 }
+            }
+        }
+    }
+
+    /// Otros atributos (6c): free name/value rows, Agregar atributo and up to 4 suggestion chips. Not for medications
+    /// (the board has no attributes on a medication category).
+    @ViewBuilder
+    private var attributesSection: some View {
+        if draft.supportsInfo {
+            Section("Otros atributos") {
+                if let attributes = Binding($attributes) {
+                    ForEach(attributes.rows) { $row in
+                        VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                            HStack(spacing: DS.Spacing.xs) {
+                                TextField("Atributo", text: $row.key)
+                                    .font(.subheadline.weight(.semibold))
+                                    .textInputAutocapitalization(.sentences)
+                                    .accessibilityLabel("Nombre del atributo")
+                                TextField("Valor", text: $row.value)
+                                    .accessibilityLabel(row.key.isEmpty ? "Valor" : "Valor de \(row.key)")
+                                Button(row.key.isEmpty ? "Quitar atributo" : "Quitar \(row.key)", systemImage: "xmark") {
+                                    attributes.wrappedValue.remove(id: row.id)
+                                }
+                                .labelStyle(.iconOnly)
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(.rect)
+                                .buttonStyle(.plain)
+                                .foregroundStyle(.secondary)
+                            }
+                            if let error = attributes.wrappedValue.error(for: row) {
+                                Text(error).font(.caption).foregroundStyle(Color.ds.out)
+                            }
+                        }
+                    }
+                    if attributes.wrappedValue.canAdd {
+                        Button {
+                            attributes.wrappedValue.add()
+                        } label: {
+                            Label("Agregar atributo", systemImage: "plus")
+                        }
+                        let suggestions = attributes.wrappedValue.suggestions(attributeKeys)
+                        if !suggestions.isEmpty {
+                            FlowLayout(spacing: DS.Spacing.xs) {
+                                ForEach(suggestions, id: \.self) { key in
+                                    Button {
+                                        attributes.wrappedValue.add(key: key)
+                                    } label: {
+                                        Text("+ \(key)")
+                                            .font(.footnote.weight(.semibold))
+                                            .padding(.horizontal, 10)
+                                            .frame(minHeight: 32)
+                                            .overlay(Capsule().strokeBorder(Color.ds.line))
+                                            .foregroundStyle(Color.ds.ink2)
+                                            .padding(.vertical, 6)
+                                            .contentShape(.rect)
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityLabel("Agregar atributo \(key)")
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    StatusLabel("No se pudieron cargar los atributos", tone: .caution)
+                }
+            }
+        }
+    }
+
+    /// A medication's own presentación, receta and controlado (6b). The shared definition (principio activo,
+    /// forma, vía) isn't edited here.
+    @ViewBuilder
+    private var medicationSection: some View {
+        if let medication = Binding($draft.medication) {
+            Section {
+                LabeledContent("Presentación") {
+                    // No manual one: the placeholder is the derived presentación the API shows.
+                    TextField(product.manualPresentation == nil ? (product.presentation ?? "Automática") : "Automática",
+                              text: medication.presentation)
+                        .multilineTextAlignment(.trailing)
+                }
+                Toggle("Requiere receta", isOn: medication.requiresPrescription)
+                Toggle("Controlado", isOn: medication.isControlled)
+            } header: {
+                Text("Información del medicamento")
+            } footer: {
+                Text("Vacía, la presentación se arma sola con la forma y el contenido.")
             }
         }
     }
@@ -405,6 +541,19 @@ struct EditProductView: View {
         }
     }
 
+    /// The chips; quiet on failure (typing a name still works). `categoryId` only when there is one: the
+    /// picker's ids exist, and an unknown one is a 404.
+    private func loadAttributeKeys() async {
+        guard attributes != nil else { return }
+        do {
+            let response: AttributeKeysResponse = try await APIClient.shared.request(
+                endpoint: .productAttributeKeys, queryParams: draft.categoryId.isEmpty ? nil : ["categoryId": draft.categoryId])
+            attributeKeys = response.data.keys.map(\.key)
+        } catch {
+            if !NetworkError.isCancellation(error) { attributeKeys = [] }
+        }
+    }
+
     private func loadCategories() async {
         do {
             let response: ProductCategoriesResponse = try await APIClient.shared.request(endpoint: .productCategories)
@@ -419,7 +568,8 @@ struct EditProductView: View {
     }
 
     /// PATCH what changed, then PUT the codes when they changed (a new main code goes
-    /// to Square first: 502 and nothing changes). Either way the detail re-fetches.
+    /// to Square first: 502 and nothing changes), then PUT the attributes when they changed (the whole list).
+    /// A failed step leaves the drafts as typed, so Guardar can be tapped again. Either way the detail re-fetches.
     private func save() async {
         isSubmitting = true
         defer { isSubmitting = false }
@@ -427,6 +577,7 @@ struct EditProductView: View {
         do {
             if draft.isDirty {
                 try await APIClient.shared.requestVoid(endpoint: .updateProduct(id: product.id), body: draft.body)
+                draft.markSaved()
                 saved = true
             }
             if let codes, codes.isDirty {
@@ -434,6 +585,12 @@ struct EditProductView: View {
                     endpoint: .setProductBarcodes(id: product.id), body: codes.body)
                 self.codes = BarcodeEditDraft(response.data)
                 ProductCacheManager.shared.setExtraCodes(response.data.rowCodes, main: response.data.main?.code, productId: product.id)
+                saved = true
+            }
+            if let attributes, attributes.isDirty {
+                let response: ProductAttributesResponse = try await APIClient.shared.request(
+                    endpoint: .setProductAttributes(id: product.id), body: attributes.body)
+                self.attributes = AttributeEditDraft(response.data.attributes)
                 saved = true
             }
             onChange(.saved)

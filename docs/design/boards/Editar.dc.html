@@ -17,12 +17,13 @@ a{color:inherit}a:hover{opacity:.8}
 .cap{font-size:11px;line-height:1.1;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .card{background:var(--card);border-radius:12px;box-shadow:0 0 0 .5px var(--line)}
 .scroll::-webkit-scrollbar{display:none}
-button,input,textarea{font:inherit;color:inherit}
+button,select,input,textarea{font:inherit;color:inherit}
 button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
 button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 input::placeholder,textarea::placeholder{color:var(--faint)}
 .row{padding:10px 12px;display:flex;flex-direction:column;gap:6px}
 .row + .row{border-top:.5px solid var(--line2)}
+.sep{border-top:.5px solid var(--line2)}
 .field{width:100%;box-sizing:border-box;border:0;background:transparent;outline:none;padding:0;font-size:14px;color:var(--ink);min-height:26px}
 .sechead{display:flex;align-items:center;gap:8px;padding:10px 4px 0}
 .act{height:36px;padding:0 11px;border-radius:10px;background:var(--card);box-shadow:inset 0 0 0 .5px var(--line);display:flex;align-items:center;font-size:12.5px;font-weight:600;color:var(--ink);text-decoration:none}
@@ -44,17 +45,19 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 <!-- PRONTO tags mark what ops hasn't built yet (S38 D9 slices 3–5). They are board marks, not app copy:
      the app leaves each piece out until its API ships. -->
 
-<!-- Name + photo. Completo = PATCH /products/:id { name } (live; medications also get "Usar nombre generado").
-     Por partes = nameMode PARTS + baseName + nameIncludes (PRONTO, ops slice 5), only for products that have the parts.
+<!-- Name + photo. Completo = PATCH /products/:id { name } (live). Por partes = nameMode PARTS + baseName + nameParts
+     (live, ops slice 5 shipped), only for non-medication products; a medication always shows Completo, no switch.
      Existing products start in Completo. -->
 <div class="card" style="padding: 2px 12px 12px; display: flex; flex-direction: column; gap: 6px">
+<sc-if value="{{showNameSwitch}}" hint-placeholder-val="{{ true }}">
 <div role="radiogroup" aria-label="Nombre" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px">
 <sc-for list="{{nameModes}}" as="m" hint-placeholder-count="2">
 <button role="radio" aria-checked="{{m.on}}" onClick="{{m.pick}}" style="height: 44px; display: flex; align-items: center">
-<span style="{{m.style}}; flex: 1; height: 32px; border-radius: 8.5px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; font-weight: 600; transition: background-color 180ms, color 180ms">{{m.label}}<sc-if value="{{m.soon}}" hint-placeholder-val="{{ false }}"><span class="tag">PRONTO</span></sc-if></span>
+<span style="{{m.style}}; flex: 1; height: 32px; border-radius: 8.5px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; font-weight: 600; transition: background-color 180ms, color 180ms">{{m.label}}</span>
 </button>
 </sc-for>
 </div>
+</sc-if>
 <div style="display: flex; gap: 12px; align-items: flex-start">
 <sc-if value="{{byParts}}" hint-placeholder-val="{{ true }}">
 <label style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
@@ -96,10 +99,221 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 <sc-if value="{{catChanged}}" hint-placeholder-val="{{ false }}">
 <div style="margin: 0 12px 10px; padding: 8px 10px; border-radius: 8px; background: var(--line2); font-size: 11.5px; line-height: 1.4; color: var(--ink2)">{{catNote}}</div>
 </sc-if>
-<!-- Información del producto (PRONTO, ops slice 5, D2): marca, medida, estéril and piezas are editable for
-     non-medication products only; medication data stays as created. -->
-<a href="NewProduct.dc.html" class="link" style="border-top: .5px solid var(--line2)"><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--ink)">Información del producto<span class="tag">PRONTO</span></span><span style="font-size: 11px; color: var(--faint)">Marca Quirmex · 10 cm × 10 cm · Estéril · 10 piezas</span></span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--muted)"><path d="M9 18l6-6-6-6"></path></svg></a>
 </div>
+
+<!-- Información (D2). Live today: marca, medida, estéril, piezas (PATCH /products/:id, ops slice 5 shipped) — the
+     same four plain fields for every non-medication product (EditProductView's infoSection gates only on "not a
+     medication"), drawn here with no PRONTO for any non-medication category. Each category's *other* attributes
+     (when ATTRS defines any beyond those four — talla, capacidad, tipo, color…), plus custom attributes, suggestions,
+     and all of Información del medicamento are still PRONTO: the target shape, carried over from Nuevo producto's
+     own board so the work isn't lost. Neither Nuevo producto nor Editar stores any of that yet. Nothing is saved
+     until Guardar. FALTAN n counts the empty fields among marca, medida and piezas — estéril is always Sí/No,
+     never missing, matching ProductEditDraft.infoGapCount. -->
+<div class="sechead"><span class="cap">Información</span><span style="flex: 1; height: .5px; background: var(--line)"></span></div>
+
+<sc-if value="{{showProdCard}}" hint-placeholder-val="{{ true }}">
+<div class="card">
+<button onClick="{{toggleProd}}" aria-expanded="{{prodOpen}}" style="width: 100%; min-height: 52px; padding: 8px 12px; display: flex; align-items: center; gap: 10px">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<span style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--ink)">Información del producto<sc-if value="{{hasProdGaps}}" hint-placeholder-val="{{ false }}"><span class="tag">{{prodGapTag}}</span></sc-if></span>
+<span style="font-size: 11px; line-height: 1.35; color: var(--faint)">{{prodSummary}}</span>
+</span>
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{prodChevron}}; flex: none; color: var(--muted); transition: transform 180ms"><path d="M9 18l6-6-6-6"></path></svg>
+</button>
+<sc-if value="{{prodOpen}}" hint-placeholder-val="{{ false }}">
+<div class="sep">
+<sc-for list="{{prodFields}}" as="f" hint-placeholder-count="4">
+<div class="row" style="padding-bottom: 8px">
+<span class="cap">{{f.capLabel}}</span>
+<sc-if value="{{f.isText}}" hint-placeholder-val="{{ false }}">
+<input class="field" type="text" aria-label="{{f.label}}" placeholder="{{f.ph}}" value="{{f.value}}" onInput="{{f.setText}}">
+</sc-if>
+<sc-if value="{{f.isChips}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; column-gap: 5px">
+<sc-for list="{{f.chips}}" as="c" hint-placeholder-count="3">
+<button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="height: 44px; display: flex; align-items: center">
+<span style="{{c.style}}; height: 32px; padding: 0 11px; border-radius: 8.5px; display: flex; align-items: center; font-size: 11.5px; font-weight: 600; letter-spacing: -0.01em; transition: background-color 180ms, color 180ms">{{c.label}}</span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{f.isColor}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; gap: 0 2px; margin-left: -8px">
+<sc-for list="{{f.colors}}" as="c" hint-placeholder-count="10">
+<button onClick="{{c.pick}}" aria-pressed="{{c.on}}" aria-label="{{c.name}}" title="{{c.name}}" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">
+<span style="{{c.swatch}}; width: 26px; height: 26px; border-radius: 999px; transition: box-shadow 180ms"></span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{f.isQty}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 6px">
+<input type="text" class="num" inputmode="numeric" aria-label="{{f.label}}" placeholder="{{f.ph}}" value="{{f.value}}" onInput="{{f.setQty}}" style="width: 64px; height: 44px; box-sizing: border-box; padding: 0 10px; border: 0; border-radius: 8px; background: var(--line2); font-size: 14px; text-align: right; color: var(--ink); outline: none">
+<sc-if value="{{f.hasUnits}}" hint-placeholder-val="{{ false }}">
+<select aria-label="Unidad" value="{{f.unit}}" onChange="{{f.setUnit}}" style="width: 84px; height: 44px; box-sizing: border-box; padding: 0 10px; border: 0; border-radius: 8px; background: var(--line2); font-size: 13px; color: var(--ink); appearance: none; -webkit-appearance: none; cursor: pointer">
+<sc-for list="{{f.units}}" as="u" hint-placeholder-count="3"><option value="{{u}}">{{u}}</option></sc-for>
+</select>
+</sc-if>
+<sc-if value="{{f.noUnits}}" hint-placeholder-val="{{ true }}"><span style="width: 50px; font-size: 12.5px; color: var(--ink2)">pzas</span></sc-if>
+<div style="flex: 1; display: flex; gap: 4px">
+<sc-for list="{{f.quick}}" as="q" hint-placeholder-count="4">
+<button onClick="{{q.pick}}" style="flex: 1; height: 44px; display: flex; align-items: center">
+<span class="num" style="{{q.style}}; width: 100%; height: 32px; border-radius: 8.5px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; transition: background-color 180ms, color 180ms">{{q.label}}</span>
+</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+<sc-if value="{{prodPronto}}" hint-placeholder-val="{{ true }}">
+<div class="sep" style="padding: 8px 12px 2px; display: flex; align-items: center; gap: 6px">
+<span style="font-size: 11px; font-weight: 600; color: var(--ink2)">Otros atributos</span><span class="tag">PRONTO</span>
+</div>
+<sc-for list="{{extraFields}}" as="f" hint-placeholder-count="0">
+<div class="row sep" style="padding-bottom: 8px">
+<span class="cap">{{f.capLabel}}</span>
+<sc-if value="{{f.isText}}" hint-placeholder-val="{{ false }}">
+<input class="field" type="text" aria-label="{{f.label}}" placeholder="{{f.ph}}" value="{{f.value}}" onInput="{{f.setText}}">
+</sc-if>
+<sc-if value="{{f.isChips}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; column-gap: 5px">
+<sc-for list="{{f.chips}}" as="c" hint-placeholder-count="3">
+<button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="height: 44px; display: flex; align-items: center">
+<span style="{{c.style}}; height: 32px; padding: 0 11px; border-radius: 8.5px; display: flex; align-items: center; font-size: 11.5px; font-weight: 600; letter-spacing: -0.01em; transition: background-color 180ms, color 180ms">{{c.label}}</span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{f.isColor}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; gap: 0 2px; margin-left: -8px">
+<sc-for list="{{f.colors}}" as="c" hint-placeholder-count="10">
+<button onClick="{{c.pick}}" aria-pressed="{{c.on}}" aria-label="{{c.name}}" title="{{c.name}}" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">
+<span style="{{c.swatch}}; width: 26px; height: 26px; border-radius: 999px; transition: box-shadow 180ms"></span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{f.isQty}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 6px">
+<input type="text" class="num" inputmode="numeric" aria-label="{{f.label}}" placeholder="0" value="{{f.value}}" onInput="{{f.setQty}}" style="width: 64px; height: 44px; box-sizing: border-box; padding: 0 10px; border: 0; border-radius: 8px; background: var(--line2); font-size: 14px; text-align: right; color: var(--ink); outline: none">
+<sc-if value="{{f.hasUnits}}" hint-placeholder-val="{{ false }}">
+<select aria-label="Unidad" value="{{f.unit}}" onChange="{{f.setUnit}}" style="width: 84px; height: 44px; box-sizing: border-box; padding: 0 10px; border: 0; border-radius: 8px; background: var(--line2); font-size: 13px; color: var(--ink); appearance: none; -webkit-appearance: none; cursor: pointer">
+<sc-for list="{{f.units}}" as="u" hint-placeholder-count="3"><option value="{{u}}">{{u}}</option></sc-for>
+</select>
+</sc-if>
+<sc-if value="{{f.noUnits}}" hint-placeholder-val="{{ true }}"><span style="width: 50px; font-size: 12.5px; color: var(--ink2)">pzas</span></sc-if>
+<div style="flex: 1; display: flex; gap: 4px">
+<sc-for list="{{f.quick}}" as="q" hint-placeholder-count="4">
+<button onClick="{{q.pick}}" style="flex: 1; height: 44px; display: flex; align-items: center">
+<span class="num" style="{{q.style}}; width: 100%; height: 32px; border-radius: 8.5px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; transition: background-color 180ms, color 180ms">{{q.label}}</span>
+</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+</div>
+</sc-for>
+<sc-for list="{{customAttrs}}" as="a" hint-placeholder-count="0">
+<div class="sep" style="padding: 8px 12px; display: flex; align-items: center; gap: 6px">
+<input type="text" aria-label="Nombre del atributo" placeholder="Atributo" value="{{a.k}}" onInput="{{a.setK}}" style="width: 120px; height: 44px; box-sizing: border-box; padding: 0 10px; border: 0; border-radius: 8px; background: var(--line2); font-size: 13px; font-weight: 600; color: var(--ink); outline: none">
+<input type="text" aria-label="Valor" placeholder="Valor" value="{{a.v}}" onInput="{{a.setV}}" style="flex: 1; min-width: 0; height: 44px; box-sizing: border-box; padding: 0 10px; border: 0; border-radius: 8px; background: var(--line2); font-size: 14px; color: var(--ink); outline: none">
+<button onClick="{{a.remove}}" aria-label="Quitar atributo" style="width: 32px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; color: var(--muted)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</div>
+</sc-for>
+<div class="sep" style="padding: 2px 12px 6px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 5px">
+<button onClick="{{addCustom}}" style="min-height: 44px; margin-right: 4px; display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--ink)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Agregar atributo</button>
+<sc-for list="{{suggest}}" as="g" hint-placeholder-count="3">
+<button onClick="{{g.add}}" aria-label="{{g.aria}}" style="height: 44px; display: flex; align-items: center"><span style="height: 28px; padding: 0 10px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); display: flex; align-items: center; font-size: 11.5px; font-weight: 600; color: var(--ink2)">{{g.label}}</span></button>
+</sc-for>
+</div>
+</sc-if>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{showMedCard}}" hint-placeholder-val="{{ false }}">
+<div class="card">
+<button onClick="{{toggleMed}}" aria-expanded="{{medOpen}}" style="width: 100%; min-height: 52px; padding: 8px 12px; display: flex; align-items: center; gap: 10px">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<span style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--ink)">Información del medicamento<span class="tag">PRONTO</span><sc-if value="{{hasMedGaps}}" hint-placeholder-val="{{ false }}"><span class="tag">{{medGapTag}}</span></sc-if></span>
+<span style="font-size: 11px; line-height: 1.35; color: var(--faint)">{{medSummary}}</span>
+</span>
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{medChevron}}; flex: none; color: var(--muted); transition: transform 180ms"><path d="M9 18l6-6-6-6"></path></svg>
+</button>
+<sc-if value="{{medOpen}}" hint-placeholder-val="{{ false }}">
+<div class="row sep" style="padding-bottom: 8px">
+<span class="cap">Principio(s) activo(s)</span>
+<div style="display: flex; flex-direction: column; gap: 6px; padding-top: 2px">
+<sc-for list="{{pa}}" as="p" hint-placeholder-count="1">
+<div style="display: flex; align-items: center; gap: 6px">
+<input type="text" aria-label="Principio activo" placeholder="Paracetamol" value="{{p.n}}" onInput="{{p.setN}}" style="flex: 1; min-width: 0; height: 44px; box-sizing: border-box; padding: 0 10px; border: 0; border-radius: 8px; background: var(--line2); font-size: 14px; color: var(--ink); outline: none">
+<input type="text" class="num" inputmode="decimal" aria-label="Dosis" placeholder="500" value="{{p.dose}}" onInput="{{p.setDose}}" style="width: 58px; height: 44px; box-sizing: border-box; padding: 0 8px; border: 0; border-radius: 8px; background: var(--line2); font-size: 14px; text-align: right; color: var(--ink); outline: none">
+<select aria-label="Unidad" value="{{p.unit}}" onChange="{{p.setUnit}}" style="width: 74px; height: 44px; box-sizing: border-box; padding: 0 8px; border: 0; border-radius: 8px; background: var(--line2); font-size: 13px; color: var(--ink); appearance: none; -webkit-appearance: none; cursor: pointer">
+<sc-for list="{{units}}" as="u" hint-placeholder-count="8"><option value="{{u}}">{{u}}</option></sc-for>
+</select>
+<button onClick="{{p.remove}}" aria-label="Quitar principio activo" style="width: 32px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; color: var(--muted)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</div>
+</sc-for>
+<button onClick="{{addPa}}" style="align-self: flex-start; min-height: 40px; display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--ink)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Agregar principio activo</button>
+</div>
+</div>
+<div class="sep" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))">
+<label class="row" style="border-right: .5px solid var(--line2)">
+<span class="cap">Forma</span>
+<select class="field" value="{{med.forma}}" onChange="{{setForma}}" style="{{formaStyle}}; appearance: none; -webkit-appearance: none; min-height: 34px; cursor: pointer">
+<option value="">Sin especificar</option>
+<sc-for list="{{formas}}" as="f" hint-placeholder-count="8"><option value="{{f}}">{{f}}</option></sc-for>
+</select>
+</label>
+<label class="row" style="border-top: 0">
+<span class="cap">Vía</span>
+<select class="field" value="{{med.via}}" onChange="{{setVia}}" style="{{viaStyle}}; appearance: none; -webkit-appearance: none; min-height: 34px; cursor: pointer">
+<option value="">Sin especificar</option>
+<sc-for list="{{vias}}" as="v" hint-placeholder-count="8"><option value="{{v}}">{{v}}</option></sc-for>
+</select>
+</label>
+</div>
+<div class="row sep" style="padding-bottom: 10px">
+<span class="cap">Presentación</span>
+<div style="display: flex; flex-wrap: wrap; column-gap: 5px">
+<sc-for list="{{boxes}}" as="b" hint-placeholder-count="6">
+<button onClick="{{b.pick}}" aria-pressed="{{b.on}}" style="height: 44px; display: flex; align-items: center">
+<span style="{{b.style}}; height: 32px; padding: 0 11px; border-radius: 8.5px; display: flex; align-items: center; font-size: 11.5px; font-weight: 600; letter-spacing: -0.01em; transition: background-color 180ms, color 180ms">{{b.label}}</span>
+</button>
+</sc-for>
+</div>
+<div style="display: flex; align-items: center; gap: 6px">
+<input type="text" class="num" inputmode="numeric" aria-label="Cantidad por presentación" placeholder="20" value="{{presQty}}" onInput="{{setPresQty}}" style="width: 64px; height: 44px; box-sizing: border-box; padding: 0 10px; border: 0; border-radius: 8px; background: var(--line2); font-size: 14px; text-align: right; color: var(--ink); outline: none">
+<select aria-label="Unidad de la presentación" value="{{presUnit}}" onChange="{{setPresUnit}}" style="{{presUnitStyle}}; width: 112px; height: 44px; box-sizing: border-box; padding: 0 10px; border: 0; border-radius: 8px; background: var(--line2); font-size: 13px; appearance: none; -webkit-appearance: none; cursor: pointer">
+<option value="">unidad</option>
+<sc-for list="{{presUnits}}" as="u" hint-placeholder-count="7"><option value="{{u}}">{{u}}</option></sc-for>
+</select>
+<div style="flex: 1; display: flex; gap: 4px">
+<sc-for list="{{quickCounts}}" as="q" hint-placeholder-count="4">
+<button onClick="{{q.pick}}" aria-label="{{q.aria}}" style="flex: 1; height: 44px; display: flex; align-items: center">
+<span class="num" style="{{q.style}}; width: 100%; height: 32px; border-radius: 8.5px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; transition: background-color 180ms, color 180ms">{{q.label}}</span>
+</button>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; align-items: baseline; gap: 6px; padding-top: 2px">
+<span style="font-size: 11px; color: var(--faint)">Se guarda como</span>
+<span style="{{presPreviewStyle}}; font-size: 12.5px; font-weight: 600">{{presPreview}}</span>
+</div>
+</div>
+<label class="row sep">
+<span class="cap">Laboratorio</span>
+<input class="field" type="text" placeholder="Laboratorio fabricante" value="{{med.lab}}" onInput="{{setLab}}">
+</label>
+<label class="row">
+<span class="cap">Marcas conocidas</span>
+<input class="field" type="text" placeholder="Separadas por coma" value="{{med.marcas}}" onInput="{{setMarcas}}">
+</label>
+</sc-if>
+</div>
+</sc-if>
 
 <!-- Generated names (Por partes only; in Completo the name above is the whole answer) -->
 <sc-if value="{{byParts}}" hint-placeholder-val="{{ true }}">
@@ -118,6 +332,7 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 <span class="cap">En Square y el ticket</span>
 <span style="font-size: 14px; font-weight: 500; color: var(--ink)">{{squareName}}</span>
 <span style="font-size: 11px; color: var(--faint)">Incluir en este nombre:</span>
+<sc-if value="{{noNameParts}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11.5px; color: var(--muted)">{{noPartsMsg}}</span></sc-if>
 <span style="display: flex; flex-wrap: wrap; column-gap: 5px">
 <sc-for list="{{nameParts}}" as="np" hint-placeholder-count="4">
 <button onClick="{{np.toggle}}" aria-pressed="{{np.on}}" style="height: 44px; display: flex; align-items: center">
@@ -212,7 +427,7 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 <span style="padding: 0 4px; font-size: 11px; line-height: 1.4; color: var(--faint)">Todos los códigos escanean este producto. Square recibe el principal.</span>
 
 <div class="card">
-<label class="row"><span class="cap">SKU</span><input class="field num" type="text" value="GASA-1010-10"></label>
+<label class="row"><span class="cap">SKU</span><input class="field num" type="text" value="{{sku}}" onInput="{{setSku}}"></label>
 </div>
 
 <!-- Price & cost: shown, edited where they belong -->
@@ -230,7 +445,7 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 
 <!-- Rarely changed -->
 <div class="card">
-<label class="row"><span class="cap">Descripción · opcional</span><textarea rows="2" placeholder="Uso, indicaciones o notas para el mostrador" style="resize: none; border: 0; outline: none; background: transparent; padding: 0; font-size: 12.5px; line-height: 1.4; font-family: inherit; color: var(--ink)"></textarea></label>
+<label class="row"><span class="cap">Descripción · opcional</span><textarea rows="2" placeholder="Uso, indicaciones o notas para el mostrador" onInput="{{touch}}" style="resize: none; border: 0; outline: none; background: transparent; padding: 0; font-size: 12.5px; line-height: 1.4; font-family: inherit; color: var(--ink)"></textarea></label>
 </div>
 
 <!-- Less frequent -->
@@ -252,7 +467,7 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 <div class="card" style="padding: 10px 12px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px">
 <span style="display: flex; flex-direction: column; gap: 3px"><span class="cap">{{tk.leftCap}}</span><span style="font-size: 12.5px; font-weight: 600; color: var(--muted)">{{tk.name}}</span></span>
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--muted)"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
-<span style="display: flex; flex-direction: column; gap: 3px"><span class="cap">Se queda</span><span style="font-size: 12.5px; font-weight: 600">Gasa 10x10 c/10</span></span>
+<span style="display: flex; flex-direction: column; gap: 3px"><span class="cap">Se queda</span><span style="font-size: 12.5px; font-weight: 600">{{keepName}}</span></span>
 </div>
 <div class="card" style="padding: 2px 12px">
 <span class="cap" style="display: block; padding: 10px 0 4px">Pasa a este producto</span>
@@ -315,11 +530,20 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["piedra","nieve","noche"],"default":"piedra"},"codigoEscaneado":{"editor":"enum","options":["libre","de otro producto","de un archivado","de otra sucursal"],"default":"libre"},"nombre":{"editor":"enum","options":["completo","por partes"],"default":"completo"},"archivar":{"editor":"enum","options":["no","confirmar","con existencias","archivado"],"default":"no"},"$preview":{"width":402,"height":874}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["piedra","nieve","noche"],"default":"piedra"},"producto":{"editor":"enum","options":["gasa","gasa sin datos","medicamento sin datos"],"default":"gasa"},"codigoEscaneado":{"editor":"enum","options":["libre","de otro producto","de un archivado","de otra sucursal"],"default":"libre"},"nombre":{"editor":"enum","options":["completo","por partes"],"default":"completo"},"archivar":{"editor":"enum","options":["no","confirmar","con existencias","archivado"],"default":"no"},"$preview":{"width":402,"height":874}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { base: 'Gasa', cat: 'curacion', sub: 'Gasas y vendas', inName: { medida: true, piezas: true, esteril: false, marca: false }, codes: [{ code: '7503003406051', role: 'main', since: '4 sep 2026' }], open: -1, adding: false, newCode: '', checked: '', retireOld: true, merging: false, toast: '', prev: null, dirty: false, mode: '', whole: 'Gasa 10x10 c/10', arch: ({ confirmar: 'confirm', 'con existencias': 'refused', archivado: 'confirm' })[props.archivar] || '' };
+    // Three samples: a complete product, the same product with its optional info empty (a catalog import, say),
+    // and a medication that has its active ingredient but nothing else. Cleared fields are what Información fills in.
+    var SAMPLES = {
+      'gasa': { cat: 'curacion', sub: 'Gasas y vendas', attrs: { marca: 'Quirmex', medida: '10 cm × 10 cm', esteril: 'Sí', piezas: '10' }, med: null },
+      'gasa sin datos': { cat: 'curacion', sub: 'Gasas y vendas', attrs: {}, med: null },
+      'medicamento sin datos': { cat: 'medicamentos', sub: 'Analgésicos y antiinflamatorios', attrs: {}, med: { pa: [{ n: 'Paracetamol', dose: '500', unit: 'mg' }], forma: '', via: '', presBox: '', presQty: '', presUnit: '', lab: '', marcas: '' } }
+    };
+    var sm = SAMPLES[props.producto] || SAMPLES.gasa;
+    var isMed = props.producto === 'medicamento sin datos';
+    this.state = { base: isMed ? 'Paracetamol' : 'Gasa', cat: sm.cat, cat0: sm.cat, sub0: sm.sub, sub: sm.sub, attrs: sm.attrs, med: sm.med, prodOpen: null, medOpen: null, inName: { medida: true, piezas: true, esteril: false, marca: false }, sku: isMed ? 'PARACET-500-20' : 'GAS-1010-10', codes: [{ code: isMed ? '7502216380016' : '7503003406051', role: 'main', since: '4 sep 2026' }], open: -1, adding: false, newCode: '', checked: '', retireOld: true, merging: false, toast: '', prev: null, dirty: false, mode: '', whole: isMed ? 'Paracetamol 500 mg c/20 tabs' : 'Gasa 10x10 c/10', arch: ({ confirmar: 'confirm', 'con existencias': 'refused', archivado: 'confirm' })[props.archivar] || '' };
   }
   renderVals() {
     var THEMES = {
@@ -331,6 +555,7 @@ class Component extends DCLogic {
     var themeVars = Object.keys(t).map(function (k) { return '--' + k + ':' + t[k]; }).join(';');
     var self = this, s = this.state;
     var NEW_CODE = '7503003406099';
+    var isMedSample = this.props.producto === 'medicamento sin datos';
     var scanned = this.props.codigoEscaneado || 'libre';
     var taken = scanned !== 'libre';
     // Who owns the scanned code. soon = the scan can't find it yet (needs the ops lookup).
@@ -348,6 +573,13 @@ class Component extends DCLogic {
         leftCap: 'Se archiva', stock: '5 uds en 1 lote · Farmacia Lolita', moves: '4 · ventas y recepción',
         foot: 'Farmacia Lolita pasa de 7 a 12 uds. El producto archivado sale de Square; sus ventas pasadas se quedan en el historial de este.', toast: 'Productos fusionados · 5 uds pasaron a este' }
     };
+    // The other product is the same item in another presentation. The gasa numbers match Productos (Gasa 10x10 c/10:
+    // 26 in Oriente, 7 in Farmacia Lolita); the medicamento numbers are invented for this sample, not from any board.
+    var STOCK = isMedSample ? { o: 0, l: 9 } : { o: 26, l: 7 };
+    var other = isMedSample ? 'Paracetamol 500 mg c/10 tabs' : 'Gasa 10x10 c/10 Quirmex';
+    TAKEN['de otro producto'].name = other; TAKEN['de un archivado'].name = other; TAKEN['de otra sucursal'].name = other;
+    TAKEN['de otro producto'].foot = 'Oriente pasa de ' + STOCK.o + ' a ' + (STOCK.o + 12) + ' uds. El producto archivado sale de Square; sus ventas pasadas se quedan en el historial de este.';
+    TAKEN['de otra sucursal'].foot = 'Farmacia Lolita pasa de ' + STOCK.l + ' a ' + (STOCK.l + 5) + ' uds. El producto archivado sale de Square; sus ventas pasadas se quedan en el historial de este.';
     var tk = TAKEN[scanned] || TAKEN['de otro producto'];
     var mode = s.mode || (this.props.nombre === 'completo' ? 'whole' : 'parts');
 
@@ -358,33 +590,31 @@ class Component extends DCLogic {
     }
     function copy() { return JSON.parse(JSON.stringify(self.state.codes)); }
 
-    // Product attributes (from Información del producto). sq = how it reads in the Square name.
-    var PARTS = [
-      { k: 'marca', label: 'Marca', app: 'Quirmex', sq: 'Quirmex' },
-      { k: 'medida', label: 'Medida', app: '10 × 10 cm', sq: '10x10 cm' },
-      { k: 'esteril', label: 'Estéril', app: 'Estéril', sq: 'estéril' },
-      { k: 'piezas', label: 'Piezas', app: 'Caja c/10', sq: 'c/10' }
-    ];
-    var squareName = [s.base || ''].concat(PARTS.filter(function (p) { return s.inName[p.k]; }).map(function (p) { return p.sq; })).join(' ').trim();
-    var nameParts = PARTS.map(function (p) {
-      var on = !!s.inName[p.k];
-      return { label: (on ? '✓ ' : '') + p.label, on: on, style: on ? 'background: var(--ink); color: var(--card)' : 'background: var(--card); color: var(--ink2); box-shadow: inset 0 0 0 .5px var(--line)',
-        toggle: function () { var n = JSON.parse(JSON.stringify(self.state.inName)); n[p.k] = !n[p.k]; self.setState({ inName: n, dirty: true }); } };
-    });
+    // Name parts come from what Información holds: a part with no value is not offered. sq = how it reads in the Square name.
+    var A = s.attrs || {};
+    function sqSize(v) { var m = /^(\d+)\s*(?:cm)?\s*[×x]\s*(\d+)\s*cm$/.exec(v); return m ? m[1] + 'x' + m[2] + ' cm' : v; }
+    var ALL_PARTS = [
+      A.marca ? { k: 'marca', label: 'Marca', app: A.marca, sq: A.marca } : null,
+      A.medida ? { k: 'medida', label: 'Medida', app: A.medida, sq: sqSize(A.medida) } : null,
+      A.esteril === 'Sí' ? { k: 'esteril', label: 'Estéril', app: 'Estéril', sq: 'estéril' } : null,
+      A.piezas ? { k: 'piezas', label: 'Piezas', app: A.piezas + ' pz', sq: 'c/' + A.piezas } : null
+    ].filter(Boolean);
+    // Same list as Nuevo producto (GET /products/categories). med = uses the medication fields.
     var CATS = [
-      { id: 'medicamentos', label: 'Medicamentos', subs: ['Analgésicos y antiinflamatorios', 'Antibióticos', 'Antigripales', 'Gastrointestinales', 'Otros'] },
-      { id: 'vitaminas', label: 'Vitaminas y suplementos', subs: ['Multivitamínicos', 'Minerales', 'Suplementos', 'Otros'] },
-      { id: 'curacion', label: 'Material de curación', subs: ['Gasas y vendas', 'Antisépticos', 'Jeringas', 'Otros'] },
-      { id: 'personal', label: 'Cuidado personal', subs: ['Piel', 'Cabello', 'Higiene bucal', 'Fragancias', 'Baño', 'Salud sexual', 'Otros'] },
-      { id: 'bebe', label: 'Bebé', subs: ['Pañales', 'Fórmulas', 'Cuidado', 'Otros'] },
-      { id: 'accesorios', label: 'Accesorios', subs: ['Cepillos dentales', 'Termómetros', 'Pilas', 'Otros'] },
-      { id: 'otros', label: 'Otros', subs: [] }
+      { id: 'medicamentos', label: 'Medicamentos', med: true, subs: ['Analgésicos y antiinflamatorios', 'Antibióticos', 'Antigripales', 'Gastrointestinales', 'Dermatológicos', 'Cardiovasculares', 'Otros'] },
+      { id: 'vitaminas', label: 'Vitaminas y suplementos', med: true, subs: ['Multivitamínicos', 'Minerales', 'Suplementos', 'Otros'] },
+      { id: 'curacion', label: 'Material de curación', med: false, subs: ['Gasas y vendas', 'Antisépticos', 'Jeringas', 'Otros'] },
+      { id: 'personal', label: 'Cuidado personal', med: false, subs: ['Piel', 'Cabello', 'Higiene bucal', 'Fragancias', 'Baño', 'Salud sexual', 'Otros'] },
+      { id: 'bebe', label: 'Bebé', med: false, subs: ['Pañales', 'Fórmulas', 'Cuidado', 'Otros'] },
+      { id: 'accesorios', label: 'Accesorios', med: false, subs: ['Cepillos dentales', 'Cepillos y peines', 'Termómetros', 'Baumanómetros', 'Pilas', 'Otros'] },
+      { id: 'regalos', label: 'Regalos y juguetes', med: false, subs: ['Peluches', 'Juguetes', 'Globos', 'Otros'] },
+      { id: 'otros', label: 'Otros', med: false, subs: [] }
     ];
     var catObj = CATS.filter(function (c) { return c.id === s.cat; })[0];
     var subs = catObj ? catObj.subs : [];
-    var catNote = !catObj ? '' : (catObj.id === 'medicamentos' || catObj.id === 'vitaminas'
+    var catNote = !catObj ? '' : (catObj.med
       ? 'Ahora usa los campos de medicamento (principio activo, forma, presentación). Los datos actuales se guardan por si regresas.'
-      : 'Cambian los campos de Información del producto. Los que ya capturaste se conservan si aplican.');
+      : 'Cambian los otros atributos de Información del producto. Los que ya capturaste se conservan si aplican.');
 
     var main = s.codes.filter(function (c) { return c.role === 'main'; })[0] || s.codes[0];
     var codes = s.codes.map(function (c, i) {
@@ -404,36 +634,224 @@ class Component extends DCLogic {
         remove: function () { var n = copy(); n.splice(i, 1); save(n, 'Código quitado'); }
       };
     });
+    // ---- Información: every optional field of Nuevo producto, prefilled from the product ----
+    function chipStyle(on) { return on ? 'background: var(--ink); color: var(--card)' : 'background: var(--card); color: var(--ink2); box-shadow: inset 0 0 0 .5px var(--line)'; }
+    function norm(x) { return String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+    function blankPa() { return { n: '', dose: '', unit: 'mg' }; }
+    function blankMed() { return { pa: [blankPa()], forma: '', via: '', presBox: '', presQty: '', presUnit: '', lab: '', marcas: '' }; }
+
+    // Medication
+    var med = s.med || blankMed();
+    function editMed(fn) { var m = JSON.parse(JSON.stringify(self.state.med || blankMed())); fn(m); self.setState({ med: m, medOpen: self.state.medOpen == null ? true : self.state.medOpen, dirty: true }); }
+    function medField(k) { return function (e) { var v = e.target.value; editMed(function (m) { m[k] = v; }); }; }
+    var pa = med.pa.map(function (row, i) {
+      return { n: row.n, dose: row.dose, unit: row.unit,
+        setN: function (e) { var v = e.target.value; editMed(function (m) { m.pa[i].n = v; }); },
+        setDose: function (e) { var v = String(e.target.value).replace(/[^\d.]/g, '').replace(/^(\d*\.?\d*).*$/, '$1'); editMed(function (m) { m.pa[i].dose = v; }); },
+        setUnit: function (e) { var v = e.target.value; editMed(function (m) { m.pa[i].unit = v; }); },
+        remove: function () { editMed(function (m) { m.pa.splice(i, 1); if (!m.pa.length) m.pa.push(blankPa()); }); } };
+    });
+    var FORMA_UNIT = { 'Tableta': 'tabletas', 'Tableta efervescente': 'tabletas', 'Cápsula': 'cápsulas', 'Jarabe': 'ml', 'Suspensión': 'ml', 'Solución': 'ml', 'Gotas': 'ml', 'Spray': 'ml', 'Crema': 'g', 'Gel': 'g', 'Ungüento': 'g', 'Polvo': 'g', 'Inyectable': 'ampolletas', 'Óvulo': 'piezas', 'Supositorio': 'piezas', 'Parche': 'piezas' };
+    var QUICK = { 'tabletas': [10, 14, 20, 30], 'cápsulas': [10, 14, 20, 30], 'ml': [15, 60, 100, 120], 'g': [15, 30, 40, 60], 'sobres': [1, 6, 10, 12], 'piezas': [1, 2, 6, 10], 'ampolletas': [1, 3, 5, 10] };
+    var presUnit = med.presUnit || FORMA_UNIT[med.forma] || '', presQty = med.presQty || '', presBox = med.presBox || '';
+    var boxes = ['Caja', 'Frasco', 'Tubo', 'Sobre', 'Blíster', 'Pieza'].map(function (b) {
+      return { label: b, on: presBox === b, style: chipStyle(presBox === b), pick: function () { editMed(function (m) { m.presBox = (m.presBox === b) ? '' : b; }); } };
+    });
+    var quickCounts = (QUICK[presUnit] || [10, 20, 30, 60]).map(function (n) {
+      var on = String(presQty) === String(n);
+      return { label: String(n), aria: n + (presUnit ? ' ' + presUnit : ''), style: chipStyle(on), pick: function () { editMed(function (m) { m.presQty = String(n); }); } };
+    });
+    var presPreview = presQty ? ((presBox ? presBox + ' c/' : '') + presQty + (presUnit ? ' ' + presUnit : '')) : (presBox || 'Sin especificar');
+    var medGaps = [
+      !med.pa.some(function (r) { return r.n.trim(); }), !med.forma, !med.via, !(presQty || presBox), !(med.lab || '').trim(), !(med.marcas || '').trim()
+    ].filter(Boolean).length;
+    var medSummary = medGaps === 6 ? 'Sin datos · principio activo, forma, vía y más' : [
+      med.pa.filter(function (r) { return r.n.trim(); }).map(function (r) { return r.n.trim() + (r.dose ? ' ' + r.dose + ' ' + r.unit : ''); }).join(' + '),
+      med.forma, med.via, presQty || presBox ? presPreview : '', (med.lab || '').trim()
+    ].filter(Boolean).join(' · ');
+    var medOpen = (s.medOpen === true || s.medOpen === false) ? s.medOpen : medGaps > 0;
+
+    // Non-medication attributes, by category / subcategory (same table as Nuevo producto)
+    var F = {
+      marca: { k: 'marca', t: 'text', label: 'Marca', ph: 'Marca del producto' },
+      variante: { k: 'variante', t: 'text', label: 'Variante / aroma', ph: 'Original, lavanda, menta…' },
+      color: { k: 'color', t: 'color', label: 'Color' },
+      contenido: { k: 'contenido', t: 'qty', label: 'Contenido', units: ['ml', 'g', 'piezas'], quick: { ml: [100, 200, 400, 750], g: [50, 100, 200, 400], piezas: [1, 2, 3, 6] } },
+      piezas: { k: 'piezas', t: 'qty', label: 'Piezas por paquete', quick: [1, 2, 3, 4] },
+      tamano: { k: 'tamano', t: 'chips', label: 'Tamaño', opts: ['Chico', 'Mediano', 'Grande'] }
+    };
+    function withQuick(f, q) { var c = JSON.parse(JSON.stringify(f)); c.quick = q; return c; }
+    var ATTRS = {
+      'accesorios': [F.marca, F.color, F.tamano, F.piezas],
+      'accesorios/Cepillos dentales': [F.marca, F.color, { k: 'dureza', t: 'chips', label: 'Dureza', opts: ['Suave', 'Media', 'Dura'] }, { k: 'para', t: 'chips', label: 'Para', opts: ['Adulto', 'Infantil'] }, F.piezas],
+      'accesorios/Termómetros': [F.marca, { k: 'tipo', t: 'chips', label: 'Tipo', opts: ['Digital', 'Infrarrojo', 'De mercurio'] }, F.color],
+      'accesorios/Baumanómetros': [F.marca, { k: 'tipo', t: 'chips', label: 'Tipo', opts: ['Brazo', 'Muñeca'] }, { k: 'pilas', t: 'text', label: 'Pilas', ph: '4 AAA' }],
+      'personal': [F.marca, F.contenido, F.variante],
+      'personal/Cabello': [F.marca, F.contenido, { k: 'tipo', t: 'chips', label: 'Tipo de cabello', opts: ['Normal', 'Seco', 'Graso', 'Todo tipo'] }, F.variante],
+      'personal/Piel': [F.marca, F.contenido, { k: 'tipo', t: 'chips', label: 'Tipo de piel', opts: ['Normal', 'Seca', 'Grasa', 'Mixta', 'Sensible'] }, F.variante],
+      'bebe': [F.marca, F.contenido, F.variante],
+      'bebe/Pañales': [F.marca, { k: 'talla', t: 'chips', label: 'Etapa / talla', opts: ['RN', '1', '2', '3', '4', '5', '6'] }, withQuick(F.piezas, [20, 36, 40, 50])],
+      'bebe/Fórmulas': [F.marca, { k: 'etapa', t: 'chips', label: 'Etapa', opts: ['1', '2', '3', '4'] }, F.contenido],
+      'curacion': [F.marca, { k: 'medida', t: 'text', label: 'Medida', ph: '10 cm × 10 cm' }, { k: 'esteril', t: 'chips', label: 'Estéril', opts: ['Sí', 'No'] }, withQuick(F.piezas, [1, 5, 10, 100])],
+      'curacion/Jeringas': [F.marca, { k: 'capacidad', t: 'chips', label: 'Capacidad', opts: ['1 ml', '3 ml', '5 ml', '10 ml', '20 ml'] }, { k: 'aguja', t: 'text', label: 'Aguja', ph: '21G × 32 mm' }, withQuick(F.piezas, [1, 10, 50, 100])],
+      'accesorios/Pilas': [F.marca, { k: 'tipo', t: 'chips', label: 'Tamaño', opts: ['AA', 'AAA', 'C', 'D', '9V', 'Botón'] }, withQuick(F.piezas, [1, 2, 4, 8])],
+      'personal/Fragancias': [F.marca, withQuick(F.contenido, { ml: [30, 50, 100, 200], g: [], piezas: [] }), { k: 'variante', t: 'text', label: 'Aroma', ph: 'Floral, cítrico…' }],
+      'personal/Baño': [F.marca, F.color, F.tamano, F.piezas],
+      'personal/Salud sexual': [F.marca, withQuick(F.piezas, [1, 3, 12, 36])],
+      'regalos': [F.marca, F.color, F.tamano],
+      'otros': [F.marca, F.color, F.tamano, F.contenido]
+    };
+    var SUGGEST = {
+      'personal/Fragancias': ['Para', 'Concentración'], 'personal/Baño': ['Material', 'Forma'], 'personal/Salud sexual': ['Tipo', 'Textura', 'Sabor'],
+      'accesorios/Pilas': ['Tipo', 'Voltaje'], 'regalos/Peluches': ['Personaje', 'Material'], '_': ['Color', 'Tamaño', 'Aroma', 'Modelo']
+    };
+    var COLORS = [
+      { name: 'Azul', css: 'background: #2f6fd6' }, { name: 'Rosa', css: 'background: #e889b4' }, { name: 'Verde', css: 'background: #3fa66a' },
+      { name: 'Morado', css: 'background: #8a5cc7' }, { name: 'Rojo', css: 'background: #d6453d' }, { name: 'Amarillo', css: 'background: #f2c94c' },
+      { name: 'Negro', css: 'background: #1d1e20' }, { name: 'Blanco', css: 'background: #ffffff' }, { name: 'Gris', css: 'background: #9aa0a6' },
+      { name: 'Surtido', css: 'background: conic-gradient(#2f6fd6 0 25%, #e889b4 0 50%, #3fa66a 0 75%, #f2c94c 0)' }
+    ];
+    var isMedCat = !!(catObj && catObj.med);
+    var tpl = catObj && !catObj.med ? (ATTRS[catObj.id + '/' + s.sub] || ATTRS[catObj.id] || ATTRS.otros) : null;
+    // Live today (PATCH /products/:id, ops slice 5): marca, medida, estéril, piezas — the same four plain fields for
+    // every non-medication product (EditProductView's infoSection gates only on "not a medication," never by category),
+    // with the exact labels and placeholders EditProductView uses. Drawn here with no PRONTO for any non-medication
+    // category. Each category's *other* ATTRS fields, beyond these four, are the not-yet-built part — PRONTO stays
+    // on those (extraFields, below).
+    var LIVE_TPL = [
+      { k: 'marca', t: 'text', label: 'Marca', ph: 'Opcional' },
+      { k: 'medida', t: 'text', label: 'Medida', ph: '10 × 10 cm' },
+      { k: 'esteril', t: 'chips', label: 'Estéril', opts: ['Sí', 'No'], noClear: 'No' },
+      { k: 'piezas', t: 'qty', label: 'Piezas', ph: 'Opcional', quick: [1, 2, 3, 4], noSuffix: true }
+    ];
+    var LIVE_KEYS = LIVE_TPL.map(function (f) { return f.k; });
+    // Estéril is a Sí/No toggle the app defaults to No (ProductEditDraft's isSterile ?? false) — it's never "missing,"
+    // so it's left out of FALTAN's count (ProductEditDraft.infoGapCount counts only marca, medida and piezas).
+    var GAP_KEYS = ['marca', 'medida', 'piezas'];
+    var extraTpl = (tpl || []).filter(function (f) { return LIVE_KEYS.indexOf(f.k) === -1; });
+    var attrs = s.attrs || {};
+    // ALL_PARTS already only ever offers marca/medida/esteril/piezas, now always on the board for a non-medication
+    // product, so there's no further gating by category left to do here.
+    var PARTS = ALL_PARTS;
+    var squareName = [s.base || ''].concat(PARTS.filter(function (p) { return s.inName[p.k]; }).map(function (p) { return p.sq; })).join(' ').trim();
+    var nameParts = PARTS.map(function (p) {
+      var on = !!s.inName[p.k];
+      return { label: (on ? '✓ ' : '') + p.label, on: on, style: on ? 'background: var(--ink); color: var(--card)' : 'background: var(--card); color: var(--ink2); box-shadow: inset 0 0 0 .5px var(--line)',
+        toggle: function () { var n = JSON.parse(JSON.stringify(self.state.inName)); n[p.k] = !n[p.k]; self.setState({ inName: n, dirty: true }); } };
+    });
+    function editAttrs(fn) { var a = JSON.parse(JSON.stringify(self.state.attrs || {})); fn(a); self.setState({ attrs: a, prodOpen: self.state.prodOpen == null ? true : self.state.prodOpen, dirty: true }); }
+    function buildFields(list) {
+      return list.map(function (f) {
+        var v = attrs[f.k] || '';
+        var o = { label: f.label, capLabel: f.label, ph: f.ph || '', value: v, isText: f.t === 'text', isChips: f.t === 'chips', isColor: f.t === 'color', isQty: f.t === 'qty', hasUnits: !!f.units, noUnits: f.t === 'qty' && !f.units && !f.noSuffix, chips: [], colors: [], units: f.units || [], quick: [] };
+        o.setText = function (e) { var x = e.target.value; editAttrs(function (a) { a[f.k] = x; }); };
+        o.setQty = function (e) { var x = String(e.target.value).replace(/\D/g, '').slice(0, 5); editAttrs(function (a) { a[f.k] = x; }); };
+        if (f.t === 'chips') {
+          var cv = f.noClear ? (v || f.noClear) : v;
+          o.chips = f.opts.map(function (opt) { return { label: opt, on: cv === opt, style: chipStyle(cv === opt), pick: function () { editAttrs(function (a) { a[f.k] = f.noClear ? opt : (a[f.k] === opt ? '' : opt); }); } }; });
+        }
+        if (f.t === 'color') {
+          if (v) o.capLabel = f.label + ' · ' + v;
+          o.colors = COLORS.map(function (c) {
+            var on = v === c.name;
+            return { name: c.name, on: on, swatch: c.css + '; box-shadow: ' + (on ? '0 0 0 2px var(--card), 0 0 0 4px var(--ink)' : 'inset 0 0 0 1px rgba(0, 0, 0, 0.14)'), pick: function () { editAttrs(function (a) { a[f.k] = a[f.k] === c.name ? '' : c.name; }); } };
+          });
+        }
+        if (f.t === 'qty') {
+          var unit = f.units ? (attrs[f.k + '_u'] || f.units[0]) : '';
+          o.unit = unit;
+          o.setUnit = function (e) { var x = e.target.value; editAttrs(function (a) { a[f.k + '_u'] = x; }); };
+          var q = f.units ? (f.quick[unit] || []) : f.quick;
+          o.quick = q.map(function (n) { var on = String(v) === String(n); return { label: String(n), style: chipStyle(on), pick: function () { editAttrs(function (a) { a[f.k] = String(n); if (f.units) a[f.k + '_u'] = unit; }); } }; });
+        }
+        return o;
+      });
+    }
+    var prodFields = tpl ? buildFields(LIVE_TPL) : [];
+    var extraFields = tpl ? buildFields(extraTpl) : [];
+    var customAttrs = (attrs._custom || []).map(function (row, i) {
+      return { k: row.k, v: row.v,
+        setK: function (e) { var x = e.target.value; editAttrs(function (a) { a._custom[i].k = x; }); },
+        setV: function (e) { var x = e.target.value; editAttrs(function (a) { a._custom[i].v = x; }); },
+        remove: function () { editAttrs(function (a) { a._custom.splice(i, 1); }); } };
+    });
+    var have = {};
+    LIVE_TPL.concat(extraTpl).forEach(function (f) { have[norm(f.label)] = 1; });
+    (attrs._custom || []).forEach(function (r) { if (r.k) have[norm(r.k)] = 1; });
+    var sugList = (catObj && SUGGEST[catObj.id + '/' + s.sub]) || SUGGEST._;
+    var suggest = sugList.filter(function (n) { return !have[norm(n)]; }).slice(0, 4).map(function (n) {
+      return { label: '+ ' + n, aria: 'Agregar atributo ' + n, add: function () { editAttrs(function (a) { a._custom = (a._custom || []).concat([{ k: n, v: '' }]); }); } };
+    });
+    var prodGaps = tpl ? GAP_KEYS.filter(function (k) { return !attrs[k]; }).length : 0;
+    var prodSummary = '';
+    if (tpl) {
+      var shownVals = LIVE_TPL.filter(function (f) { return f.k === 'esteril' || attrs[f.k]; }).map(function (f) {
+        if (f.k === 'esteril') return (attrs.esteril || 'No') === 'Sí' ? 'Estéril' : 'No estéril';
+        var v = attrs[f.k];
+        if (f.t === 'qty') return v + ' ' + (f.units ? (attrs[f.k + '_u'] || f.units[0]) : 'piezas');
+        return v;
+      });
+      // Estéril is always in shownVals (it's never "missing"), so this always has at least one entry.
+      prodSummary = shownVals.join(' · ');
+      prodSummary = prodSummary.charAt(0).toUpperCase() + prodSummary.slice(1);
+    }
+    var prodOpen = (s.prodOpen === true || s.prodOpen === false) ? s.prodOpen : prodGaps > 0;
+    function gapTag(n) { return n === 1 ? 'FALTA 1' : 'FALTAN ' + n; }
+
     var on = s.retireOld;
+    var wholeMode = isMedCat || mode === 'whole';
     return {
       themeVars: themeVars, base: s.base,
       setBase: function (e) { self.setState({ base: e.target.value, dirty: true }); },
-      byParts: mode === 'parts', byWhole: mode === 'whole', whole: s.whole,
+      byParts: !wholeMode, byWhole: wholeMode, whole: s.whole,
       setWhole: function (e) { self.setState({ whole: e.target.value, dirty: true }); },
-      nameModes: [{ id: 'whole', label: 'Completo', soon: false }, { id: 'parts', label: 'Por partes', soon: true }].map(function (m) {
+      showNameSwitch: !isMedCat,
+      nameModes: [{ id: 'whole', label: 'Completo' }, { id: 'parts', label: 'Por partes' }].map(function (m) {
         var on = mode === m.id;
-        return { label: m.label, soon: m.soon, on: on, style: on ? 'background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 .5px var(--line)' : 'background: var(--line2); color: var(--muted)',
+        return { label: m.label, on: on, style: on ? 'background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 .5px var(--line)' : 'background: var(--line2); color: var(--muted)',
           pick: function () { self.setState({ mode: m.id }); } };
       }),
       tk: tk,
       archOpen: !!s.arch, archConfirm: s.arch === 'confirm', archRefused: s.arch === 'refused',
       archNoStock: this.props.archivar === 'archivado', archHasStock: this.props.archivar !== 'archivado',
-      archName: mode === 'whole' ? s.whole : squareName,
-      // Same numbers as Productos (Gasa 10x10 c/10: 26 in Oriente, 7 in Farmacia Lolita).
-      archStock: [{ store: 'Oriente', qty: '26 uds' }, { store: 'Farmacia Lolita', qty: '7 uds' }].map(function (b, i) { b.sep = i ? 'border-top: .5px solid var(--line2)' : 'border-top: 0'; return b; }),
+      archName: wholeMode ? s.whole : squareName,
+      // STOCK: gasa matches Productos' Gasa 10x10 c/10; medicamento is invented for this sample (Productos has no match).
+      archStock: [{ store: 'Oriente', qty: STOCK.o + ' uds' }, { store: 'Farmacia Lolita', qty: STOCK.l + ' uds' }].map(function (b, i) { b.sep = i ? 'border-top: .5px solid var(--line2)' : 'border-top: 0'; return b; }),
       openArchive: function () { self.setState({ arch: 'confirm' }); },
       closeArchive: function () { self.setState({ arch: '' }); },
       // This sample has stock, so the API answers 409. A product with 0 existencias in every store archives at once
       confirmArchive: function () { self.setState({ arch: 'refused' }); },
-      appTitle: s.base || 'Sin nombre', appTags: PARTS.filter(function (p) { return p.k !== 'marca'; }).map(function (p) { return p.app; }), hasAppTags: true,
-      appMeta: 'Quirmex · ' + (s.codes[0] ? s.codes[0].code : ''),
+      appTitle: s.base || 'Sin nombre', appTags: PARTS.filter(function (p) { return p.k !== 'marca'; }).map(function (p) { return p.app; }), hasAppTags: PARTS.some(function (p) { return p.k !== 'marca'; }),
+      appMeta: (A.marca ? A.marca + ' · ' : '') + (s.codes[0] ? s.codes[0].code : ''),
+      noNameParts: PARTS.length === 0, noPartsMsg: 'Llena Información para elegir qué incluir', keepName: wholeMode ? s.whole : squareName,
+      sku: s.sku, setSku: function (e) { var v = e.target.value; self.setState({ sku: v, dirty: true }); },
+      touch: function () { if (!self.state.dirty) self.setState({ dirty: true }); },
       squareName: squareName, nameParts: nameParts,
       cat: s.cat, sub: s.sub, catOptions: CATS, subOptions: subs,
       subStyle: s.sub ? 'color: var(--ink)' : 'color: var(--faint)',
-      setCat: function (e) { var v = e.target.value; if (v === '__new') return; self.setState({ cat: v, sub: '', dirty: true }); },
+      setCat: function (e) { var v = e.target.value; if (v === '__new') return; self.setState({ cat: v, sub: v === self.state.cat0 ? self.state.sub0 : '', dirty: true }); },
       setSub: function (e) { var v = e.target.value; if (v === '__new') return; self.setState({ sub: v, dirty: true }); },
-      catChanged: s.cat !== 'curacion', catNote: catNote,
+      catChanged: s.cat !== s.cat0, catNote: catNote,
       saveStyle: s.dirty ? 'opacity: 1' : 'opacity: .35; pointer-events: none',
+      showProdCard: !!tpl, showMedCard: !!(catObj && catObj.med),
+      prodOpen: prodOpen, prodChevron: prodOpen ? 'transform: rotate(90deg)' : 'transform: none', toggleProd: function () { self.setState({ prodOpen: !prodOpen }); },
+      prodSummary: prodSummary, hasProdGaps: prodGaps > 0, prodGapTag: gapTag(prodGaps),
+      prodFields: prodFields, extraFields: extraFields, customAttrs: customAttrs, suggest: suggest, prodPronto: !!tpl,
+      addCustom: function () { editAttrs(function (a) { a._custom = (a._custom || []).concat([{ k: '', v: '' }]); }); },
+      medOpen: medOpen, medChevron: medOpen ? 'transform: rotate(90deg)' : 'transform: none', toggleMed: function () { self.setState({ medOpen: !medOpen }); },
+      medSummary: medSummary, hasMedGaps: medGaps > 0, medGapTag: gapTag(medGaps),
+      med: med, pa: pa, addPa: function () { editMed(function (m) { m.pa.push(blankPa()); }); },
+      units: ['mg', 'g', 'mcg', 'ml', 'mg/ml', 'mg/5 ml', 'UI', '%'],
+      formas: ['Tableta', 'Tableta efervescente', 'Cápsula', 'Jarabe', 'Suspensión', 'Solución', 'Gotas', 'Crema', 'Gel', 'Ungüento', 'Inyectable', 'Óvulo', 'Supositorio', 'Parche', 'Polvo', 'Spray'],
+      vias: ['Oral', 'Tópica', 'Sublingual', 'Oftálmica', 'Ótica', 'Nasal', 'Inhalada', 'Rectal', 'Vaginal', 'Intramuscular', 'Intravenosa', 'Subcutánea'],
+      formaStyle: med.forma ? 'color: var(--ink)' : 'color: var(--faint)', viaStyle: med.via ? 'color: var(--ink)' : 'color: var(--faint)',
+      setForma: medField('forma'), setVia: medField('via'), setLab: medField('lab'), setMarcas: medField('marcas'),
+      boxes: boxes, quickCounts: quickCounts, presQty: presQty, presUnit: presUnit, presPreview: presPreview,
+      presUnits: ['tabletas', 'cápsulas', 'ml', 'g', 'sobres', 'piezas', 'ampolletas'],
+      presUnitStyle: presUnit ? 'color: var(--ink)' : 'color: var(--faint)',
+      presPreviewStyle: presQty || presBox ? 'color: var(--ink)' : 'color: var(--faint)',
+      setPresQty: function (e) { var v = String(e.target.value).replace(/\D/g, '').slice(0, 4); editMed(function (m) { m.presQty = v; }); },
+      setPresUnit: function (e) { var v = e.target.value; editMed(function (m) { m.presUnit = v; }); },
       codes: codes, mainCode: main ? main.code : '',
       adding: s.adding, notAdding: !s.adding,
       startAdd: function () { self.setState({ adding: true, newCode: '', checked: '', open: -1 }); },

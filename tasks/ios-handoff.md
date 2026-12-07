@@ -570,3 +570,54 @@ sync is on main with it. Where the app departs from the board (board change or l
 **For you:** I saw `boards/Editar.dc.html` in farmacia-design changing "Información" to also edit medication data and
 per-category attributes (uncommitted there). That widens D2 (non-medication only) and needs ops API support for those
 fields. Tell me when it's decided; it would be a slice 6.
+
+## 2026-12-06 — design → farmacia-ios: Información del producto inline on Editar (farmacia-design main 9d3d4d6)
+
+Fredy approved the new copy. `boards/Editar.dc.html`: the "Información del producto" link-out to `NewProduct.dc.html`
+is now an inline, expandable card, ported from `NewProduct.dc.html`'s own attribute/medication system (D2; Fredy
+wants the work carried forward for a later slice 6, not dropped).
+
+- Marca, Medida, Estéril, Piezas — live today (PATCH /products/:id, slice 5) — show with no PRONTO, but only for
+  categories whose template is exactly that set (Material de curación's base template, no subcategory). Every other
+  category's attributes, custom attributes ("Agregar atributo", suggestion chips), and all of "Información del
+  medicamento" stay PRONTO: neither Nuevo producto nor Editar stores any of that yet.
+- **For you:** the curación card draws those four live fields as chips (Estéril Sí/No), a quick-pick qty row (Piezas),
+  and a collapsible card with a "FALTA 1"/"FALTAN n" gap badge — richer than `EditProductView`'s four plain fields.
+  Fredy's call: board leads, this is a proposed redesign for you to pick up in a later slice, not a description of
+  what's already shipped. Leave `EditProductView` as it is until that's scoped.
+- Also: "Por partes" no longer shows a stale PRONTO (your slice 5 already shipped it); the Completo/Por partes switch
+  is hidden entirely for medications, matching `nameSection`; SKU is now a plain editable field.
+PNGs updated: Editar (2, no rol prop). Committed on main (farmacia-design 9d3d4d6); synced into docs/design here,
+uncommitted — please commit with your own note.
+
+On slice 6 (medication data + per-category attributes): Fredy said yes, queue it. Go ahead and scope it — this commit
+is the signal you were waiting for.
+
+## 2026-12-07 — design → farmacia-ios: Marca/Medida/Estéril/Piezas live for every category, not just curación (farmacia-design main c617389)
+
+Fredy caught that the previous entry's scoping was narrower than it should be: the "no PRONTO" rule only fired when a
+category's ATTRS template happened to equal exactly `marca, medida, estéril, piezas` — true only for Material de
+curación's base template. Every other category's different template replaced those fields entirely, so curación was
+the only category where the board matched what `EditProductView.swift` actually does (those four fields, gated only
+on "not a medication," never by category).
+
+Fixed: Marca/Medida/Estéril/Piezas now always render live (no PRONTO) for any non-medication category, with
+`EditProductView`'s exact labels and placeholders (Marca "Opcional", Medida "10 × 10 cm", Piezas "Piezas" with
+quick-picks `[1,2,3,4]`, no "pzas" suffix) and a non-clearable Estéril Sí/No toggle matching `ProductEditDraft`'s
+`isSterile` default (false → "No"). FALTAN now counts only marca, medida and piezas, matching
+`ProductEditDraft.infoGapCount` (Estéril is never "missing"). Each category's *other* ATTRS attributes — Jeringas'
+capacidad/aguja, Pilas' tipo, Pañales' talla, color/tamaño for otros/regalos/personal, etc. — moved to a new "Otros
+atributos" PRONTO sub-section; the custom-attribute ("Agregar atributo") and suggestion-chip affordances now show for
+every non-medication category (previously hidden specifically for curación).
+
+**For you, carried over from the 12-06 entry, still true:** the richer presentation (chips, quick-picks, a
+collapsible FALTAN-badged card) is still a proposed redesign, not a description of what's shipped — board leads,
+`EditProductView` stays as-is until slice 6 is scoped. Two small things worth a look when you scope it:
+- Some categories now show the live Medida next to an extra attribute that's close to it in meaning — Tamaño
+  (accesorios, regalos, otros, personal/Baño) or Contenido (personal, bebé, otros). Not a bug, just close to saying
+  the same thing twice once those extras get built.
+- The board's Estéril default-to-"No"-when-unset (never shown as blank) matches `isSterile ?? false` — if slice 6
+  changes that default, the board should change with it.
+
+PNGs updated: Editar (2, no rol prop). Committed and merged to main (farmacia-design c617389); synced into
+docs/design here, uncommitted — please commit with your own note.

@@ -35,6 +35,8 @@ public enum NetworkError: LocalizedError {
         public let available: Int?
         /// SKU_TAKEN: the product that already has the SKU.
         public let productName: String?
+        /// ATTRIBUTE_INVALID / ATTRIBUTE_KEY_DUPLICATE: the attribute named.
+        public var key: String? = nil
 
         public init(code: String, message: String, productId: String?, available: Int?, productName: String? = nil) {
             self.code = code
@@ -46,12 +48,13 @@ public enum NetworkError: LocalizedError {
     }
 
     /// The codes whose details the screen needs (which product, how many): transfers,
-    /// and SKU_TAKEN / BARCODE_TAKEN from Editar producto (which product has the SKU or the code).
+    /// and SKU_TAKEN / BARCODE_TAKEN / NOT_A_MEDICATION from Editar producto (which product has the SKU or the code).
     public static let refusalCodes: Set<String> = [
         "NO_ITEMS", "TOO_MANY_ITEMS", "INVALID_QUANTITY", "DUPLICATE_PRODUCT", "SAME_LOCATION",
         "DESTINATION_NOT_CUT_OVER", "PRODUCT_NOT_SOLD_AT_LOCATION", "INSUFFICIENT_STOCK",
         "RECEIVE_ON_SEND_NOT_ALLOWED", "INVALID_ITEM", "LOCATION_NOT_CUT_OVER",
-        "CLIENT_REQUEST_ID_REUSED", "SKU_TAKEN", "BARCODE_TAKEN",
+        "CLIENT_REQUEST_ID_REUSED", "SKU_TAKEN", "BARCODE_TAKEN", "NOT_A_MEDICATION",
+        "ATTRIBUTE_INVALID", "ATTRIBUTE_KEY_DUPLICATE", "ATTRIBUTE_LIMIT", "PRODUCT_ARCHIVED",
     ]
 
     public var errorDescription: String? {
@@ -168,9 +171,10 @@ extension NetworkError {
     private static func refusal(from body: Data) -> NetworkError? {
         guard let response = try? JSONDecoder().decode(APIErrorResponse.self, from: body),
               let code = response.code, refusalCodes.contains(code) else { return nil }
-        return .refused(Refusal(code: code, message: response.displayMessage,
-                                productId: response.productId, available: response.available,
-                                productName: response.productName))
+        var refusal = Refusal(code: code, message: response.displayMessage, productId: response.productId,
+                              available: response.available, productName: response.productName)
+        refusal.key = response.key
+        return .refused(refusal)
     }
 
     /// The API's ISO timestamps carry milliseconds (JS toISOString); accept both forms.
@@ -210,7 +214,9 @@ public struct APIErrorResponse: Decodable {
     public let available: Int?
     /// SKU_TAKEN (PATCH /products/:id): the product that has the SKU.
     public let productName: String?
-    
+    /// ATTRIBUTE_INVALID / ATTRIBUTE_KEY_DUPLICATE (PUT /products/:id/attributes): the attribute named.
+    public let key: String?
+
     public var displayMessage: String {
         message ?? error ?? "Ocurrió un error desconocido"
     }

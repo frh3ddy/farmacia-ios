@@ -137,6 +137,10 @@ enum APIEndpoint {
     case mergeProduct(id: String)
     case productBarcodes(id: String)
     case setProductBarcodes(id: String)
+    /// Otros atributos (6c, owner): replaces the whole list. The detail GET carries them.
+    case setProductAttributes(id: String)
+    /// Suggestion chips (`?categoryId=` only for a category that exists: an unknown one is 404).
+    case productAttributeKeys
     case createCategory
     /// Sueltos: links (or with null, unlinks) a box to its suelto at the session's store.
     case setLooseLink(productId: String)
@@ -290,6 +294,8 @@ enum APIEndpoint {
         case .mergePreview(let id): return "/products/\(id)/merge-preview"
         case .mergeProduct(let id): return "/products/\(id)/merge"
         case .productBarcodes(let id), .setProductBarcodes(let id): return "/products/\(id)/barcodes"
+        case .setProductAttributes(let id): return "/products/\(id)/attributes"
+        case .productAttributeKeys: return "/products/attribute-keys"
         case .createCategory: return "/products/categories"
         case .setLooseLink(let id): return "/products/\(id)/loose-link"
         case .pauseProduct(let id), .resumeProduct(let id): return "/products/\(id)/pause"
@@ -401,11 +407,11 @@ enum APIEndpoint {
         // Products
         case .listProducts, .getProduct, .productSuppliers, .productCostHistory, .supplierCatalog,
              .productCounts, .productDeltaSync, .productStock, .listLooseLinks, .productCategories, .productBarcodes,
-             .mergePreview:
+             .mergePreview, .productAttributeKeys:
             return .get
         case .archiveProduct, .unarchiveProduct, .createCategory, .mergeProduct:
             return .post
-        case .setProductBarcodes:
+        case .setProductBarcodes, .setProductAttributes:
             return .put
         case .createProduct, .syncProductsToSquare, .createSupplier:
             return .post

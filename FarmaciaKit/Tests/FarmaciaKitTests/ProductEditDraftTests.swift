@@ -149,3 +149,126 @@ struct ProductEditDraftTests {
         #expect(edit.canSave(codes: nil))
     }
 }
+
+/// The "FALTA 1 / FALTAN n" badge on Editar's Información card (board 9d3d4d6).
+struct ProductInfoGapTests {
+    func draft(brand: String = "", size: String = "", pieces: Int? = nil) -> ProductEditDraft {
+        ProductEditDraft(name: "Gasa", description: nil, categoryId: nil, sku: nil, gtin: nil,
+                         info: ProductInfo(brandName: brand, size: size, pieces: pieces), supportsInfo: true)
+    }
+
+    @Test("given marca, medida and piezas all empty, should be 3 missing and say FALTAN 3")
+    func allEmpty() {
+        #expect(draft().infoGapCount == 3)
+        #expect(draft().infoGapLabel == "FALTAN 3")
+    }
+
+    @Test("given one empty, should say FALTA 1")
+    func one() {
+        let d = draft(brand: "Nipro", size: "10 × 10 cm")
+        #expect(d.infoGapCount == 1)
+        #expect(d.infoGapLabel == "FALTA 1")
+    }
+
+    @Test("given everything filled, should have no badge")
+    func none() {
+        let d = draft(brand: "Nipro", size: "10 × 10 cm", pieces: 10)
+        #expect(d.infoGapCount == 0)
+        #expect(d.infoGapLabel == nil)
+    }
+
+    @Test("given a blank marca, should count as missing")
+    func blankBrand() {
+        var d = draft(brand: "Nipro", size: "x", pieces: 10)
+        d.info.brandName = "   "
+        #expect(d.infoGapCount == 1)
+    }
+
+    @Test("given piezas that aren't a positive number, should count as missing")
+    func badPieces() {
+        var d = draft(brand: "Nipro", size: "x", pieces: 10)
+        d.piecesText = "0"
+        #expect(d.infoGapCount == 1)
+        d.piecesText = "abc"
+        #expect(d.infoGapCount == 1)
+    }
+
+    @Test("given piezas typed with spaces or a leading zero, should match that quick pick")
+    func quickPickMatch() {
+        var d = draft()
+        d.piecesText = " 2"
+        #expect(d.hasPieces(2))
+        d.piecesText = "02"
+        #expect(d.hasPieces(2))
+        #expect(!d.hasPieces(3))
+    }
+}
+
+/// After the PATCH goes through, a retry of Guardar (a later step failed) must not send it again.
+struct ProductEditDraftSavedTests {
+    func draft() -> ProductEditDraft {
+        ProductEditDraft(name: "Gasa", description: "x", categoryId: nil, sku: "G1", gtin: nil,
+                         info: ProductInfo(brandName: "Nipro", size: "5x5", pieces: 10), supportsInfo: true)
+    }
+
+    @Test("given the PATCH was sent, when marked saved, should have nothing left to send")
+    func cleanAfterSaved() {
+        var d = draft()
+        d.description = "nuevo"
+        d.info.size = "10x10"
+        d.piecesText = "20"
+        #expect(d.isDirty)
+        d.markSaved()
+        #expect(!d.isDirty)
+    }
+
+    @Test("given marked saved, when edited again, should send only the new change")
+    func onlyNewChange() {
+        var d = draft()
+        d.description = "nuevo"
+        d.markSaved()
+        d.info.isSterile = true
+        #expect(d.body.description == nil)
+        #expect(d.body.isSterile == true)
+    }
+}
+
+/// Switching Completo → Por partes starts the base name from the name already there.
+struct ProductEditNameModeTests {
+    func draft(name: String = "Gasa 10x10 c/10 Quirmex", base: String = "") -> ProductEditDraft {
+        ProductEditDraft(name: name, description: nil, categoryId: nil, sku: nil, gtin: nil,
+                         info: ProductInfo(baseName: base), supportsInfo: true)
+    }
+
+    @Test("given an empty base name, when switching to Por partes, should prefill it with the current name")
+    func prefills() {
+        var d = draft()
+        d.selectNameMode(.parts)
+        #expect(d.info.nameMode == .parts)
+        #expect(d.info.baseName == "Gasa 10x10 c/10 Quirmex")
+    }
+
+    @Test("given a base name already typed, when switching to Por partes, should keep it")
+    func keepsBase() {
+        var d = draft(base: "Gasa")
+        d.selectNameMode(.parts)
+        #expect(d.info.baseName == "Gasa")
+    }
+
+    @Test("given the name was edited before switching, should prefill with the edited name, trimmed")
+    func usesEditedName() {
+        var d = draft()
+        d.name = "  Gasa estéril  "
+        d.selectNameMode(.parts)
+        #expect(d.info.baseName == "Gasa estéril")
+    }
+
+    @Test("given switching back to Completo, should leave the base name alone")
+    func backToWhole() {
+        var d = draft()
+        d.selectNameMode(.parts)
+        d.selectNameMode(.whole)
+        #expect(d.info.nameMode == .whole)
+        #expect(d.info.baseName == "Gasa 10x10 c/10 Quirmex")
+    }
+}
