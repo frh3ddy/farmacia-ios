@@ -41,14 +41,18 @@ public struct MedicationDefinitionSummary: Codable, Identifiable, Equatable, Has
     public let route: String
     public let strength: String
     public let ingredients: [Ingredient]
+    /// Products linked to it (GET /products/:id and the match endpoint); nil from an older server.
+    public let productCount: Int?
 
-    public init(id: String, name: String, form: String, route: String, strength: String, ingredients: [Ingredient]) {
+    public init(id: String, name: String, form: String, route: String, strength: String, ingredients: [Ingredient],
+                productCount: Int? = nil) {
         self.id = id
         self.name = name
         self.form = form
         self.route = route
         self.strength = strength
         self.ingredients = ingredients
+        self.productCount = productCount
     }
 
     /// "Paracetamol 500 mg" per ingredient; the amount is left off when the definition has none.
@@ -68,6 +72,15 @@ public struct MedicationDefinitionSummary: Codable, Identifiable, Equatable, Has
 
 public struct MedicationDefinitionsResponse: Decodable, Sendable {
     public let data: [MedicationDefinitionSummary]
+}
+
+/// POST /products/medication-definitions/match (body: `MedicationLinkRequest.Definition`, unwrapped) →
+/// `{ data: { definition | null } }`. The server owns the exact-match rule and creates nothing.
+public struct MedicationMatchResponse: Decodable, Sendable {
+    public struct Payload: Decodable, Sendable {
+        public let definition: MedicationDefinitionSummary?
+    }
+    public let data: Payload
 }
 
 public struct MedicationOptionsResponse: Decodable, Sendable {
@@ -269,6 +282,7 @@ public enum MedicationLink {
             case ("DEFINITION_NOT_FOUND", _): return "Ese medicamento ya no existe. Búscalo de nuevo o crea uno."
             case ("ALREADY_A_MEDICATION", _): return "Este producto ya está vinculado a un medicamento."
             case ("NOT_A_MEDICATION", _): return "Este producto ya no está vinculado a un medicamento."
+            case ("CHANGED_MEANWHILE", _): return "Alguien cambió este producto mientras lo editabas. Intenta de nuevo."
             default: break
             }
         }

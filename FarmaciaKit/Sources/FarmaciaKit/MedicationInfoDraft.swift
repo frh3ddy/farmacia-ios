@@ -67,7 +67,56 @@ public struct MedicationInfoDraft: Equatable, Sendable {
     /// Comma separated.
     public var brands = ""
 
+    /// A presentación the chips can't build (Editar loading an older product): saved as is while no box or count
+    /// is picked; the chips win once one is.
+    public var presentationText = ""
+
     public init() {}
+
+    /// Editar: the card as the product has it. The presentación (pass the product's `manualPresentation`) goes back
+    /// into the chips only when they rebuild exactly that text; otherwise it stays as `presentationText`.
+    public init(loading definition: MedicationDefinitionSummary?, presentation: String?, labName: String?,
+                aliases: [String]?) {
+        if let definition {
+            let loaded = definition.ingredients.map { ingredient in
+                var row = Row()
+                row.name = ingredient.name
+                row.dose = ingredient.concentrationValue.map {
+                    $0.formatted(.number.grouping(.never).precision(.fractionLength(0...4)).locale(Locale(identifier: "en_US")))
+                } ?? ""
+                if let unit = ingredient.concentrationUnit, !unit.isEmpty { row.unit = unit }
+                return row
+            }
+            rows = loaded.isEmpty ? [Row()] : loaded
+            form = definition.form
+            route = definition.route
+        }
+        lab = labName ?? ""
+        brands = (aliases ?? []).joined(separator: ", ")
+        let text = Self.trimmed(presentation ?? "")
+        guard !text.isEmpty else { return }
+        for box in [""] + Self.boxes {
+            var chips = self
+            chips.box = box
+            let prefix = box.isEmpty ? "" : "\(box) c/"
+            if text != box {
+                guard text.hasPrefix(prefix) else { continue }
+                let amount = text.dropFirst(prefix.count).split(separator: " ", maxSplits: 1)
+                chips.count = amount.first.map(String.init) ?? ""
+                if amount.count == 2 {
+                    guard Self.presentationUnits.contains(String(amount[1])) else { continue }
+                    chips.unitPick = String(amount[1])
+                }
+            }
+            if chips.presentation == text {
+                // A picked unit that is the forma's own reads as "follow the forma".
+                if chips.unitPick == Self.formUnit[form] { chips.unitPick = "" }
+                self = chips
+                return
+            }
+        }
+        presentationText = text
+    }
 
     /// The card's text fields, for the form's keyboard ‹ › walk.
     public enum Field: Hashable, Sendable {
@@ -98,7 +147,10 @@ public struct MedicationInfoDraft: Equatable, Sendable {
 
     /// "Caja c/20 tabletas", "20 tabletas" or "Caja"; nil when neither a count nor a box is set.
     public var presentation: String? {
-        guard !count.isEmpty else { return box.isEmpty ? nil : box }
+        guard !count.isEmpty else {
+            let text = Self.trimmed(presentationText)
+            return box.isEmpty ? (text.isEmpty ? nil : text) : box
+        }
         let amount = [count, presentationUnit].filter { !$0.isEmpty }.joined(separator: " ")
         return box.isEmpty ? amount : "\(box) c/\(amount)"
     }
