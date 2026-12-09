@@ -196,7 +196,7 @@ struct EditProductView: View {
             }
             .confirmationDialog("¿Quitar el vínculo con el medicamento?", isPresented: $confirmsUnlink,
                                 titleVisibility: .visible) {
-                Button("Quitar vínculo", role: .destructive) { Task { await unlinkMedication() } }
+                Button("Quitar información", role: .destructive) { Task { await unlinkMedication() } }
                 Button("Cancelar", role: .cancel) {}
             } message: {
                 Text("El producto se queda con su nombre, su categoría y su presentación; también se desmarcan receta y controlado. Los datos del medicamento no se borran: otros productos pueden usarlos.")
@@ -285,7 +285,11 @@ struct EditProductView: View {
             Text("Nombre")
         } footer: {
             if draft.useGeneratedName {
-                Text("Al guardar, el nombre se arma con el principio activo y la forma.")
+                if let name = product.generatedName {
+                    Text("Quedará: \(name)")
+                } else {
+                    Text("Al guardar, el nombre se arma con el principio activo y la forma.")
+                }
             } else if draft.allowsParts && draft.info.nameMode == .parts {
                 Text("Sin medida ni presentación: se agregan solas")
             } else if draft.allowsParts {
@@ -455,6 +459,14 @@ struct EditProductView: View {
     private var medicationSection: some View {
         if let medication = Binding($draft.medication) {
             Section {
+                if let definition = product.medicationDefinition {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(definition.detail)
+                        ForEach(definition.ingredientLines, id: \.self) { Text($0).foregroundStyle(.secondary) }
+                    }
+                    .font(.subheadline)
+                    .accessibilityElement(children: .combine)
+                }
                 LabeledContent("Presentación") {
                     // No manual one: the placeholder is the derived presentación the API shows.
                     TextField(product.manualPresentation == nil ? (product.presentation ?? "Automática") : "Automática",
@@ -466,7 +478,8 @@ struct EditProductView: View {
             } header: {
                 Text("Información del medicamento")
             } footer: {
-                Text("Vacía, la presentación se arma sola con la forma y el contenido.")
+                Text(product.medicationDefinition == nil ? "Vacía, la presentación se arma sola con la forma y el contenido."
+                     : "Principio activo, forma y vía son del medicamento y los comparten otros productos. Para corregirlos, quita la información y agrégala de nuevo.")
             }
         }
     }
@@ -476,9 +489,9 @@ struct EditProductView: View {
     private var medicationLinkSection: some View {
         Section {
             if product.medicationDefinitionId == nil {
-                Button("Vincular a un medicamento") { sheet = .linkMedication }
+                Button("Agregar información de medicamento") { sheet = .linkMedication }
             } else {
-                Button("Quitar vínculo con el medicamento", role: .destructive) { confirmsUnlink = true }
+                Button("Quitar información de medicamento", role: .destructive) { confirmsUnlink = true }
             }
         } footer: {
             if hasEdits {
@@ -690,70 +703,3 @@ private enum EditProductSheet: Identifiable {
 }
 
 private enum EditProductField: Hashable { case name, sku, description }
-
-// MARK: - Nueva categoría / subcategoría
-
-/// POST /products/categories `{ name, parentId? }`; the API's Spanish on 400/404/409
-/// ("Ya existe esa categoría").
-private struct NewCategorySheet: View {
-    @Environment(\.dismiss) private var dismiss
-
-    let parent: ProductCategory?
-    let onCreated: (ProductCategory) -> Void
-
-    @State private var name = ""
-    @State private var isSaving = false
-    @State private var failure: String?
-    @FocusState private var focused: Bool
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    TextField("Nombre", text: $name)
-                        .focused($focused)
-                        .submitLabel(.done)
-                        .onSubmit { Task { await save() } }
-                    if let failure {
-                        StatusLabel(failure, tone: .critical)
-                    }
-                } footer: {
-                    if let parent { Text("Dentro de \(parent.name)") }
-                }
-            }
-            .navigationTitle(parent == nil ? "Nueva categoría" : "Nueva subcategoría")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancelar") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    if isSaving {
-                        ProgressView().accessibilityLabel("Guardando")
-                    } else {
-                        Button("Agregar") { Task { await save() } }
-                            .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    }
-                }
-            }
-            .onAppear { focused = true }
-        }
-        .presentationDetents([.medium])
-        .interactiveDismissDisabled(isSaving)
-    }
-
-    private func save() async {
-        let request = CreateCategoryRequest(name: name, parentId: parent?.id)
-        guard !isSaving, !request.name.isEmpty else { return }
-        isSaving = true
-        defer { isSaving = false }
-        do {
-            let response: CreateCategoryResponse = try await APIClient.shared.request(endpoint: .createCategory, body: request)
-            onCreated(response.data.category)
-            dismiss()
-        } catch {
-            guard !NetworkError.isCancellation(error) else { return }
-            failure = ProductEditDraft.message(for: error)
-        }
-    }
-}

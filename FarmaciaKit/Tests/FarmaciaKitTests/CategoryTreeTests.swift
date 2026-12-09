@@ -69,4 +69,39 @@ struct CategoryTreeTests {
         let top = String(decoding: try JSONEncoder().encode(CreateCategoryRequest(name: "Bebé", parentId: nil)), as: UTF8.self)
         #expect(!top.contains("parentId"))
     }
+
+    @Test("given a subcategory picked, it should be the product's category; else the category; else none")
+    func pickedId() {
+        #expect(CategoryTree.categoryId(category: "med", subcategory: "anal") == "anal")
+        #expect(CategoryTree.categoryId(category: "med", subcategory: "") == "med")
+        #expect(CategoryTree.categoryId(category: "", subcategory: "") == nil)
+    }
+
+    @Test("given Medicamentos or one of its subcategories, should be a medication category; otherwise not")
+    func medication() {
+        let tree = CategoryTree([
+            ProductCategory(id: "med", name: "medicamentos ", parentId: nil),
+            ProductCategory(id: "anal", name: "Analgésicos", parentId: "med"),
+            ProductCategory(id: "cur", name: "Curación", parentId: nil),
+        ])
+        #expect(tree.isMedication("med") && tree.isMedication("anal"))
+        #expect(!tree.isMedication("cur") && !tree.isMedication(nil) && !tree.isMedication("gone"))
+    }
+
+    @Test("given a subcategory just created under Medicamentos, should be a medication one; a new top-level one should not")
+    func addedMedication() {
+        let added = tree
+            .adding(ProductCategory(id: "jarabes", name: "Jarabes", parentId: "med"))
+            .adding(ProductCategory(id: "bebe", name: "Bebé", parentId: nil))
+        #expect(added.isMedication("jarabes"))
+        #expect(!added.isMedication("bebe"))
+    }
+
+    @Test("given a category just created, should pick it with no subcategory; a subcategory keeps its parent picked")
+    func picksAfterCreating() {
+        let top = ProductCategory(id: "bebe", name: "Bebé", parentId: nil)
+        let sub = ProductCategory(id: "jarabes", name: "Jarabes", parentId: "med")
+        #expect(CategoryTree.picks(afterCreating: top) == .init(category: "bebe", subcategory: ""))
+        #expect(CategoryTree.picks(afterCreating: sub) == .init(category: "med", subcategory: "jarabes"))
+    }
 }

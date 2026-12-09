@@ -26,6 +26,8 @@ struct MarginChips: View {
     let result: (margin: Double, profit: Double)?
     /// Drop the applied margin, keep the price.
     let onRelease: () -> Void
+    /// False where the screen shows the margin itself (Nuevo producto's Margen line).
+    var showsHeader = true
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -36,7 +38,7 @@ struct MarginChips: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.s) {
-            header
+            if showsHeader { header }
             grid
         }
     }

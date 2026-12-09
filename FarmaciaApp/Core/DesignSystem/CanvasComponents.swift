@@ -44,12 +44,7 @@ struct SectionHeader: View {
 
     var body: some View {
         HStack(spacing: DS.Spacing.s) {
-            Text(title)
-                .font(.caption2)
-                .fontWeight(.semibold)
-                .textCase(.uppercase)
-                .tracking(0.6)
-                .foregroundStyle(Color.ds.muted)
+            CapLabel(title)
                 .accessibilityAddTraits(.isHeader)
             Rectangle()
                 .fill(Color.ds.line)
@@ -95,6 +90,147 @@ struct DSRow<Trailing: View>: View {
 extension DSRow where Trailing == EmptyView {
     init(title: String, subtitle: String? = nil) {
         self.init(title: title, subtitle: subtitle) { EmptyView() }
+    }
+}
+
+/// The boards' `.cap`: an uppercase 11 px / 600 / 0.06em label in `muted`, over a field or as a section head.
+struct CapLabel: View {
+    let title: String
+    /// Darker while its field has focus (the boards' `.row:focus-within .cap`).
+    var isActive = false
+
+    init(_ title: String, isActive: Bool = false) {
+        self.title = title
+        self.isActive = isActive
+    }
+
+    var body: some View {
+        Text(title)
+            .font(.caption2)
+            .fontWeight(.semibold)
+            .textCase(.uppercase)
+            .tracking(0.6)
+            .foregroundStyle(isActive ? Color.ds.ink2 : Color.ds.muted)
+    }
+}
+
+/// The boards' `.row`: a cap label over its control, padded 10 / 12 / 6. The label is hidden from VoiceOver:
+/// each control carries its own.
+struct BoardCell<Content: View>: View {
+    let title: String
+    /// Its field has focus (or its picker is open): darker label, `boardFocus` tint.
+    var isActive = false
+    @ViewBuilder let content: Content
+
+    init(_ title: String, isActive: Bool = false, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.isActive = isActive
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            CapLabel(title, isActive: isActive)
+                .accessibilityHidden(true)
+            content
+        }
+        .padding(.top, 10)
+        .padding(.horizontal, DS.Space.s5)
+        .padding(.bottom, 6)
+        .frame(maxWidth: .infinity, minHeight: DS.minTapSize, alignment: .leading)
+        .boardFocus(isActive)
+    }
+}
+
+extension View {
+    /// The boards' focus tint (`sel` at 16%): a fresh money field, a focused or open cell.
+    func boardFocus(_ isOn: Bool, radius: CGFloat = 0) -> some View {
+        background(isOn ? Color.ds.sel.opacity(0.16) : .clear, in: .rect(cornerRadius: radius))
+    }
+}
+
+/// The boards' 0.5 pt `line2` rule between rows of a card.
+struct CardRule: View {
+    /// Between two cells side by side (Costo | Precio, Forma | Vía).
+    var vertical = false
+
+    var body: some View {
+        Rectangle()
+            .fill(Color.ds.line2)
+            .frame(width: vertical ? DS.hairline : nil, height: vertical ? nil : DS.hairline)
+            .accessibilityHidden(true)
+    }
+}
+
+/// The boards' option chip: a 32 pt pill inside a 44 pt tap target; picked = `ink` fill.
+struct BoardChip: View {
+    let title: String
+    let isOn: Bool
+    /// Stretch to share a row evenly (quick counts), instead of hugging the title (box chips).
+    var fills = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.footnote.weight(.semibold))
+                .monospacedDigit()
+                .lineLimit(1)
+                .padding(.horizontal, 11)
+                .frame(maxWidth: fills ? .infinity : nil, minHeight: 32)
+                .foregroundStyle(isOn ? Color.ds.card : Color.ds.ink2)
+                .background(isOn ? Color.ds.ink : Color.ds.card, in: .rect(cornerRadius: DS.Radius.chip))
+                .overlay {
+                    RoundedRectangle(cornerRadius: DS.Radius.chip)
+                        .strokeBorder(isOn ? .clear : Color.ds.line, lineWidth: DS.hairline)
+                }
+                .frame(minHeight: DS.minTapSize)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
+/// The boards' select: the value (faint when it's the placeholder) and a chevron; opens a menu.
+struct BoardMenu<Content: View>: View {
+    /// What VoiceOver reads before the value.
+    let label: String
+    let value: String
+    let isPlaceholder: Bool
+    /// The boards' filled 44 pt input look (principio unit, presentación unit) instead of a bare field.
+    var filled = false
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        Menu {
+            content
+        } label: {
+            HStack(spacing: DS.Space.s1) {
+                Text(value)
+                    .foregroundStyle(isPlaceholder ? Color.ds.faint : Color.ds.ink)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.caption2)
+                    .foregroundStyle(Color.ds.muted)
+            }
+            .padding(.horizontal, filled ? 10 : 0)
+            .frame(minHeight: DS.minTapSize)
+            .background(filled ? Color.ds.line2 : .clear, in: .rect(cornerRadius: DS.Radius.m))
+            .contentShape(.rect)
+        }
+        .accessibilityLabel(label)
+        .accessibilityValue(value)
+    }
+}
+
+extension View {
+    /// The boards' filled input: 44 pt tall, `line2` fill, radius 8.
+    func boardInput() -> some View {
+        padding(.horizontal, 10)
+            .frame(minHeight: DS.minTapSize)
+            .background(Color.ds.line2, in: .rect(cornerRadius: DS.Radius.m))
     }
 }
 

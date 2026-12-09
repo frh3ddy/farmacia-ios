@@ -279,3 +279,23 @@ struct MedicationLinkErrorTests {
         #expect(MedicationLink.failure(unlinking: refused("PRODUCT_ARCHIVED")) == "Este producto está archivado: ya no se edita.")
     }
 }
+
+// Editar of a linked medication: GET /products/:id sends `medicationDefinition` (read-only card).
+@Suite struct MedicationDefinitionCardTests {
+    @Test func decodesTheProductPayloadIgnoringOrder() throws {
+        let data = Data("""
+        {"id":"d1","name":"Paracetamol","form":"TABLET","route":"ORAL","strength":"500 mg",
+         "ingredients":[{"name":"Paracetamol","concentrationValue":500,"concentrationUnit":"mg","order":1},
+                        {"name":"Cafeína","concentrationValue":null,"concentrationUnit":null,"order":2}]}
+        """.utf8)
+        let def = try JSONDecoder().decode(MedicationDefinitionSummary.self, from: data)
+        #expect(def.detail == "Tableta · Oral · 500 mg")
+        #expect(def.ingredientLines == ["Paracetamol 500 mg", "Cafeína"])
+    }
+
+    @Test func decimalConcentrationKeepsItsFraction() {
+        let def = MedicationDefinitionSummary(id: "d", name: "x", form: "TABLET", route: "ORAL", strength: "",
+            ingredients: [.init(name: "Levotiroxina", concentrationValue: 0.5, concentrationUnit: "mg")])
+        #expect(def.ingredientLines == ["Levotiroxina 0.5 mg"])
+    }
+}

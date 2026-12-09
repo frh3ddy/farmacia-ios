@@ -14,6 +14,9 @@ struct MonthYearPicker: View {
     let title: String
     @Binding var value: MonthYear?
     var today = MonthYear(date: .now)
+    /// The boards' cell (Nuevo producto's Caducidad): cap label over "mes y año" and a calendar glyph, the whole
+    /// cell opens the wheels, tinted while they're open. Off: the Form row.
+    var boardStyle = false
     @State private var isOpen = false
     /// The expiry before the sheet opened: a swipe-away puts it back.
     @State private var before: MonthYear?
@@ -23,6 +26,61 @@ struct MonthYearPicker: View {
     private var years: ClosedRange<Int> { (today.year - 1)...(today.year + 10) }
 
     var body: some View {
+        if boardStyle { boardCell } else { formRow }
+    }
+
+    private var boardCell: some View {
+        HStack(spacing: 0) {
+            Button(action: open) {
+                VStack(alignment: .leading, spacing: 6) {
+                    CapLabel(title, isActive: isOpen)
+                    HStack(spacing: DS.Space.s3) {
+                        Text(value?.display() ?? "mes y año")
+                            .font(.subheadline.monospaced())
+                            .foregroundStyle(value == nil ? Color.ds.faint : Color.ds.ink)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        if value == nil {
+                            Image(systemName: "calendar")
+                                .font(.subheadline)
+                                .foregroundStyle(Color.ds.muted)
+                        }
+                    }
+                    .frame(minHeight: 30)
+                    if let warning = value?.expiredWarning(today: today) {
+                        Label(warning, systemImage: "exclamationmark.triangle.fill")
+                            .font(.caption)
+                            .foregroundStyle(Tone.caution.color)
+                    }
+                }
+                .padding(.top, 10)
+                .padding(.leading, DS.Space.s5)
+                .padding(.trailing, value == nil ? DS.Space.s5 : 0)
+                .padding(.bottom, 6)
+                .frame(maxWidth: .infinity, minHeight: DS.minTapSize, alignment: .leading)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(title)
+            .accessibilityValue(value?.display() ?? "Sin caducidad")
+            if value != nil {
+                Button("Quitar caducidad", systemImage: "xmark.circle.fill", action: clear)
+                    .labelStyle(.iconOnly)
+                    .foregroundStyle(Color.ds.faint)
+                    .frame(width: DS.minTapSize, height: DS.minTapSize)
+                    .contentShape(.rect)
+                    .buttonStyle(.borderless)
+            }
+        }
+        .boardFocus(isOpen)
+        .sheet(isPresented: $isOpen, onDismiss: closed) {
+            panel
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
+    }
+
+    @ViewBuilder
+    private var formRow: some View {
         LabeledContent(title) {
             HStack(spacing: DS.Spacing.s) {
                 Button(value?.display() ?? "Elegir", action: open)

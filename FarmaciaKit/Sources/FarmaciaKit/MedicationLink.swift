@@ -28,8 +28,8 @@ public struct ActiveIngredientsResponse: Decodable, Sendable {
     public let activeIngredients: [ActiveIngredient]
 }
 
-public struct MedicationDefinitionSummary: Decodable, Identifiable, Equatable, Hashable, Sendable {
-    public struct Ingredient: Decodable, Equatable, Hashable, Sendable {
+public struct MedicationDefinitionSummary: Codable, Identifiable, Equatable, Hashable, Sendable {
+    public struct Ingredient: Codable, Equatable, Hashable, Sendable {
         public let name: String
         public let concentrationValue: Double?
         public let concentrationUnit: String?
@@ -49,6 +49,15 @@ public struct MedicationDefinitionSummary: Decodable, Identifiable, Equatable, H
         self.route = route
         self.strength = strength
         self.ingredients = ingredients
+    }
+
+    /// "Paracetamol 500 mg" per ingredient; the amount is left off when the definition has none.
+    public var ingredientLines: [String] {
+        ingredients.map { ingredient in
+            guard let value = ingredient.concentrationValue else { return ingredient.name }
+            let amount = value.formatted(.number.grouping(.never).precision(.fractionLength(0...4)).locale(Locale(identifier: "en_US")))
+            return [ingredient.name, amount, ingredient.concentrationUnit ?? ""].filter { !$0.isEmpty }.joined(separator: " ")
+        }
     }
 
     /// "Tableta · Oral · 500 mg".
@@ -159,7 +168,7 @@ public struct MedicationLinkDraft: Equatable, Sendable {
     public mutating func add(name: String, matching all: [ActiveIngredient]) {
         let typed = Self.fold(name)
         guard !typed.isEmpty else { return }
-        if let known = all.first(where: { ([$0.name] + $0.aliases).contains { Self.fold($0) == typed } }) {
+        if let known = Self.known(name, in: all) {
             add(known)
             return
         }
@@ -231,8 +240,14 @@ public struct MedicationLinkDraft: Equatable, Sendable {
             .prefix(6))
     }
 
+    /// The listed ingredient whose name or an alias is `name` (any case or accent).
+    static func known(_ name: String, in all: [ActiveIngredient]) -> ActiveIngredient? {
+        let typed = fold(name)
+        return typed.isEmpty ? nil : all.first { ([$0.name] + $0.aliases).contains { fold($0) == typed } }
+    }
+
     private static func trimmed(_ s: String) -> String { s.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private static func fold(_ s: String) -> String {
+    static func fold(_ s: String) -> String {
         trimmed(s).folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil).lowercased()
     }
 }

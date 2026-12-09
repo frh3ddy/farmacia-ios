@@ -19,8 +19,26 @@ class CreateProductViewModel: ObservableObject {
     /// The initial stock's lote and caducidad; sent only with stock.
     @Published var batchNumber = ""
     @Published var expiryMonth: MonthYear?
+    /// Categoría / Subcategoría ("" = none); the category is the subcategory when one is picked.
+    @Published var categoryPick = ""
+    @Published var subcategoryPick = ""
+    @Published var tree: CategoryTree?
+    /// Información del medicamento: sent only under a medication category.
+    @Published var medicationInfo = MedicationInfoDraft()
+    @Published var forms = MedicationLabels.forms
+    @Published var routes = MedicationLabels.routes
+    /// Información del producto: any other category (FarmaciaKit `NewProductInfoDraft`), owner only.
+    @Published var productInfo = NewProductInfoDraft()
+    /// GET /products/attribute-keys for the category, for the card's key chips.
+    @Published var attributeKeys: [String] = []
+    /// Turns a principio typed by an alias into the listed one; empty when the list can't load.
+    private var knownIngredients: [ActiveIngredient] = []
     /// One per product being created: a retry (or the offline queue's replay) of this create reuses it.
     let clientRequestId = UUID().uuidString
+
+    var categoryId: String? { CategoryTree.categoryId(category: categoryPick, subcategory: subcategoryPick) }
+
+    var isMedicationCategory: Bool { tree?.isMedication(categoryId) ?? false }
 
     // State
     @Published var isSubmitting = false
@@ -46,6 +64,51 @@ class CreateProductViewModel: ObservableObject {
         } catch {
             // Optional — the picker just shows empty if this fails.
             print("Failed to load suppliers: \(error)")
+        }
+    }
+
+    /// Quiet on failure: the pickers just don't show.
+    func loadCategories() async {
+        guard let response: ProductCategoriesResponse = try? await apiClient.request(endpoint: .productCategories) else { return }
+        tree = CategoryTree(response.categories)
+    }
+
+    /// "+ Nueva categoría/subcategoría" created one: add it to the pickers and pick it (a subcategory keeps its
+    /// category, which is already the picked one).
+    func addCategory(_ created: ProductCategory) {
+        tree = tree?.adding(created)
+        let picks = CategoryTree.picks(afterCreating: created)
+        categoryPick = picks.category
+        subcategoryPick = picks.subcategory
+    }
+
+    /// The card's fields follow the picked category and subcategory (by name: the board's ATTRS table).
+    func useInfoTemplate() {
+        let category = tree?.categories.first { $0.id == categoryPick }?.name
+        let subcategory = tree?.subcategories(of: categoryPick).first { $0.id == subcategoryPick }?.name
+        productInfo.useTemplate(category: category, subcategory: subcategory)
+    }
+
+    /// The key chips; quiet on failure (the board's own chips show instead).
+    func loadAttributeKeys() async {
+        guard let categoryId else { attributeKeys = []; return }
+        do {
+            let response: AttributeKeysResponse = try await apiClient.request(
+                endpoint: .productAttributeKeys, queryParams: ["categoryId": categoryId])
+            attributeKeys = response.data.keys.map(\.key)
+        } catch {
+            if !NetworkError.isCancellation(error) { attributeKeys = [] }
+        }
+    }
+
+    /// Forms, routes and the ingredient list for the medicine card; a failed call keeps the documented lists.
+    func loadMedicationLists() async {
+        async let options: MedicationOptionsResponse? = try? apiClient.request(endpoint: .medicationOptions)
+        let ingredients: ActiveIngredientsResponse? = try? await apiClient.request(endpoint: .activeIngredients)
+        knownIngredients = ingredients?.activeIngredients ?? []
+        if let options = await options, !options.data.forms.isEmpty, !options.data.routes.isEmpty {
+            forms = options.data.forms
+            routes = options.data.routes
         }
     }
 
@@ -80,6 +143,8 @@ class CreateProductViewModel: ObservableObject {
         draft.soldAtAllLocations = soldAtAllLocations
         draft.supplierId = selectedSupplier?.id
         draft.hasPhoto = hasPhoto
+        draft.categoryId = categoryId
+        draft.hasMedicationInfo = !medicationInfo.isEmpty
         return draft
     }
 
@@ -89,9 +154,21 @@ class CreateProductViewModel: ObservableObject {
     /// a name and a price; a quantity creates initial stock and then needs its cost.
     var issues: [ProductDraft.Issue] { draft(hasPhoto: false).issues }
 
+    /// The bottom bar's "Falta: nombre · precio"; nil when ready.
+    var missingLine: String? { draft(hasPhoto: false).missingLine }
+    var syncNote: String { draft(hasPhoto: false).syncNote }
+    /// The initial lot's value at cost, or "falta costo".
+    var lotValue: String { draft(hasPhoto: false).lotValue }
+
+    func locationNote(stores: [String], current: String?) -> String {
+        draft(hasPhoto: false).locationNote(stores: stores, current: current)
+    }
+
     // MARK: - Actions
     
-    func createProduct(locationId: String, image: UIImage? = nil) async {
+    /// `info`: Información del producto when its card is shown. Its marca goes in the create; the rest is saved after
+    /// it (`saveInfo`).
+    func createProduct(locationId: String, image: UIImage? = nil, info: NewProductInfoDraft? = nil) async {
         isSubmitting = true
         let createsStock = draft(hasPhoto: false).createsInitialStock
         
@@ -110,7 +187,10 @@ class CreateProductViewModel: ObservableObject {
                 soldAtAllLocations: soldAtAllLocations,
                 batchNumber: batchNumber,
                 expiryDate: expiryMonth?.firstDay(),
-                clientRequestId: clientRequestId
+                clientRequestId: clientRequestId,
+                categoryId: categoryId,
+                medicationInfo: medicationInfo.body(categoryId: categoryId, in: tree, known: knownIngredients),
+                brandName: info?.labName
             )
             
             let response: APIResponse<CreateProductResponse> = try await apiClient.request(
@@ -120,7 +200,10 @@ class CreateProductViewModel: ObservableObject {
             
             let data = try response.requireData()
             createdProduct = data.product
-            
+            // The product exists either way: a failed info save is reported, never undoes the create.
+            let infoNote = await saveInfo(info, productId: data.product.id)
+                ? "" : " No se guardó la información del producto (piezas, color, atributos): agrégala desde Editar."
+
             // Upload image if one was selected (resized to 1600px ceiling first)
             if let image = image, let imageData = image.jpegDataForUpload() {
                 do {
@@ -139,7 +222,7 @@ class CreateProductViewModel: ObservableObject {
                     }
                 } catch {
                     print("Failed to upload product image: \(error)")
-                    successMessage = "\"\(name)\" se creó, pero no se pudo subir la foto. Agrégala desde el producto."
+                    successMessage = "\"\(name)\" se creó, pero no se pudo subir la foto. Agrégala desde el producto." + infoNote
                     showSuccess = true
                     isSubmitting = false
                     return
@@ -147,7 +230,10 @@ class CreateProductViewModel: ObservableObject {
             }
 
             if syncToSquare && !data.squareSynced {
-                successMessage = "\"\(name)\" se creó, pero no se pudo agregar a Square POS: por ahora solo existe en la app."
+                successMessage = "\"\(name)\" se creó, pero no se pudo agregar a Square POS: por ahora solo existe en la app." + infoNote
+                showSuccess = true
+            } else if !infoNote.isEmpty {
+                successMessage = "\"\(name)\" se creó." + infoNote
                 showSuccess = true
             } else {
                 isDone = true
@@ -169,6 +255,11 @@ class CreateProductViewModel: ObservableObject {
                     message += "\n\nLa foto no se pudo guardar: agrégala desde el producto cuando ya aparezca en la lista."
                 }
             }
+            // The info's PATCH and PUT are edits, which the queue never holds (OfflineReplay): the marca rides in
+            // the create, the rest can't wait for it.
+            if let info, info.update != nil || !info.attributes.isEmpty {
+                message += "\n\nLa información del producto (piezas, color, atributos) no se guarda sin conexión: agrégala desde Editar cuando aparezca."
+            }
             successMessage = "Sin conexión. " + message
             showSuccess = true
         } catch let error as NetworkError {
@@ -180,5 +271,28 @@ class CreateProductViewModel: ObservableObject {
         }
         
         isSubmitting = false
+    }
+
+    /// After the create: PATCH medida / estéril / piezas, then PUT the attributes (owner calls, like Editar's).
+    /// False when either failed; each is tried so one failure doesn't drop the other.
+    private func saveInfo(_ info: NewProductInfoDraft?, productId: String) async -> Bool {
+        guard let info else { return true }
+        var saved = true
+        if let update = info.update {
+            do {
+                try await apiClient.requestVoid(endpoint: .updateProduct(id: productId), body: update)
+            } catch {
+                saved = false
+            }
+        }
+        if !info.attributes.isEmpty {
+            do {
+                let _: ProductAttributesResponse = try await apiClient.request(
+                    endpoint: .setProductAttributes(id: productId), body: ProductAttributesRequest(attributes: info.attributes))
+            } catch {
+                saved = false
+            }
+        }
+        return saved
     }
 }

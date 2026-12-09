@@ -82,4 +82,83 @@ struct CreateProductRequestTests {
         let body = try json(stocked(batchNumber: String(repeating: "A", count: 130), expiry: nil))
         #expect((body["batchNumber"] as? String)?.count == 100)
     }
+
+    private func medicine(_ info: MedicationInfoDraft.Body?, categoryId: String? = "med") -> CreateProductRequest {
+        CreateProductRequest(name: "Tempra 500 mg 20 tabletas", sku: nil, description: nil, sellingPrice: 45, costPrice: nil,
+                             initialStock: nil, supplierId: nil, locationId: "centro", syncToSquare: true,
+                             clientRequestId: "id", categoryId: categoryId, medicationInfo: info)
+    }
+
+    @Test("given a category, should send its categoryId; given none, should leave it out")
+    func categoryId() throws {
+        #expect(try json(medicine(nil))["categoryId"] as? String == "med")
+        #expect(try json(medicine(nil, categoryId: nil))["categoryId"] == nil)
+    }
+
+    @Test("given a medicine with a definition, should send medication and manualName so the typed name stays")
+    func medication() throws {
+        var draft = MedicationInfoDraft()
+        draft.rows[0].name = "Paracetamol"
+        draft.rows[0].dose = "0.5"
+        draft.rows[0].unit = "g"
+        draft.form = "TABLET"
+        draft.route = "ORAL"
+        draft.lab = "Genomma"
+        draft.brands = "Tempra"
+        draft.count = "20"
+        let body = try json(medicine(draft.body()))
+        #expect(body["manualName"] as? String == "Tempra 500 mg 20 tabletas")
+        #expect(body["labName"] as? String == "Genomma")
+        #expect(body["searchAliases"] as? [String] == ["Tempra"])
+        #expect(body["manualPresentation"] as? String == "20 tabletas")
+        let medication = try #require(body["medication"] as? [String: Any])
+        #expect(medication["form"] as? String == "TABLET" && medication["route"] as? String == "ORAL")
+        #expect(medication["strength"] as? String == "0.5g")
+        let ingredient = try #require((medication["activeIngredients"] as? [[String: Any]])?.first)
+        #expect(ingredient["name"] as? String == "Paracetamol")
+        #expect(ingredient["concentrationValue"] as? Double == 0.5)
+        #expect(ingredient["concentrationUnit"] as? String == "g")
+    }
+
+    @Test("given medicine info without a definition, should send no medication and no manualName")
+    func noDefinition() throws {
+        var draft = MedicationInfoDraft()
+        draft.lab = "Genomma"
+        let body = try json(medicine(draft.body()))
+        #expect(body["medication"] == nil && body["manualName"] == nil)
+        #expect(body["labName"] as? String == "Genomma")
+        #expect(body["presentation"] == nil)
+    }
+
+    @Test("given a presentación without a definition, should also send it as presentation: the server only reads manualPresentation with one")
+    func presentationWithoutDefinition() throws {
+        var draft = MedicationInfoDraft()
+        draft.toggleBox("Caja")
+        draft.count = "20"
+        draft.form = "TABLET"
+        #expect(try json(medicine(draft.body()))["presentation"] as? String == "Caja c/20 tabletas")
+        draft.route = "ORAL"
+        draft.rows[0].name = "Paracetamol"
+        draft.rows[0].dose = "500"
+        let body = try json(medicine(draft.body()))
+        #expect(body["presentation"] == nil && body["manualPresentation"] as? String == "Caja c/20 tabletas")
+    }
+
+    @Test("given no medicine info, should send none of its fields")
+    func noMedicineInfo() throws {
+        let body = try json(medicine(nil))
+        for key in ["medication", "manualName", "labName", "searchAliases", "manualPresentation"] {
+            #expect(body[key] == nil, "\(key)")
+        }
+    }
+
+    @Test("given a non-medicine product's marca, should send it as labName (found or created, as Editar's Marca)")
+    func brandName() throws {
+        let request = CreateProductRequest(name: "Cepillo Colgate", sku: nil, description: nil, sellingPrice: 30, costPrice: nil,
+                                           initialStock: nil, supplierId: nil, locationId: "centro", syncToSquare: true,
+                                           clientRequestId: "id", categoryId: "acc", brandName: "Colgate")
+        let body = try json(request)
+        #expect(body["labName"] as? String == "Colgate")
+        #expect(body["medication"] == nil && body["manualName"] == nil)
+    }
 }

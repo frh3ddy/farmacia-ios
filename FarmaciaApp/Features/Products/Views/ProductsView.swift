@@ -239,7 +239,7 @@ struct ProductsView: View {
                 async let aging: () = loadAgingData()
                 _ = await (products, aging)
             }
-            .sheet(item: $sheet) { sheet in
+            .fullScreenCover(item: $sheet) { sheet in
                 switch sheet {
                 case .newProduct:
                     CreateProductView(onCreated: viewModel.upsertProduct)

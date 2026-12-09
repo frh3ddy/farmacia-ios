@@ -4,11 +4,11 @@ import FarmaciaKit
 
 // MARK: - Create Product View
 //
-// Layout (tasks/inventory-forms-redesign-epic.md): photo beside the name (as in
-// Contacts) → Precio (cost → margin → price) → Identificación → Inventario
-// inicial → Disponibilidad → Descripción. Required sections have no marker;
-// optional ones say "Opcional". One action at the bottom, always enabled;
-// what's missing shows on the field after a tap.
+// Board: docs/design/boards/NewProduct.dc.html, card for card on the paper canvas: Escaneado banner (or the
+// Código de barras field) → Nombre + FOTO → Costo · MXN | Precio + Margen → Inventario inicial →
+// "Más detalles · opcional": Categoría | Subcategoría, Información del medicamento / del producto, SKU +
+// Descripción → Sucursales y Square (folded: Vender en todas las sucursales / Sincronizar con Square). Bottom bar: "Falta: …" and Guardar producto (looks disabled until ready, but a
+// tap still shows what's missing on the fields).
 // Presentation rules:
 //   - The photo flow (camera/library → crop → preview) is FarmaciaKit
 //     `PhotoFlow` on one full-screen cover (`.productPhotoFlow`), shared with
@@ -16,7 +16,7 @@ import FarmaciaKit
 //   - The photo source is a `Menu` (no dialog to animate away before the camera
 //     or library can open).
 //   - The supplier is chosen by a push, not a sheet. The barcode scanner sheet
-//     hangs off its own row, away from the photo flow's presentations.
+//     hangs off its own card, away from the photo flow's presentations.
 
 struct CreateProductView: View {
     @EnvironmentObject var authManager: AuthManager
@@ -41,11 +41,25 @@ struct CreateProductView: View {
     @State private var showDiscardConfirmation = false
     @State private var showScanner = false
     @State private var showLotScanner = false
+    /// Editar on the Escaneado banner: the scanned code becomes a field.
+    @State private var editsBarcode = false
 
     /// The margin chip picked; the price follows the cost while it's on.
     @State private var marginPick = MarginPick()
-    /// Failed taps on Crear: errors show from the first one; each one shakes.
+    /// Información del medicamento: opens when a medication category is picked, closes for another.
+    @State private var medicationExpanded = false
+    /// Both switches start on, so the card starts folded and says what they are set to.
+    @State private var availabilityExpanded = false
+    /// Información del producto: open by default (the board).
+    @State private var productInfoExpanded = true
+    /// "+ Nueva categoría" (no parent) or "+ Nueva subcategoría" (the picked category).
+    @State private var addsCategory = false
+    @State private var newCategoryParent: ProductCategory?
+    /// Failed taps on Guardar: errors show from the first one; each one shakes.
     @State private var attempts = 0
+
+    /// The board's 90 pt quantity and "uds" columns, scaled with Dynamic Type.
+    @ScaledMetric private var quantityWidth: CGFloat = 90
 
     /// Anything entered (photo included): the sheet can't be swiped away and
     /// Cancelar asks before discarding it.
@@ -55,13 +69,33 @@ struct CreateProductView: View {
 
     private enum Field: Hashable {
         case name, unitCost, sellingPrice, sku, gtin, quantity, batchNumber, description
+        case medication(MedicationInfoDraft.Field)
+        case info(NewProductInfoDraft.Field)
     }
     @FocusState private var focusedField: Field?
 
-    /// Top to bottom, skipping Inventario inicial when it's hidden.
+    /// Top to bottom, as the board: barcode (when it's a field), name, cost, price, stock, SKU, description.
     private var focusOrder: FocusOrder<Field> {
-        FocusOrder([.name, .unitCost, .sellingPrice, .sku, .gtin] + (showsInitialStock ? [.quantity] + (createsStock ? [.batchNumber] : []) : []) + [.description])
+        FocusOrder((showsBarcodeField ? [.gtin] : []) + [.name, .unitCost, .sellingPrice]
+            + (showsInitialStock ? [.quantity] + (createsStock ? [.batchNumber] : []) : [])
+            + (showsMedicationCard && medicationExpanded ? viewModel.medicationInfo.fieldOrder.map(Field.medication) : [])
+            + (showsProductInfoCard && productInfoExpanded ? viewModel.productInfo.fieldOrder.map(Field.info) : [])
+            + [.sku, .description])
     }
+
+    /// Only once a medication category is chosen (Fredy: nothing to show until then). Not when the categories
+    /// failed to load either: the card is only sent under a medication category.
+    private var showsMedicationCard: Bool {
+        viewModel.tree != nil && viewModel.isMedicationCategory
+    }
+
+    /// Any other category, once one is chosen (none until then, Fredy). Owner only: its PATCH and attributes are
+    /// owner calls (the marca alone would ride in the create, but a card of one field isn't the board).
+    private var showsProductInfoCard: Bool {
+        viewModel.tree != nil && viewModel.categoryId != nil && !viewModel.isMedicationCategory && authManager.isOwner
+    }
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private func field(for issue: ProductDraft.Issue) -> Field {
         switch issue {
@@ -78,12 +112,19 @@ struct CreateProductView: View {
         return viewModel.issues.first { self.field(for: $0) == field }?.message
     }
 
+    /// What keeps Información del producto from saving (shown on the card).
+    private var infoError: String? { showsProductInfoCard ? viewModel.productInfo.error : nil }
+
     private var createsStock: Bool { (viewModel.initialStock ?? 0) > 0 }
+
+    /// Opened from a scan with the code untouched: the Escaneado banner instead of the field.
+    private var showsBarcodeField: Bool { scannedCode == nil || editsBarcode }
 
     // Optional prefilled barcode (from the scanner) — seeded directly into the
     // StateObject at construction time rather than via .onAppear, since
     // .onAppear on a Form inside a freshly-presented sheet doesn't reliably
     // fire in time on the very first presentation.
+    private let scannedCode: String?
     /// The created product, so the list it was opened from shows it right
     /// away (ProductsViewModel.insertProduct).
     private let onCreated: ((Product) -> Void)?
@@ -98,6 +139,7 @@ struct CreateProductView: View {
 
     init(prefillBarcode: String? = nil, showsInitialStock: Bool = true,
          onCreated: ((Product) -> Void)? = nil, onClose: ((Product?, Double?) -> Void)? = nil) {
+        self.scannedCode = prefillBarcode?.isEmpty == false ? prefillBarcode : nil
         self.showsInitialStock = showsInitialStock
         self.onCreated = onCreated
         self.onClose = onClose
@@ -110,38 +152,53 @@ struct CreateProductView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                identitySection
-                priceSection
-                identificationSection
-                if showsInitialStock { initialStockSection }
+            ScrollView {
+                VStack(spacing: DS.Space.rowGap) {
+                    if showsBarcodeField { barcodeCard } else { scannedBanner }
+                    nameCard
+                    priceCard
+                    if showsInitialStock { stockCard }
 
-                Section {
-                    Toggle("Vender en todas las sucursales", isOn: $viewModel.soldAtAllLocations)
-                    Toggle("Sincronizar con Square", isOn: $viewModel.syncToSquare)
-                } header: {
-                    Text("Disponibilidad")
-                } footer: {
-                    Text(availabilityFooter)
+                    SectionHeader("Más detalles · opcional")
+                        .padding(.top, -DS.Space.s1)
+                    categoryCard
+                    if showsMedicationCard {
+                        MedicationInfoCard(
+                            draft: $viewModel.medicationInfo,
+                            isExpanded: $medicationExpanded,
+                            forms: viewModel.forms,
+                            routes: viewModel.routes,
+                            footer: nil,
+                            focus: $focusedField,
+                            field: Field.medication
+                        )
+                    }
+                    if showsProductInfoCard {
+                        ProductInfoCard(
+                            draft: $viewModel.productInfo,
+                            isExpanded: $productInfoExpanded,
+                            keys: viewModel.attributeKeys,
+                            focus: $focusedField,
+                            field: Field.info
+                        )
+                    }
+                    skuAndDescriptionCard
+                    availabilityCard
                 }
-
-                Section {
-                    TextField("Descripción", text: $viewModel.description, prompt: Text("Presentación, uso, notas"), axis: .vertical)
-                        .lineLimit(2...4)
-                        .formField(.description, focus: $focusedField)
-                } header: {
-                    OptionalHeader(title: "Descripción")
-                }
+                .padding(.horizontal, DS.Space.gutterDetail)
+                .padding(.top, 6)
             }
+            .background(Color.ds.paper)
             .disabled(viewModel.isSubmitting || viewModel.isDone)
-            .storeStrip()
             .primaryActionBar(PrimaryActionBar(
-                title: "Crear producto",
+                title: "Guardar producto",
                 doneTitle: "Producto creado",
-                summary: attempts > 0 && !viewModel.issues.isEmpty ? "Revisa los campos marcados" : nil,
-                summaryTone: .critical,
+                summary: viewModel.missingLine ?? infoError,
+                summaryTone: attempts > 0 ? .critical : .neutral,
                 isSubmitting: viewModel.isSubmitting,
                 isDone: viewModel.isDone,
+                isReady: viewModel.issues.isEmpty && infoError == nil,
+                ink: true,
                 action: submit
             ))
             .sensoryFeedback(.error, trigger: attempts)
@@ -166,6 +223,16 @@ struct CreateProductView: View {
             }
             .task {
                 await viewModel.loadSuppliers()
+            }
+            .task { await viewModel.loadCategories() }
+            .task { await viewModel.loadMedicationLists() }
+            // A new category starts without a subcategory.
+            .onChange(of: viewModel.categoryPick) { viewModel.subcategoryPick = "" }
+            .onChange(of: viewModel.isMedicationCategory) { _, isMedication in medicationExpanded = isMedication }
+            .onChange(of: viewModel.categoryId, initial: true) { viewModel.useInfoTemplate() }
+            .onChange(of: viewModel.tree) { viewModel.useInfoTemplate() }
+            .task(id: showsProductInfoCard ? viewModel.categoryId : nil) {
+                if showsProductInfoCard { await viewModel.loadAttributeKeys() }
             }
             // Load Apple Intelligence now, so the first photo isn't lost to a cold start.
             .task { ModelProductNamer.prewarm() }
@@ -210,7 +277,11 @@ struct CreateProductView: View {
                 Text(viewModel.successMessage)
             }
         }
-        // On the NavigationStack: the Form already hosts the photo flow's cover, and
+        // On the NavigationStack, not the category card (stacked presentations: see the project note).
+        .sheet(isPresented: $addsCategory) {
+            NewCategorySheet(parent: newCategoryParent) { viewModel.addCategory($0) }
+        }
+        // On the NavigationStack: the scroll view already hosts the photo flow's cover, and
         // a cover presented from a Form cell closes right away (see ReceiveInventoryFormView).
         .fullScreenCover(isPresented: $showLotScanner) {
             LotScannerView { scan in
@@ -221,7 +292,7 @@ struct CreateProductView: View {
         // On the NavigationStack, not the Cancelar button: attached to the button,
         // iOS 26 shrinks the dialog back into it before the sheet may start
         // closing — a half-second stall after Descartar (measured on device).
-        // Not on the Form either: it already hosts other presentations.
+        // Not on the scroll view either: it already hosts other presentations.
         .confirmationDialog(
             "¿Descartar producto?",
             isPresented: $showDiscardConfirmation,
@@ -234,118 +305,171 @@ struct CreateProductView: View {
         }
     }
 
-    /// What the Disponibilidad switches mean, for the choices made.
-    private var availabilityFooter: String {
-        var lines: [String] = []
-        if !viewModel.soldAtAllLocations {
-            lines.append("Solo se vende en esta sucursal; no aparece en las demás.")
-        }
-        lines.append(viewModel.syncToSquare
-            ? "Aparece en Square POS para venderse."
-            : "Solo se lleva aquí; no aparece en Square POS.")
-        return lines.joined(separator: " ")
+    // MARK: - Código de barras
+
+    /// Side by side; stacked at accessibility text sizes.
+    private var rowLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 0))
     }
 
-    // MARK: - Sections
+    private var scannedBanner: some View {
+        let stacked = dynamicTypeSize.isAccessibilitySize
+        return AnyLayout(stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Space.s1))
+                                 : AnyLayout(HStackLayout(spacing: DS.Space.s4 - 1))) {
+            Image(systemName: "barcode.viewfinder")
+                .font(.footnote)
+                .foregroundStyle(Color.ds.muted)
+                .accessibilityHidden(true)
+            CapLabel("Escaneado")
+            Text(viewModel.gtin)
+                .font(.footnote.monospaced().weight(.medium))
+                .foregroundStyle(Color.ds.ink)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button("Editar") {
+                editsBarcode = true
+                // The field exists on the next update; focus it then.
+                Task { focusedField = .gtin }
+            }
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(Color.ds.ink)
+            .padding(.horizontal, 10)
+            .frame(minHeight: DS.minTapSize)
+            .contentShape(.rect)
+            .buttonStyle(.plain)
+            .accessibilityLabel("Editar código de barras")
+        }
+        .padding(.leading, DS.Space.s5)
+        .padding(.trailing, 2)
+        .padding(.vertical, stacked ? DS.Space.s3 : 0)
+        .frame(minHeight: DS.minTapSize)
+        .dsCardBackground()
+        .accessibilityElement(children: .contain)
+    }
 
-    private var identitySection: some View {
-        Section {
-            HStack(alignment: .top, spacing: DS.Spacing.m) {
-                photoButton
-
-                VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-                    // Wraps and grows, so a long medicine name stays readable.
-                    // Return moves on instead of adding a line break.
-                    TextField("Nombre", text: $viewModel.name, prompt: Text("Nombre del producto"), axis: .vertical)
-                        .font(.title3.weight(.semibold))
-                        .textInputAutocapitalization(.words)
-                        .formField(.name, focus: $focusedField)
-                        .onChange(of: viewModel.name) { _, name in
-                            guard name.contains("\n") else { return }
-                            viewModel.name = name.replacing("\n", with: "")
-                            focusedField = .unitCost
-                        }
-
-                    if isReadingPhoto {
-                        Label("Leyendo foto…", systemImage: "text.viewfinder")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    } else if let nameSuggestion {
-                        // Borderless: in a Form row, a plain button would make the whole row tappable.
-                        Button("Sugerencia: \(nameSuggestion) · Usar", systemImage: "sparkles") {
-                            viewModel.name = nameSuggestion
-                            // Still the photo's guess: the next photo may replace it.
-                            autoFilledName = nameSuggestion
-                            self.nameSuggestion = nil
-                        }
-                        .font(.caption)
-                        .buttonStyle(.borderless)
-                    }
-
-                    if let hint = ProductName.lengthHint(viewModel.name) {
-                        Text(hint.text)
-                            .font(.caption)
-                            .monospacedDigit()
-                            .foregroundStyle(hint.tone == .neutral ? .secondary : hint.tone.color)
-                    }
+    private var barcodeCard: some View {
+        BoardCell("Código de barras") {
+            HStack(spacing: DS.Space.s3 + 1) {
+                TextField("Código de barras", text: $viewModel.gtin, prompt: Text("Escanear o escribir"))
+                    .keyboardType(.numberPad)
+                    .monospaced()
+                    .frame(minHeight: 30)
+                    .formField(.gtin, focus: $focusedField)
+                Button {
+                    focusedField = nil
+                    showScanner = true
+                } label: {
+                    Label("Escanear", systemImage: "barcode.viewfinder")
+                        .font(.footnote.weight(.semibold))
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: DS.minTapSize)
+                        .foregroundStyle(Color.ds.card)
+                        .background(Color.ds.ink, in: .rect(cornerRadius: DS.Radius.ctl))
                 }
-                .frame(minHeight: 64, alignment: .center)
+                .buttonStyle(.plain)
+                .accessibilityLabel("Escanear código de barras")
+            }
+            .fieldError(error(.gtin), shake: attempts, field: Field.gtin)
+        }
+        .padding(.bottom, 4)
+        .dsCardBackground()
+        // On this card, not the scroll view: the scroll view hosts the photo flow's cover.
+        .sheet(isPresented: $showScanner) { barcodeScanner }
+    }
+
+    // MARK: - Nombre + foto
+
+    private var nameCard: some View {
+        HStack(alignment: .top, spacing: DS.Space.s5) {
+            VStack(alignment: .leading, spacing: 6) {
+                CapLabel("Nombre")
+                    .accessibilityHidden(true)
+                // Wraps and grows, so a long medicine name stays readable.
+                // Return moves on instead of adding a line break.
+                TextField("Nombre", text: $viewModel.name,
+                          prompt: Text("Como aparece en el ticket, con presentación"), axis: .vertical)
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(Color.ds.ink)
+                    .lineLimit(2...)
+                    .textInputAutocapitalization(.words)
+                    .formField(.name, focus: $focusedField)
+                    .onChange(of: viewModel.name) { _, name in
+                        guard name.contains("\n") else { return }
+                        viewModel.name = name.replacing("\n", with: "")
+                        focusedField = .unitCost
+                    }
+
+                if isReadingPhoto {
+                    Label("Leyendo foto…", systemImage: "text.viewfinder")
+                        .font(.caption)
+                        .foregroundStyle(Color.ds.muted)
+                } else if let nameSuggestion {
+                    Button("Sugerencia: \(nameSuggestion) · Usar", systemImage: "sparkles") {
+                        viewModel.name = nameSuggestion
+                        // Still the photo's guess: the next photo may replace it.
+                        autoFilledName = nameSuggestion
+                        self.nameSuggestion = nil
+                    }
+                    .font(.caption)
+                    .buttonStyle(.borderless)
+                }
+
+                if let hint = ProductName.lengthHint(viewModel.name) {
+                    Text(hint.text)
+                        .font(.caption)
+                        .monospacedDigit()
+                        .foregroundStyle(hint.tone == .neutral ? Color.ds.muted : hint.tone.color)
+                }
             }
             .fieldError(error(.name), shake: attempts, field: Field.name)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            photoButton
         }
+        .padding(DS.Space.s5)
+        .dsCardBackground()
     }
 
-    private var priceSection: some View {
-        Section {
-            AmountField(
-                "Costo por unidad",
-                prefix: "$",
-                unit: "MXN",
-                value: $viewModel.costPrice,
-                focus: $focusedField,
-                field: .unitCost
-            )
-            .fieldError(error(.unitCost), shake: attempts, field: Field.unitCost)
+    // MARK: - Costo | Precio + Margen
 
-            if let cost = viewModel.costPrice, cost > 0 {
-                    MarginChips(
-                        options: PriceSuggestion.chips.map { margin in
-                            .init(label: "\(Int(margin))%", margin: margin,
-                                  price: PriceSuggestion.price(cost: cost, marginPercent: margin))
-                        },
-                        selected: marginPick.selected,
-                        onSelect: { margin in
-                            marginPick.selected = margin
-                            viewModel.sellingPrice = marginPick.price(forCost: cost)
-                        },
-                        onOther: {
-                            marginPick.selected = nil
-                            focusedField = .sellingPrice
-                        },
-                        result: viewModel.sellingPrice.flatMap { price in
-                            Margin.percent(price: price, cost: cost).map { ($0, price - cost) }
-                        },
-                        onRelease: { marginPick.selected = nil }
-                    )
-                    .transition(.opacity)
+    private var priceCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 0) {
+                moneyCell("Costo · MXN", spoken: "Costo", value: $viewModel.costPrice, field: .unitCost)
+                CardRule(vertical: true)
+                moneyCell("Precio", spoken: "Precio", value: $viewModel.sellingPrice, field: .sellingPrice)
             }
-
-            AmountField(
-                "Precio de venta",
-                prefix: "$",
-                unit: "MXN",
-                value: $viewModel.sellingPrice,
-                focus: $focusedField,
-                field: .sellingPrice
-            )
-            .fieldError(error(.sellingPrice), shake: attempts, field: Field.sellingPrice)
-        } header: {
-            Text("Precio")
-        } footer: {
-            Text(marginPick.selected == nil
-                ? "Lo que paga el cliente en caja y en Square POS."
-                : "Sugerido con el margen elegido, redondeado a $0.50. Si cambias el costo, el precio se recalcula; escribe un precio para fijarlo.")
+            .fixedSize(horizontal: false, vertical: true)
+            CardRule()
+            marginLine
+            if let cost = viewModel.costPrice, cost > 0 {
+                CardRule()
+                MarginChips(
+                    options: PriceSuggestion.chips.map { margin in
+                        .init(label: "\(Int(margin))%", margin: margin,
+                              price: PriceSuggestion.price(cost: cost, marginPercent: margin))
+                    },
+                    selected: marginPick.selected,
+                    onSelect: { margin in
+                        marginPick.selected = margin
+                        viewModel.sellingPrice = marginPick.price(forCost: cost)
+                    },
+                    onOther: {
+                        marginPick.selected = nil
+                        focusedField = .sellingPrice
+                    },
+                    result: nil,
+                    onRelease: { marginPick.selected = nil },
+                    showsHeader: false
+                )
+                .padding(.horizontal, DS.Space.s5)
+                .padding(.vertical, DS.Space.s2)
+                .transition(.opacity)
+            }
         }
+        .dsCardBackground()
         .animation(.default, value: viewModel.costPrice != nil)
         .onChange(of: viewModel.costPrice) { _, cost in
             if let price = marginPick.price(forCost: cost) {
@@ -357,92 +481,385 @@ struct CreateProductView: View {
         }
     }
 
-    private var identificationSection: some View {
-        Section {
-            LabeledContent("SKU") {
-                TextField("SKU", text: $viewModel.sku, prompt: Text("Automático"))
-                    .multilineTextAlignment(.trailing)
-                    .textInputAutocapitalization(.characters)
-                    .autocorrectionDisabled()
-                    .formField(.sku, focus: $focusedField)
-            }
-            // Row-level id: .formKeyboard scrolls to it (see .fieldError).
-            .id(Field.sku)
-
-            HStack(spacing: DS.Spacing.s) {
-                LabeledContent("Código de barras") {
-                    TextField("Código de barras", text: $viewModel.gtin, prompt: Text("Opcional"))
-                        .multilineTextAlignment(.trailing)
-                        .keyboardType(.numberPad)
-                        .formField(.gtin, focus: $focusedField)
-                }
-                Button("Escanear código de barras", systemImage: "barcode.viewfinder") {
-                    focusedField = nil
-                    showScanner = true
-                }
-                .labelStyle(.iconOnly)
-                .font(.title3)
-                .frame(width: DS.minTapSize, height: DS.minTapSize)
-                .buttonStyle(.borderless)
-            }
-            .fieldError(error(.gtin), shake: attempts, field: Field.gtin)
-            // On this row, not the Form: the Form hosts the photo flow's cover.
-            .sheet(isPresented: $showScanner) { barcodeScanner }
-        } header: {
-            OptionalHeader(title: "Identificación")
-        } footer: {
-            Text("Escanea el código del empaque. Sin SKU, se genera uno automáticamente.")
+    private func moneyCell(_ title: String, spoken: String, value: Binding<Double?>, field: Field) -> some View {
+        BoardCell(title) {
+            BoardMoneyField(title: spoken, value: value, focus: $focusedField, field: field)
+                .fieldError(error(field), shake: attempts, field: field)
         }
     }
 
-    private var initialStockSection: some View {
-        Section {
-            AmountField(
-                "Cantidad",
-                unit: "UDS",
-                value: $viewModel.initialStock,
-                focus: $focusedField,
-                field: .quantity
-            )
+    /// "40% · $8.00 por unidad" in ink, the low/out color only when the margin is thin or a loss.
+    private var marginLine: some View {
+        let margin = viewModel.costPrice.flatMap { cost in
+            cost >= 0 ? viewModel.sellingPrice.flatMap { PriceMargin(price: $0, cost: cost) } : nil
+        }
+        return HStack(alignment: .firstTextBaseline, spacing: DS.Space.s3 + 1) {
+            HStack(alignment: .firstTextBaseline, spacing: DS.Space.s3 + 1) {
+                CapLabel("Margen")
+                Text(margin?.line ?? "Captura costo y precio")
+                    .font(.footnote.weight(.medium))
+                    .monospacedDigit()
+                    .foregroundStyle(margin.map { $0.boardTone == .neutral ? Color.ds.ink : $0.boardTone.color } ?? Color.ds.faint)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            // The release button stays its own VoiceOver element.
+            .accessibilityElement(children: .combine)
+            if marginPick.selected != nil {
+                Button("Quitar margen", systemImage: "xmark.circle.fill") { marginPick.selected = nil }
+                    .labelStyle(.iconOnly)
+                    .foregroundStyle(Color.ds.faint)
+                    .frame(minWidth: DS.minTapSize, minHeight: DS.minTapSize)
+                    .buttonStyle(.borderless)
+                    .accessibilityHint("El precio se queda como precio fijo")
+            }
+        }
+        .padding(.horizontal, DS.Space.s5)
+        .padding(.vertical, marginPick.selected == nil ? 10 : 0)
+    }
 
-            // Only meaningful with stock to record.
-            if createsStock {
-                NavigationLink {
-                    SupplierPickerView(
-                        suppliers: $viewModel.suppliers,
-                        selectedSupplier: $viewModel.selectedSupplier
-                    )
-                } label: {
-                    LabeledContent("Proveedor", value: viewModel.selectedSupplier?.name ?? "Sin proveedor")
-                }
-                MonthYearPicker(title: "Vence", value: $viewModel.expiryMonth.animation())
-                LabeledContent("Lote") {
-                    HStack(spacing: DS.Spacing.s) {
-                        TextField("Lote", text: $viewModel.batchNumber, prompt: Text("Opcional"))
-                            .multilineTextAlignment(.trailing)
-                            .textInputAutocapitalization(.characters)
-                            .autocorrectionDisabled()
-                            .formField(.batchNumber, focus: $focusedField)
-                        if LotScannerView.isSupported {
-                            Button("Escanear lote y caducidad", systemImage: "camera.viewfinder") {
-                                focusedField = nil
-                                showLotScanner = true
-                            }
-                            .labelStyle(.iconOnly)
-                            .buttonStyle(.borderless)
+    // MARK: - Inventario inicial
+
+    private var stockCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 6) {
+                CapLabel("Inventario inicial")
+                    .accessibilityHidden(true)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: DS.Space.s3 + 1) {
+                        minusButton
+                        quantityField(udsWidth: quantityWidth)
+                            .frame(maxWidth: .infinity)
+                        plusButton
+                    }
+                    // Accessibility sizes: the number on its own line, − and + under it.
+                    VStack(spacing: 6) {
+                        quantityField(udsWidth: nil)
+                        HStack {
+                            minusButton
+                            Spacer()
+                            plusButton
                         }
                     }
                 }
-                .id(Field.batchNumber)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: DS.Space.s2) { quickAdds([1, 2, 5, 10]) }
+                    VStack(spacing: 0) {
+                        HStack(spacing: DS.Space.s2) { quickAdds([1, 2]) }
+                        HStack(spacing: DS.Space.s2) { quickAdds([5, 10]) }
+                    }
+                }
             }
-        } header: {
-            OptionalHeader(title: "Inventario inicial")
-        } footer: {
-            Text(createsStock
-                ? "Se registra como saldo inicial en esta sucursal, al costo por unidad de Precio. Caducidad vacía si no tiene."
-                : "Sin cantidad, el producto se crea sin existencias.")
+            .padding(.top, 10)
+            .padding(.horizontal, DS.Space.s5)
+            .padding(.bottom, 4)
+
+            if createsStock {
+                stockDetails
+            } else {
+                CardRule()
+                Text("Sin inventario inicial · se puede recibir después con una compra")
+                    .font(.caption)
+                    .foregroundStyle(Color.ds.faint)
+                    .padding(.horizontal, DS.Space.s5)
+                    .padding(.vertical, DS.Space.s4)
+            }
         }
+        .dsCardBackground()
         .animation(.default, value: createsStock)
+    }
+
+    private var minusButton: some View {
+        stepButton("Quitar una unidad", systemImage: "minus") {
+            viewModel.initialStock = max(0, (viewModel.initialStock ?? 0) - 1)
+        }
+        .disabled(!createsStock)
+        .opacity(createsStock ? 1 : 0.35)
+    }
+
+    private var plusButton: some View {
+        stepButton("Agregar una unidad", systemImage: "plus") {
+            viewModel.initialStock = (viewModel.initialStock ?? 0) + 1
+        }
+    }
+
+    /// The big number and "uds"; `udsWidth` nil lets "uds" take only its own width.
+    private func quantityField(udsWidth: CGFloat?) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            AmountField(value: $viewModel.initialStock, focus: $focusedField, field: .quantity,
+                        alignment: .trailing, prompt: "0", clearable: false)
+                .font(.largeTitle.monospaced().weight(.medium))
+                .frame(width: quantityWidth)
+                .accessibilityLabel("Inventario inicial, unidades")
+            Text("uds")
+                .font(.footnote)
+                .foregroundStyle(Color.ds.ink2)
+                .frame(width: udsWidth, alignment: .leading)
+                .accessibilityHidden(true)
+        }
+    }
+
+    private func quickAdds(_ amounts: [Int]) -> some View {
+        ForEach(amounts, id: \.self) { n in
+            BoardChip(title: "+\(n)", isOn: false, fills: true) {
+                viewModel.initialStock = (viewModel.initialStock ?? 0) + n
+            }
+            .accessibilityLabel("Agregar \(n) unidades")
+        }
+    }
+
+    /// With a quantity: where it goes, caducidad and lote, proveedor, and the lot's value at cost.
+    @ViewBuilder
+    private var stockDetails: some View {
+        HStack(spacing: DS.Space.s3 + 1) {
+            Label("Entra a \(authManager.currentLocation?.name ?? "esta sucursal")", systemImage: "mappin")
+                .font(.caption)
+                .foregroundStyle(Color.ds.ink2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text("+\(viewModel.initialStock ?? 0)")
+                .font(.footnote.monospaced().weight(.semibold))
+                .foregroundStyle(Color.ds.ok)
+        }
+        .padding(.horizontal, 10)
+        .frame(minHeight: 34)
+        .background(Color.ds.ok.opacity(0.07), in: .rect(cornerRadius: 9))
+        .padding(.horizontal, DS.Space.s5)
+        .padding(.top, 6)
+        .padding(.bottom, 10)
+        .accessibilityElement(children: .combine)
+
+        if LotScannerView.isSupported {
+            CardRule()
+            Button {
+                focusedField = nil
+                showLotScanner = true
+            } label: {
+                Label("Capturar caducidad y lote con la cámara", systemImage: "camera.viewfinder")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Color.ds.ink)
+                    .frame(maxWidth: .infinity, minHeight: DS.minTapSize)
+                    .background(Color.ds.line2, in: .rect(cornerRadius: DS.Radius.ctl))
+            }
+            .buttonStyle(.plain)
+            .padding(.horizontal, DS.Space.s5)
+            .padding(.top, 10)
+            .padding(.bottom, 2)
+        }
+        CardRule().padding(.top, 8)
+        // The board's two-column row: Caducidad | Lote, each cell tappable as a whole and tinted while active.
+        rowLayout {
+            MonthYearPicker(title: "Caducidad", value: $viewModel.expiryMonth.animation(), boardStyle: true)
+            CardRule(vertical: !dynamicTypeSize.isAccessibilitySize)
+            BoardCell("Lote · opcional", isActive: focusedField == .batchNumber) {
+                TextField("Lote", text: $viewModel.batchNumber, prompt: Text("A2311"))
+                    .font(.subheadline.monospaced())
+                    .textInputAutocapitalization(.characters)
+                    .autocorrectionDisabled()
+                    .frame(minHeight: 30)
+                    .formField(.batchNumber, focus: $focusedField)
+            }
+            .contentShape(.rect)
+            .onTapGesture { focusedField = .batchNumber }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        CardRule()
+        NavigationLink {
+            SupplierPickerView(
+                suppliers: $viewModel.suppliers,
+                selectedSupplier: $viewModel.selectedSupplier
+            )
+        } label: {
+            BoardCell("Proveedor") {
+                HStack {
+                    Text(viewModel.selectedSupplier?.name ?? "Elegir proveedor")
+                        .foregroundStyle(viewModel.selectedSupplier == nil ? Color.ds.faint : Color.ds.ink)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Color.ds.muted)
+                }
+                .frame(minHeight: 34)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Proveedor")
+        .accessibilityValue(viewModel.selectedSupplier?.name ?? "Sin proveedor")
+        CardRule()
+        HStack {
+            Text("valor del lote a costo")
+                .font(.caption)
+                .foregroundStyle(Color.ds.faint)
+            Spacer()
+            Text(viewModel.lotValue)
+                .font(.footnote.monospaced().weight(.medium))
+                .foregroundStyle(Color.ds.ink)
+        }
+        .padding(.horizontal, DS.Space.s5)
+        .padding(.vertical, DS.Space.s4)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// The whole 44pt square takes the tap (the label carries the frame and shape; a frame applied outside a
+    /// plain-style Button only hit-tests the glyph).
+    private func stepButton(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(Color.ds.ink)
+                .frame(width: DS.minTapSize, height: DS.minTapSize)
+                .background(Color.ds.line2, in: .rect(cornerRadius: DS.Radius.ctl))
+                .contentShape(.rect(cornerRadius: DS.Radius.ctl))
+        }
+        .buttonStyle(.plain)
+        .buttonRepeatBehavior(.enabled)
+        .accessibilityLabel(title)
+    }
+
+    // MARK: - Sucursales / Square
+
+    private var availabilityCard: some View {
+        VStack(spacing: 0) {
+            Button {
+                withAnimation(.snappy) { availabilityExpanded.toggle() }
+            } label: {
+                HStack(spacing: DS.Space.s3) {
+                    VStack(alignment: .leading, spacing: DS.Space.s1) {
+                        Text("Sucursales y Square")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Color.ds.ink)
+                        Text(availabilitySummary)
+                            .font(.caption)
+                            .foregroundStyle(Color.ds.faint)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.down")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Color.ds.faint)
+                        .rotationEffect(.degrees(availabilityExpanded ? 180 : 0))
+                        .accessibilityHidden(true)
+                }
+                .padding(.horizontal, DS.Space.s5)
+                .frame(minHeight: 52)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(availabilityExpanded ? "Abierto" : "Cerrado")
+            if availabilityExpanded {
+                CardRule()
+                switchRow("Vender en todas las sucursales",
+                          note: viewModel.locationNote(stores: authManager.availableLocations.map(\.name),
+                                                       current: authManager.currentLocation?.name),
+                          isOn: $viewModel.soldAtAllLocations)
+                CardRule()
+                switchRow("Sincronizar con Square", note: viewModel.syncNote, isOn: $viewModel.syncToSquare)
+            }
+        }
+        .dsCardBackground()
+    }
+
+    private var availabilitySummary: String {
+        let stores = viewModel.soldAtAllLocations
+            ? "Todas las sucursales"
+            : "Solo \(authManager.currentLocation?.name ?? "esta sucursal")"
+        return "\(stores) · \(viewModel.syncToSquare ? "Con Square" : "Sin Square")"
+    }
+
+    private func switchRow(_ title: String, note: String, isOn: Binding<Bool>) -> some View {
+        Toggle(isOn: isOn) {
+            VStack(alignment: .leading, spacing: DS.Space.s1) {
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.ds.ink)
+                Text(note)
+                    .font(.caption)
+                    .foregroundStyle(Color.ds.faint)
+            }
+        }
+        .tint(Color.ds.sel)
+        .padding(.horizontal, DS.Space.s5)
+        .padding(.vertical, 6)
+        .frame(minHeight: 48)
+    }
+
+    // MARK: - Categoría | Subcategoría
+
+    /// POST /products/categories is owner-only on the server.
+    private var canAddCategory: Bool { authManager.isOwner }
+
+    /// A button after the picker, not a picker tag: the pick never holds a "new" value to revert.
+    private func newCategoryButton(_ title: String, parent: ProductCategory?) -> some View {
+        Button(title, systemImage: "plus") {
+            focusedField = nil
+            newCategoryParent = parent
+            addsCategory = true
+        }
+    }
+
+    /// Quiet when the categories can't load: the product is created without one.
+    @ViewBuilder
+    private var categoryCard: some View {
+        if let tree = viewModel.tree {
+            let category = tree.categories.first { $0.id == viewModel.categoryPick }
+            let subcategories = tree.subcategories(of: viewModel.categoryPick)
+            let subcategory = subcategories.first { $0.id == viewModel.subcategoryPick }
+            let canAddSubcategory = canAddCategory && category != nil
+            rowLayout {
+                BoardCell("Categoría") {
+                    BoardMenu(label: "Categoría", value: category?.name ?? "Elegir", isPlaceholder: category == nil) {
+                        Picker("Categoría", selection: $viewModel.categoryPick) {
+                            Text("Sin categoría").tag("")
+                            ForEach(tree.categories) { Text($0.name).tag($0.id) }
+                        }
+                        if canAddCategory {
+                            Divider()
+                            newCategoryButton("Nueva categoría", parent: nil)
+                        }
+                    }
+                }
+                CardRule(vertical: !dynamicTypeSize.isAccessibilitySize)
+                BoardCell("Subcategoría") {
+                    BoardMenu(label: "Subcategoría",
+                              value: subcategory?.name
+                                ?? (category == nil ? "Elige categoría" : subcategories.isEmpty ? "Sin subcategorías" : "Elegir"),
+                              isPlaceholder: subcategory == nil) {
+                        Picker("Subcategoría", selection: $viewModel.subcategoryPick) {
+                            Text("Elegir").tag("")
+                            ForEach(subcategories) { Text($0.name).tag($0.id) }
+                        }
+                        if canAddSubcategory {
+                            Divider()
+                            newCategoryButton("Nueva subcategoría", parent: category)
+                        }
+                    }
+                    .disabled(subcategories.isEmpty && !canAddSubcategory)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .dsCardBackground()
+        }
+    }
+
+    // MARK: - SKU + Descripción
+
+    private var skuAndDescriptionCard: some View {
+        VStack(spacing: 0) {
+            BoardCell("SKU · opcional") {
+                TextField("SKU", text: $viewModel.sku, prompt: Text("Se genera automáticamente si queda vacío"))
+                    .textInputAutocapitalization(.characters)
+                    .autocorrectionDisabled()
+                    .frame(minHeight: 30)
+                    .formField(.sku, focus: $focusedField)
+            }
+            CardRule()
+            BoardCell("Descripción · opcional") {
+                TextField("Descripción", text: $viewModel.description,
+                          prompt: Text("Uso, indicaciones o notas para el mostrador"), axis: .vertical)
+                    .font(.footnote)
+                    .lineLimit(3...6)
+                    .formField(.description, focus: $focusedField)
+            }
+        }
+        .dsCardBackground()
     }
 
     private var barcodeScanner: some View {
@@ -465,6 +882,7 @@ struct CreateProductView: View {
         }
     }
 
+
     // MARK: - Photo
 
     /// 64pt, beside the name. A menu: take, choose, view or remove.
@@ -483,23 +901,29 @@ struct CreateProductView: View {
                         .resizable()
                         .aspectRatio(contentMode: .fill)
                 } else {
-                    VStack(spacing: DS.Spacing.xxs) {
-                        Image(systemName: "camera.fill")
+                    // The board's FOTO tile.
+                    VStack(spacing: 5) {
+                        Image(systemName: "camera")
                             .font(.title3)
-                        Text("Foto")
-                            .font(.caption2)
+                        Text("FOTO")
+                            .font(.caption2.weight(.semibold))
+                            .tracking(1.1)
                     }
-                    .foregroundStyle(.tint)
+                    .foregroundStyle(Color.ds.muted)
                 }
             }
             .frame(width: 64, height: 64)
-            .background(.fill.tertiary)
-            .clipShape(.rect(cornerRadius: DS.Radius.l))
+            .background(Color.ds.thumb)
+            .clipShape(.rect(cornerRadius: DS.Radius.cardSm))
+            .overlay {
+                RoundedRectangle(cornerRadius: DS.Radius.cardSm)
+                    .strokeBorder(Color.ds.line, lineWidth: 1)
+            }
             .overlay {
                 if isLiftingSubject {
                     ProgressView()
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(Color.black.opacity(0.3), in: .rect(cornerRadius: DS.Radius.l))
+                        .background(Color.black.opacity(0.3), in: .rect(cornerRadius: DS.Radius.cardSm))
                 }
             }
         }
@@ -595,9 +1019,21 @@ struct CreateProductView: View {
         guard !viewModel.isSubmitting, !viewModel.isDone else { return }
         if let first = viewModel.issues.first {
             attempts += 1
-            // Focus scrolls the field into view (.formKeyboard) and opens its keyboard.
-            focusedField = field(for: first)
+            // A bad scanned code is fixed in the field, not on the banner.
+            if viewModel.issues.contains(.barcodeInvalid) { editsBarcode = true }
+            // Focus scrolls the field into view (.formKeyboard) and opens its keyboard. Next update: the barcode
+            // field may only now be replacing the banner.
+            let target = field(for: first)
+            Task { focusedField = target }
             AccessibilityNotification.Announcement(first.message).post()
+            return
+        }
+        if let infoError {
+            attempts += 1
+            productInfoExpanded = true
+            // Next update: the card's fields only exist once it's open. Focus scrolls to it (.formKeyboard).
+            if let target = viewModel.productInfo.errorField { Task { focusedField = .info(target) } }
+            AccessibilityNotification.Announcement(infoError).post()
             return
         }
         guard let locationId = authManager.currentLocation?.id else {
@@ -609,7 +1045,8 @@ struct CreateProductView: View {
         viewModel.isSubmitting = true
         focusedField = nil
         Task {
-            await viewModel.createProduct(locationId: locationId, image: selectedImage)
+            await viewModel.createProduct(locationId: locationId, image: selectedImage,
+                                          info: showsProductInfoCard ? viewModel.productInfo : nil)
         }
     }
 }

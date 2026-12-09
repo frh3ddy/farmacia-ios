@@ -24,6 +24,8 @@ struct AmountField<Field: Hashable, Value: AmountValue>: View {
     private let alignment: TextAlignment?
     /// Shown when empty instead of the plain "0.00" (e.g. the previous cost).
     private let prompt: String?
+    /// False on the quantity hero: it has its own −/+ and quick adds.
+    private let clearable: Bool
 
     @State private var text = ""
 
@@ -36,8 +38,10 @@ struct AmountField<Field: Hashable, Value: AmountValue>: View {
         focus: FocusState<Field?>.Binding,
         field: Field,
         alignment: TextAlignment? = nil,
-        prompt: String? = nil
+        prompt: String? = nil,
+        clearable: Bool = true
     ) {
+        self.clearable = clearable
         self.label = label
         self.prefix = prefix
         self.unit = unit
@@ -49,7 +53,7 @@ struct AmountField<Field: Hashable, Value: AmountValue>: View {
     }
 
     private var showsClearButton: Bool {
-        alignment != .center && focus.wrappedValue == field && !text.isEmpty
+        clearable && alignment != .center && focus.wrappedValue == field && !text.isEmpty
     }
 
     var body: some View {

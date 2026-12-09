@@ -53,7 +53,7 @@ struct MedicationLinkSheet: View {
                     if let failure {
                         StatusLabel(failure, tone: .critical)
                     }
-                    Button("Vincular") { confirming = true }
+                    Button("Guardar") { confirming = true }
                         .frame(maxWidth: .infinity)
                         .disabled(draft.request == nil || isLinking)
                 } footer: {
@@ -63,7 +63,7 @@ struct MedicationLinkSheet: View {
                 }
             }
             .disabled(isLinking)
-            .navigationTitle("Vincular a un medicamento")
+            .navigationTitle("Agregar información de medicamento")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -76,8 +76,8 @@ struct MedicationLinkSheet: View {
                     }
                 }
             }
-            .confirmationDialog("¿Vincular a este medicamento?", isPresented: $confirming, titleVisibility: .visible) {
-                Button("Vincular") { Task { await link() } }
+            .confirmationDialog("¿Guardar este medicamento?", isPresented: $confirming, titleVisibility: .visible) {
+                Button("Guardar") { Task { await link() } }
                 Button("Cancelar", role: .cancel) {}
             } message: {
                 Text(confirmation)

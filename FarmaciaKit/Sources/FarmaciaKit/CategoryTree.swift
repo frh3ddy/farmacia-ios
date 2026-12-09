@@ -61,8 +61,34 @@ public struct CategoryTree: Equatable, Sendable {
 }
 
 extension CategoryTree {
+    /// The product's category from the two pickers ("" = none picked): the subcategory when there is one.
+    public static func categoryId(category: String, subcategory: String) -> String? {
+        let id = subcategory.isEmpty ? category : subcategory
+        return id.isEmpty ? nil : id
+    }
+
+    /// Under the top-level "Medicamentos" (by name, as the web's AddProductScreen: categories carry no flag).
+    public func isMedication(_ categoryId: String?) -> Bool {
+        guard let top = selection(for: categoryId).category, let name = byId[top]?.name else { return false }
+        return name.trimmingCharacters(in: .whitespacesAndNewlines)
+            .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil) == "medicamentos"
+    }
+
     /// The tree with a category just created ("+ Nueva categoría/subcategoría"), last in its level.
     public func adding(_ category: ProductCategory) -> CategoryTree { CategoryTree(flat + [category]) }
+
+    public struct Picks: Equatable, Sendable {
+        public let category: String
+        public let subcategory: String
+        public init(category: String, subcategory: String) { self.category = category; self.subcategory = subcategory }
+    }
+
+    /// What the pickers hold after creating `category`: a top-level one with no subcategory, a subcategory under
+    /// its parent.
+    public static func picks(afterCreating category: ProductCategory) -> Picks {
+        guard let parent = category.parentId else { return Picks(category: category.id, subcategory: "") }
+        return Picks(category: parent, subcategory: category.id)
+    }
 }
 
 /// POST /products/categories (owner): `{ name, parentId? }`.

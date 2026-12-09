@@ -20,6 +20,8 @@ public struct ProductDraft: Equatable, Sendable {
     public var soldAtAllLocations = true
     public var supplierId: String?
     public var hasPhoto = false
+    public var categoryId: String?
+    public var hasMedicationInfo = false
 
     /// A fresh form; `prefillBarcode` is the code it was scanned from, if any. It
     /// fills the barcode, not the SKU: a SKU is unique, a barcode can be shared.

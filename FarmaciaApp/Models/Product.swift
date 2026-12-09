@@ -43,6 +43,10 @@ struct Product: Codable, Identifiable, Equatable, Hashable {
     var stockAlert: StockAlert? = nil
     /// Set for a medication (GET /products/:id sends the row): Editar offers "Usar nombre generado".
     var medicationDefinitionId: String? = nil
+    /// The shared definition (principio activo, forma, vía, concentración) and the name "Usar nombre generado"
+    /// would save. Only GET /products/:id sends them; nil from an old server.
+    var medicationDefinition: MedicationDefinitionSummary? = nil
+    var generatedName: String? = nil
     /// Extra and retired codes (every GET /products row; nil from GET /products/:id), scanned like `gtin`.
     var barcodes: [ProductBarcode]? = nil
     /// Product info and the name mode (GET /products/:id sends the row; medications have none of it).

@@ -118,7 +118,7 @@ Merging definitions, clearing Piezas (API can't), archived-product editing.
 Why: prod copy has 459 products in "Medicamentos" without a MedicationDefinition (453 from the 2026-09 import; costs and opening batches are fine, only
 `medicationInfo` was never sent at approve-item), plus non-medicines (Colgate, Sensodyne) sitting in that category. Editar must let the owner: change the
 category (live), link a medicine to a definition, add attributes to non-medicines (live).
-- **7a — "Vincular a un medicamento"** (owner, only for a product with no definition): picker over existing definitions (search) or a small form
+- **7a — "Agregar información de medicamento"** (owner, only for a product with no definition): picker over existing definitions (search) or a small form
   (name, form, route, strength, ingredients). Needs ops: POST /products/:id/medication, definitions search, form/route lists, ingredient suggestions. Asked 2026-12-07; waiting for the contract.
 - **7b — worklist (idea, not asked):** a "Por corregir" list in Productos (unlinked in Medicamentos, empty Marca/Medida) so the owner doesn't have to hunt. Needs a filter/endpoint from ops; decide after 7a.
 - Local testing: the app's product cache still holds the OLD local DB's rows; delete and reinstall the app after the prod-copy restore.
@@ -136,6 +136,24 @@ category (live), link a medicine to a definition, add attributes to non-medicine
   Tests `MedicationLinkTests.swift` (27: draft 12, suggestions 4, labels 7, errors 4), red first.
 - App: `APIEndpoint` `.linkMedication` (POST) / `.unlinkMedication` (DELETE) `/products/:id/medication`, `.medicationDefinitions`,
   `.medicationOptions`, `.activeIngredients`. New `MedicationLinkSheet` (pbxproj by hand). Editar: a row after the medication section — "Vincular a un
-  medicamento" (no definition) or "Quitar vínculo con el medicamento" (confirm dialog); disabled with "Guarda o descarta tus cambios antes." while
+  medicamento" (no definition) or "Quitar información de medicamento" (confirm dialog); disabled with "Guarda o descarta tus cambios antes." while
   anything is typed (both close Editar). Success → `Change.medicationLink(toast:)` → detail re-fetches + toast.
 - Open: no "Usar nombre generado" prompt after linking (the toggle is in Editar once it reopens as a medication); no merge of definitions; 7b worklist.
+
+## As built (Nuevo producto "Run 2": Información del producto card, not committed; simulator smoke pending)
+- ✅ FarmaciaKit `NewProductInfoDraft` (+ `ProductInfoField`): the board's ATTRS / SUGGEST / COLORS (NewProduct.dc.html, same table as
+  Editar.dc.html), matched by category / subcategory name, accents and case aside, with aliases for the store's names (Higiene y cuidado
+  personal → personal, Bebés y maternidad → bebe, Material de curación → curacion, Cuidado de la piel → personal/Piel, Salud sexual →
+  personal/Salud sexual; anything else → otros). Where each field goes, matching Editar: marca → `labName` on POST /products
+  (`CreateProductRequest(brandName:)`); medida / estéril / piezas → PATCH /products/:id (`size`, `isSterile`, `pieces`) after the create; every
+  other field → an attribute keyed by its label ("Color", "Tamaño", "Contenido" = "200 ml"…), then the custom rows (AttributeEditDraft),
+  PUT /products/:id/attributes after the create. Limits: 20 attributes counting the filled fields, value ≤ 200 (UTF-16), a custom name repeating a
+  filled field's label is refused, piezas > 0, counts ≤ 5 digits. Key chips: the API's attribute-keys minus the card's labels, board SUGGEST when
+  the API has none. Tests `NewProductInfoDraftTests` (17 + 5 arguments) and `CreateProductRequestTests.brandName`, red first.
+- ✅ App: `ProductInfoCard` (pbxproj by hand) in the Run 2 slot; shown for a chosen non-medication category, owner only (PATCH and PUT are
+  owner calls; a manager creating a product doesn't see it). Its text fields join the keyboard bar. A card error blocks Guardar (shown on the card).
+- Decided: a failed PATCH/PUT after a good create keeps the product and says "No se guardó la información del producto …: agrégala desde Editar"
+  (no retry in Nuevo producto: the create is done). Offline: the create queues with the marca; the PATCH/PUT are edits, which the offline queue
+  never holds (OfflineReplay), so the alert says that info wasn't saved.
+- Open: the board's "Detectado del nombre · verifícalo" (pre-filling fields from the name) is not built; a manager gets no card (could show
+  Marca alone); category matching by name is a fixed alias list — a category renamed in the store falls back to "otros".

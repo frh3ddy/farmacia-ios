@@ -198,4 +198,15 @@ struct ProductDraftIssueTests {
         #expect(draft.canSave)
         #expect(draft.issues.isEmpty)
     }
+
+    @Test("given a category picked or medicine info typed, should have changes")
+    func categoryAndMedicine() {
+        let start = ProductDraft()
+        var draft = start
+        draft.categoryId = "med"
+        #expect(draft.hasChanges(from: start))
+        draft = start
+        draft.hasMedicationInfo = true
+        #expect(draft.hasChanges(from: start))
+    }
 }

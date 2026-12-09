@@ -51,6 +51,9 @@
 		E5D7A0030000000000000001 /* ArchiveProductSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5D7A0030000000000000002 /* ArchiveProductSheet.swift */; };
 		E5D7A00F0000000000000001 /* MergeProductsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5D7A00F0000000000000002 /* MergeProductsSheet.swift */; };
 		E5D7A07A0000000000000001 /* MedicationLinkSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5D7A07A0000000000000002 /* MedicationLinkSheet.swift */; };
+		E5D7A07B0000000000000001 /* MedicationInfoCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5D7A07B0000000000000002 /* MedicationInfoCard.swift */; };
+		E5D7A0A10000000000000001 /* NewCategorySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5D7A0A10000000000000002 /* NewCategorySheet.swift */; };
+		E5D7A07C0000000000000001 /* ProductInfoCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5D7A07C0000000000000002 /* ProductInfoCard.swift */; };
 		63F83CA069E14080BA3B586B /* SueltosView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C515886454E4BCC9378D6C2 /* SueltosView.swift */; };
 		D9EF26F62684DD7148010BB6 /* PauseProductView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B65A727428C4B657294A9AA1 /* PauseProductView.swift */; };
 		45189532FABABECCF0EDED9F /* CostSupplierSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10123B0496C1128D111248F /* CostSupplierSheet.swift */; };
@@ -85,6 +88,7 @@
 		DD0000010000000B /* ToneBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD0000020000000B /* ToneBadge.swift */; };
 		DD00000100000009 /* ProductSummaryRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD00000200000009 /* ProductSummaryRow.swift */; };
 		DD00000100000002 /* AmountField.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD00000200000002 /* AmountField.swift */; };
+		DD0000010000F001 /* BoardMoneyField.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD0000020000F001 /* BoardMoneyField.swift */; };
 		DD00000100000004 /* AmountValue.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD00000200000004 /* AmountValue.swift */; };
 		DD00000100000001 /* DesignSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD00000200000001 /* DesignSystem.swift */; };
 		EE00000100000007 /* BackgroundTask.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE00000200000007 /* BackgroundTask.swift */; };
@@ -202,6 +206,9 @@
 		E5D7A0030000000000000002 /* ArchiveProductSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveProductSheet.swift; sourceTree = "<group>"; };
 		E5D7A00F0000000000000002 /* MergeProductsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MergeProductsSheet.swift; sourceTree = "<group>"; };
 		E5D7A07A0000000000000002 /* MedicationLinkSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MedicationLinkSheet.swift; sourceTree = "<group>"; };
+		E5D7A07B0000000000000002 /* MedicationInfoCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MedicationInfoCard.swift; sourceTree = "<group>"; };
+		E5D7A0A10000000000000002 /* NewCategorySheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewCategorySheet.swift; sourceTree = "<group>"; };
+		E5D7A07C0000000000000002 /* ProductInfoCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductInfoCard.swift; sourceTree = "<group>"; };
 		2C515886454E4BCC9378D6C2 /* SueltosView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SueltosView.swift; sourceTree = "<group>"; };
 		B65A727428C4B657294A9AA1 /* PauseProductView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PauseProductView.swift; sourceTree = "<group>"; };
 		F10123B0496C1128D111248F /* CostSupplierSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CostSupplierSheet.swift; sourceTree = "<group>"; };
@@ -242,6 +249,7 @@
 		DD0000020000000B /* ToneBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToneBadge.swift; sourceTree = "<group>"; };
 		DD00000200000009 /* ProductSummaryRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductSummaryRow.swift; sourceTree = "<group>"; };
 		DD00000200000002 /* AmountField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmountField.swift; sourceTree = "<group>"; };
+		DD0000020000F001 /* BoardMoneyField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardMoneyField.swift; sourceTree = "<group>"; };
 		DD00000200000004 /* AmountValue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmountValue.swift; sourceTree = "<group>"; };
 		DD00000200000001 /* DesignSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignSystem.swift; sourceTree = "<group>"; };
 		EE00000200000007 /* BackgroundTask.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundTask.swift; sourceTree = "<group>"; };
@@ -384,6 +392,9 @@
 				E5D7A0030000000000000002 /* ArchiveProductSheet.swift */,
 				E5D7A00F0000000000000002 /* MergeProductsSheet.swift */,
 				E5D7A07A0000000000000002 /* MedicationLinkSheet.swift */,
+				E5D7A07B0000000000000002 /* MedicationInfoCard.swift */,
+				E5D7A0A10000000000000002 /* NewCategorySheet.swift */,
+				E5D7A07C0000000000000002 /* ProductInfoCard.swift */,
 				2C515886454E4BCC9378D6C2 /* SueltosView.swift */,
 				B65A727428C4B657294A9AA1 /* PauseProductView.swift */,
 				F10123B0496C1128D111248F /* CostSupplierSheet.swift */,
@@ -495,6 +506,7 @@
 				DD00000200000AC0 /* CanvasComponents.swift */,
 				DD00000200000009 /* ProductSummaryRow.swift */,
 				DD00000200000002 /* AmountField.swift */,
+				DD0000020000F001 /* BoardMoneyField.swift */,
 				DD00000200000004 /* AmountValue.swift */,
 				DD00000200000001 /* DesignSystem.swift */,
 			);
@@ -819,6 +831,9 @@
 				E5D7A0030000000000000001 /* ArchiveProductSheet.swift in Sources */,
 				E5D7A00F0000000000000001 /* MergeProductsSheet.swift in Sources */,
 				E5D7A07A0000000000000001 /* MedicationLinkSheet.swift in Sources */,
+				E5D7A07B0000000000000001 /* MedicationInfoCard.swift in Sources */,
+				E5D7A0A10000000000000001 /* NewCategorySheet.swift in Sources */,
+				E5D7A07C0000000000000001 /* ProductInfoCard.swift in Sources */,
 				63F83CA069E14080BA3B586B /* SueltosView.swift in Sources */,
 				D9EF26F62684DD7148010BB6 /* PauseProductView.swift in Sources */,
 				45189532FABABECCF0EDED9F /* CostSupplierSheet.swift in Sources */,
@@ -921,6 +936,7 @@
 				DD0000010000000B /* ToneBadge.swift in Sources */,
 				DD00000100000009 /* ProductSummaryRow.swift in Sources */,
 				DD00000100000002 /* AmountField.swift in Sources */,
+				DD0000010000F001 /* BoardMoneyField.swift in Sources */,
 				DD00000100000004 /* AmountValue.swift in Sources */,
 				DD00000100000001 /* DesignSystem.swift in Sources */,
 				DD00000100000AC2 /* InventoryHubView.swift in Sources */,
