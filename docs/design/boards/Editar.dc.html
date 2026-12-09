@@ -108,7 +108,9 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
      and all of Información del medicamento are still PRONTO: the target shape, carried over from Nuevo producto's
      own board so the work isn't lost. Neither Nuevo producto nor Editar stores any of that yet. Nothing is saved
      until Guardar. FALTAN n counts the empty fields among marca, medida and piezas — estéril is always Sí/No,
-     never missing, matching ProductEditDraft.infoGapCount. -->
+     never missing, matching ProductEditDraft.infoGapCount. When a medication's definition is shared by more than
+     one product (sample: "medicamento compartido"), Información del medicamento opens with "Esto cambia N
+     productos" — editable in place, no separate read-only/Corregir mode (Fredy's call, 2026-12-07). -->
 <div class="sechead"><span class="cap">Información</span><span style="flex: 1; height: .5px; background: var(--line)"></span></div>
 
 <sc-if value="{{showProdCard}}" hint-placeholder-val="{{ true }}">
@@ -243,6 +245,11 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{medChevron}}; flex: none; color: var(--muted); transition: transform 180ms"><path d="M9 18l6-6-6-6"></path></svg>
 </button>
 <sc-if value="{{medOpen}}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{hasLinkWarning}}" hint-placeholder-val="{{ false }}">
+<div class="sep" style="padding: 10px 12px 0">
+<span style="display: inline-flex; align-items: center; padding: 5px 9px; border-radius: 999px; background: color-mix(in oklab, var(--low) 9%, var(--card)); color: var(--low); font-size: 11.5px; font-weight: 600">{{linkWarning}}</span>
+</div>
+</sc-if>
 <div class="row sep" style="padding-bottom: 8px">
 <span class="cap">Principio(s) activo(s)</span>
 <div style="display: flex; flex-direction: column; gap: 6px; padding-top: 2px">
@@ -530,20 +537,21 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["piedra","nieve","noche"],"default":"piedra"},"producto":{"editor":"enum","options":["gasa","gasa sin datos","medicamento sin datos"],"default":"gasa"},"codigoEscaneado":{"editor":"enum","options":["libre","de otro producto","de un archivado","de otra sucursal"],"default":"libre"},"nombre":{"editor":"enum","options":["completo","por partes"],"default":"completo"},"archivar":{"editor":"enum","options":["no","confirmar","con existencias","archivado"],"default":"no"},"$preview":{"width":402,"height":874}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["piedra","nieve","noche"],"default":"piedra"},"producto":{"editor":"enum","options":["gasa","gasa sin datos","medicamento sin datos","medicamento compartido"],"default":"gasa"},"codigoEscaneado":{"editor":"enum","options":["libre","de otro producto","de un archivado","de otra sucursal"],"default":"libre"},"nombre":{"editor":"enum","options":["completo","por partes"],"default":"completo"},"archivar":{"editor":"enum","options":["no","confirmar","con existencias","archivado"],"default":"no"},"$preview":{"width":402,"height":874}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
     // Three samples: a complete product, the same product with its optional info empty (a catalog import, say),
     // and a medication that has its active ingredient but nothing else. Cleared fields are what Información fills in.
     var SAMPLES = {
-      'gasa': { cat: 'curacion', sub: 'Gasas y vendas', attrs: { marca: 'Quirmex', medida: '10 cm × 10 cm', esteril: 'Sí', piezas: '10' }, med: null },
-      'gasa sin datos': { cat: 'curacion', sub: 'Gasas y vendas', attrs: {}, med: null },
-      'medicamento sin datos': { cat: 'medicamentos', sub: 'Analgésicos y antiinflamatorios', attrs: {}, med: { pa: [{ n: 'Paracetamol', dose: '500', unit: 'mg' }], forma: '', via: '', presBox: '', presQty: '', presUnit: '', lab: '', marcas: '' } }
+      'gasa': { cat: 'curacion', sub: 'Gasas y vendas', attrs: { marca: 'Quirmex', medida: '10 cm × 10 cm', esteril: 'Sí', piezas: '10' }, med: null, linked: 1 },
+      'gasa sin datos': { cat: 'curacion', sub: 'Gasas y vendas', attrs: {}, med: null, linked: 1 },
+      'medicamento sin datos': { cat: 'medicamentos', sub: 'Analgésicos y antiinflamatorios', attrs: {}, med: { pa: [{ n: 'Paracetamol', dose: '500', unit: 'mg' }], forma: '', via: '', presBox: '', presQty: '', presUnit: '', lab: '', marcas: '' }, linked: 1 },
+      'medicamento compartido': { cat: 'medicamentos', sub: 'Analgésicos y antiinflamatorios', attrs: {}, med: { pa: [{ n: 'Paracetamol', dose: '500', unit: 'mg' }], forma: 'Tableta', via: 'Oral', presBox: 'Caja', presQty: '20', presUnit: 'tabletas', lab: 'PiSA', marcas: 'Tempra, Tylenol' }, linked: 4 }
     };
     var sm = SAMPLES[props.producto] || SAMPLES.gasa;
-    var isMed = props.producto === 'medicamento sin datos';
-    this.state = { base: isMed ? 'Paracetamol' : 'Gasa', cat: sm.cat, cat0: sm.cat, sub0: sm.sub, sub: sm.sub, attrs: sm.attrs, med: sm.med, prodOpen: null, medOpen: null, inName: { medida: true, piezas: true, esteril: false, marca: false }, sku: isMed ? 'PARACET-500-20' : 'GAS-1010-10', codes: [{ code: isMed ? '7502216380016' : '7503003406051', role: 'main', since: '4 sep 2026' }], open: -1, adding: false, newCode: '', checked: '', retireOld: true, merging: false, toast: '', prev: null, dirty: false, mode: '', whole: isMed ? 'Paracetamol 500 mg c/20 tabs' : 'Gasa 10x10 c/10', arch: ({ confirmar: 'confirm', 'con existencias': 'refused', archivado: 'confirm' })[props.archivar] || '' };
+    var isMed = sm.cat === 'medicamentos' || sm.cat === 'vitaminas';
+    this.state = { base: isMed ? 'Paracetamol' : 'Gasa', cat: sm.cat, cat0: sm.cat, sub0: sm.sub, sub: sm.sub, attrs: sm.attrs, med: sm.med, linked: sm.linked, prodOpen: null, medOpen: null, inName: { medida: true, piezas: true, esteril: false, marca: false }, sku: isMed ? 'PARACET-500-20' : 'GAS-1010-10', codes: [{ code: isMed ? '7502216380016' : '7503003406051', role: 'main', since: '4 sep 2026' }], open: -1, adding: false, newCode: '', checked: '', retireOld: true, merging: false, toast: '', prev: null, dirty: false, mode: '', whole: isMed ? 'Paracetamol 500 mg c/20 tabs' : 'Gasa 10x10 c/10', arch: ({ confirmar: 'confirm', 'con existencias': 'refused', archivado: 'confirm' })[props.archivar] || '' };
   }
   renderVals() {
     var THEMES = {
@@ -555,7 +563,7 @@ class Component extends DCLogic {
     var themeVars = Object.keys(t).map(function (k) { return '--' + k + ':' + t[k]; }).join(';');
     var self = this, s = this.state;
     var NEW_CODE = '7503003406099';
-    var isMedSample = this.props.producto === 'medicamento sin datos';
+    var isMedSample = this.props.producto === 'medicamento sin datos' || this.props.producto === 'medicamento compartido';
     var scanned = this.props.codigoEscaneado || 'libre';
     var taken = scanned !== 'libre';
     // Who owns the scanned code. soon = the scan can't find it yet (needs the ops lookup).
@@ -670,6 +678,8 @@ class Component extends DCLogic {
       med.forma, med.via, presQty || presBox ? presPreview : '', (med.lab || '').trim()
     ].filter(Boolean).join(' · ');
     var medOpen = (s.medOpen === true || s.medOpen === false) ? s.medOpen : medGaps > 0;
+    var linked = s.linked || 1;
+    var linkWarning = 'Esto cambia ' + linked + ' productos';
 
     // Non-medication attributes, by category / subcategory (same table as Nuevo producto)
     var F = {
@@ -840,6 +850,7 @@ class Component extends DCLogic {
       addCustom: function () { editAttrs(function (a) { a._custom = (a._custom || []).concat([{ k: '', v: '' }]); }); },
       medOpen: medOpen, medChevron: medOpen ? 'transform: rotate(90deg)' : 'transform: none', toggleMed: function () { self.setState({ medOpen: !medOpen }); },
       medSummary: medSummary, hasMedGaps: medGaps > 0, medGapTag: gapTag(medGaps),
+      hasLinkWarning: linked > 1, linkWarning: linkWarning,
       med: med, pa: pa, addPa: function () { editMed(function (m) { m.pa.push(blankPa()); }); },
       units: ['mg', 'g', 'mcg', 'ml', 'mg/ml', 'mg/5 ml', 'UI', '%'],
       formas: ['Tableta', 'Tableta efervescente', 'Cápsula', 'Jarabe', 'Suspensión', 'Solución', 'Gotas', 'Crema', 'Gel', 'Ungüento', 'Inyectable', 'Óvulo', 'Supositorio', 'Parche', 'Polvo', 'Spray'],

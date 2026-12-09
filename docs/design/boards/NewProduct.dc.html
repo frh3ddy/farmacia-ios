@@ -1,0 +1,858 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<title>Nuevo producto</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{opacity:.8}
+.tnum{font-variant-numeric:tabular-nums}
+.num{font-family:'Geist Mono',ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+.cap{font-size:11px;line-height:1.1;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.card{background:var(--card);border-radius:12px;box-shadow:0 0 0 .5px var(--line)}
+.scroll::-webkit-scrollbar{display:none}
+button,select,input,textarea{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer}
+.field{width:100%;box-sizing:border-box;border:0;background:transparent;outline:none;font-size:15px;color:var(--ink);padding:0;min-height:30px}
+.field::placeholder{color:var(--faint)}
+.row{display:flex;flex-direction:column;gap:6px;padding:10px 12px 6px}
+.row + .row{border-top:.5px solid var(--line2)}
+.sep{border-top:.5px solid var(--line2)}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.field:focus-visible{outline:none}
+.row:focus-within .cap{color:var(--ink)}
+</style>
+</helmet>
+<div style="{{themeVars}}; width: 402px; height: 874px; overflow: hidden; position: relative; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font-family: -apple-system, 'SF Pro Text', BlinkMacSystemFont, 'Instrument Sans', 'Helvetica Neue', system-ui, sans-serif; -webkit-font-smoothing: antialiased">
+
+<!-- Nav -->
+<div style="position: sticky; top: 0; z-index: 2; padding: 54px 8px 6px; background: var(--paper); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center">
+<a href="{{cancelHref}}" style="justify-self: start; height: 44px; display: flex; align-items: center; text-decoration: none">
+<span style="height: 34px; padding: 0 14px; display: flex; align-items: center; background: var(--card); border-radius: 999px; box-shadow: 0 0 0 .5px var(--line); font-size: 12.5px; font-weight: 600; color: var(--ink)">Cancelar</span>
+</a>
+<div style="font-size: 16px; line-height: 1.2; font-weight: 650; letter-spacing: -0.03em">Nuevo producto</div>
+<span></span>
+</div>
+
+<!-- Body -->
+<div class="scroll" style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 6px 12px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 7px">
+
+<!-- 1. Barcode: scanned (informational) -->
+<sc-if value="{{showScanned}}" hint-placeholder-val="{{ true }}">
+<div class="card" style="min-height: 44px; padding: 0 2px 0 12px; display: flex; align-items: center; gap: 8px">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; color: var(--muted)"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><path d="M7 8v8M10 8v8M14 8v8M17 8v8"></path></svg>
+<span class="cap">Escaneado</span>
+<span class="num" style="flex: 1; min-width: 0; font-size: 12.5px; font-weight: 500; letter-spacing: -0.025em; color: var(--ink)">{{barcode}}</span>
+<button onClick="{{editScanned}}" aria-label="Editar código de barras" style="height: 44px; padding: 0 10px; font-size: 12.5px; font-weight: 600; color: var(--ink)">Editar</button>
+</div>
+</sc-if>
+
+<!-- 1. Barcode: manual entry -->
+<sc-if value="{{showBarcodeField}}" hint-placeholder-val="{{ false }}">
+<div class="card">
+<div class="row" style="padding-bottom: 10px">
+<label for="np-barcode" class="cap">Código de barras</label>
+<div style="display: flex; align-items: center; gap: 8px">
+<input id="np-barcode" class="field num" type="text" inputmode="numeric" placeholder="Escanear o escribir" value="{{barcode}}" onInput="{{setBarcode}}" style="flex: 1; font-size: 15px">
+<button aria-label="Escanear código de barras" style="height: 44px; padding: 0 14px; flex: none; border-radius: 11px; background: var(--ink); color: var(--card); display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><path d="M7 8v8M10 8v8M14 8v8M17 8v8"></path></svg>Escanear</button>
+</div>
+<span style="font-size: 11px; line-height: 1.35; color: var(--faint)">Si el código está en el catálogo, se llenan nombre y foto</span>
+</div>
+</div>
+</sc-if>
+
+<!-- 2. Name + photo -->
+<div class="card" style="padding: 12px; display: flex; gap: 12px; align-items: flex-start">
+<label style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<span class="cap">Nombre</span>
+<textarea class="field" rows="{{nameRows}}" placeholder="Como aparece en el ticket, con presentación" value="{{name}}" onInput="{{setName}}" style="field-sizing: content; min-height: 56px; overflow: hidden; word-break: break-word; resize: none; font-weight: 600; letter-spacing: -0.012em; line-height: 1.24; padding-top: 4px; font-family: inherit"></textarea>
+</label>
+<sc-if value="{{noPhoto}}" hint-placeholder-val="{{ true }}">
+<button aria-label="Tomar foto" onClick="{{take}}" style="width: 64px; height: 64px; flex: none; border-radius: 10px; background: var(--thumb); box-shadow: inset 0 0 0 1px var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>
+<span style="font-size: 11px; font-weight: 650; letter-spacing: .1em">FOTO</span>
+</button>
+</sc-if>
+<sc-if value="{{photo}}" hint-placeholder-val="{{ false }}">
+<button aria-label="Ver foto" onClick="{{openViewer}}" style="width: 64px; height: 64px; flex: none; position: relative; border-radius: 10px; background: var(--thumb); box-shadow: inset 0 0 0 1px var(--line); display: flex; align-items: center; justify-content: center; color: var(--ink2)">
+<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"></path><path d="M3 8v8l9 5 9-5V8"></path><path d="M12 13v8"></path></svg>
+<span style="position: absolute; right: 4px; bottom: 4px; width: 20px; height: 20px; border-radius: 999px; background: var(--card); box-shadow: 0 0 0 .5px var(--line); display: flex; align-items: center; justify-content: center; color: var(--ink)">
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+</span>
+</button>
+</sc-if>
+</div>
+
+<!-- Economics -->
+<div class="card">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))">
+<label class="row" style="border-right: .5px solid var(--line2)">
+<span class="cap">Costo · MXN</span>
+<div style="display: flex; align-items: baseline; gap: 2px">
+<span class="num" style="font-size: 20px; letter-spacing: -0.045em; color: var(--faint)">$</span>
+<input class="field num" type="text" inputmode="numeric" placeholder="0.00" value="{{costShown}}" onInput="{{setCost}}" onFocus="{{costFocus}}" onBlur="{{costBlur}}" style="{{costFreshStyle}}; border-radius: 4px; flex: 1; min-width: 0; font-size: 20px; font-weight: 500; letter-spacing: -0.045em">
+<sc-if value="{{hasCostVal}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{clearCost}}" aria-label="Borrar costo" style="width: 32px; height: 44px; margin: -12px -6px -12px 0; flex: none; display: flex; align-items: center; justify-content: center; color: var(--faint)"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"></circle><path d="M8.5 8.5l7 7M15.5 8.5l-7 7" stroke="var(--card)" stroke-width="2" stroke-linecap="round"></path></svg></button>
+</sc-if>
+</div>
+</label>
+<label class="row">
+<span class="cap">Precio</span>
+<div style="display: flex; align-items: baseline; gap: 2px">
+<span class="num" style="font-size: 20px; letter-spacing: -0.045em; color: var(--faint)">$</span>
+<input class="field num" type="text" inputmode="numeric" placeholder="0.00" value="{{priceShown}}" onInput="{{setPrice}}" onFocus="{{priceFocus}}" onBlur="{{priceBlur}}" style="{{priceFreshStyle}}; border-radius: 4px; flex: 1; min-width: 0; font-size: 20px; font-weight: 500; letter-spacing: -0.045em">
+<sc-if value="{{hasPriceVal}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{clearPrice}}" aria-label="Borrar precio" style="width: 32px; height: 44px; margin: -12px -6px -12px 0; flex: none; display: flex; align-items: center; justify-content: center; color: var(--faint)"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"></circle><path d="M8.5 8.5l7 7M15.5 8.5l-7 7" stroke="var(--card)" stroke-width="2" stroke-linecap="round"></path></svg></button>
+</sc-if>
+</div>
+</label>
+</div>
+<div class="sep" style="padding: 10px 12px 11px; display: flex; align-items: baseline; gap: 8px">
+<span class="cap">Margen</span>
+<span class="tnum" style="{{marginStyle}}; font-size: 12.5px; font-weight: 500; letter-spacing: -0.025em">{{marginText}}</span>
+</div>
+</div>
+
+<!-- Initial inventory -->
+<div class="card">
+<div class="row" style="padding-bottom: 4px">
+<label for="np-qty" class="cap">Inventario inicial</label>
+<div style="display: flex; align-items: center; gap: 8px; padding-top: 2px">
+<button aria-label="Quitar una unidad" onClick="{{dec}}" style="{{decStyle}}; width: 44px; height: 44px; flex: none; border-radius: 11px; background: var(--line2); color: var(--ink); display: flex; align-items: center; justify-content: center">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg>
+</button>
+<div style="flex: 1; display: flex; align-items: baseline; justify-content: center; gap: 5px">
+<input id="np-qty" class="field num" type="text" inputmode="numeric" placeholder="0" value="{{qty}}" onInput="{{setQty}}" style="width: 90px; text-align: right; font-size: 29px; line-height: .9; font-weight: 500; letter-spacing: -0.05em">
+<span style="width: 90px; font-size: 12.5px; color: var(--ink2)">uds</span>
+</div>
+<button aria-label="Agregar una unidad" onClick="{{inc}}" style="width: 44px; height: 44px; flex: none; border-radius: 11px; background: var(--line2); color: var(--ink); display: flex; align-items: center; justify-content: center">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>
+</button>
+</div>
+<div style="display: flex; gap: 5px">
+<sc-for list="{{quick}}" as="q" hint-placeholder-count="4">
+<button onClick="{{q.add}}" aria-label="{{q.aria}}" style="flex: 1; height: 44px; display: flex; align-items: center">
+<span class="num" style="width: 100%; height: 32px; border-radius: 8.5px; background: var(--card); box-shadow: 0 0 0 .5px var(--line); display: flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 500; letter-spacing: -0.025em; color: var(--ink2)">{{q.label}}</span>
+</button>
+</sc-for>
+</div>
+</div>
+<sc-if value="{{noInv}}" hint-placeholder-val="{{ true }}">
+<div class="sep" style="padding: 9px 12px 10px; font-size: 11px; line-height: 1.35; color: var(--faint)">Sin inventario inicial · se puede recibir después con una compra</div>
+</sc-if>
+<sc-if value="{{hasInv}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="margin: 0 12px 10px; background: color-mix(in oklab, var(--ok) 7%, var(--card)); min-height: 34px; padding: 0 10px; border-radius: 9px; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px; color: var(--ink2); transition: background-color 180ms">
+<span style="display: flex; align-items: center; gap: 5px; min-width: 0">
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; color: var(--muted)"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.4"></circle></svg>
+<span>Entra a <span style="font-weight: 600; color: var(--ink)">{{sessionLoc}}</span></span></span>
+<span class="num" style="white-space: nowrap; color: var(--ok); font-size: 12.5px; font-weight: 600">+{{qtyN}}</span>
+</div>
+<div class="sep" style="padding: 10px 12px 2px">
+<button style="width: 100%; min-height: 44px; border-radius: 11px; background: var(--line2); display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--ink)">
+<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><path d="M7.5 9.5h9M7.5 14.5h5"></path></svg>Capturar caducidad y lote con la cámara</button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))">
+<label class="row" style="border-right: .5px solid var(--line2)">
+<span class="cap">Caducidad</span>
+<div style="{{expiryTapStyle}}; display: flex; align-items: center; gap: 4px; border-radius: 4px">
+<input class="field num" type="text" placeholder="mes y año" value="{{expiry}}" onInput="{{setExpiry}}" onFocus="{{expiryFocus}}" onBlur="{{expiryBlur}}" style="font-size: 14px">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; color: var(--faint)"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M8 2v4M16 2v4M3 10h18"></path></svg>
+</div>
+</label>
+<label class="row" style="border-top: 0">
+<span class="cap">Lote · opcional</span>
+<input class="field num" type="text" autocapitalize="characters" placeholder="A2311" value="{{lot}}" onInput="{{setLot}}" onFocus="{{lotFocus}}" onBlur="{{lotBlur}}" style="{{lotTapStyle}}; border-radius: 4px; font-size: 14px">
+</label>
+</div>
+<label class="row sep">
+<span class="cap">Proveedor · requerido</span>
+<div style="display: flex; align-items: center; gap: 4px">
+<select class="field" value="{{provider}}" onChange="{{setProvider}}" style="{{providerStyle}}; appearance: none; -webkit-appearance: none; flex: 1; min-height: 34px; cursor: pointer">
+<option value="">Elegir proveedor</option>
+<option value="valle">Distribuidora del Valle</option>
+<option value="atlixco">Farmacéutica Atlixco</option>
+<option value="nuevo">+ Nuevo proveedor</option>
+</select>
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--muted)"><path d="M9 18l6-6-6-6"></path></svg>
+</div>
+</label>
+<div class="sep" style="padding: 9px 12px 10px; display: flex; justify-content: space-between; gap: 8px">
+<span style="font-size: 11px; color: var(--faint)">valor del lote a costo</span>
+<span class="num" style="font-size: 12.5px; font-weight: 500; color: var(--ink)">{{lotValue}}</span>
+</div>
+</sc-if>
+</div>
+
+<!-- Locations -->
+<div class="card">
+<div style="display: flex; align-items: center; gap: 12px; padding: 6px 12px; min-height: 48px">
+<div style="flex: 1; display: flex; flex-direction: column; gap: 3px">
+<span id="np-all" style="font-size: 12.5px; font-weight: 600">Vender en todas las sucursales</span>
+<span style="font-size: 11px; color: var(--faint)">{{locNote}}</span>
+</div>
+<button role="switch" aria-checked="{{sellAll}}" aria-labelledby="np-all" onClick="{{toggleAll}}" style="width: 51px; height: 44px; display: flex; align-items: center; justify-content: center; flex: none">
+<span style="{{allTrack}}; width: 46px; height: 28px; border-radius: 999px; position: relative; transition: background-color 180ms">
+<span style="{{allKnob}}; position: absolute; top: 2px; width: 24px; height: 24px; border-radius: 999px; background: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: left 180ms"></span>
+</span>
+</button>
+</div>
+<div class="sep" style="display: flex; align-items: center; gap: 12px; padding: 6px 12px; min-height: 48px">
+<div style="flex: 1; display: flex; flex-direction: column; gap: 3px">
+<span id="np-sq" style="font-size: 12.5px; font-weight: 600">Sincronizar con Square</span>
+<span style="font-size: 11px; line-height: 1.35; color: var(--faint)">{{syncNote}}</span>
+</div>
+<button role="switch" aria-checked="{{sync}}" aria-labelledby="np-sq" onClick="{{toggleSync}}" style="width: 51px; height: 44px; display: flex; align-items: center; justify-content: center; flex: none">
+<span style="{{syncTrack}}; width: 46px; height: 28px; border-radius: 999px; position: relative; transition: background-color 180ms">
+<span style="{{syncKnob}}; position: absolute; top: 2px; width: 24px; height: 24px; border-radius: 999px; background: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: left 180ms"></span>
+</span>
+</button>
+</div>
+</div>
+
+<!-- Más detalles -->
+<div style="display: flex; align-items: center; gap: 8px; padding: 12px 4px 2px">
+<span class="cap">Más detalles · opcional</span>
+<span style="flex: 1; height: .5px; background: var(--line)"></span>
+</div>
+
+<!-- Category -->
+<div class="card">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))">
+<label class="row" style="border-right: .5px solid var(--line2)">
+<span class="cap">Categoría</span>
+<select class="field" value="{{cat}}" onChange="{{setCat}}" style="{{catStyle}}; appearance: none; -webkit-appearance: none; min-height: 34px; cursor: pointer">
+<option value="">Elegir</option>
+<sc-for list="{{catOptions}}" as="c" hint-placeholder-count="6">
+<option value="{{c.id}}">{{c.label}}</option>
+</sc-for>
+<option value="__new">+ Nueva categoría</option>
+</select>
+</label>
+<label class="row">
+<span class="cap">Subcategoría</span>
+<select class="field" value="{{sub}}" onChange="{{setSub}}" disabled="{{noSubs}}" style="{{subStyle}}; appearance: none; -webkit-appearance: none; min-height: 34px; cursor: pointer">
+<option value="">{{subPlaceholder}}</option>
+<sc-for list="{{subOptions}}" as="o" hint-placeholder-count="4">
+<option value="{{o}}">{{o}}</option>
+</sc-for>
+<option value="__new">+ Nueva subcategoría</option>
+</select>
+</label>
+</div>
+<sc-if value="{{creating}}" hint-placeholder-val="{{ false }}">
+<div class="sep" style="padding: 10px 12px 6px; display: flex; flex-direction: column; gap: 7px">
+<label for="np-newcat" class="cap">{{createLabel}}</label>
+<div style="display: flex; gap: 6px">
+<input id="np-newcat" type="text" autofocus placeholder="{{createPh}}" value="{{newName}}" onInput="{{setNewName}}" style="flex: 1; min-width: 0; height: 44px; box-sizing: border-box; padding: 0 10px; border: 0; border-radius: 8px; background: var(--line2); font-size: 14px; color: var(--ink); outline: none">
+<button onClick="{{confirmCreate}}" style="{{createBtnStyle}}; height: 44px; padding: 0 16px; flex: none; border-radius: 11px; background: var(--ink); color: var(--card); font-size: 12.5px; font-weight: 600">{{createBtnLabel}}</button>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<span style="font-size: 11px; line-height: 1.35; color: var(--faint)">{{createNote}}</span>
+<button onClick="{{cancelCreate}}" style="min-height: 36px; padding: 0 2px; flex: none; font-size: 12.5px; font-weight: 600; color: var(--muted)">Cancelar</button>
+</div>
+</div>
+</sc-if>
+</div>
+
+<!-- Medicine info -->
+<sc-if value="{{showMedCard}}" hint-placeholder-val="{{ true }}">
+<div class="card">
+<button onClick="{{toggleMed}}" aria-expanded="{{medOpen}}" style="width: 100%; min-height: 52px; padding: 8px 12px; display: flex; align-items: center; gap: 10px; text-align: left">
+<span style="flex: 1; display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 12.5px; font-weight: 600; color: var(--ink)">Información del medicamento</span>
+<span style="font-size: 11px; line-height: 1.35; color: var(--faint)">Principio activo, forma, vía, presentación y laboratorio</span>
+</span>
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{medChevron}}; flex: none; color: var(--muted); transition: transform 180ms"><path d="M9 18l6-6-6-6"></path></svg>
+</button>
+<sc-if value="{{medOpen}}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{medDetected}}" hint-placeholder-val="{{ false }}">
+<div class="sep" style="padding: 10px 12px 0">
+<span style="display: inline-flex; align-items: center; padding: 5px 9px; border-radius: 999px; background: color-mix(in oklab, var(--low) 9%, var(--card)); color: var(--low); font-size: 11.5px; font-weight: 600">Detectado del nombre · verifícalo</span>
+</div>
+</sc-if>
+<div class="row" style="padding-bottom: 8px">
+<span class="cap">Principio(s) activo(s)</span>
+<div style="display: flex; flex-direction: column; gap: 6px; padding-top: 2px">
+<sc-for list="{{pa}}" as="p" hint-placeholder-count="1">
+<div style="display: flex; align-items: center; gap: 6px">
+<input type="text" aria-label="Principio activo" placeholder="Paracetamol" value="{{p.n}}" onInput="{{p.setN}}" style="flex: 1; min-width: 0; height: 44px; box-sizing: border-box; padding: 0 10px; border: 0; border-radius: 8px; background: var(--line2); font-size: 14px; color: var(--ink); outline: none">
+<input type="text" class="num" inputmode="decimal" aria-label="Dosis" placeholder="500" value="{{p.dose}}" onInput="{{p.setDose}}" style="width: 58px; height: 44px; box-sizing: border-box; padding: 0 8px; border: 0; border-radius: 8px; background: var(--line2); font-size: 14px; text-align: right; color: var(--ink); outline: none">
+<select aria-label="Unidad" value="{{p.unit}}" onChange="{{p.setUnit}}" style="width: 74px; height: 44px; box-sizing: border-box; padding: 0 8px; border: 0; border-radius: 8px; background: var(--line2); font-size: 13px; color: var(--ink); appearance: none; -webkit-appearance: none; cursor: pointer">
+<sc-for list="{{units}}" as="u" hint-placeholder-count="8">
+<option value="{{u}}">{{u}}</option>
+</sc-for>
+</select>
+<button onClick="{{p.remove}}" aria-label="Quitar principio activo" style="width: 32px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; color: var(--muted)">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+</button>
+</div>
+</sc-for>
+<button onClick="{{addPa}}" style="align-self: flex-start; min-height: 40px; display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--ink)">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Agregar principio activo</button>
+</div>
+</div>
+<div class="sep" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))">
+<label class="row" style="border-right: .5px solid var(--line2)">
+<span class="cap">Forma</span>
+<select class="field" value="{{med.forma}}" onChange="{{setForma}}" style="{{formaStyle}}; appearance: none; -webkit-appearance: none; min-height: 34px; cursor: pointer">
+<option value="">Sin especificar</option>
+<sc-for list="{{formas}}" as="f" hint-placeholder-count="8">
+<option value="{{f}}">{{f}}</option>
+</sc-for>
+</select>
+</label>
+<label class="row">
+<span class="cap">Vía</span>
+<select class="field" value="{{med.via}}" onChange="{{setVia}}" style="{{viaStyle}}; appearance: none; -webkit-appearance: none; min-height: 34px; cursor: pointer">
+<option value="">Sin especificar</option>
+<sc-for list="{{vias}}" as="v" hint-placeholder-count="8">
+<option value="{{v}}">{{v}}</option>
+</sc-for>
+</select>
+</label>
+</div>
+<div class="row sep" style="padding-bottom: 10px">
+<span class="cap">Presentación</span>
+<div style="display: flex; flex-wrap: wrap; column-gap: 5px">
+<sc-for list="{{boxes}}" as="b" hint-placeholder-count="6">
+<button onClick="{{b.pick}}" aria-pressed="{{b.on}}" style="height: 44px; display: flex; align-items: center">
+<span style="{{b.style}}; height: 32px; padding: 0 11px; border-radius: 8.5px; display: flex; align-items: center; font-size: 11.5px; font-weight: 600; letter-spacing: -0.01em; transition: background-color 180ms, color 180ms">{{b.label}}</span>
+</button>
+</sc-for>
+</div>
+<div style="display: flex; align-items: center; gap: 6px">
+<input type="text" class="num" inputmode="numeric" aria-label="Cantidad por presentación" placeholder="20" value="{{presQty}}" onInput="{{setPresQty}}" style="width: 64px; height: 44px; box-sizing: border-box; padding: 0 10px; border: 0; border-radius: 8px; background: var(--line2); font-size: 14px; text-align: right; color: var(--ink); outline: none">
+<select aria-label="Unidad de la presentación" value="{{presUnit}}" onChange="{{setPresUnit}}" style="{{presUnitStyle}}; width: 112px; height: 44px; box-sizing: border-box; padding: 0 10px; border: 0; border-radius: 8px; background: var(--line2); font-size: 13px; appearance: none; -webkit-appearance: none; cursor: pointer">
+<option value="">unidad</option>
+<sc-for list="{{presUnits}}" as="u" hint-placeholder-count="7">
+<option value="{{u}}">{{u}}</option>
+</sc-for>
+</select>
+<div style="flex: 1; display: flex; gap: 4px">
+<sc-for list="{{quickCounts}}" as="q" hint-placeholder-count="4">
+<button onClick="{{q.pick}}" aria-label="{{q.aria}}" style="flex: 1; height: 44px; display: flex; align-items: center">
+<span class="num" style="{{q.style}}; width: 100%; height: 32px; border-radius: 8.5px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; transition: background-color 180ms, color 180ms">{{q.label}}</span>
+</button>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; align-items: baseline; gap: 6px; padding-top: 2px">
+<span style="font-size: 11px; color: var(--faint)">Se guarda como</span>
+<span style="{{presPreviewStyle}}; font-size: 12.5px; font-weight: 600">{{presPreview}}</span>
+</div>
+</div>
+<label class="row">
+<span class="cap">Laboratorio</span>
+<input class="field" type="text" placeholder="Laboratorio fabricante" value="{{med.lab}}" onInput="{{setLab}}" style="font-size: 14px">
+</label>
+<label class="row">
+<span class="cap">Marcas conocidas</span>
+<input class="field" type="text" placeholder="Separadas por coma" value="{{med.marcas}}" onInput="{{setMarcas}}" style="font-size: 14px">
+</label>
+</sc-if>
+</div>
+</sc-if>
+
+<!-- Product info (non-medicine) -->
+<sc-if value="{{showProdCard}}" hint-placeholder-val="{{ false }}">
+<div class="card">
+<button onClick="{{toggleProd}}" aria-expanded="{{prodOpen}}" style="width: 100%; min-height: 52px; padding: 8px 12px; display: flex; align-items: center; gap: 10px; text-align: left">
+<span style="flex: 1; display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 12.5px; font-weight: 600; color: var(--ink)">Información del producto</span>
+<span style="font-size: 11px; line-height: 1.35; color: var(--faint)">{{prodSummary}}</span>
+</span>
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{prodChevron}}; flex: none; color: var(--muted); transition: transform 180ms"><path d="M9 18l6-6-6-6"></path></svg>
+</button>
+<sc-if value="{{prodOpen}}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{prodDetected}}" hint-placeholder-val="{{ false }}">
+<div class="sep" style="padding: 10px 12px 0">
+<span style="display: inline-flex; align-items: center; padding: 5px 9px; border-radius: 999px; background: color-mix(in oklab, var(--low) 9%, var(--card)); color: var(--low); font-size: 11.5px; font-weight: 600">Detectado del nombre · verifícalo</span>
+</div>
+</sc-if>
+<sc-for list="{{prodFields}}" as="f" hint-placeholder-count="4">
+<div class="row" style="padding-bottom: 8px">
+<span class="cap">{{f.capLabel}}</span>
+<sc-if value="{{f.isText}}" hint-placeholder-val="{{ false }}">
+<input class="field" type="text" aria-label="{{f.label}}" placeholder="{{f.ph}}" value="{{f.value}}" onInput="{{f.setText}}" style="font-size: 14px">
+</sc-if>
+<sc-if value="{{f.isChips}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; column-gap: 5px">
+<sc-for list="{{f.chips}}" as="c" hint-placeholder-count="3">
+<button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="height: 44px; display: flex; align-items: center">
+<span style="{{c.style}}; height: 32px; padding: 0 11px; border-radius: 8.5px; display: flex; align-items: center; font-size: 11.5px; font-weight: 600; letter-spacing: -0.01em; transition: background-color 180ms, color 180ms">{{c.label}}</span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{f.isColor}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; gap: 0 2px; margin-left: -8px">
+<sc-for list="{{f.colors}}" as="c" hint-placeholder-count="10">
+<button onClick="{{c.pick}}" aria-pressed="{{c.on}}" aria-label="{{c.name}}" title="{{c.name}}" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">
+<span style="{{c.swatch}}; width: 26px; height: 26px; border-radius: 999px; transition: box-shadow 180ms"></span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{f.isQty}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 6px">
+<input type="text" class="num" inputmode="numeric" aria-label="{{f.label}}" placeholder="0" value="{{f.value}}" onInput="{{f.setQty}}" style="width: 64px; height: 44px; box-sizing: border-box; padding: 0 10px; border: 0; border-radius: 8px; background: var(--line2); font-size: 14px; text-align: right; color: var(--ink); outline: none">
+<sc-if value="{{f.hasUnits}}" hint-placeholder-val="{{ false }}">
+<select aria-label="Unidad" value="{{f.unit}}" onChange="{{f.setUnit}}" style="width: 84px; height: 44px; box-sizing: border-box; padding: 0 10px; border: 0; border-radius: 8px; background: var(--line2); font-size: 13px; color: var(--ink); appearance: none; -webkit-appearance: none; cursor: pointer">
+<sc-for list="{{f.units}}" as="u" hint-placeholder-count="3">
+<option value="{{u}}">{{u}}</option>
+</sc-for>
+</select>
+</sc-if>
+<sc-if value="{{f.noUnits}}" hint-placeholder-val="{{ true }}">
+<span style="width: 50px; font-size: 12.5px; color: var(--ink2)">pzas</span>
+</sc-if>
+<div style="flex: 1; display: flex; gap: 4px">
+<sc-for list="{{f.quick}}" as="q" hint-placeholder-count="4">
+<button onClick="{{q.pick}}" style="flex: 1; height: 44px; display: flex; align-items: center">
+<span class="num" style="{{q.style}}; width: 100%; height: 32px; border-radius: 8.5px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; transition: background-color 180ms, color 180ms">{{q.label}}</span>
+</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+</div>
+</sc-for>
+<sc-for list="{{customAttrs}}" as="a" hint-placeholder-count="0">
+<div class="sep" style="padding: 8px 12px; display: flex; align-items: center; gap: 6px">
+<input type="text" aria-label="Nombre del atributo" placeholder="Atributo" value="{{a.k}}" onInput="{{a.setK}}" style="width: 120px; height: 44px; box-sizing: border-box; padding: 0 10px; border: 0; border-radius: 8px; background: var(--line2); font-size: 13px; font-weight: 600; color: var(--ink); outline: none">
+<input type="text" aria-label="Valor" placeholder="Valor" value="{{a.v}}" onInput="{{a.setV}}" style="flex: 1; min-width: 0; height: 44px; box-sizing: border-box; padding: 0 10px; border: 0; border-radius: 8px; background: var(--line2); font-size: 14px; color: var(--ink); outline: none">
+<button onClick="{{a.remove}}" aria-label="Quitar atributo" style="width: 32px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; color: var(--muted)">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+</button>
+</div>
+</sc-for>
+<div class="sep" style="padding: 2px 12px 6px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 5px">
+<button onClick="{{addCustom}}" style="min-height: 44px; margin-right: 4px; display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--ink)">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Agregar atributo</button>
+<sc-for list="{{suggest}}" as="g" hint-placeholder-count="3">
+<button onClick="{{g.add}}" aria-label="{{g.aria}}" style="height: 44px; display: flex; align-items: center">
+<span style="height: 28px; padding: 0 10px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); display: flex; align-items: center; font-size: 11.5px; font-weight: 600; color: var(--ink2)">{{g.label}}</span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<div class="card">
+<label class="row">
+<span class="cap">SKU · opcional</span>
+<input class="field" type="text" autocapitalize="characters" placeholder="Se genera automáticamente si queda vacío" value="{{sku}}" onInput="{{setSku}}" style="font-size: 14px">
+</label>
+<label class="row">
+<span class="cap">Descripción · opcional</span>
+<textarea class="field" rows="3" placeholder="Uso, indicaciones o notas para el mostrador" value="{{desc}}" onInput="{{setDesc}}" style="resize: none; font-size: 12.5px; line-height: 1.4; padding-top: 4px; font-family: inherit"></textarea>
+</label>
+</div>
+
+</div>
+
+<!-- Photo viewer -->
+<sc-if value="{{showViewer}}" hint-placeholder-val="{{ false }}">
+<div role="dialog" aria-modal="true" aria-label="Foto del producto" style="position: absolute; inset: 0; z-index: 10; background: #0b0c0e; color: #f2f3f4; padding: 54px 12px 34px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px">
+<div style="display: grid; grid-template-columns: 1fr auto 1fr; align-items: center">
+<button onClick="{{closeOverlay}}" style="justify-self: start; height: 44px; padding: 0 4px; font-size: 14px; font-weight: 600; color: #f2f3f4">Listo</button>
+<span style="font-size: 12.5px; color: #96999f">{{photoFrom}}</span>
+<span></span>
+</div>
+<div style="width: 378px; height: 378px; border-radius: 12px; background: #262a2e; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #96999f">
+<svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"></path><path d="M3 8v8l9 5 9-5V8"></path><path d="M12 13v8"></path></svg>
+<span style="font-size: 11.5px">Vista previa de la foto</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding-top: 4px">
+<button onClick="{{take}}" style="height: 46px; border-radius: 12px; background: #f2f3f4; color: #101113; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 7px">
+<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>Volver a tomar</button>
+<button onClick="{{pick}}" style="height: 46px; border-radius: 12px; background: #262a2e; color: #f2f3f4; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 7px">
+<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"></rect><path d="M3 15l5-5 5 5 3-3 5 5"></path></svg>Elegir de Fotos</button>
+</div>
+<button onClick="{{removePhoto}}" style="align-self: center; height: 44px; padding: 0 12px; font-size: 12.5px; font-weight: 600; color: #ef7a63">Quitar foto</button>
+</div>
+</sc-if>
+
+<!-- Bottom bar: one action -->
+<div style="position: sticky; bottom: 0; margin-top: auto; z-index: 2; padding: 8px 12px 34px; background: var(--card); box-shadow: 0 -0.5px 0 var(--line); display: flex; flex-direction: column; gap: 6px">
+<div style="min-height: 13px; font-size: 11px; line-height: 1.35; color: var(--muted); text-align: center">{{missing}}</div>
+<a href="{{saveHref}}" aria-disabled="{{notReady}}" style="{{saveStyle}}; height: 46px; border-radius: 12px; background: var(--ink); color: var(--card); font-size: 14px; font-weight: 600; letter-spacing: -0.01em; display: flex; align-items: center; justify-content: center; text-decoration: none">Guardar producto</a>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["piedra","nieve","noche"],"default":"piedra"},"location":{"editor":"enum","options":["oriente","lolita"],"default":"oriente"},"entry":{"editor":"enum","options":["escaneo","manual"],"default":"escaneo"},"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { name: '', sku: '', barcode: '', cost: '', price: '', qty: '', invLoc: 'oriente', provider: '', expiry: '', lot: '', sellAll: true, sync: true, sqInv: true, desc: '', photo: false, photoFrom: '', overlay: '' };
+  }
+  renderVals() {
+    var THEMES = {
+      piedra: { paper:'#eff0f2', card:'#ffffff', ink:'#101114', ink2:'#33363b', muted:'#6e7178', faint:'#9c9fa6', line:'#dfe0e3', line2:'#ecedef', ok:'#1a7a52', low:'#9a5f06', out:'#b02a17', sel:'#0a64d8', selInk:'#ffffff', thumb:'#f1f2f4' },
+      nieve:  { paper:'#f4f3f0', card:'#ffffff', ink:'#17181a', ink2:'#3a3c3f', muted:'#74736f', faint:'#a3a19b', line:'#e3e1db', line2:'#eeede8', ok:'#22694b', low:'#9a5f06', out:'#ac2f1c', sel:'#17181a', selInk:'#ffffff', thumb:'#f0eee9' },
+      noche:  { paper:'#101113', card:'#1b1d20', ink:'#f2f3f4', ink2:'#d3d5d8', muted:'#96999f', faint:'#73767c', line:'#2c2f33', line2:'#232629', ok:'#57c297', low:'#e0a34a', out:'#ef7a63', sel:'#f2f3f4', selInk:'#101113', thumb:'#262a2e' }
+    };
+    var t = THEMES[this.props.theme] || THEMES.piedra;
+    var themeVars = Object.keys(t).map(function (k) { return '--' + k + ':' + t[k]; }).join(';');
+    var self = this, s = this.state;
+    function set(k) { return function (e) { var o = {}; o[k] = e.target.value; self.setState(o); }; }
+    function flip(k) { return function () { var o = {}; o[k] = !self.state[k]; self.setState(o); }; }
+    function money(n) {
+      var neg = n < 0, a = Math.abs(n);
+      var str = a.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return (neg ? '−$' : '$') + str;
+    }
+    function track(on) { return 'background:' + (on ? 'var(--sel)' : 'var(--line)'); }
+    function knob(on) { return 'left:' + (on ? '20px' : '2px'); }
+
+    // Money fields: the first digit after focusing a filled field starts a new amount.
+    function setCents(k) { return function (e) {
+      var d = String(e.target.value).replace(/\D/g, '').replace(/^0+/, '').slice(0, 7);
+      if (self.state[k + 'Fresh']) { var ch = String(e.target.value).slice(-1); d = /[1-9]/.test(ch) ? ch : ''; }
+      var o = {}; o[k] = d; o[k + 'Fresh'] = false; self.setState(o);
+    }; }
+    function focusFor(k) { return function () { if (self.state[k]) { var o = {}; o[k + 'Fresh'] = true; self.setState(o); } }; }
+    function blurFor(k) { return function () { var o = {}; o[k + 'Fresh'] = false; self.setState(o); }; }
+
+    // Plain text fields with no box of their own (Caducidad, Lote): tint on any focus, filled or not,
+    // so a first tap already shows the cell responds — not gated on having a value like the money fields above.
+    function tapFocusFor(k) { return function () { var o = {}; o[k + 'Tap'] = true; self.setState(o); }; }
+    function tapBlurFor(k) { return function () { var o = {}; o[k + 'Tap'] = false; self.setState(o); }; }
+    function tapStyle(k) { return self.state[k + 'Tap'] ? 'background: color-mix(in oklab, var(--sel) 16%, transparent)' : 'background: transparent'; }
+    function clearFor(k) { return function () { var o = {}; o[k] = ''; o[k + 'Fresh'] = false; self.setState(o); }; }
+    function freshStyle(k) { return self.state[k + 'Fresh'] ? 'background: color-mix(in oklab, var(--sel) 16%, transparent)' : 'background: transparent'; }
+    function showCents(d) { return d ? (parseInt(d, 10) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''; }
+    var cost = s.cost ? parseInt(s.cost, 10) / 100 : NaN, price = s.price ? parseInt(s.price, 10) / 100 : NaN, qty = parseInt(s.qty, 10);
+    var hasInv = qty > 0;
+    var marginText = 'Captura costo y precio', marginStyle = 'color: var(--faint)';
+    if (cost >= 0 && price > 0) {
+      var unit = price - cost, pct = Math.round(unit / price * 100);
+      marginText = pct + '% · ' + money(unit) + ' por unidad';
+      marginStyle = 'color: ' + (unit < 0 ? 'var(--out)' : pct < 25 ? 'var(--low)' : 'var(--ink)');
+    }
+    var lotValue = (hasInv && cost >= 0) ? money(qty * cost) : 'falta costo';
+
+    var qtyN = qty > 0 ? qty : 0;
+    function setQtyN(n) { self.setState({ qty: n > 0 ? String(n) : '' }); }
+    var quick = [1, 2, 5, 10].map(function (n) {
+      return { label: '+' + n, aria: 'Agregar ' + n + ' unidades', add: function () { setQtyN(qtyN + n); } };
+    });
+    var CATS = [
+      { id: 'medicamentos', label: 'Medicamentos', med: true, subs: ['Analgésicos y antiinflamatorios', 'Antibióticos', 'Antigripales', 'Gastrointestinales', 'Dermatológicos', 'Cardiovasculares', 'Otros'] },
+      { id: 'vitaminas', label: 'Vitaminas y suplementos', med: true, subs: ['Multivitamínicos', 'Minerales', 'Suplementos', 'Otros'] },
+      { id: 'curacion', label: 'Material de curación', med: false, subs: ['Gasas y vendas', 'Antisépticos', 'Jeringas', 'Otros'] },
+      { id: 'personal', label: 'Cuidado personal', med: false, subs: ['Piel', 'Cabello', 'Higiene bucal', 'Fragancias', 'Baño', 'Salud sexual', 'Otros'] },
+      { id: 'bebe', label: 'Bebé', med: false, subs: ['Pañales', 'Fórmulas', 'Cuidado', 'Otros'] },
+      { id: 'accesorios', label: 'Accesorios', med: false, subs: ['Cepillos dentales', 'Cepillos y peines', 'Termómetros', 'Baumanómetros', 'Pilas', 'Otros'] },
+      { id: 'regalos', label: 'Regalos y juguetes', med: false, subs: ['Peluches', 'Juguetes', 'Globos', 'Otros'] },
+      { id: 'otros', label: 'Otros', med: false, subs: [] }
+    ];
+    var extraSubs = s.customSubs || {};
+    var allCats = CATS.concat(s.customCats || []).map(function (c) { return { id: c.id, label: c.label, med: c.med, subs: c.subs.concat(extraSubs[c.id] || []) }; });
+    var catObj = allCats.filter(function (c) { return c.id === s.cat; })[0] || null;
+    var subs = catObj ? catObj.subs : [];
+    var creating = s.creating || '';
+    var newName = (s.newName || '').trim();
+    var dupCat = creating === 'cat' && newName ? allCats.filter(function (c) { return norm(c.label) === norm(newName); })[0] : null;
+    var dupSub = creating === 'sub' && newName ? subs.filter(function (x) { return norm(x) === norm(newName); })[0] : null;
+    var isDup = !!(dupCat || dupSub);
+
+    function blankPa() { return { n: '', dose: '', unit: 'mg' }; }
+    function detect(name) {
+      var r = { pa: [blankPa()], forma: '', via: '', presBox: '', presQty: '', presUnit: '', lab: '', marcas: '' };
+      if (!name || !name.trim()) return r;
+      var m = name.match(/^(.*?)\s*(\d+(?:[.,]\d+)?)\s*(mg\/5\s*ml|mg\/ml|mcg|mg|ml|ui|g|%)(?![a-z])/i);
+      if (m && m[1].trim()) {
+        var u = m[3].toLowerCase().replace(/\s+/g, ' ');
+        if (u === 'ui') u = 'UI';
+        if (u === 'mg/5ml') u = 'mg/5 ml';
+        r.pa = [{ n: m[1].trim(), dose: m[2].replace(',', '.'), unit: u }];
+      }
+      var FORMS = [[/efervesc/i, 'Tableta efervescente', 'Oral'], [/tab/i, 'Tableta', 'Oral'], [/c[aá]ps/i, 'Cápsula', 'Oral'], [/jarabe/i, 'Jarabe', 'Oral'], [/susp/i, 'Suspensión', 'Oral'], [/crema/i, 'Crema', 'Tópica'], [/ung[uü]ento/i, 'Ungüento', 'Tópica'], [/\bgel\b/i, 'Gel', 'Tópica'], [/gotas/i, 'Gotas', ''], [/inyect|ampolleta/i, 'Inyectable', '']];
+      for (var i = 0; i < FORMS.length; i++) { if (FORMS[i][0].test(name)) { r.forma = FORMS[i][1]; r.via = FORMS[i][2]; break; } }
+      var re = /\b(\d+)\s*(tabletas?|tabs?|c[aá]psulas?|caps|ml|g|sobres?|pz|piezas?|ampolletas?)(?![a-z])/gi, p, last = null;
+      while ((p = re.exec(name))) last = p;
+      if (last) {
+        var w = last[2].toLowerCase(), unit = '';
+        if (/^tab/.test(w)) unit = 'tabletas'; else if (/^c[aá]p/.test(w)) unit = 'cápsulas'; else if (w === 'ml') unit = 'ml'; else if (w === 'g') unit = 'g';
+        else if (/^sobre/.test(w)) unit = 'sobres'; else if (/^ampol/.test(w)) unit = 'ampolletas'; else unit = 'piezas';
+        r.presQty = last[1]; r.presUnit = unit;
+      }
+      var BOXES = [[/\bcaja\b/i, 'Caja'], [/frasco/i, 'Frasco'], [/\btubo\b/i, 'Tubo'], [/bl[ií]ster/i, 'Blíster']];
+      for (var j = 0; j < BOXES.length; j++) { if (BOXES[j][0].test(name)) { r.presBox = BOXES[j][1]; break; } }
+      var STOP = /^(EFERVESCENTES?|TABLETAS?|CAPSULAS?|CÁPSULAS?|JARABE|SUSPENSION|SUSPENSIÓN|CREMA|GOTAS|CAJA|PIEZAS?|INFANTIL|ADULTO|FORTE)$/;
+      var seen = {};
+      r.marcas = (name.match(/[A-ZÁÉÍÓÚÑ]{4,}/g) || []).filter(function (w) { if (STOP.test(w) || seen[w]) return false; seen[w] = 1; return true; })
+        .map(function (w) { return w.charAt(0) + w.slice(1).toLowerCase(); }).join(', ');
+      return r;
+    }
+    var detectedMed = detect(s.name);
+    var med = s.med || detectedMed;
+    var medDetected = !s.med && !!(detectedMed.pa[0].n || detectedMed.forma || detectedMed.presQty || detectedMed.marcas);
+    function editMed(fn) {
+      var cur = self.state.med || detect(self.state.name);
+      var m = JSON.parse(JSON.stringify(cur));
+      fn(m);
+      self.setState({ med: m });
+    }
+    function medField(k) { return function (e) { var v = e.target.value; editMed(function (m) { m[k] = v; }); }; }
+    var pa = med.pa.map(function (row, i) {
+      return {
+        n: row.n, dose: row.dose, unit: row.unit,
+        setN: function (e) { var v = e.target.value; editMed(function (m) { m.pa[i].n = v; }); },
+        setDose: function (e) { var v = String(e.target.value).replace(/[^\d.]/g, ''); editMed(function (m) { m.pa[i].dose = v; }); },
+        setUnit: function (e) { var v = e.target.value; editMed(function (m) { m.pa[i].unit = v; }); },
+        remove: function () { editMed(function (m) { m.pa.splice(i, 1); if (!m.pa.length) m.pa.push(blankPa()); }); }
+      };
+    });
+    var medOpen = (s.medOpen === true || s.medOpen === false) ? s.medOpen : !!(catObj && catObj.med);
+
+    var FORMA_UNIT = { 'Tableta': 'tabletas', 'Tableta efervescente': 'tabletas', 'Cápsula': 'cápsulas', 'Jarabe': 'ml', 'Suspensión': 'ml', 'Solución': 'ml', 'Gotas': 'ml', 'Spray': 'ml', 'Crema': 'g', 'Gel': 'g', 'Ungüento': 'g', 'Polvo': 'g', 'Inyectable': 'ampolletas', 'Óvulo': 'piezas', 'Supositorio': 'piezas', 'Parche': 'piezas' };
+    var QUICK = { 'tabletas': [10, 14, 20, 30], 'cápsulas': [10, 14, 20, 30], 'ml': [15, 60, 100, 120], 'g': [15, 30, 40, 60], 'sobres': [1, 6, 10, 12], 'piezas': [1, 2, 6, 10], 'ampolletas': [1, 3, 5, 10] };
+    function chipStyle(on) { return on ? 'background: var(--ink); color: var(--card)' : 'background: var(--card); color: var(--ink2); box-shadow: inset 0 0 0 .5px var(--line)'; }
+    var presUnit = med.presUnit || FORMA_UNIT[med.forma] || '';
+    var presQty = med.presQty || '';
+    var presBox = med.presBox || '';
+    var boxes = ['Caja', 'Frasco', 'Tubo', 'Sobre', 'Blíster', 'Pieza'].map(function (b) {
+      return { label: b, on: presBox === b, style: chipStyle(presBox === b), pick: function () { editMed(function (m) { m.presBox = (m.presBox === b) ? '' : b; }); } };
+    });
+    var quickCounts = (QUICK[presUnit] || [10, 20, 30, 60]).map(function (n) {
+      var on = String(presQty) === String(n);
+      return { label: String(n), aria: n + (presUnit ? ' ' + presUnit : ''), style: chipStyle(on), pick: function () { editMed(function (m) { m.presQty = String(n); }); } };
+    });
+    var presPreview = presQty ? ((presBox ? presBox + ' c/' : '') + presQty + (presUnit ? ' ' + presUnit : '')) : (presBox || 'Sin especificar');
+
+    // ---- Non-medicine attributes, by category / subcategory ----
+    var F = {
+      marca: { k: 'marca', t: 'text', label: 'Marca', ph: 'Marca del producto' },
+      variante: { k: 'variante', t: 'text', label: 'Variante / aroma', ph: 'Original, lavanda, menta…' },
+      color: { k: 'color', t: 'color', label: 'Color' },
+      contenido: { k: 'contenido', t: 'qty', label: 'Contenido', units: ['ml', 'g', 'piezas'], quick: { ml: [100, 200, 400, 750], g: [50, 100, 200, 400], piezas: [1, 2, 3, 6] } },
+      piezas: { k: 'piezas', t: 'qty', label: 'Piezas por paquete', quick: [1, 2, 3, 4] },
+      tamano: { k: 'tamano', t: 'chips', label: 'Tamaño', opts: ['Chico', 'Mediano', 'Grande'] }
+    };
+    function withQuick(f, q) { var c = JSON.parse(JSON.stringify(f)); c.quick = q; return c; }
+    var ATTRS = {
+      'accesorios': [F.marca, F.color, F.tamano, F.piezas],
+      'accesorios/Cepillos dentales': [F.marca, F.color, { k: 'dureza', t: 'chips', label: 'Dureza', opts: ['Suave', 'Media', 'Dura'] }, { k: 'para', t: 'chips', label: 'Para', opts: ['Adulto', 'Infantil'] }, F.piezas],
+      'accesorios/Termómetros': [F.marca, { k: 'tipo', t: 'chips', label: 'Tipo', opts: ['Digital', 'Infrarrojo', 'De mercurio'] }, F.color],
+      'accesorios/Baumanómetros': [F.marca, { k: 'tipo', t: 'chips', label: 'Tipo', opts: ['Brazo', 'Muñeca'] }, { k: 'pilas', t: 'text', label: 'Pilas', ph: '4 AAA' }],
+      'personal': [F.marca, F.contenido, F.variante],
+      'personal/Cabello': [F.marca, F.contenido, { k: 'tipo', t: 'chips', label: 'Tipo de cabello', opts: ['Normal', 'Seco', 'Graso', 'Todo tipo'] }, F.variante],
+      'personal/Piel': [F.marca, F.contenido, { k: 'tipo', t: 'chips', label: 'Tipo de piel', opts: ['Normal', 'Seca', 'Grasa', 'Mixta', 'Sensible'] }, F.variante],
+      'bebe': [F.marca, F.contenido, F.variante],
+      'bebe/Pañales': [F.marca, { k: 'talla', t: 'chips', label: 'Etapa / talla', opts: ['RN', '1', '2', '3', '4', '5', '6'] }, withQuick(F.piezas, [20, 36, 40, 50])],
+      'bebe/Fórmulas': [F.marca, { k: 'etapa', t: 'chips', label: 'Etapa', opts: ['1', '2', '3', '4'] }, F.contenido],
+      'curacion': [F.marca, { k: 'medida', t: 'text', label: 'Medida', ph: '10 cm × 10 cm' }, { k: 'esteril', t: 'chips', label: 'Estéril', opts: ['Sí', 'No'] }, withQuick(F.piezas, [1, 5, 10, 100])],
+      'curacion/Jeringas': [F.marca, { k: 'capacidad', t: 'chips', label: 'Capacidad', opts: ['1 ml', '3 ml', '5 ml', '10 ml', '20 ml'] }, { k: 'aguja', t: 'text', label: 'Aguja', ph: '21G × 32 mm' }, withQuick(F.piezas, [1, 10, 50, 100])],
+      'accesorios/Pilas': [F.marca, { k: 'tipo', t: 'chips', label: 'Tamaño', opts: ['AA', 'AAA', 'C', 'D', '9V', 'Botón'] }, withQuick(F.piezas, [1, 2, 4, 8])],
+      'personal/Fragancias': [F.marca, withQuick(F.contenido, { ml: [30, 50, 100, 200], g: [], piezas: [] }), { k: 'variante', t: 'text', label: 'Aroma', ph: 'Floral, cítrico…' }],
+      'personal/Baño': [F.marca, F.color, F.tamano, F.piezas],
+      'personal/Salud sexual': [F.marca, withQuick(F.piezas, [1, 3, 12, 36])],
+      'regalos': [F.marca, F.color, F.tamano],
+      'otros': [F.marca, F.color, F.tamano, F.contenido]
+    };
+    var SUGGEST = {
+      'personal/Fragancias': ['Para', 'Concentración'],
+      'personal/Baño': ['Material', 'Forma'],
+      'personal/Salud sexual': ['Tipo', 'Textura', 'Sabor'],
+      'accesorios/Pilas': ['Tipo', 'Voltaje'],
+      'regalos/Peluches': ['Personaje', 'Material'],
+      '_': ['Color', 'Tamaño', 'Aroma', 'Modelo']
+    };
+    var COLORS = [
+      { name: 'Azul', css: 'background: #2f6fd6' }, { name: 'Rosa', css: 'background: #e889b4' }, { name: 'Verde', css: 'background: #3fa66a' },
+      { name: 'Morado', css: 'background: #8a5cc7' }, { name: 'Rojo', css: 'background: #d6453d' }, { name: 'Amarillo', css: 'background: #f2c94c' },
+      { name: 'Negro', css: 'background: #1d1e20' }, { name: 'Blanco', css: 'background: #ffffff' }, { name: 'Gris', css: 'background: #9aa0a6' },
+      { name: 'Surtido', css: 'background: conic-gradient(#2f6fd6 0 25%, #e889b4 0 50%, #3fa66a 0 75%, #f2c94c 0)' }
+    ];
+    var tpl = catObj && !catObj.med ? (ATTRS[catObj.id + '/' + s.sub] || ATTRS[catObj.id] || ATTRS.otros) : null;
+    function norm(x) { return String(x).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+    function esc(x) { return x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+    function detectAttrs(name, fields) {
+      var r = {};
+      if (!name || !name.trim() || !fields) return r;
+      var nn = ' ' + norm(name) + ' ';
+      fields.forEach(function (f) {
+        if (f.t === 'chips' || f.t === 'color') {
+          var opts = f.t === 'color' ? COLORS.map(function (c) { return c.name; }) : f.opts;
+          opts.forEach(function (o) { if (o.length > 1 && new RegExp('[^a-z0-9]' + esc(norm(o)) + '[^a-z0-9]').test(nn)) r[f.k] = o; });
+        } else if (f.t === 'qty' && f.units) {
+          var m = name.match(/(\d+(?:[.,]\d+)?)\s*(ml|g|pzas?|piezas?)(?![a-z])/i);
+          if (m) { r[f.k] = m[1]; var u = m[2].toLowerCase(); r[f.k + '_u'] = (u === 'ml' || u === 'g') ? u : 'piezas'; }
+        } else if (f.t === 'qty') {
+          var p2 = name.match(/(\d+)\s*(pz|pzas|piezas?)\b/i);
+          if (p2) r[f.k] = p2[1];
+        } else if (f.k === 'marca') {
+          var up = (name.match(/[A-ZÁÉÍÓÚÑ]{3,}/g) || [])[0];
+          if (up) r.marca = up.charAt(0) + up.slice(1).toLowerCase();
+        }
+      });
+      return r;
+    }
+    var detectedAttrs = detectAttrs(s.name, tpl);
+    var attrs = s.attrs || detectedAttrs;
+    var prodDetected = !s.attrs && Object.keys(detectedAttrs).length > 0;
+    function editAttrs(fn) {
+      var cur = self.state.attrs || detectAttrs(self.state.name, tpl);
+      var a = JSON.parse(JSON.stringify(cur));
+      fn(a);
+      self.setState({ attrs: a });
+    }
+    var prodFields = (tpl || []).map(function (f) {
+      var v = attrs[f.k] || '';
+      var o = { label: f.label, capLabel: f.label, ph: f.ph || '', value: v, isText: f.t === 'text', isChips: f.t === 'chips', isColor: f.t === 'color', isQty: f.t === 'qty', hasUnits: !!f.units, noUnits: f.t === 'qty' && !f.units, chips: [], colors: [], units: f.units || [], quick: [] };
+      o.setText = function (e) { var x = e.target.value; editAttrs(function (a) { a[f.k] = x; }); };
+      o.setQty = function (e) { var x = String(e.target.value).replace(/\D/g, '').slice(0, 5); editAttrs(function (a) { a[f.k] = x; }); };
+      if (f.t === 'chips') o.chips = f.opts.map(function (opt) { return { label: opt, on: v === opt, style: chipStyle(v === opt), pick: function () { editAttrs(function (a) { a[f.k] = a[f.k] === opt ? '' : opt; }); } }; });
+      if (f.t === 'color') {
+        if (v) o.capLabel = f.label + ' · ' + v;
+        o.colors = COLORS.map(function (c) {
+          var on = v === c.name;
+          return { name: c.name, on: on, swatch: c.css + '; box-shadow: ' + (on ? '0 0 0 2px var(--card), 0 0 0 4px var(--ink)' : 'inset 0 0 0 1px rgba(0, 0, 0, 0.14)'), pick: function () { editAttrs(function (a) { a[f.k] = a[f.k] === c.name ? '' : c.name; }); } };
+        });
+      }
+      if (f.t === 'qty') {
+        var unit = f.units ? (attrs[f.k + '_u'] || f.units[0]) : '';
+        o.unit = unit;
+        o.setUnit = function (e) { var x = e.target.value; editAttrs(function (a) { a[f.k + '_u'] = x; }); };
+        var q = f.units ? (f.quick[unit] || []) : f.quick;
+        o.quick = q.map(function (n) { var on = String(v) === String(n); return { label: String(n), style: chipStyle(on), pick: function () { editAttrs(function (a) { a[f.k] = String(n); if (f.units) a[f.k + '_u'] = unit; }); } }; });
+      }
+      return o;
+    });
+    var customAttrs = (attrs._custom || []).map(function (row, i) {
+      return {
+        k: row.k, v: row.v,
+        setK: function (e) { var x = e.target.value; editAttrs(function (a) { a._custom[i].k = x; }); },
+        setV: function (e) { var x = e.target.value; editAttrs(function (a) { a._custom[i].v = x; }); },
+        remove: function () { editAttrs(function (a) { a._custom.splice(i, 1); }); }
+      };
+    });
+    var have = {};
+    (tpl || []).forEach(function (f) { have[norm(f.label)] = 1; });
+    (attrs._custom || []).forEach(function (r) { if (r.k) have[norm(r.k)] = 1; });
+    var sugList = (catObj && (SUGGEST[catObj.id + '/' + s.sub])) || SUGGEST._;
+    var suggest = sugList.filter(function (n) { return !have[norm(n)]; }).slice(0, 4).map(function (n) {
+      return { label: '+ ' + n, aria: 'Agregar atributo ' + n, add: function () { editAttrs(function (a) { a._custom = (a._custom || []).concat([{ k: n, v: '' }]); }); } };
+    });
+    var prodSummary = tpl ? tpl.slice(0, 3).map(function (f) { return f.label.toLowerCase(); }).join(', ') + ' y más' : '';
+    prodSummary = prodSummary.charAt(0).toUpperCase() + prodSummary.slice(1);
+    var prodOpen = (s.prodOpen === true || s.prodOpen === false) ? s.prodOpen : true;
+
+    var SCANNED = '7501234999990'; // the unknown code from Escanear
+    var fromScan = (this.props.entry || 'escaneo') === 'escaneo';
+    var showScanned = fromScan && !s.editBarcode;
+    var barcodeVal = (fromScan && !s.editBarcode) ? SCANNED : s.barcode;
+    var sessionLoc = this.props.location === 'lolita' ? 'Farmacia Lolita' : 'Oriente';
+
+    var missing = [];
+    if (!s.name.trim()) missing.push('nombre');
+    if (!(price > 0)) missing.push('precio');
+    if (hasInv && !s.provider) missing.push('proveedor');
+    var notReady = missing.length > 0;
+
+    // Back to where it started: from the scanner, Cancel returns to the scanner and Save to the Productos list
+    // (search and scroll kept, the new product's sheet open). Typed in by hand from Productos' + : both return to the list.
+    var cancelHref = fromScan ? 'Escanear.dc.html' : 'Productos.dc.html';
+    var saveHref = 'Productos.dc.html';
+    return {
+      cancelHref: cancelHref, saveHref: saveHref,
+      themeVars: themeVars,
+      name: s.name, sku: s.sku, barcode: barcodeVal, costShown: showCents(s.cost), priceShown: showCents(s.price),
+      showScanned: showScanned, showBarcodeField: !showScanned,
+      editScanned: function () { self.setState({ editBarcode: true, barcode: s.barcode || SCANNED }); }, cost: s.cost, price: s.price, qty: s.qty,
+      provider: s.provider, expiry: s.expiry, lot: s.lot, desc: s.desc,
+      setName: set('name'), setSku: set('sku'), setBarcode: set('barcode'), setCost: setCents('cost'), setPrice: setCents('price'),
+      costFocus: focusFor('cost'), costBlur: blurFor('cost'), clearCost: clearFor('cost'), hasCostVal: !!s.cost, costFreshStyle: freshStyle('cost'),
+      priceFocus: focusFor('price'), priceBlur: blurFor('price'), clearPrice: clearFor('price'), hasPriceVal: !!s.price, priceFreshStyle: freshStyle('price'),
+      setQty: set('qty'), setProvider: set('provider'), setExpiry: set('expiry'), setLot: set('lot'), setDesc: set('desc'),
+      expiryFocus: tapFocusFor('expiry'), expiryBlur: tapBlurFor('expiry'), expiryTapStyle: tapStyle('expiry'),
+      lotFocus: tapFocusFor('lot'), lotBlur: tapBlurFor('lot'), lotTapStyle: tapStyle('lot'),
+      marginText: marginText, marginStyle: marginStyle,
+      hasInv: hasInv, noInv: !hasInv, lotValue: lotValue, quick: quick, sessionLoc: sessionLoc, qtyN: qtyN,
+      inc: function () { setQtyN(qtyN + 1); }, dec: function () { setQtyN(qtyN - 1); },
+      decStyle: qtyN > 0 ? 'opacity: 1' : 'opacity: .35; pointer-events: none',
+      providerStyle: s.provider ? 'color: var(--ink)' : 'color: var(--faint)',
+      sellAll: s.sellAll, toggleAll: flip('sellAll'),
+      locNote: s.sellAll ? 'Oriente y Farmacia Lolita' : 'Solo en ' + sessionLoc,
+      allTrack: track(s.sellAll), allKnob: knob(s.sellAll),
+      sync: s.sync, toggleSync: flip('sync'), syncTrack: track(s.sync), syncKnob: knob(s.sync),
+      syncNote: s.sync ? 'Crea el artículo con precio, SKU, código e inventario' : 'Solo en Inventario · no aparece en el POS',
+      sqInv: s.sqInv, toggleSqInv: flip('sqInv'), sqInvTrack: track(s.sqInv), sqInvKnob: knob(s.sqInv),
+      cat: s.cat || '', sub: s.sub || '',
+      catOptions: allCats, subOptions: subs, noSubs: !catObj,
+      subPlaceholder: !catObj ? 'Elige categoría' : 'Elegir',
+      creating: !!creating, newName: s.newName || '',
+      createLabel: creating === 'sub' ? 'Nueva subcategoría en ' + (catObj ? catObj.label : '') : 'Nueva categoría',
+      createPh: creating === 'sub' ? 'Ej. Cepillos eléctricos' : 'Ej. Ortopedia',
+      createBtnLabel: isDup ? 'Usar' : 'Crear',
+      createBtnStyle: newName ? 'opacity: 1' : 'opacity: .35; pointer-events: none',
+      createNote: isDup ? 'Ya existe · se seleccionará la que tienes' : (creating === 'sub' ? 'Usará los campos de ' + (catObj ? catObj.label : 'la categoría') : 'Con campos básicos: marca, color, tamaño y contenido'),
+      setNewName: function (e) { self.setState({ newName: e.target.value }); },
+      cancelCreate: function () { self.setState({ creating: '', newName: '' }); },
+      confirmCreate: function () {
+        if (!newName) return;
+        if (creating === 'cat') {
+          if (dupCat) { self.setState({ cat: dupCat.id, sub: '', creating: '', newName: '' }); return; }
+          var id = 'c' + Date.now();
+          self.setState({ customCats: (self.state.customCats || []).concat([{ id: id, label: newName, med: false, subs: [] }]), cat: id, sub: '', creating: '', newName: '' });
+        } else {
+          if (dupSub) { self.setState({ sub: dupSub, creating: '', newName: '' }); return; }
+          var cs = JSON.parse(JSON.stringify(self.state.customSubs || {}));
+          cs[s.cat] = (cs[s.cat] || []).concat([newName]);
+          self.setState({ customSubs: cs, sub: newName, creating: '', newName: '' });
+        }
+      },
+      catStyle: s.cat ? 'color: var(--ink)' : 'color: var(--faint)',
+      subStyle: s.sub ? 'color: var(--ink)' : 'color: var(--faint)',
+      setCat: function (e) { var v = e.target.value; if (v === '__new') self.setState({ creating: 'cat', newName: '' }); else self.setState({ cat: v, sub: '', creating: '' }); },
+      setSub: function (e) { var v = e.target.value; if (v === '__new') self.setState({ creating: 'sub', newName: '' }); else self.setState({ sub: v, creating: '' }); },
+      medOpen: medOpen, medChevron: medOpen ? 'transform: rotate(90deg)' : 'transform: none',
+      toggleMed: function () { self.setState({ medOpen: !medOpen }); },
+      showMedCard: !catObj || catObj.med, showProdCard: !!tpl,
+      prodOpen: prodOpen, prodChevron: prodOpen ? 'transform: rotate(90deg)' : 'transform: none',
+      toggleProd: function () { self.setState({ prodOpen: !prodOpen }); },
+      prodSummary: prodSummary, prodFields: prodFields, prodDetected: prodDetected, customAttrs: customAttrs, suggest: suggest,
+      addCustom: function () { editAttrs(function (a) { a._custom = (a._custom || []).concat([{ k: '', v: '' }]); }); },
+      med: med, medDetected: medDetected, pa: pa,
+      boxes: boxes, quickCounts: quickCounts, presQty: presQty, presUnit: presUnit, presPreview: presPreview,
+      presUnits: ['tabletas', 'cápsulas', 'ml', 'g', 'sobres', 'piezas', 'ampolletas'],
+      presUnitStyle: presUnit ? 'color: var(--ink)' : 'color: var(--faint)',
+      presPreviewStyle: presQty || presBox ? 'color: var(--ink)' : 'color: var(--faint)',
+      setPresQty: function (e) { var v = String(e.target.value).replace(/\D/g, '').slice(0, 4); editMed(function (m) { m.presQty = v; }); },
+      setPresUnit: function (e) { var v = e.target.value; editMed(function (m) { m.presUnit = v; }); },
+      addPa: function () { editMed(function (m) { m.pa.push(blankPa()); }); },
+      units: ['mg', 'g', 'mcg', 'ml', 'mg/ml', 'mg/5 ml', 'UI', '%'],
+      formas: ['Tableta', 'Tableta efervescente', 'Cápsula', 'Jarabe', 'Suspensión', 'Solución', 'Gotas', 'Crema', 'Gel', 'Ungüento', 'Inyectable', 'Óvulo', 'Supositorio', 'Parche', 'Polvo', 'Spray'],
+      vias: ['Oral', 'Tópica', 'Sublingual', 'Oftálmica', 'Ótica', 'Nasal', 'Inhalada', 'Rectal', 'Vaginal', 'Intramuscular', 'Intravenosa', 'Subcutánea'],
+      formaStyle: med.forma ? 'color: var(--ink)' : 'color: var(--faint)',
+      viaStyle: med.via ? 'color: var(--ink)' : 'color: var(--faint)',
+      setForma: medField('forma'), setVia: medField('via'), setPres: medField('pres'), setLab: medField('lab'), setMarcas: medField('marcas'),
+      nameRows: Math.max(3, Math.ceil((s.name.length + 1) / 26)),
+      photo: s.photo, noPhoto: !s.photo, photoFrom: s.photoFrom,
+      showSheet: s.overlay === 'sheet', showViewer: s.overlay === 'viewer',
+      openSheet: function () { self.setState({ overlay: 'sheet' }); },
+      openViewer: function () { self.setState({ overlay: 'viewer' }); },
+      closeOverlay: function () { self.setState({ overlay: '' }); },
+      take: function () { self.setState({ photo: true, photoFrom: 'Tomada con la cámara', overlay: '' }); },
+      pick: function () { self.setState({ photo: true, photoFrom: 'De la fototeca', overlay: '' }); },
+      removePhoto: function () { self.setState({ photo: false, photoFrom: '', overlay: '' }); },
+      missing: notReady ? 'Falta: ' + missing.join(' · ') : '',
+      notReady: notReady,
+      saveStyle: notReady ? 'opacity: .35; pointer-events: none' : 'opacity: 1'
+    };
+  }
+}
+</script>
+</body>
+</html>

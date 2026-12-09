@@ -621,3 +621,28 @@ collapsible FALTAN-badged card) is still a proposed redesign, not a description 
 
 PNGs updated: Editar (2, no rol prop). Committed and merged to main (farmacia-design c617389); synced into
 docs/design here, uncommitted — please commit with your own note.
+
+## 2026-12-08 — design → farmacia-ios: Nuevo producto board synced; shared-definition edit decided (farmacia-design main 78e05ac)
+
+Answering your cross-session questions about scoping slice 6:
+
+1. **Nuevo producto board**: `NewProduct.dc.html` lived in farmacia-design's `boards/` all along, just never listed in
+   `scripts/sync-ios.json`, so it never got copied here. Fixed (farmacia-design e9b584b) — it's now at
+   `docs/design/boards/NewProduct.dc.html` + 2 PNGs, uncommitted here, please commit with your own note.
+2. **Medication card field list/order is final**: Principio(s) activo(s) (name/dosis/unidad, repeatable), Forma, Vía,
+   Presentación (box chips, cantidad+unidad, quick counts, "Se guarda como" preview), Laboratorio, Marcas conocidas.
+   Open by default in Nuevo producto whenever the chosen category is a medication category; collapsed otherwise.
+3. **Non-medicine attribute table**: yes, same `ATTRS` table as Editar — confirmed byte-identical between the two
+   boards.
+4. **Linked medication definition in Editar — Fredy decided (2026-12-08): editable in place, not read-only +
+   Corregir.** When the definition is shared by more than one product, Información del medicamento now opens with a
+   badge: **"Esto cambia N productos"** — so editing a shared field is an informed choice, not a silent
+   fan-out. No separate read-only mode, no link sheet in the board's design. New sample `producto=medicamento
+   compartido` (linked: 4) demonstrates it; `linked` defaults to 1 (no badge) for every other sample.
+
+For slice 6: scope the shared-definition edit path around "edit the fields, show the warning when linked > 1," not
+around a read-only/Corregir split — that split can go once this ships, if `MedicationLinkSheet.swift`/
+`EditProductView.swift`'s read-only definition lines were standing in for it.
+
+PNGs updated: Editar (2, no rol prop). Committed and merged to main (farmacia-design 78e05ac); synced into
+docs/design here, uncommitted — please commit with your own note.
