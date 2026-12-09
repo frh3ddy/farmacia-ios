@@ -27,6 +27,7 @@ button{background:none;border:0;padding:0;cursor:pointer}
 button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .field:focus-visible{outline:none}
 .row:focus-within .cap{color:var(--ink)}
+.tag{padding:2px 5px;border-radius:4px;background:var(--line2);font-size:11px;font-weight:650;letter-spacing:.08em;color:var(--ink2)}
 </style>
 </helmet>
 <div style="{{themeVars}}; width: 402px; height: 874px; overflow: hidden; position: relative; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font-family: -apple-system, 'SF Pro Text', BlinkMacSystemFont, 'Instrument Sans', 'Helvetica Neue', system-ui, sans-serif; -webkit-font-smoothing: antialiased">
@@ -190,32 +191,6 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 </sc-if>
 </div>
 
-<!-- Locations -->
-<div class="card">
-<div style="display: flex; align-items: center; gap: 12px; padding: 6px 12px; min-height: 48px">
-<div style="flex: 1; display: flex; flex-direction: column; gap: 3px">
-<span id="np-all" style="font-size: 12.5px; font-weight: 600">Vender en todas las sucursales</span>
-<span style="font-size: 11px; color: var(--faint)">{{locNote}}</span>
-</div>
-<button role="switch" aria-checked="{{sellAll}}" aria-labelledby="np-all" onClick="{{toggleAll}}" style="width: 51px; height: 44px; display: flex; align-items: center; justify-content: center; flex: none">
-<span style="{{allTrack}}; width: 46px; height: 28px; border-radius: 999px; position: relative; transition: background-color 180ms">
-<span style="{{allKnob}}; position: absolute; top: 2px; width: 24px; height: 24px; border-radius: 999px; background: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: left 180ms"></span>
-</span>
-</button>
-</div>
-<div class="sep" style="display: flex; align-items: center; gap: 12px; padding: 6px 12px; min-height: 48px">
-<div style="flex: 1; display: flex; flex-direction: column; gap: 3px">
-<span id="np-sq" style="font-size: 12.5px; font-weight: 600">Sincronizar con Square</span>
-<span style="font-size: 11px; line-height: 1.35; color: var(--faint)">{{syncNote}}</span>
-</div>
-<button role="switch" aria-checked="{{sync}}" aria-labelledby="np-sq" onClick="{{toggleSync}}" style="width: 51px; height: 44px; display: flex; align-items: center; justify-content: center; flex: none">
-<span style="{{syncTrack}}; width: 46px; height: 28px; border-radius: 999px; position: relative; transition: background-color 180ms">
-<span style="{{syncKnob}}; position: absolute; top: 2px; width: 24px; height: 24px; border-radius: 999px; background: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: left 180ms"></span>
-</span>
-</button>
-</div>
-</div>
-
 <!-- Más detalles -->
 <div style="display: flex; align-items: center; gap: 8px; padding: 12px 4px 2px">
 <span class="cap">Más detalles · opcional</span>
@@ -227,23 +202,31 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))">
 <label class="row" style="border-right: .5px solid var(--line2)">
 <span class="cap">Categoría</span>
-<select class="field" value="{{cat}}" onChange="{{setCat}}" style="{{catStyle}}; appearance: none; -webkit-appearance: none; min-height: 34px; cursor: pointer">
+<div style="display: flex; align-items: center; gap: 4px">
+<select class="field" value="{{cat}}" onChange="{{setCat}}" style="{{catStyle}}; appearance: none; -webkit-appearance: none; flex: 1; min-width: 0; min-height: 34px; cursor: pointer">
 <option value="">Elegir</option>
 <sc-for list="{{catOptions}}" as="c" hint-placeholder-count="6">
 <option value="{{c.id}}">{{c.label}}</option>
 </sc-for>
-<option value="__new">+ Nueva categoría</option>
 </select>
+<button onClick="{{newCat}}" aria-label="Nueva categoría" style="width: 32px; height: 44px; margin: -12px -6px -12px 0; flex: none; display: flex; align-items: center; justify-content: center; color: var(--muted)">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+</button>
+</div>
 </label>
 <label class="row">
 <span class="cap">Subcategoría</span>
-<select class="field" value="{{sub}}" onChange="{{setSub}}" disabled="{{noSubs}}" style="{{subStyle}}; appearance: none; -webkit-appearance: none; min-height: 34px; cursor: pointer">
+<div style="display: flex; align-items: center; gap: 4px">
+<select class="field" value="{{sub}}" onChange="{{setSub}}" disabled="{{noSubs}}" style="{{subStyle}}; appearance: none; -webkit-appearance: none; flex: 1; min-width: 0; min-height: 34px; cursor: pointer">
 <option value="">{{subPlaceholder}}</option>
 <sc-for list="{{subOptions}}" as="o" hint-placeholder-count="4">
 <option value="{{o}}">{{o}}</option>
 </sc-for>
-<option value="__new">+ Nueva subcategoría</option>
 </select>
+<button onClick="{{newSub}}" aria-label="Nueva subcategoría" style="{{newSubStyle}}; width: 32px; height: 44px; margin: -12px -6px -12px 0; flex: none; display: flex; align-items: center; justify-content: center; color: var(--muted)">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+</button>
+</div>
 </label>
 </div>
 <sc-if value="{{creating}}" hint-placeholder-val="{{ false }}">
@@ -262,7 +245,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 </div>
 
 <!-- Medicine info -->
-<sc-if value="{{showMedCard}}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{showMedCard}}" hint-placeholder-val="{{ false }}">
 <div class="card">
 <button onClick="{{toggleMed}}" aria-expanded="{{medOpen}}" style="width: 100%; min-height: 52px; padding: 8px 12px; display: flex; align-items: center; gap: 10px; text-align: left">
 <span style="flex: 1; display: flex; flex-direction: column; gap: 3px">
@@ -372,8 +355,9 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 </button>
 <sc-if value="{{prodOpen}}" hint-placeholder-val="{{ false }}">
 <sc-if value="{{prodDetected}}" hint-placeholder-val="{{ false }}">
-<div class="sep" style="padding: 10px 12px 0">
+<div class="sep" style="padding: 10px 12px 0; display: flex; align-items: center; gap: 6px">
 <span style="display: inline-flex; align-items: center; padding: 5px 9px; border-radius: 999px; background: color-mix(in oklab, var(--low) 9%, var(--card)); color: var(--low); font-size: 11.5px; font-weight: 600">Detectado del nombre · verifícalo</span>
+<span class="tag">PRONTO</span>
 </div>
 </sc-if>
 <sc-for list="{{prodFields}}" as="f" hint-placeholder-count="4">
@@ -455,6 +439,41 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 <span class="cap">Descripción · opcional</span>
 <textarea class="field" rows="3" placeholder="Uso, indicaciones o notas para el mostrador" value="{{desc}}" onInput="{{setDesc}}" style="resize: none; font-size: 12.5px; line-height: 1.4; padding-top: 4px; font-family: inherit"></textarea>
 </label>
+</div>
+
+<!-- Locations: both switches default on and rarely touched, so folded into one collapsed card -->
+<div class="card">
+<button onClick="{{toggleLocs}}" aria-expanded="{{locsOpen}}" style="width: 100%; min-height: 52px; padding: 8px 12px; display: flex; align-items: center; gap: 10px; text-align: left">
+<span style="flex: 1; display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 12.5px; font-weight: 600; color: var(--ink)">Sucursales y Square</span>
+<span style="font-size: 11px; line-height: 1.35; color: var(--faint)">{{locsSummary}}</span>
+</span>
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{locsChevron}}; flex: none; color: var(--muted); transition: transform 180ms"><path d="M9 18l6-6-6-6"></path></svg>
+</button>
+<sc-if value="{{locsOpen}}" hint-placeholder-val="{{ false }}">
+<div class="sep" style="display: flex; align-items: center; gap: 12px; padding: 6px 12px; min-height: 48px">
+<div style="flex: 1; display: flex; flex-direction: column; gap: 3px">
+<span id="np-all" style="font-size: 12.5px; font-weight: 600">Vender en todas las sucursales</span>
+<span style="font-size: 11px; color: var(--faint)">{{locNote}}</span>
+</div>
+<button role="switch" aria-checked="{{sellAll}}" aria-labelledby="np-all" onClick="{{toggleAll}}" style="width: 51px; height: 44px; display: flex; align-items: center; justify-content: center; flex: none">
+<span style="{{allTrack}}; width: 46px; height: 28px; border-radius: 999px; position: relative; transition: background-color 180ms">
+<span style="{{allKnob}}; position: absolute; top: 2px; width: 24px; height: 24px; border-radius: 999px; background: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: left 180ms"></span>
+</span>
+</button>
+</div>
+<div class="sep" style="display: flex; align-items: center; gap: 12px; padding: 6px 12px; min-height: 48px">
+<div style="flex: 1; display: flex; flex-direction: column; gap: 3px">
+<span id="np-sq" style="font-size: 12.5px; font-weight: 600">Sincronizar con Square</span>
+<span style="font-size: 11px; line-height: 1.35; color: var(--faint)">{{syncNote}}</span>
+</div>
+<button role="switch" aria-checked="{{sync}}" aria-labelledby="np-sq" onClick="{{toggleSync}}" style="width: 51px; height: 44px; display: flex; align-items: center; justify-content: center; flex: none">
+<span style="{{syncTrack}}; width: 46px; height: 28px; border-radius: 999px; position: relative; transition: background-color 180ms">
+<span style="{{syncKnob}}; position: absolute; top: 2px; width: 24px; height: 24px; border-radius: 999px; background: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: left 180ms"></span>
+</span>
+</button>
+</div>
+</sc-if>
 </div>
 
 </div>
@@ -789,6 +808,9 @@ class Component extends DCLogic {
       sync: s.sync, toggleSync: flip('sync'), syncTrack: track(s.sync), syncKnob: knob(s.sync),
       syncNote: s.sync ? 'Crea el artículo con precio, SKU, código e inventario' : 'Solo en Inventario · no aparece en el POS',
       sqInv: s.sqInv, toggleSqInv: flip('sqInv'), sqInvTrack: track(s.sqInv), sqInvKnob: knob(s.sqInv),
+      locsOpen: !!s.locsOpen, toggleLocs: function () { self.setState({ locsOpen: !s.locsOpen }); },
+      locsChevron: s.locsOpen ? 'transform: rotate(90deg)' : 'transform: none',
+      locsSummary: (s.sellAll ? 'Todas las sucursales' : 'Solo en ' + sessionLoc) + ' · ' + (s.sync ? 'Con Square' : 'Sin Square'),
       cat: s.cat || '', sub: s.sub || '',
       catOptions: allCats, subOptions: subs, noSubs: !catObj,
       subPlaceholder: !catObj ? 'Elige categoría' : 'Elegir',
@@ -815,11 +837,14 @@ class Component extends DCLogic {
       },
       catStyle: s.cat ? 'color: var(--ink)' : 'color: var(--faint)',
       subStyle: s.sub ? 'color: var(--ink)' : 'color: var(--faint)',
-      setCat: function (e) { var v = e.target.value; if (v === '__new') self.setState({ creating: 'cat', newName: '' }); else self.setState({ cat: v, sub: '', creating: '' }); },
-      setSub: function (e) { var v = e.target.value; if (v === '__new') self.setState({ creating: 'sub', newName: '' }); else self.setState({ sub: v, creating: '' }); },
+      setCat: function (e) { self.setState({ cat: e.target.value, sub: '', creating: '' }); },
+      setSub: function (e) { self.setState({ sub: e.target.value, creating: '' }); },
+      newCat: function () { self.setState({ creating: 'cat', newName: '' }); },
+      newSub: function () { if (catObj) self.setState({ creating: 'sub', newName: '' }); },
+      newSubStyle: catObj ? 'opacity: 1' : 'opacity: .35; pointer-events: none',
       medOpen: medOpen, medChevron: medOpen ? 'transform: rotate(90deg)' : 'transform: none',
       toggleMed: function () { self.setState({ medOpen: !medOpen }); },
-      showMedCard: !catObj || catObj.med, showProdCard: !!tpl,
+      showMedCard: !!(catObj && catObj.med), showProdCard: !!tpl,
       prodOpen: prodOpen, prodChevron: prodOpen ? 'transform: rotate(90deg)' : 'transform: none',
       toggleProd: function () { self.setState({ prodOpen: !prodOpen }); },
       prodSummary: prodSummary, prodFields: prodFields, prodDetected: prodDetected, customAttrs: customAttrs, suggest: suggest,

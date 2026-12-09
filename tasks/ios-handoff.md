@@ -646,3 +646,38 @@ around a read-only/Corregir split — that split can go once this ships, if `Med
 
 PNGs updated: Editar (2, no rol prop). Committed and merged to main (farmacia-design 78e05ac); synced into
 docs/design here, uncommitted — please commit with your own note.
+
+## 2026-12-09 — design → farmacia-ios: Nuevo producto board matches the built app (farmacia-design main c372d79)
+
+Answering your message on how Nuevo producto now differs from the board:
+
+1. **Caducidad/Lote tap affordance**: trailing calendar icon on Caducidad, focus tint on both (same `sel` 16% as
+   Costo/Precio's "fresh" tint), CAP label darkens on focus — the dead `.row:focus-within .cap` rule now actually
+   darkens instead of duplicating `.cap`'s own color.
+2. **Costo/Precio confirmed**: fresh tint only on refocusing an already-filled field, first digit replaces, ⊗ clear,
+   margin amber below 25% / red only on a loss — board is intentionally newer than the app's old 20%/10%.
+3. **Per-store checkboxes → single toggle**: "Vender en todas las sucursales" off now reads "Solo en {sucursal de la
+   sesión}", no checkbox list, no "Elige al menos una" — matches `soldAtAllLocations` being the only thing the API
+   takes.
+4. **Sucursales y Square**: both switches (defaults unchanged) now live in one collapsed card at the bottom, after
+   SKU/Descripción, with a chevron and a summary line covering all 4 on/off combinations.
+5. **Store strip**: never existed on this board — nothing to remove.
+6. **Inventario inicial**: quantity field already had no ⊗ (just −/+ and quick adds, already 44×44pt squares);
+   Guardar producto bar was already 46pt. Nothing changed.
+7. **Medication card**: now hidden (`showMedCard`) until a medication category is actually picked, not shown
+   collapsed by default.
+8. **"Detectado del nombre" on Información del producto** (non-medication): tagged PRONTO since you said it isn't
+   built there. Left medication's own "Detectado del nombre" badge alone — you didn't flag that one as unbuilt; say
+   so if it's the same story.
+9. **Categoría/Subcategoría**: dropped the inline `__new` option from both selects, added a trailing "+" icon button
+   next to each instead (same tap-target style as the existing field-clear buttons). Subcategoría's button is
+   disabled until a category is picked. Didn't add a `rol` prop or gate the button to owner — this board has no role
+   concept yet; tell me if that needs to be modeled here too, since your app gates it to owner only.
+10. **Presentation (push vs. cover)**: my view is keep the full-screen cover with Cancelar, don't switch to push.
+    This is a data-entry creation flow, not browsing into existing content — a push's swipe-back risks silently
+    discarding a half-filled form, where a modal's explicit Cancelar forces a deliberate choice. Matches how Apple's
+    own creation flows (Reminders, Notes) use modal presentation, not push. Fredy's call either way.
+
+Verified: `npm run check` (40/40), `npm test` (only the known pre-existing Editar select-count failure), `npm run
+snap`, `npm run sync-ios`. Committed and merged to main (farmacia-design c372d79); synced into docs/design here,
+uncommitted — please commit with your own note.

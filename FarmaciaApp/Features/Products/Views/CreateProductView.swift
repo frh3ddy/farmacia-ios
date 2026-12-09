@@ -786,13 +786,25 @@ struct CreateProductView: View {
     /// POST /products/categories is owner-only on the server.
     private var canAddCategory: Bool { authManager.isOwner }
 
-    /// A button after the picker, not a picker tag: the pick never holds a "new" value to revert.
-    private func newCategoryButton(_ title: String, parent: ProductCategory?) -> some View {
-        Button(title, systemImage: "plus") {
+    /// The boards' trailing "+" beside a select (32 x 44 pt, `muted`): icon-only, so it carries the label.
+    /// A button next to the picker, not a picker tag: the pick never holds a "new" value to revert.
+    private func newCategoryButton(_ title: String, parent: ProductCategory?, enabled: Bool = true) -> some View {
+        Button {
             focusedField = nil
             newCategoryParent = parent
             addsCategory = true
+        } label: {
+            Image(systemName: "plus")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Color.ds.muted)
+                .frame(width: 32, height: DS.minTapSize)
+                .contentShape(.rect)
         }
+        .buttonStyle(.plain)
+        .padding(.trailing, -6)
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.35)
+        .accessibilityLabel(title)
     }
 
     /// Quiet when the categories can't load: the product is created without one.
@@ -802,36 +814,37 @@ struct CreateProductView: View {
             let category = tree.categories.first { $0.id == viewModel.categoryPick }
             let subcategories = tree.subcategories(of: viewModel.categoryPick)
             let subcategory = subcategories.first { $0.id == viewModel.subcategoryPick }
-            let canAddSubcategory = canAddCategory && category != nil
             rowLayout {
                 BoardCell("Categoría") {
-                    BoardMenu(label: "Categoría", value: category?.name ?? "Elegir", isPlaceholder: category == nil) {
-                        Picker("Categoría", selection: $viewModel.categoryPick) {
-                            Text("Sin categoría").tag("")
-                            ForEach(tree.categories) { Text($0.name).tag($0.id) }
+                    HStack(spacing: DS.Space.s1) {
+                        BoardMenu(label: "Categoría", value: category?.name ?? "Elegir", isPlaceholder: category == nil) {
+                            Picker("Categoría", selection: $viewModel.categoryPick) {
+                                Text("Sin categoría").tag("")
+                                ForEach(tree.categories) { Text($0.name).tag($0.id) }
+                            }
                         }
                         if canAddCategory {
-                            Divider()
                             newCategoryButton("Nueva categoría", parent: nil)
                         }
                     }
                 }
                 CardRule(vertical: !dynamicTypeSize.isAccessibilitySize)
                 BoardCell("Subcategoría") {
-                    BoardMenu(label: "Subcategoría",
-                              value: subcategory?.name
-                                ?? (category == nil ? "Elige categoría" : subcategories.isEmpty ? "Sin subcategorías" : "Elegir"),
-                              isPlaceholder: subcategory == nil) {
-                        Picker("Subcategoría", selection: $viewModel.subcategoryPick) {
-                            Text("Elegir").tag("")
-                            ForEach(subcategories) { Text($0.name).tag($0.id) }
+                    HStack(spacing: DS.Space.s1) {
+                        BoardMenu(label: "Subcategoría",
+                                  value: subcategory?.name
+                                    ?? (category == nil ? "Elige categoría" : subcategories.isEmpty ? "Sin subcategorías" : "Elegir"),
+                                  isPlaceholder: subcategory == nil) {
+                            Picker("Subcategoría", selection: $viewModel.subcategoryPick) {
+                                Text("Elegir").tag("")
+                                ForEach(subcategories) { Text($0.name).tag($0.id) }
+                            }
                         }
-                        if canAddSubcategory {
-                            Divider()
-                            newCategoryButton("Nueva subcategoría", parent: category)
+                        .disabled(subcategories.isEmpty)
+                        if canAddCategory {
+                            newCategoryButton("Nueva subcategoría", parent: category, enabled: category != nil)
                         }
                     }
-                    .disabled(subcategories.isEmpty && !canAddSubcategory)
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
