@@ -570,6 +570,7 @@ struct CreateProductView: View {
 
     private var minusButton: some View {
         stepButton("Quitar una unidad", systemImage: "minus") {
+            focusedField = nil  // the rest of the card works without the keyboard
             viewModel.initialStock = max(0, (viewModel.initialStock ?? 0) - 1)
         }
         .disabled(!createsStock)
@@ -578,6 +579,7 @@ struct CreateProductView: View {
 
     private var plusButton: some View {
         stepButton("Agregar una unidad", systemImage: "plus") {
+            focusedField = nil  // the rest of the card works without the keyboard
             viewModel.initialStock = (viewModel.initialStock ?? 0) + 1
         }
     }
@@ -601,6 +603,7 @@ struct CreateProductView: View {
     private func quickAdds(_ amounts: [Int]) -> some View {
         ForEach(amounts, id: \.self) { n in
             BoardChip(title: "+\(n)", isOn: false, fills: true) {
+                focusedField = nil  // the rest of the card works without the keyboard
                 viewModel.initialStock = (viewModel.initialStock ?? 0) + n
             }
             .accessibilityLabel("Agregar \(n) unidades")
@@ -682,6 +685,8 @@ struct CreateProductView: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        // Still focused when the picker opens, the price field takes focus back on return.
+        .simultaneousGesture(TapGesture().onEnded { focusedField = nil })
         .accessibilityLabel("Proveedor")
         .accessibilityValue(viewModel.selectedSupplier?.name ?? "Sin proveedor")
         CardRule()
