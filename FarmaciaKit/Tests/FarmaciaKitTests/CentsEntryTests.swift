@@ -83,4 +83,12 @@ struct CentsEntryTests {
         entry.type("0.001")
         #expect(entry.display == "0.01")
     }
+
+    @Test("given a value past the field's limit, should cap at the limit, never cut it to its leading digits")
+    func capsLargeValues() {
+        #expect(CentsEntry(value: 150_000).value == Decimal(string: "99999.99"))
+        #expect(CentsEntry(value: 150_000).display == "99,999.99")
+        #expect(CentsEntry(value: 1e30).value == Decimal(string: "99999.99"))  // no overflow trap
+        #expect(CentsEntry(value: 99_999.99).value == Decimal(string: "99999.99"))
+    }
 }

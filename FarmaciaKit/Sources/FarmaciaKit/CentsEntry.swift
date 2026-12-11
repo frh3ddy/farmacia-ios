@@ -15,10 +15,12 @@ public struct CentsEntry: Equatable, Sendable {
     public private(set) var isFresh = false
 
     private static let maxDigits = 7
+    private static let maxCents = 9_999_999
 
     public init(value: Double?) {
         guard let value, value >= 0 else { digits = ""; return }
-        digits = String(String(Int((value * 100).rounded())).prefix(Self.maxDigits))
+        // Past the limit, cap: cutting the digits would turn $150,000.00 into $15,000.00.
+        digits = String(Int(min((value * 100).rounded(), Double(Self.maxCents))))
     }
 
     /// "12,345.67"; "" when empty.
