@@ -9,7 +9,7 @@
 - ✅ Cajas removed (uncommitted): view state/fields, `PackQuantity` + tests, `ReceivingDraft.boxes/perBox` + 2 tests. kit tests 1740 pass, app builds. Simulator check pending.
 - ⬜ Quantity card: quick adds +1/+5/+10/+20, per-store stock rows inside the card.
 - ⬜ Cost block: big cost with clear button, "Última compra" chip (cost · supplier · date); supplier label stacked over value.
-- ⬜ Bottom bar: "Entra a {tienda}" pill, disabled "Indica la cantidad" until quantity > 0 (`isReady`), then a count label.
+- ✅ Bottom bar (uncommitted): `ReceivingForm.actionTitle` ("Indica la cantidad" → "Recibir {n} ud(s)", tested), `isReady: issues.isEmpty` (dimmed, still takes the tap), "Entra a {tienda}" pill via `PrimaryActionBar.destination`. Simulator: label, pill, "Indica cuántas recibiste" + "Falta cantidad" on tap, section order checked.
 - ⬜ Check the "Ya se recibieron…" note's "Ver" link on a product received today/yesterday.
 - Design answers (2026-12-11, board updated + full PNGs `Recibir-{piedra,noche}-full.png`):
   - Order: OVERRIDDEN by Fredy ("follow the board order for everything"): Cantidad → Proveedor y costo → Precio → Lote y caducidad → Notas. ✅ app done (uncommitted); `ExpiryPlacement` now only orders the rows inside the lot section. Design asked to restore that order in the board.

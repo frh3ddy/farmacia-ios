@@ -259,14 +259,15 @@ struct ReceiveInventoryFormView: View {
             .disabled(viewModel.isSubmitting || isDone || waitingForSupplier)
             .storeStrip()
             .primaryActionBar(PrimaryActionBar(
-                // Names the store at the moment of saving (brief §D).
-                title: authManager.currentLocation.map { "Recibir en \($0.name)" } ?? "Recibir inventario",
+                title: ReceivingForm.actionTitle(quantity: quantity),
                 doneTitle: "Inventario recibido",
                 summary: summary?.text,
                 summaryTone: summary?.tone ?? .neutral,
                 isSubmitting: viewModel.isSubmitting || waitingForSupplier,
                 isDone: isDone,
+                isReady: issues.isEmpty,
                 ink: true,
+                destination: authManager.currentLocation?.name,
                 action: submit
             ))
             .sensoryFeedback(.error, trigger: attempts)

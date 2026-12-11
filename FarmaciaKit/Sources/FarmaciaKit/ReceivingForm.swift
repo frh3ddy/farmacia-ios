@@ -40,6 +40,13 @@ public enum ReceivingForm {
         issues(quantity: quantity, unitCost: unitCost, updatesPrice: updatesPrice, newPrice: newPrice).isEmpty
     }
 
+    /// The button's label (Recibir board): asks for the quantity until there is one,
+    /// then says what it receives.
+    public static func actionTitle(quantity: Int?) -> String {
+        guard let quantity, quantity > 0 else { return "Indica la cantidad" }
+        return "Recibir \(quantity) \(quantity == 1 ? "ud" : "uds")"
+    }
+
     /// The line above the button after a failed tap: "Falta cantidad y costo".
     public static func summary(_ issues: [Issue]) -> String? {
         let nouns = issues.map(\.noun)

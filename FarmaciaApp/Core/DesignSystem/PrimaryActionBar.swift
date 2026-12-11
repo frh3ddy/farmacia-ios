@@ -30,6 +30,8 @@ struct PrimaryActionBar: View {
     var isReady = true
     /// The boards' `ink` button with `card` text, instead of the app's tint.
     var ink = false
+    /// The Recibir board's "Entra a {tienda}" pill above the button: where the save lands.
+    var destination: String?
     let action: () -> Void
 
     var body: some View {
@@ -43,6 +45,16 @@ struct PrimaryActionBar: View {
                     .contentTransition(.numericText())
             }
 
+            if let destination {
+                Label("Entra a \(destination)", systemImage: "mappin")
+                    .font(.footnote)
+                    .foregroundStyle(Color.ds.ink2)
+                    .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
+                    .padding(.horizontal, 10)
+                    .background(Color.ds.ink.opacity(0.06), in: .rect(cornerRadius: DS.Radius.l))
+                    .accessibilityElement(children: .combine)
+            }
+
             Button(action: action) {
                 Group {
                     if isSubmitting {
@@ -53,7 +65,6 @@ struct PrimaryActionBar: View {
                         Label(doneTitle, systemImage: "checkmark")
                     } else {
                         Text(title)
-                            // "Recibir en {tienda}" can be long: shrink a little before truncating the store name
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                     }

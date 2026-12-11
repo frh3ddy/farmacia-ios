@@ -1,5 +1,7 @@
 # Epic: lot and expiry capture (Recibir inventario)
 
+**⚠️ Superseded in part (2026-12-11, Fredy, `83dd724`):** the Lote y caducidad section no longer moves up under the quantity for products that expire. It sits after Precio de venta for every product, as on the Recibir board (`tasks/recibir-escanear-redesign-epic.md`). `ExpiryPlacement` now only orders the rows inside the section (Vence first when `.prominent`). Do not reinstate the old rule without Fredy.
+
 **Status:** ✅ steps 1–7 and 9–13 done ("feat: lot and expiry capture in Recibir inventario"; also fixed after device testing: scanner opened from the form level, Spanish month names and expiry dates). Step 8 was dropped: there is no "Tiene caducidad" switch; Vence starts empty, and empty means no expiry, so the form never saves a default month the user didn't pick. Checked in the simulator: aspirin (latest receiving without expiry) shows the section at the bottom; Abatelenguas (with expiry) shows it on top; a saved receiving stored 2027-11-01. **Still to check on the iPhone:** the scanner, with real boxes.
 
 Branch: `feature/lot-expiry-capture`

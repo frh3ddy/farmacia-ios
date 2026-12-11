@@ -46,4 +46,15 @@ struct ReceivingFormTests {
     func quantityAndCost(quantity: Int?, cost: Double?, allowed: Bool) {
         #expect(ReceivingForm.canSave(quantity: quantity, unitCost: cost, updatesPrice: false, newPrice: nil) == allowed)
     }
+
+    @Test("given no quantity yet, the button asks for it", arguments: [nil, 0, -2] as [Int?])
+    func titleWithoutQuantity(quantity: Int?) {
+        #expect(ReceivingForm.actionTitle(quantity: quantity) == "Indica la cantidad")
+    }
+
+    @Test("given a quantity, the button says how many it receives, singular for one")
+    func titleWithQuantity() {
+        #expect(ReceivingForm.actionTitle(quantity: 1) == "Recibir 1 ud")
+        #expect(ReceivingForm.actionTitle(quantity: 12) == "Recibir 12 uds")
+    }
 }
