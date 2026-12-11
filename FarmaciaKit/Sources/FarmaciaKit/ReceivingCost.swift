@@ -27,18 +27,16 @@ public struct ReceivingCost: Equatable, Sendable {
         value = cost
     }
 
-    /// The line under the cost field whenever there's no cost change to show (empty, the same
-    /// cost, or only an average to compare with): the previous cost (`ReceivingPrice.previous`),
-    /// so it's still there to type from after the field is cleared. Outside the field (a
-    /// placeholder was cut off in the narrow field), so with its "$".
-    public static func hint(previous: ReceivingPrice.PreviousCost?) -> String? {
-        previous.map { previous in
-            let cost = "Anterior " + ReportFormat.currency(previous.cost)
-            // Another supplier's cost (`ReceivingPrice.previous`): say whose.
-            return previous.supplierName.map { "\(cost) · \($0)" } ?? cost
-        }
+    /// The board's "Última compra" chip under the cost: "$16.50 · Nadro · 19 nov" (its cost, whose it
+    /// is when it isn't the selected supplier's, and when it was received, if known). Outside the field,
+    /// so it's still there to type from after the field is cleared.
+    public static func lastPurchase(_ previous: ReceivingPrice.PreviousCost?, now: Date = Date(),
+                                    timeZone: TimeZone = .current) -> String? {
+        guard let previous else { return nil }
+        return [ReportFormat.currency(previous.cost), previous.supplierName,
+                previous.receivedAt.map { DisplayDate.shortDay($0, now: now, timeZone: timeZone) }]
+            .compactMap { $0 }.joined(separator: " · ")
     }
-
     /// Fills in a supplier's cost (`SelectedSupplierCost.lastCost`): only a positive cost, only into an empty
     /// field, only for the selected product. Returns whether it filled.
     @discardableResult

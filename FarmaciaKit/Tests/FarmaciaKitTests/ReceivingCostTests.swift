@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import FarmaciaKit
 
@@ -83,19 +84,24 @@ struct ReceivingCostTests {
         #expect(cost.value == nil)
     }
 
-    @Test("given a previous cost of 12.5, the line under the field should read \"Anterior $12.50\" (outside the field, so with its $)")
-    func hintsPreviousCost() {
-        #expect(ReceivingCost.hint(previous: .init(cost: 12.5, supplierName: nil)) == "Anterior $12.50")
-        #expect(ReceivingCost.hint(previous: .init(cost: 1234.5, supplierName: nil)) == "Anterior $1,234.50")
+    private let nov19 = Date(timeIntervalSince1970: 1_763_575_200) // 2025-11-19 18:00 UTC
+    private let now = Date(timeIntervalSince1970: 1_765_000_000)     // 2025-12-06
+
+    @Test("given a previous cost, the chip text should be its cost (with the $)")
+    func lastPurchaseCost() {
+        #expect(ReceivingCost.lastPurchase(.init(cost: 12.5, supplierName: nil)) == "$12.50")
+        #expect(ReceivingCost.lastPurchase(.init(cost: 1234.5, supplierName: nil)) == "$1,234.50")
     }
 
-    @Test("given another supplier's previous cost (Nadro's 16.50), the line should name it")
-    func hintsSupplier() {
-        #expect(ReceivingCost.hint(previous: .init(cost: 16.5, supplierName: "Nadro")) == "Anterior $16.50 · Nadro")
+    @Test("given a supplier and a date, the chip text should name both: \"$16.50 · Nadro · 19 nov\"")
+    func lastPurchaseFull() {
+        let previous = ReceivingPrice.PreviousCost(cost: 16.5, supplierName: "Nadro", receivedAt: nov19)
+        #expect(ReceivingCost.lastPurchase(previous, now: now, timeZone: TimeZone(identifier: "America/Mexico_City")!)
+                == "$16.50 · Nadro · 19 nov")
     }
 
-    @Test("given no previous cost, should have no line")
-    func noHint() {
-        #expect(ReceivingCost.hint(previous: nil) == nil)
+    @Test("given no previous cost, should have no chip")
+    func noLastPurchase() {
+        #expect(ReceivingCost.lastPurchase(nil) == nil)
     }
 }

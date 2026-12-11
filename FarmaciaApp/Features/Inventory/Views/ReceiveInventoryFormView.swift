@@ -384,7 +384,7 @@ struct ReceiveInventoryFormView: View {
             let rows = StoreStock.rows(storeStock, currentLocationId: authManager.currentLocation?.id)
             if !rows.isEmpty {
                 VStack(spacing: DS.Space.s4) {
-                    ForEach(rows, id: \.name) { row in
+                    ForEach(rows) { row in
                         HStack {
                             Text(row.name)
                             Spacer()
@@ -469,12 +469,21 @@ struct ReceiveInventoryFormView: View {
                         .font(.footnote)
                         .monospacedDigit()
                         .foregroundStyle(costChange.tone.color)
-                } else if let hint = ReceivingCost.hint(previous: previousCost) {
-                    // Under the field, not its placeholder: that was cut off in the narrow field.
-                    Text(hint)
-                        .font(.footnote)
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
+                }
+                // The board's chip, under the field, not its placeholder (cut off in the narrow
+                // field): still there to type from after the field is cleared.
+                if let last = ReceivingCost.lastPurchase(previousCost) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        CapLabel("Última compra")
+                        Text(last)
+                            .font(.footnote.monospaced())
+                            .foregroundStyle(Color.ds.ink)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(Color.ds.line2, in: .rect(cornerRadius: DS.Radius.ctl))
+                    .accessibilityElement(children: .combine)
                 }
             }
             .fieldError(error(.unitCost), shake: attempts, field: Field.unitCost)
@@ -726,7 +735,7 @@ struct ReceiveInventoryFormView: View {
         // Not filtered by store (a supplier's price isn't per store): the owner's history spans
         // every store, a manager's is their own.
         lastReceiving = ReceivingPrice.lastReceiving(
-            newestFirst: rows?.map { (unitCost: $0.unitCost, supplierName: $0.supplier?.name) } ?? []
+            newestFirst: rows?.map { (unitCost: $0.unitCost, supplierName: $0.supplier?.name, receivedAt: $0.receivedAt) } ?? []
         )
         guard let locationId = authManager.currentLocation?.id else { return }
         // Not loaded, but the scanner's note says what was just received: show that one.

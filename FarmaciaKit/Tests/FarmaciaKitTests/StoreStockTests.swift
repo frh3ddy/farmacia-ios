@@ -41,6 +41,7 @@ struct StoreStockTests {
     @Test("given the list, receiving's card should list this store first, then the others in order")
     func receivingRows() {
         let rows = StoreStock.rows([centro, norte, sur], currentLocationId: "n")
+        #expect(rows.map(\.id) == ["n", "c", "s"])
         #expect(rows.map(\.name) == ["Norte", "Centro", "Sur"])
         #expect(rows.map(\.quantity) == [7, 0, 0])
         #expect(rows.map(\.isCurrent) == [true, false, false])

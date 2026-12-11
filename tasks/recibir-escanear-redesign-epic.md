@@ -8,7 +8,8 @@
 - ⬜ Form → ScrollView + cards (as Editar). Risk: keyboard focus (`formField`, `formKeyboard`), field hit-testing. Do after design answers.
 - ✅ Cajas removed (uncommitted): view state/fields, `PackQuantity` + tests, `ReceivingDraft.boxes/perBox` + 2 tests. kit tests 1740 pass, app builds. Simulator check pending.
 - ✅ Quantity card (uncommitted): quick adds +1/+5/+10/+20 (`BoardChip`, add to what's typed), per-store rows inside the card, this store first in ink, others muted (`StoreStock.rows`, tested; replaces `StoreStock.summary`). Simulator-checked.
-- ⬜ Cost block: big cost with clear button, "Última compra" chip (cost · supplier · date); supplier label stacked over value.
+- ✅ "Última compra" chip (uncommitted): `ReceivingCost.lastPurchase` ("$16.50 · Nadro · 19 nov"; replaces the "Anterior" hint), `PreviousCost.receivedAt` from the newest receiving. Tested. Gap: when the previous cost is the selected supplier's own last cost (the usual case) it has no date or name yet, so the chip reads just "$20.00".
+- ⬜ Cost block: big cost with clear button; supplier / Factura labels stacked over their values (with the form → cards conversion).
 - ✅ Bottom bar (uncommitted): `ReceivingForm.actionTitle` ("Indica la cantidad" → "Recibir {n} ud(s)", tested), `isReady: issues.isEmpty` (dimmed, still takes the tap), "Entra a {tienda}" pill via `PrimaryActionBar.destination`. Simulator: label, pill, "Indica cuántas recibiste" + "Falta cantidad" on tap, section order checked.
 - ⬜ Check the "Ya se recibieron…" note's "Ver" link on a product received today/yesterday.
 - Design answers (2026-12-11, board updated + full PNGs `Recibir-{piedra,noche}-full.png`):

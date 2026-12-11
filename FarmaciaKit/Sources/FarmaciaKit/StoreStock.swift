@@ -48,7 +48,8 @@ public struct StoreStock: Decodable, Equatable, Identifiable, Sendable {
     }
 
     /// One line of receiving's stock card.
-    public struct Row: Equatable, Sendable {
+    public struct Row: Equatable, Identifiable, Sendable {
+        public let id: String
         public let name: String
         public let quantity: Int
         public let isCurrent: Bool
@@ -57,7 +58,7 @@ public struct StoreStock: Decodable, Equatable, Identifiable, Sendable {
     public static func rows(_ stores: [StoreStock], currentLocationId: String?) -> [Row] {
         let here = stores.filter { $0.locationId == currentLocationId }
         return (here + others(stores, currentLocationId: currentLocationId))
-            .map { Row(name: $0.locationName, quantity: $0.quantity, isCurrent: $0.locationId == currentLocationId) }
+            .map { Row(id: $0.locationId, name: $0.locationName, quantity: $0.quantity, isCurrent: $0.locationId == currentLocationId) }
     }
 }
 public struct StoreStockResponse: Decodable, Sendable {

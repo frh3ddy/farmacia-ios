@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import FarmaciaKit
 
@@ -28,9 +29,9 @@ struct PreviousCostTests {
 
     @Test("given the newest receiving a $0 gift, should use the newest one with a cost, not jump to the average")
     func skipsGift() {
-        let rows: [(unitCost: String, supplierName: String?)] = [("0", "Regalo"), ("16.50", "Nadro"), ("15", "Fanasa")]
+        let rows: [(unitCost: String, supplierName: String?, receivedAt: Date?)] = [("0", "Regalo", nil), ("16.50", "Nadro", nil), ("15", "Fanasa", nil)]
         #expect(ReceivingPrice.lastReceiving(newestFirst: rows) == nadro)
-        #expect(ReceivingPrice.lastReceiving(newestFirst: [(unitCost: "0", supplierName: nil)]) == nil)
+        #expect(ReceivingPrice.lastReceiving(newestFirst: [(unitCost: "0", supplierName: nil, receivedAt: nil)]) == nil)
     }
 
     @Test("given no receivings (stock from the migration) but suppliers on record, should use the product detail's supplier (preferred, else first), named")
@@ -65,5 +66,12 @@ struct PreviousCostTests {
     @Test("given the selected supplier's own cost, the line should read as before")
     func unnamedChange() {
         #expect(CostChange(current: 18, last: 16.5)?.text == "▲ 9% vs último $16.50")
+    }
+
+    @Test("given the newest receiving's date, the previous cost should carry it")
+    func keepsDate() {
+        let day = Date(timeIntervalSince1970: 1_763_575_200)
+        let rows: [(unitCost: String, supplierName: String?, receivedAt: Date?)] = [("16.50", "Nadro", day)]
+        #expect(ReceivingPrice.lastReceiving(newestFirst: rows)?.receivedAt == day)
     }
 }

@@ -11,18 +11,23 @@ public enum ReceivingPrice {
     public struct PreviousCost: Equatable, Sendable {
         public let cost: Double
         public let supplierName: String?
+        /// When it was received, when it comes from a receiving.
+        public let receivedAt: Date?
 
-        public init(cost: Double, supplierName: String?) {
+        public init(cost: Double, supplierName: String?, receivedAt: Date? = nil) {
             self.cost = cost
             self.supplierName = supplierName
+            self.receivedAt = receivedAt
         }
     }
 
     /// The newest receiving with a cost (GET /inventory/receive/product/:id, newest first;
     /// `unitCost` a decimal string): a $0 gift is skipped, not a reason to fall back to the average.
-    public static func lastReceiving(newestFirst rows: [(unitCost: String, supplierName: String?)]) -> PreviousCost? {
+    public static func lastReceiving(newestFirst rows: [(unitCost: String, supplierName: String?, receivedAt: Date?)]) -> PreviousCost? {
         for row in rows {
-            if let cost = Double(row.unitCost), cost > 0 { return PreviousCost(cost: cost, supplierName: row.supplierName) }
+            if let cost = Double(row.unitCost), cost > 0 {
+                return PreviousCost(cost: cost, supplierName: row.supplierName, receivedAt: row.receivedAt)
+            }
         }
         return nil
     }
