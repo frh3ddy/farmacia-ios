@@ -28,6 +28,8 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 .field:focus-visible{outline:none}
 .row:focus-within .cap{color:var(--ink)}
 .tag{padding:2px 5px;border-radius:4px;background:var(--line2);font-size:11px;font-weight:650;letter-spacing:.08em;color:var(--ink2)}
+.sechead{display:flex;align-items:center;gap:8px;padding:10px 4px 0}
+.name-field::placeholder{color:var(--muted)}
 </style>
 </helmet>
 <div style="{{themeVars}}; width: 402px; height: 874px; overflow: hidden; position: relative; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font-family: -apple-system, 'SF Pro Text', BlinkMacSystemFont, 'Instrument Sans', 'Helvetica Neue', system-ui, sans-serif; -webkit-font-smoothing: antialiased">
@@ -73,7 +75,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 <div class="card" style="padding: 12px; display: flex; gap: 12px; align-items: flex-start">
 <label style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
 <span class="cap">Nombre</span>
-<textarea class="field" rows="{{nameRows}}" placeholder="Como aparece en el ticket, con presentación" value="{{name}}" onInput="{{setName}}" style="field-sizing: content; min-height: 56px; overflow: hidden; word-break: break-word; resize: none; font-weight: 600; letter-spacing: -0.012em; line-height: 1.24; padding-top: 4px; font-family: inherit"></textarea>
+<textarea class="field name-field" rows="{{nameRows}}" placeholder="Como aparece en el ticket, con presentación" value="{{name}}" onInput="{{setName}}" style="field-sizing: content; min-height: 56px; overflow: hidden; word-break: break-word; resize: none; font-weight: 600; letter-spacing: -0.012em; line-height: 1.24; padding-top: 4px; font-family: inherit"></textarea>
 </label>
 <sc-if value="{{noPhoto}}" hint-placeholder-val="{{ true }}">
 <button aria-label="Tomar foto" onClick="{{take}}" style="width: 64px; height: 64px; flex: none; border-radius: 10px; background: var(--thumb); box-shadow: inset 0 0 0 1px var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; color: var(--muted)">
@@ -92,6 +94,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 </div>
 
 <!-- Economics -->
+<div class="sechead"><span class="cap">Precio y costo</span><span style="flex: 1; height: .5px; background: var(--line)"></span></div>
 <div class="card">
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))">
 <label class="row" style="border-right: .5px solid var(--line2)">
@@ -191,13 +194,8 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 </sc-if>
 </div>
 
-<!-- Más detalles -->
-<div style="display: flex; align-items: center; gap: 8px; padding: 12px 4px 2px">
-<span class="cap">Más detalles · opcional</span>
-<span style="flex: 1; height: .5px; background: var(--line)"></span>
-</div>
-
 <!-- Category -->
+<div class="sechead"><span class="cap">Clasificación · opcional</span><span style="flex: 1; height: .5px; background: var(--line)"></span></div>
 <div class="card">
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))">
 <label class="row" style="border-right: .5px solid var(--line2)">
@@ -244,7 +242,11 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 </sc-if>
 </div>
 
-<!-- Medicine info -->
+<!-- Medicine / product info -->
+<sc-if value="{{showInfoHead}}" hint-placeholder-val="{{ false }}">
+<div class="sechead"><span class="cap">Información</span><span style="flex: 1; height: .5px; background: var(--line)"></span></div>
+</sc-if>
+
 <sc-if value="{{showMedCard}}" hint-placeholder-val="{{ false }}">
 <div class="card">
 <button onClick="{{toggleMed}}" aria-expanded="{{medOpen}}" style="width: 100%; min-height: 52px; padding: 8px 12px; display: flex; align-items: center; gap: 10px; text-align: left">
@@ -844,7 +846,7 @@ class Component extends DCLogic {
       newSubStyle: catObj ? 'opacity: 1' : 'opacity: .35; pointer-events: none',
       medOpen: medOpen, medChevron: medOpen ? 'transform: rotate(90deg)' : 'transform: none',
       toggleMed: function () { self.setState({ medOpen: !medOpen }); },
-      showMedCard: !!(catObj && catObj.med), showProdCard: !!tpl,
+      showMedCard: !!(catObj && catObj.med), showProdCard: !!tpl, showInfoHead: !!((catObj && catObj.med) || tpl),
       prodOpen: prodOpen, prodChevron: prodOpen ? 'transform: rotate(90deg)' : 'transform: none',
       toggleProd: function () { self.setState({ prodOpen: !prodOpen }); },
       prodSummary: prodSummary, prodFields: prodFields, prodDetected: prodDetected, customAttrs: customAttrs, suggest: suggest,

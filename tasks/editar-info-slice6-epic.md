@@ -166,3 +166,8 @@ Fredy's flow: wand icon on Nombre (preview, no Completo/Por partes), medication 
 - Open: nothing checked on screen yet (wand, relink + "Ya existe", partial-failure retry, price card at AX sizes, 20 attributes); Costo stays read-only (Fredy undecided on editing it; would need an ops write path touching FIFO); Sucursales y Square read-only (PATCH accepts neither); photo button not built; CHANGED_MEANWHILE only guards a race inside one request (no "expected definition" in the PUT body); `MedicationLink.failure(linking:/unlinking:)` now test-only.
 - Deploy gate: ops link routes (d069b3c) + readout (fa9145b) + match/relink (b6b86f5) deployed BEFORE any iOS build with this.
 
+
+## Nuevo producto takes Editar's rhythm (2026-12-11, not committed)
+Section headers "Precio y costo", "Clasificación · opcional" and "Información" (when a medication or product card shows) split the cards like Editar's; the Nombre placeholder is `ds.muted` instead of the default faint. Same gutter (12) and row gap (7) as Editar already had. The board (NewProduct.dc.html) still shows the old single "Más detalles" divider: design to sync.
+
+The reusable rules (section headers, ink/muted text, empty-prompt size, bar, presentation) are in `docs/design/form-screen-style.md`: apply them as each other screen is redesigned. The empty Nombre prompt is now `.body` (typing switches to title3).

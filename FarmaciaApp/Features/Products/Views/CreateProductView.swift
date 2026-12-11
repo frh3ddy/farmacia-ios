@@ -156,12 +156,16 @@ struct CreateProductView: View {
                 VStack(spacing: DS.Space.rowGap) {
                     if showsBarcodeField { barcodeCard } else { scannedBanner }
                     nameCard
+                    SectionHeader("Precio y costo")
+                        .padding(.top, -DS.Space.s1)
                     priceCard
                     if showsInitialStock { stockCard }
 
-                    SectionHeader("Más detalles · opcional")
-                        .padding(.top, -DS.Space.s1)
+                    SectionHeader("Clasificación · opcional")
                     categoryCard
+                    if showsMedicationCard || showsProductInfoCard {
+                        SectionHeader("Información")
+                    }
                     if showsMedicationCard {
                         MedicationInfoCard(
                             draft: $viewModel.medicationInfo,
@@ -394,8 +398,9 @@ struct CreateProductView: View {
                 // Wraps and grows, so a long medicine name stays readable.
                 // Return moves on instead of adding a line break.
                 TextField("Nombre", text: $viewModel.name,
-                          prompt: Text("Como aparece en el ticket, con presentación"), axis: .vertical)
-                    .font(.title3.weight(.semibold))
+                          prompt: Text("Como aparece en el ticket, con presentación").foregroundStyle(Color.ds.muted), axis: .vertical)
+                    // The empty prompt is body-sized; typing switches to the big title.
+                    .font(viewModel.name.isEmpty ? .body : .title3.weight(.semibold))
                     .foregroundStyle(Color.ds.ink)
                     .lineLimit(2...)
                     .textInputAutocapitalization(.words)
