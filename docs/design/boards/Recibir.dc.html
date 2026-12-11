@@ -101,8 +101,6 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 </span>
 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--muted)"><path d="M9 18l6-6-6-6"></path></svg>
 </a>
-<label class="row" style="border-top: .5px solid var(--line2)"><span class="cap">Factura · opcional</span>
-<input class="field" type="text" placeholder="Número de factura" value="{{invoice}}" onInput="{{setInvoice}}" style="font-size: 14px"></label>
 <div class="row" style="border-top: .5px solid var(--line2)">
 <label for="ri-cost" class="cap">Costo unitario · MXN</label>
 <span style="display: flex; align-items: baseline; gap: 8px">
@@ -231,7 +229,7 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { qty: 0, costCents: '1122', priceMode: 'keep', customCents: '', marginPick: '', other: false, invoice: '', note: '', discard: false };
+    this.state = { qty: 0, costCents: '1122', priceMode: 'keep', customCents: '', marginPick: '', other: false, note: '', discard: false };
   }
   renderVals() {
     var THEMES = {
@@ -278,7 +276,7 @@ class Component extends DCLogic {
       return { label: Math.round(m * 100) + '%' + (mi === 0 ? ' · antes' : ''), price: money(p), on: !!on, style: chip(!!on), pick: function () { self.setState({ priceMode: 'custom', customCents: String(Math.round(p * 100)) }); } };
     });
 
-    var dirty = s.qty > 0 || s.costCents !== '1122' || s.priceMode !== 'keep' || s.invoice || s.note;
+    var dirty = s.qty > 0 || s.costCents !== '1122' || s.priceMode !== 'keep' || s.note;
 
     return {
       themeVars: themeVars, dupe: true,
@@ -301,7 +299,6 @@ class Component extends DCLogic {
       reuse: function () { self.setState({ costCents: '1122' }); },
       costDelta: (costDiff > 0 ? '▲ ' : '▼ ') + money(Math.abs(costDiff)) + ' · ' + Math.abs(Math.round(costDiff / LAST_COST * 100)) + '%',
       costDeltaStyle: Math.abs(costDiff) < 0.004 || !cost ? 'color: var(--faint)' : (costDiff > 0 ? 'color: var(--out)' : 'color: var(--ok)'),
-      invoice: s.invoice, setInvoice: function (e) { self.setState({ invoice: e.target.value }); },
 
       priceLabel: priceChanged ? 'Precio nuevo · MXN' : 'Precio · MXN',
       priceShown: money(newPrice),
@@ -334,7 +331,7 @@ class Component extends DCLogic {
       cancel: function () { if (dirty) self.setState({ discard: true }); },
       confirmDiscard: !!s.discard,
       discardSummary: (units ? units + ' uds · ' : '') + (cost ? money(cost) + ' c/u' : '') + (priceChanged ? ' · precio ' + money(newPrice) : '') + ' no se guardarán.',
-      discard: function () { self.setState({ qty: 0, costCents: '1122', priceMode: 'keep', customCents: '', other: false, invoice: '', note: '', discard: false }); },
+      discard: function () { self.setState({ qty: 0, costCents: '1122', priceMode: 'keep', customCents: '', other: false, note: '', discard: false }); },
       keepEditing: function () { self.setState({ discard: false }); }
     };
   }
