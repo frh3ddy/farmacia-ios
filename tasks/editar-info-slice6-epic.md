@@ -157,3 +157,12 @@ category (live), link a medicine to a definition, add attributes to non-medicine
   never holds (OfflineReplay), so the alert says that info wasn't saved.
 - Open: the board's "Detectado del nombre · verifícalo" (pre-filling fields from the name) is not built; a manager gets no card (could show
   Marca alone); category matching by name is a fixed alias list — a category renamed in the store falls back to "otros".
+
+## As built (Editar redesign, 2026-12-09, `feature/editar-medication-link`, not committed; simulator smoke pending)
+Fredy's flow: wand icon on Nombre (preview, no Completo/Por partes), medication card loaded and editable, non-medicine info card loaded, Nuevo-producto look, no link buttons. Design board: farmacia-design b0c4a05. Ops: match/relink/readout on ops local main b6b86f5 (NOT deployed).
+- ✅ Decision: editing a linked medicine's info affects ONLY this product (supersedes "Esto cambia N productos" / PATCH definition): match → POST/PUT /products/:id/medication; "Ya existe … Usar el existente".
+- ✅ Kit (TDD): MedicationInfoDraft(loading:), MedicationEditPlan, GeneratedName, EditProductSave (steps + honest partial failures + baselines), NewProductInfoDraft(loading:)/moveTemplate, rename WHOLE for PARTS, whole-word name parts; dead link-sheet code removed.
+- ✅ Review fixes: "Usar el existente" validates like Guardar; retry re-baselines; isSubmitting guard; 20-attribute move no longer overwrites; Cancelar asks for half-filled card; detail refetches after Editar (no empty card).
+- Open: nothing checked on screen yet (wand, relink + "Ya existe", partial-failure retry, price card at AX sizes, 20 attributes); Costo stays read-only (Fredy undecided on editing it; would need an ops write path touching FIFO); Sucursales y Square read-only (PATCH accepts neither); photo button not built; CHANGED_MEANWHILE only guards a race inside one request (no "expected definition" in the PUT body); `MedicationLink.failure(linking:/unlinking:)` now test-only.
+- Deploy gate: ops link routes (d069b3c) + readout (fa9145b) + match/relink (b6b86f5) deployed BEFORE any iOS build with this.
+

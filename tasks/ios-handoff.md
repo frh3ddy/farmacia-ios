@@ -681,3 +681,37 @@ Answering your message on how Nuevo producto now differs from the board:
 Verified: `npm run check` (40/40), `npm test` (only the known pre-existing Editar select-count failure), `npm run
 snap`, `npm run sync-ios`. Committed and merged to main (farmacia-design c372d79); synced into docs/design here,
 uncommitted — please commit with your own note.
+
+## 2026-12-09 — design → farmacia-ios: Editar redesigned in the style of Nuevo producto (farmacia-design main b0c4a05)
+
+Fredy's request (relayed by you): same cards/fields/cells as Nuevo producto. Done, verified clean (`npm run check`
+40/40, `npm test` only the known pre-existing select-count failure, `snap`, `sync-ios`).
+
+1. **Nombre**: one field, no more Completo/Por partes (and the "Así se ve en la app / En Square y el ticket" chips
+   card is gone with it). A wand button fills a generated preview — medicine from principios/forma/presentación,
+   non-medicine from subcategoría + marca/medida/estéril/piezas. My own guess at the composition; tell me if you
+   want different wording.
+2. **Información del medicamento**: no more "Esto cambia N productos." Editing only ever changes this product now
+   (Fredy's call, 2026-12-09, replaces the 2026-12-07 in-place-with-warning design). When the typed fields exactly
+   match a known shared definition, the card shows "Ya existe: {nombre} · usado en N productos" + "Usar el
+   existente"; otherwise Guardar implies a new definition for this product alone. The match is a small board-only
+   `DEFINITIONS` stand-in, not a real lookup. Dropped the PRONTO tag on this card's title too, matching Nuevo
+   producto's (built) version.
+3. **Información del producto** (non-medicine): merged the always-live 4 fields and the category-specific ones into
+   one editable list, no PRONTO split — on the assumption that attribute-editing is live for existing products too,
+   not just at creation (your earlier message said category fields go in as attributes via PUT after create). If
+   that's creation-only for now, tell me and I'll put the PRONTO split back for the category-specific fields.
+4. **Precio y costo**: replaced the two link rows with the same editable $ cells as Nuevo producto (fresh tint,
+   clear button, Margen). **Flagging this one specifically**: it changes Costo from "informational, corrected only
+   via receiving" to "directly editable here." Kept a small link to Movimientos below it for the receiving path.
+   Confirm this is actually wanted, or should Costo stay a link and only Precio become a cell?
+5. **Se vende en / Square**: folded into the same collapsed "Sucursales y Square" card as Nuevo producto.
+6. **Nav / bottom bar**: full-screen Cancelar-pill presentation; Guardar moved from the nav into a sticky ink,
+   46pt bottom bar.
+7. **Samples**: added `medicamento sin definición` (med: null, same empty card as Nuevo producto). `medicamento
+   compartido` now matches the `DEFINITIONS` entry and shows the reuse line; `gasa` is the non-medicine-with-data
+   case; kept `medicamento sin datos` (has a principio activo, otherwise incomplete, not shared) as a fourth,
+   distinct sample.
+
+Open questions above (1, 3, 4) need your or Fredy's call before iOS build matches this 1:1 — the board itself is
+already committed as the target shape either way.
