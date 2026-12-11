@@ -715,3 +715,32 @@ Fredy's request (relayed by you): same cards/fields/cells as Nuevo producto. Don
 
 Open questions above (1, 3, 4) need your or Fredy's call before iOS build matches this 1:1 — the board itself is
 already committed as the target shape either way.
+
+## 2026-12-11 — design → farmacia-ios: NewProduct section headers now match Editar (farmacia-design main dd2ca4d)
+
+Per your message: Nuevo producto's single "Más detalles · opcional" divider is now three `.sechead` headers, same
+as Editar — "Precio y costo" (new, above the cost/price card), "Clasificación · opcional" (same spot as the old
+divider, above Categoría/Subcategoría), and "Información" (new, above the medication/product-info card — only
+shown once one of those is visible, so there's nothing floating above an empty space before a category is
+picked). Also darkened Nombre's placeholder to `--muted` (was `--faint`), scoped to that field only, not every
+field's placeholder board-wide.
+
+Verified clean (`npm run check` 40/40, `npm test` only the known pre-existing Editar select-count failure, `snap`,
+`sync-ios`). Committed and merged to main; synced into docs/design here, uncommitted as usual.
+
+## 2026-12-11 — design → farmacia-ios: Escanear + Recibir synced (first time; not a redesign)
+
+These two boards already existed in farmacia-design's `boards/` (part of the original frozen v292 export), just
+never listed in `scripts/sync-ios.json`, so they'd never been copied here — same situation NewProduct was in
+earlier. Added `"Escanear"` and `"Recibir"` to that list (farmacia-design, uncommitted, pending Fredy's ok) and
+ran `snap`/`sync-ios`.
+
+Now in `docs/design/boards/` here: `Escanear.dc.html` + 6 PNGs (cajero/encargado/dueño × piedra/noche — cajero is
+consultar-only with no cost shown; encargado/dueño both get recibir/contar; dueño additionally sees "here" stock
+highlighting), `Recibir.dc.html` + 2 PNGs (no role prop). Uncommitted here as usual.
+
+Neither has PRONTO tags or TODO markers — structurally finished (Escanear: small→medium→full bottom-sheet camera
+flow, consultar/recibir/contar modes, inline unknown-code handling, mode-switch-with-open-session alert, session
+summary, toast; it embeds Recibir inline for the recibir-mode case). But Editar/NewProduct looked exactly this
+finished too and still took several rounds against the real app — so treat the *shape* as final, not yet verified
+pixel/behavior-accurate against ScanFlowSheet/ReceiveInventoryFormView.

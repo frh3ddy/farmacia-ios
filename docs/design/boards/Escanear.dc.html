@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<title>Escanear</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{opacity:.85}
+.tnum{font-variant-numeric:tabular-nums}
+.num{font-family:'Geist Mono',ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+.cap{font-size:11px;line-height:1.1;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.card{background:var(--card);border-radius:12px;box-shadow:0 0 0 .5px var(--line)}
+.scroll::-webkit-scrollbar{display:none}.scroll>*{flex-shrink:0}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+input::placeholder{color:var(--faint)}
+.chip{height:32px;padding:0 10px;border-radius:8.5px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;white-space:nowrap}
+.hscroll::-webkit-scrollbar{display:none}
+.tag{padding:1px 5px;border-radius:5px;box-shadow:inset 0 0 0 .5px var(--line);font-size:11px;color:var(--muted)}
+</style>
+</helmet>
+<div style="{{themeVars}}; width: 402px; height: 874px; position: relative; overflow: hidden; background: radial-gradient(120% 70% at 50% 32%, #3a3f46 0%, #1c1f23 55%, #0d0e10 100%); color: var(--ink); font-family: -apple-system, 'SF Pro Text', BlinkMacSystemFont, 'Instrument Sans', 'Helvetica Neue', system-ui, sans-serif; -webkit-font-smoothing: antialiased">
+
+<!-- Camera (full screen) -->
+<span aria-hidden="true" style="position: absolute; left: -30px; top: 140px; width: 220px; height: 60px; border-radius: 14px; background: rgba(255,255,255,.07); filter: blur(6px); transform: rotate(-8deg)"></span>
+<span aria-hidden="true" style="position: absolute; right: -20px; top: 420px; width: 200px; height: 90px; border-radius: 16px; background: rgba(120,160,220,.10); filter: blur(10px)"></span>
+
+<button onClick="{{simulate}}" aria-label="Simular escaneo" style="{{frameStyle}}; position: absolute; left: 50%; transform: translateX(-50%); width: 290px; height: 150px; border-radius: 18px; box-shadow: 0 0 0 2px rgba(255,255,255,.92), 0 0 0 9999px rgba(0,0,0,.26); display: flex; align-items: center; justify-content: center; transition: top 260ms cubic-bezier(.2,.8,.2,1)">
+<span style="padding: 5px 9px; border-radius: 8px; background: rgba(0,0,0,.45); color: rgba(255,255,255,.85); font-size: 11px">Toca para simular un escaneo</span>
+</button>
+
+<sc-if value="{{hasLast}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="{{lastStyle}}; position: absolute; left: 50%; transform: translateX(-50%); max-width: 330px; padding: 6px 10px; border-radius: 999px; background: rgba(0,0,0,.55); color: #fff; display: flex; align-items: center; gap: 6px; font-size: 11.5px; white-space: nowrap">
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#7fd6a8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+<span style="overflow: hidden; text-overflow: ellipsis">{{lastText}}</span></div>
+</sc-if>
+
+<sc-if value="{{showTorch}}" hint-placeholder-val="{{ true }}">
+<button aria-label="Linterna" style="position: absolute; left: 50%; top: 470px; transform: translateX(-50%); width: 52px; height: 52px; border-radius: 999px; background: rgba(255,255,255,.18); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); display: flex; align-items: center; justify-content: center; color: #fff">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2h8v4l-2 3v13h-4V9L8 6z"></path><path d="M12 13v2"></path></svg></button>
+</sc-if>
+
+<!-- Floating controls on glass -->
+<div style="position: absolute; left: 0; right: 0; top: 54px; z-index: 3; padding: 0 12px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px">
+<a href="{{closeHref}}" onClick="{{close}}" aria-label="{{closeAria}}" style="width: 40px; height: 40px; flex: none; border-radius: 999px; background: rgba(255,255,255,.18); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); display: flex; align-items: center; justify-content: center; color: #fff">
+<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+<sc-if value="{{showModes}}" hint-placeholder-val="{{ true }}">
+<div role="radiogroup" aria-label="Modo" style="flex: 1; padding: 3px; border-radius: 999px; background: rgba(255,255,255,.16); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px">
+<sc-for list="{{modes}}" as="m" hint-placeholder-count="3">
+<button role="radio" aria-checked="{{m.on}}" onClick="{{m.pick}}" style="{{m.style}}; height: 34px; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600">{{m.label}}</button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{noModes}}" hint-placeholder-val="{{ false }}"><span style="flex: 1; text-align: center; color: #fff; font-size: 15px; font-weight: 650; letter-spacing: -0.02em">{{modeTitle}}</span></sc-if>
+</div>
+<div style="display: flex; gap: 6px; flex-wrap: wrap">
+<button onClick="{{openBranch}}" aria-haspopup="{{branchPickable}}" style="max-width: 100%; height: 32px; padding: 0 11px; border-radius: 999px; background: rgba(255,255,255,.16); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); display: flex; align-items: center; gap: 5px; color: #fff; font-size: 12px">
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; opacity: .8"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.4"></circle></svg>
+<span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><span style="opacity: .75">{{branchVerb}}</span> <span style="font-weight: 600">{{branchName}}</span></span>
+<sc-if value="{{branchPickable}}" hint-placeholder-val="{{ false }}"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; opacity: .8"><path d="M6 9l6 6 6-6"></path></svg></sc-if>
+</button>
+<sc-if value="{{isRecibir}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{openSup}}" aria-haspopup="true" style="{{supChipStyle}}; max-width: 100%; height: 32px; padding: 0 11px; border-radius: 999px; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); display: flex; align-items: center; gap: 5px; color: #fff; font-size: 12px">
+<span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><span style="opacity: .75">de</span> <span style="font-weight: 600">{{supName}}</span></span>
+<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; opacity: .8"><path d="M6 9l6 6 6-6"></path></svg>
+</button>
+</sc-if>
+</div>
+</div>
+
+<!-- Pull-down menu (branch for the owner / supplier) -->
+<sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">
+<button aria-label="Cerrar menú" onClick="{{closeMenu}}" style="position: absolute; inset: 0; z-index: 6; background: transparent"></button>
+<div role="menu" aria-label="{{menuTitle}}" style="{{menuPos}}; position: absolute; top: 136px; z-index: 7; width: 250px; border-radius: 13px; background: color-mix(in oklab, var(--card) 92%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: 0 10px 40px rgba(0,0,0,.3), 0 0 0 .5px var(--line); overflow: hidden">
+<span class="cap" style="display: block; padding: 10px 14px 6px">{{menuTitle}}</span>
+<sc-for list="{{menuOpts}}" as="o" hint-placeholder-count="4">
+<button role="menuitem" onClick="{{o.pick}}" style="{{o.sep}}; width: 100%; min-height: 44px; padding: 0 14px; display: flex; align-items: center; gap: 8px">
+<span style="width: 14px; flex: none; color: var(--ink)">{{o.check}}</span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 1px"><span style="{{o.labelStyle}}; font-size: 14px">{{o.label}}</span><span style="font-size: 11px; color: var(--muted)">{{o.hint}}</span></span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+
+<!-- Before scanning: what the session needs (on the camera, not a sheet) -->
+<sc-if value="{{needSetup}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 16px; right: 16px; top: 190px; z-index: 4">
+<div class="card" style="padding: 14px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.35)">
+<span style="font-size: 15px; font-weight: 650; letter-spacing: -0.02em">{{setupTitle}}</span>
+<span style="font-size: 11.5px; line-height: 1.4; color: var(--muted)">{{setupHint}}</span>
+<sc-for list="{{setupOpts}}" as="o" hint-placeholder-count="3">
+<button onClick="{{o.pick}}" style="min-height: 46px; padding: 0 12px; border-radius: 10px; background: var(--line2); display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">{{o.label}}</span><span class="tnum" style="font-size: 11px; color: var(--muted)">{{o.hint}}</span></span>
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--muted)"><path d="M9 18l6-6-6-6"></path></svg></button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<!-- ========== The one sheet: small → medium → full ========== -->
+<sc-if value="{{sheetLarge}}" hint-placeholder-val="{{ false }}">
+<div aria-hidden="true" style="position: absolute; inset: 0; z-index: 4; background: rgba(0,0,0,.32)"></div>
+</sc-if>
+<div role="region" aria-label="{{sheetLabel}}" style="{{sheetTop}}; position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--paper); border-radius: 22px 22px 0 0; box-shadow: 0 -8px 30px rgba(0,0,0,.28); display: flex; flex-direction: column; overflow: hidden; transition: top 260ms cubic-bezier(.2,.8,.2,1)">
+<span style="align-self: center; margin-top: 7px; width: 36px; height: 5px; border-radius: 999px; background: var(--line); flex: none"></span>
+
+<!-- SMALL: search + session line -->
+<sc-if value="{{vIdle}}" hint-placeholder-val="{{ true }}">
+<div style="padding: 8px 12px 0; display: flex; gap: 6px">
+<button onClick="{{openSearch}}" style="flex: 1; height: 42px; padding: 0 12px; border-radius: 12px; background: var(--card); box-shadow: 0 0 0 .5px var(--line); display: flex; align-items: center; gap: 8px; color: var(--faint); font-size: 14px">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="color: var(--muted)"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>Nombre, sustancia o código</button>
+</div>
+<sc-if value="{{hasSession}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{openSummary}}" style="margin: 8px 12px 0; min-height: 44px; padding: 0 12px; border-radius: 11px; background: var(--card); box-shadow: 0 0 0 .5px var(--line); display: flex; align-items: center; gap: 10px">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 12.5px; font-weight: 600">{{sessTitle}}</span><span class="num" style="font-size: 11px; color: var(--muted)">{{sessSub}}</span></span>
+<span class="num" style="{{sessFigStyle}}; font-size: 13.5px; font-weight: 500">{{sessFig}}</span>
+<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--muted)"><path d="M9 18l6-6-6-6"></path></svg>
+</button>
+</sc-if>
+<sc-if value="{{noSession}}" hint-placeholder-val="{{ true }}">
+<span style="padding: 9px 16px 0; font-size: 11px; color: var(--muted)">{{idleHint}}</span>
+</sc-if>
+</sc-if>
+
+<!-- FULL: search -->
+<sc-if value="{{vSearch}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 8px 12px 0; display: flex; align-items: center; gap: 8px">
+<label style="flex: 1; height: 40px; padding: 0 6px 0 12px; border-radius: 12px; background: var(--card); box-shadow: 0 0 0 .5px var(--line); display: flex; align-items: center; gap: 8px">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="flex: none; color: var(--muted)"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+<input aria-label="Buscar" type="search" value="{{q}}" onInput="{{setQ}}" placeholder="Nombre, sustancia o código" style="flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font-size: 14px">
+</label>
+<button onClick="{{closeSearch}}" style="min-height: 40px; font-size: 14px; font-weight: 500">Cancelar</button>
+</div>
+<div class="hscroll" style="padding: 8px 12px 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: none">
+<sc-for list="{{seeds}}" as="c" hint-placeholder-count="3">
+<button onClick="{{c.pick}}" style="height: 40px; flex: none; display: flex; align-items: center"><span class="chip" style="{{c.style}}">{{c.label}}<span class="num" style="margin-left: 5px; font-size: 11px; font-weight: 500; opacity: .75">{{c.n}}</span></span></button>
+</sc-for>
+<button style="height: 40px; flex: none; display: flex; align-items: center"><span class="chip" style="background: var(--card); color: var(--ink); box-shadow: 0 0 0 .5px var(--line); gap: 5px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"></path></svg>Filtros</span></button>
+</div>
+<div class="scroll" style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 8px 12px 30px; display: flex; flex-direction: column; gap: 6px">
+<span style="padding: 2px 4px 0; display: flex; align-items: center; gap: 8px"><span class="cap" style="color: var(--muted)">{{resTitle}}</span><span style="flex: 1; height: .5px; background: var(--line)"></span><span class="num" style="font-size: 11px; color: var(--muted)">{{resCount}}</span></span>
+<sc-if value="{{hasRes}}" hint-placeholder-val="{{ true }}">
+<div class="card" style="overflow: hidden">
+<sc-for list="{{results}}" as="x" hint-placeholder-count="4">
+<button onClick="{{x.pick}}" style="{{x.sep}}; width: 100%; padding: 10px 12px; display: flex; gap: 10px; align-items: flex-start">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 13.5px; font-weight: 600">{{x.name}}<sc-if value="{{x.done}}" hint-placeholder-val="{{ false }}"> <span style="padding: 2px 5px; border-radius: 4px; background: color-mix(in oklab, var(--ok) 12%, var(--card)); color: var(--ok); font-size: 11px; font-weight: 700; letter-spacing: .06em; vertical-align: 1px">✓ RECIBIDO</span></sc-if></span>
+<span style="display: flex; flex-wrap: wrap; gap: 3px"><sc-for list="{{x.tags}}" as="t" hint-placeholder-count="2"><span class="tag num">{{t}}</span></sc-for></span>
+<span class="num" style="{{x.dStyle}}; font-size: 11px">{{x.detail}}</span>
+</span>
+<span style="flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px"><span class="num" style="{{x.figStyle}}; font-size: 14px; font-weight: 500">{{x.fig}}</span><span class="num" style="font-size: 11px; color: var(--muted)">{{x.sub}}</span></span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{noRes}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center"><span style="font-size: 13.5px; font-weight: 600">Sin resultados para «{{q}}»</span><span style="font-size: 11.5px; color: var(--muted)">Prueba con la sustancia activa o escanea el código.</span></div>
+</sc-if>
+</div>
+</sc-if>
+
+<!-- MEDIUM / FULL: product -->
+<sc-if value="{{vProduct}}" hint-placeholder-val="{{ false }}">
+<div class="scroll" style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 6px 14px 12px; display: flex; flex-direction: column; gap: 8px">
+<!-- Product identity (all modes) -->
+<sc-if value="{{known}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; gap: 11px; align-items: flex-start">
+<span style="width: 40px; height: 40px; flex: none; border-radius: 10px; background: var(--thumb); box-shadow: inset 0 0 0 .5px var(--line); display: flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 650; color: var(--muted)">{{r.initials}}</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 16px; line-height: 1.2; font-weight: 650; letter-spacing: -0.02em">{{r.name}}</span>
+<span style="display: flex; flex-wrap: wrap; gap: 3px"><sc-for list="{{r.tags}}" as="t" hint-placeholder-count="3"><span class="tag num">{{t}}</span></sc-for></span>
+<span class="num" style="font-size: 11px; color: var(--muted)">{{r.codeHead}}<span style="font-weight: 600; color: var(--ink2)">{{r.codeTail}}</span></span>
+</span>
+<span style="flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 3px">
+<span class="num" style="font-size: 15px; font-weight: 500">{{r.price}}</span>
+<sc-if value="{{showCostTop}}" hint-placeholder-val="{{ true }}"><span class="num" style="font-size: 11px; color: var(--muted)">costo {{r.cost}}</span></sc-if>
+</span>
+</div>
+</sc-if>
+
+<!-- Notices -->
+<sc-if value="{{hasNotice}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="{{noticeStyle}}; padding: 8px 10px; border-radius: 9px; font-size: 11.5px; line-height: 1.4; color: var(--ink2)">{{noticeText}}</div>
+</sc-if>
+
+<!-- CONSULTAR -->
+<sc-if value="{{showConsult}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="overflow: hidden">
+<div style="padding: 9px 12px 4px; display: flex; justify-content: space-between"><span class="cap">Existencias por sucursal</span><span class="num" style="font-size: 11px; color: var(--muted)">{{r.total}}</span></div>
+<sc-for list="{{r.branches}}" as="b" hint-placeholder-count="2">
+<div style="{{b.sep}}; min-height: 40px; padding: 6px 12px; display: flex; align-items: center; gap: 8px">
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+<span style="display: flex; align-items: center; gap: 6px"><span style="font-size: 13px; font-weight: 550">{{b.name}}</span>
+<sc-if value="{{b.here}}" hint-placeholder-val="{{ false }}"><span style="padding: 2px 5px; border-radius: 4px; background: var(--ink); color: var(--card); font-size: 11px; font-weight: 700; letter-spacing: .08em">TRABAJAS AQUÍ</span></sc-if></span>
+<span class="num" style="font-size: 11px; color: var(--muted)">{{b.meta}}</span></span>
+<span class="num" style="{{b.style}}; font-size: 14px; font-weight: 500">{{b.stock}}</span>
+</div>
+</sc-for>
+</div>
+<sc-if value="{{isManager}}" hint-placeholder-val="{{ true }}">
+<span class="num" style="padding: 0 2px; font-size: 11px; color: var(--muted)">{{r.supLine}}</span>
+</sc-if>
+</sc-if>
+
+<!-- RECIBIR: the same Recibir inventario screen, in session mode (supplier fixed by the session) -->
+<sc-if value="{{showRecibir}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 8px; padding: 6px 4px 0"><span class="cap">Cantidad recibida</span><span style="flex: 1; height: .5px; background: var(--line)"></span></div>
+<div class="card" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 9px">
+<div style="display: flex; align-items: center; gap: 8px">
+<button aria-label="Quitar uno" onClick="{{dec}}" style="{{decStyle}}; width: 44px; height: 44px; flex: none; border-radius: 11px; background: var(--line2); display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+<span style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px">
+<span class="num" style="{{qtyStyle}}; font-size: 28px; line-height: .9; font-weight: 500; letter-spacing: -0.05em">{{qty}}</span>
+<span style="font-size: 11px; color: var(--muted)">{{qtyUnit}}</span></span>
+<button aria-label="Agregar uno" onClick="{{inc}}" style="width: 44px; height: 44px; flex: none; border-radius: 11px; background: var(--line2); display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"></path></svg></button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px">
+<sc-for list="{{quick}}" as="q" hint-placeholder-count="4"><button onClick="{{q.add}}" style="height: 40px; display: flex; align-items: center"><span class="chip num" style="width: 100%; background: var(--card); box-shadow: 0 0 0 .5px var(--line); color: var(--ink2); font-weight: 500">{{q.label}}</span></button></sc-for>
+</div>
+<div style="border-top: .5px solid var(--line2); padding-top: 8px; display: flex; justify-content: space-between; font-size: 12px; color: var(--ink2)"><span>{{wkShort}}</span><span class="num" style="{{stockLineStyle}}; font-weight: 500">{{stockLine}}</span></div>
+</div>
+<sc-if value="{{isManager}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; align-items: center; gap: 8px; padding: 6px 4px 0"><span class="cap">Proveedor y costo</span><span style="flex: 1; height: .5px; background: var(--line)"></span></div>
+<div class="card">
+<div style="padding: 9px 12px; display: flex; align-items: center; gap: 10px">
+<span style="flex: 1; display: flex; flex-direction: column; gap: 3px"><span class="cap">Proveedor</span><span style="font-size: 14px; font-weight: 600">{{supName}}</span></span>
+<span style="font-size: 11px; color: var(--muted); text-align: right">de esta recepción<br>se cambia arriba</span>
+</div>
+<div style="padding: 9px 12px; border-top: .5px solid var(--line2); display: flex; flex-direction: column; gap: 5px">
+<label for="sc-cost" class="cap">Costo unitario · MXN</label>
+<span style="display: flex; align-items: baseline; gap: 7px">
+<span class="num" style="font-size: 20px; color: var(--faint)">$</span>
+<input id="sc-cost" class="num" inputmode="numeric" placeholder="0.00" value="{{costShown}}" onInput="{{setCost}}" onFocus="{{costFocus}}" onBlur="{{costBlur}}" style="{{costFresh}}; flex: 1; min-width: 0; border: 0; outline: none; border-radius: 4px; font-size: 20px; font-weight: 500; letter-spacing: -0.045em">
+<sc-if value="{{hasDelta}}" hint-placeholder-val="{{ false }}"><span class="num" style="{{deltaStyle}}; font-size: 11.5px; font-weight: 500; white-space: nowrap">{{delta}}</span></sc-if>
+<sc-if value="{{hasCost}}" hint-placeholder-val="{{ true }}"><button onClick="{{clearCost}}" aria-label="Borrar costo" style="width: 30px; height: 40px; display: flex; align-items: center; justify-content: center; color: var(--faint)"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"></circle><path d="M8.5 8.5l7 7M15.5 8.5l-7 7" stroke="var(--card)" stroke-width="2" stroke-linecap="round"></path></svg></button></sc-if>
+</span>
+</div>
+<div style="margin: 0 12px 10px; padding: 4px 4px 4px 10px; border-radius: 8px; background: var(--line2); display: flex; align-items: center; gap: 8px">
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 4px 0"><span class="cap">{{lastLabel}}</span>
+<span style="font-size: 12.5px; color: var(--ink2)"><span class="num" style="font-weight: 500; color: var(--ink)">{{lastCost}}</span> · {{lastWho}}</span></span>
+<sc-if value="{{canReuse}}" hint-placeholder-val="{{ false }}"><button onClick="{{reuse}}" style="height: 36px; padding: 0 12px; border-radius: 10px; background: var(--card); box-shadow: inset 0 0 0 .5px var(--line); font-size: 12.5px; font-weight: 600">Usar</button></sc-if>
+</div>
+</div>
+
+<div style="display: flex; align-items: center; gap: 8px; padding: 6px 4px 0"><span class="cap">Precio de venta</span><span style="flex: 1; height: .5px; background: var(--line)"></span></div>
+<div class="card" style="padding: 11px 12px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px">
+<span style="display: flex; flex-direction: column; gap: 4px"><span class="cap">{{priceLabel}}</span><span class="num" style="font-size: 20px; line-height: 1; font-weight: 500; letter-spacing: -0.045em">{{priceShown}}</span></span>
+<span class="num" style="{{marginStyle}}; font-size: 12px; font-weight: 500; text-align: right">{{marginText}}</span>
+</div>
+<sc-if value="{{suggestKeep}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 4px 4px 4px 10px; border-radius: 8px; background: var(--line2); display: flex; align-items: center; gap: 8px">
+<span style="flex: 1; font-size: 11.5px; line-height: 1.35; color: var(--ink2)">El costo subió · para mantener <span class="num" style="font-weight: 600; color: var(--ink)">{{oldMargin}}</span> el precio sería <span class="num" style="font-weight: 600; color: var(--ink)">{{keepPrice}}</span></span>
+<button onClick="{{applyKeep}}" style="height: 36px; padding: 0 12px; border-radius: 10px; background: var(--ink); color: var(--card); font-size: 12.5px; font-weight: 600">Aplicar</button>
+</div>
+</sc-if>
+<sc-if value="{{priceChanged}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted)"><span style="flex: 1">Antes <span class="num" style="color: var(--ink2)">{{r.price}}</span> · se aplica en todas las sucursales y en Square</span>
+<button onClick="{{resetPrice}}" style="min-height: 32px; padding: 0 4px; font-size: 12.5px; font-weight: 600">Deshacer</button></div>
+</sc-if>
+<sc-if value="{{showOther}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px; border-top: .5px solid var(--line2); padding-top: 10px">
+<span class="cap">Precio para un margen de</span>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{marginChips}}" as="mc" hint-placeholder-count="4"><button onClick="{{mc.pick}}" style="{{mc.style}}; min-height: 50px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px"><span class="num" style="font-size: 14px; font-weight: 500">{{mc.price}}</span><span style="font-size: 11px; font-weight: 600; opacity: .72">{{mc.label}}</span></button></sc-for>
+</div>
+<label style="display: flex; align-items: baseline; gap: 6px"><span class="cap" style="width: 86px">O escribe uno</span><span class="num" style="font-size: 15.5px; color: var(--faint)">$</span>
+<input class="num" inputmode="numeric" placeholder="0.00" value="{{customShown}}" onInput="{{setCustom}}" onFocus="{{customFocus}}" onBlur="{{customBlur}}" style="{{customFresh}}; flex: 1; min-width: 0; border: 0; outline: none; border-radius: 4px; font-size: 15.5px; font-weight: 500">
+<sc-if value="{{hasCustom}}" hint-placeholder-val="{{ false }}"><button onClick="{{clearCustom}}" aria-label="Borrar precio" style="width: 30px; height: 40px; display: flex; align-items: center; justify-content: center; color: var(--faint)"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"></circle><path d="M8.5 8.5l7 7M15.5 8.5l-7 7" stroke="var(--card)" stroke-width="2" stroke-linecap="round"></path></svg></button></sc-if></label>
+</div>
+</sc-if>
+<sc-if value="{{showOtherLink}}" hint-placeholder-val="{{ true }}">
+<button onClick="{{openOther}}" style="align-self: flex-start; min-height: 32px; display: flex; align-items: center; gap: 3px; font-size: 12.5px; font-weight: 600">Otro precio<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></button>
+</sc-if>
+</div>
+</sc-if>
+
+<div style="display: flex; align-items: center; gap: 8px; padding: 6px 4px 0"><span class="cap">Lote y caducidad · opcional</span><span style="flex: 1; height: .5px; background: var(--line)"></span></div>
+<div class="card">
+<div style="padding: 10px 12px 2px"><button style="width: 100%; min-height: 44px; border-radius: 11px; background: var(--line2); display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 12.5px; font-weight: 600">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7.5 9.5h9M7.5 14.5h5"></path></svg>Capturar caducidad y lote con la cámara</button></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))">
+<label style="padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; border-right: .5px solid var(--line2)"><span class="cap">Caducidad</span><input class="num" placeholder="mes y año" value="{{cad}}" onInput="{{setCad}}" style="border: 0; outline: none; background: transparent; font-size: 14px"></label>
+<label style="padding: 10px 12px; display: flex; flex-direction: column; gap: 6px"><span class="cap">Lote</span><input class="num" placeholder="Número" value="{{lote}}" onInput="{{setLote}}" style="border: 0; outline: none; background: transparent; font-size: 14px"></label>
+</div>
+</div>
+<div class="card"><label style="padding: 10px 12px; display: flex; flex-direction: column; gap: 6px"><span class="cap">Notas · opcional</span>
+<input placeholder="Algo que deba saber el equipo" value="{{note}}" onInput="{{setNote}}" style="border: 0; outline: none; background: transparent; font-size: 12.5px"></label></div>
+</sc-if>
+
+<!-- CONTAR -->
+<sc-if value="{{showContar}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 9px">
+<span style="display: flex; justify-content: space-between"><span class="cap">¿Cuántas hay en el anaquel?</span><span class="num" style="font-size: 11px; color: var(--muted)">en sistema {{sysQty}}</span></span>
+<div style="display: flex; align-items: center; gap: 8px">
+<button aria-label="Quitar uno" onClick="{{dec}}" style="{{decStyle}}; width: 44px; height: 44px; flex: none; border-radius: 11px; background: var(--line2); display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+<input class="num" inputmode="numeric" aria-label="Cantidad contada" value="{{qty}}" onInput="{{setQty}}" onFocus="{{qtyFocus}}" onBlur="{{qtyBlur}}" style="{{qtyFresh}}; flex: 1; min-width: 0; border: 0; outline: none; border-radius: 6px; text-align: center; font-size: 28px; font-weight: 500; letter-spacing: -0.05em">
+<button aria-label="Agregar uno" onClick="{{inc}}" style="width: 44px; height: 44px; flex: none; border-radius: 11px; background: var(--line2); display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"></path></svg></button>
+</div>
+<div style="border-top: .5px solid var(--line2); padding-top: 8px; display: flex; justify-content: space-between; font-size: 12px; color: var(--ink2)"><span>{{wkShort}}</span><span class="num" style="{{stockLineStyle}}; font-weight: 500">{{stockLine}}</span></div>
+</div>
+</sc-if>
+
+<!-- UNKNOWN -->
+<sc-if value="{{unknown}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="padding: 14px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 15px; font-weight: 650">Este código no está en el catálogo</span>
+<span class="num" style="font-size: 13px; color: var(--ink2)">▥ {{unkCode}}</span>
+<span style="font-size: 11.5px; line-height: 1.4; color: var(--muted)">{{unkHint}}</span>
+</div>
+</sc-if>
+</div>
+<div style="padding: 8px 12px 30px; background: var(--card); box-shadow: 0 -0.5px 0 var(--line); display: flex; flex-direction: column; gap: 7px">
+<sc-if value="{{hasStrip}}" hint-placeholder-val="{{ true }}">
+<div style="{{stripStyle}}; min-height: 32px; padding: 0 10px; border-radius: 9px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--ink2)">
+<span>{{stripVerb}} <span style="font-weight: 600; color: var(--ink)">{{stripBranch}}</span></span>
+<span class="num" style="{{stripFigStyle}}; font-size: 12.5px; font-weight: 600">{{stripFig}}</span></div>
+</sc-if>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 8px">
+<button onClick="{{secondary}}" style="height: 46px; border-radius: 12px; background: var(--line2); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600">{{secondaryLabel}}</button>
+<a href="{{primaryHref}}" onClick="{{primary}}" style="{{primaryStyle}}; height: 46px; padding: 0 8px; border-radius: 12px; background: var(--ink); color: var(--card); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; text-decoration: none; text-align: center">{{primaryLabel}}</a>
+</div>
+</div>
+</sc-if>
+
+<!-- FULL: session summary -->
+<sc-if value="{{vSummary}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 8px 16px 4px; display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 17px; font-weight: 650; letter-spacing: -0.025em">{{sumTitle}}</span>
+<span style="font-size: 11.5px; color: var(--muted)">{{sumSub}}</span></div>
+<div class="scroll" style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 8px 12px; display: flex; flex-direction: column; gap: 8px">
+<div class="card" style="overflow: hidden">
+<sc-for list="{{sumRows}}" as="x" hint-placeholder-count="3">
+<div style="{{x.sep}}; min-height: 48px; padding: 8px 12px; display: flex; align-items: center; gap: 10px">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; font-weight: 600">{{x.name}}</span><span class="num" style="font-size: 11px; color: var(--muted)">{{x.sub}}</span></span>
+<span class="num" style="{{x.figStyle}}; font-size: 13.5px; font-weight: 500">{{x.fig}}</span>
+</div>
+</sc-for>
+</div>
+<div class="card" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{sumTotals}}" as="k" hint-placeholder-count="2">
+<span style="display: flex; justify-content: space-between; font-size: 12.5px; color: var(--ink2)"><span>{{k.l}}</span><span class="num" style="{{k.style}}; font-weight: 500">{{k.v}}</span></span>
+</sc-for>
+</div>
+<sc-if value="{{showTransferHint}}" hint-placeholder-val="{{ true }}">
+<a href="ParaTraspasar.dc.html" class="card" style="padding: 11px 12px; display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: var(--ink)">
+<span style="display: flex; align-items: center; justify-content: space-between; gap: 8px"><span style="font-size: 13.5px; font-weight: 650">Para Farmacia Lolita</span><span class="num" style="font-size: 12.5px; font-weight: 500">10 uds</span></span>
+<span style="font-size: 11.5px; line-height: 1.4; color: var(--ink2)">A Lolita le faltan 2 productos de esta recepción: Omeprazol 8 · Gasa estéril 2.</span>
+<span style="padding: 6px 8px; border-radius: 8px; background: color-mix(in oklab, var(--low) 10%, var(--card)); font-size: 11px; line-height: 1.4; color: var(--ink2)">Revisa caducidades: la Gasa estéril sale de un lote que vence en 20 d, y el Ambroxol tiene 3 vencidas aquí que saldrían primero.</span>
+<span style="display: flex; align-items: center; gap: 3px; font-size: 12.5px; font-weight: 600; color: var(--ink)">Revisar y agregar al traspaso<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></span>
+</a>
+</sc-if>
+<span style="padding: 0 4px; font-size: 11px; line-height: 1.4; color: var(--muted)">Cada producto ya quedó guardado al agregarlo. Terminar solo cierra la sesión.</span>
+</div>
+<div style="padding: 8px 12px 30px; background: var(--card); box-shadow: 0 -0.5px 0 var(--line); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 8px">
+<button onClick="{{closeSummary}}" style="height: 46px; border-radius: 12px; background: var(--line2); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600">Seguir escaneando</button>
+<button onClick="{{finish}}" style="height: 46px; border-radius: 12px; background: var(--ink); color: var(--card); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600">{{finishLabel}}</button>
+</div>
+</sc-if>
+</div>
+
+<!-- Mode switch with an open session: a centered alert, not another sheet -->
+<sc-if value="{{confirmSwitch}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 30; background: rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center">
+<div role="alertdialog" aria-modal="true" aria-labelledby="sw-t" style="width: 280px; border-radius: 16px; background: color-mix(in oklab, var(--card) 94%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); overflow: hidden; text-align: center">
+<div style="padding: 18px 16px 14px; display: flex; flex-direction: column; gap: 5px"><span id="sw-t" style="font-size: 15px; font-weight: 650">{{switchTitle}}</span><span class="num" style="font-size: 12px; line-height: 1.4; color: var(--muted)">{{switchSub}}</span></div>
+<button onClick="{{doSwitch}}" style="width: 100%; min-height: 44px; border-top: .5px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; color: var(--sel)">{{switchLabel}}</button>
+<button onClick="{{keepMode}}" style="width: 100%; min-height: 44px; border-top: .5px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 15px; color: var(--sel)">Seguir aquí</button>
+</div>
+</div>
+</sc-if>
+
+<!-- Toast -->
+<sc-if value="{{toast}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="position: absolute; left: 12px; right: 12px; top: 150px; z-index: 40; padding: 6px 6px 6px 14px; border-radius: 13px; background: var(--ink); color: var(--card); box-shadow: 0 10px 30px rgba(0,0,0,.25); display: flex; align-items: center; gap: 10px">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 4px 0"><span style="font-size: 13px; font-weight: 600">{{toastText}}</span><span class="num" style="font-size: 11px; opacity: .7">{{toastSub}}</span></span>
+<sc-if value="{{canUndo}}" hint-placeholder-val="{{ true }}"><button onClick="{{undo}}" style="height: 36px; padding: 0 12px; font-size: 12.5px; font-weight: 600; color: var(--card)">Deshacer</button></sc-if>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+
+<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;piedra&quot;,&quot;nieve&quot;,&quot;noche&quot;],&quot;default&quot;:&quot;piedra&quot;},&quot;entrada&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;Productos&quot;,&quot;Inventario › Recibir&quot;,&quot;Conteo inicial&quot;],&quot;default&quot;:&quot;Inventario › Recibir&quot;},&quot;rol&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;encargado&quot;,&quot;cajero&quot;,&quot;dueño&quot;],&quot;default&quot;:&quot;dueño&quot;},&quot;trabajo&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;oriente&quot;,&quot;lolita&quot;],&quot;default&quot;:&quot;oriente&quot;},&quot;$preview&quot;:{&quot;width&quot;:402,&quot;height&quot;:874}}">
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { q: '', seed: null, searching: false, menu: null, priceMode: 'keep', customCents: '', other: false, customFresh: false, note: '', cad: '', lote: '', mode: null, sup: null, ownerBr: null, scanIdx: 0, cur: null, qty: 0, costCents: null, costFresh: false, qtyFresh: false,
+      session: [], summary: false, picker: null, pendingMode: null, typing: false, typed: '', toast: null, last: null };
+  }
+  renderVals() {
+    var THEMES = {
+      piedra: { paper:'#eff0f2', card:'#ffffff', ink:'#101114', ink2:'#33363b', muted:'#6e7178', faint:'#9c9fa6', line:'#dfe0e3', line2:'#ecedef', ok:'#1a7a52', low:'#9a5f06', out:'#b02a17', sel:'#0a64d8', selInk:'#ffffff', thumb:'#f1f2f4' },
+      nieve:  { paper:'#f4f3f0', card:'#ffffff', ink:'#17181a', ink2:'#3a3c3f', muted:'#74736f', faint:'#a3a19b', line:'#e3e1db', line2:'#eeede8', ok:'#22694b', low:'#9a5f06', out:'#ac2f1c', sel:'#17181a', selInk:'#ffffff', thumb:'#f0eee9' },
+      noche:  { paper:'#101113', card:'#1b1d20', ink:'#f2f3f4', ink2:'#d3d5d8', muted:'#96999f', faint:'#73767c', line:'#2c2f33', line2:'#232629', ok:'#57c297', low:'#e0a34a', out:'#ef7a63', sel:'#f2f3f4', selInk:'#101113', thumb:'#262a2e' }
+    };
+    var t = THEMES[this.props.theme] || THEMES.piedra;
+    var themeVars = Object.keys(t).map(function (k) { return '--' + k + ':' + t[k]; }).join(';');
+    var self = this, s = this.state;
+    function money(n) { return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function uds(n) { return n + (n === 1 ? ' ud' : ' uds'); }
+
+    var rol = this.props.rol || 'encargado';
+    var isOwner = rol === 'dueño', isManager = rol !== 'cajero';
+    // Cajero is read-only (API): the scanner only consults (ScanMode.effective).
+    // One scanner, opened in a fixed mode by where it starts (decided 21 nov 2026); no mode switch on screen.
+    //   Productos → Consultar (never writes) · Inventario › Recibir → Recibir · Conteo inicial (owner) → Contar.
+    var ENTRY = { 'Productos': 'consultar', 'Inventario › Recibir': 'recibir', 'Conteo inicial': 'contar' };
+    var mode = isManager ? (ENTRY[this.props.entrada] || 'recibir') : 'consultar';
+    var FULL = { o: 'Oriente', l: 'Farmacia Lolita' };
+    // One store per session, for every role, owner included: the scanner reads and writes there.
+    var wk = this.props.trabajo === 'lolita' ? 'l' : 'o';
+    var SUPS = ['Moscoso', 'Mx', 'Nadro', 'Marzam'];
+
+    // Test catalog. last = last cost by supplier; rx = units received yesterday at that branch;
+    // par = typicalOnHand, vel = units sold per week at each store (same at both, for the sample).
+    function cover(x) { return Math.ceil(x.vel / 7 * 14); }
+    function isLow(x, k) { return x.st[k] > 0 && x.st[k] < cover(x) && x.st[k] < x.par[k]; }
+    function need(x, k) { return (x.st[k] <= 0 || isLow(x, k)) ? Math.max(0, cover(x) - x.st[k]) : 0; }
+    var P = {
+      flanax: { name: 'Flanax', tags: ['550 mg', '12 tab', 'Naproxeno'], code: '7501008497340', price: 270, cost: 192.51, costBy: { Moscoso: 192.51 }, st: { o: 0, l: 3 }, par: { o: 4, l: 3 }, vel: 3, sup: 'Moscoso', last: '12 nov' },
+      gasa: { name: 'Gasa', tags: ['10x10 cm', 'Estéril', '10 pz'], code: '7503003406051', price: 20, cost: 11.22, costBy: { Mx: 11.22, Moscoso: 11.80 }, st: { o: 26, l: 7 }, par: { o: 20, l: 6 }, vel: 4, sup: 'Mx', last: '19 nov', rx: { o: 19 } },
+      omeprazol: { name: 'Omeprazol', tags: ['20 mg', '14 cáps'], code: '7501125104527', price: 95, cost: 28, costBy: { Moscoso: 27.40, 'Fármacos Nacionales': 28 }, st: { o: 9, l: 4 }, par: { o: 12, l: 8 }, vel: 8, sup: 'Moscoso', last: '15 nov' },
+      ambroxol: { name: 'Ambroxol', tags: ['Jarabe', '120 ml'], code: '7502216800117', price: 75, cost: 41, costBy: { Moscoso: 41 }, st: { o: 2, l: 2 }, par: { o: 4, l: 2 }, vel: 1, sup: 'Moscoso', last: '3 sep' },
+      vitc: { name: 'Vitamina C', tags: ['1 g', 'Efervescente', '10 tab'], code: '7501300412305', price: 89, cost: 70, costBy: { Moscoso: 70 }, st: { o: 5, l: 3 }, par: { o: 4, l: 2 }, vel: 1.5, sup: 'Moscoso', last: '12 nov' },
+      tempra: { name: 'Paracetamol', tags: ['500 mg', '24 tab', 'Tempra'], code: '7501058617439', price: 62, cost: 38, costBy: { Nadro: 38 }, st: { o: 0, l: 3 }, par: { o: 8, l: 4 }, vel: 6, sup: 'Nadro', last: '30 oct' }
+    };
+    var CYCLE = ['flanax', 'gasa', 'tempra', '?', 'flanax'];
+    var UNK = '7501234999990';
+
+    var needSup = mode === 'recibir' && !s.sup;
+    var needBr = (mode !== 'consultar') && !wk;
+    var cur = s.cur;
+    var p = cur && cur !== '?' ? P[cur] : null;
+
+    // Session (each product saved when added)
+    var sess = s.session.filter(function (x) { return x.mode === mode; });
+    var inSess = p ? sess.filter(function (x) { return x.id === cur; })[0] : null;
+
+    // Cost (cash-register entry, fresh overwrite)
+    var costPrefill = p ? (p.costBy[s.sup] != null ? p.costBy[s.sup] : p.cost) : 0;
+    var costCents = s.costCents != null ? s.costCents : String(Math.round(costPrefill * 100));
+    var cost = costCents ? parseInt(costCents, 10) / 100 : 0;
+    var sysQty = p && wk ? p.st[wk] + (mode === 'recibir' ? sess.filter(function (x) { return x.id === cur; }).reduce(function (a, x) { return a + x.qty; }, 0) : 0) : 0;
+
+    var qty = s.qty;
+    var after = mode === 'recibir' ? sysQty + qty : qty;
+    var diff = mode === 'contar' ? qty - sysQty : qty;
+    // Same pricing logic as the Recibir inventario screen.
+    var LAST = costPrefill;
+    var lastFrom = p ? (p.costBy[s.sup] != null ? s.sup : p.sup) : '';
+    var PRICE = p ? p.price : 0;
+    var OLD_M = p ? (PRICE - LAST) / PRICE : 0;
+    var keepPrice = p && cost ? Math.ceil(cost / (1 - OLD_M)) : 0;
+    var newPrice = PRICE;
+    if (s.priceMode === 'applied') newPrice = keepPrice;
+    if (s.priceMode === 'custom' && s.customCents) newPrice = parseInt(s.customCents, 10) / 100;
+    var priceChanged = !!p && Math.abs(newPrice - PRICE) > 0.004;
+    var margin = p && cost && newPrice ? Math.round((newPrice - cost) / newPrice * 100) : 0;
+    var costDiff = p && cost ? cost - LAST : 0;
+    if (!p) cost = 0;
+    function chipS(on) { return on ? 'background: var(--ink); color: var(--card)' : 'background: var(--card); color: var(--ink2); box-shadow: inset 0 0 0 .5px var(--line)'; }
+
+    function scanId(id) {
+      var base = { priceMode: 'keep', customCents: '', other: false, note: '', cad: '', lote: '', cur: id, costCents: null, costFresh: false, qtyFresh: false, typing: false, typed: '' };
+      if (id !== '?' && P[id]) {
+        base.last = P[id].name + ' · ' + P[id].code.slice(-5);
+        base.qty = mode === 'contar' ? (wk ? P[id].st[wk] : 0) : 0;
+      } else { base.last = 'Código ' + UNK.slice(-5) + ' · sin registrar'; base.qty = 0; }
+      self.setState(base);
+    }
+
+    // Notices
+    var notice = '', noticeStyle = '';
+    if (p && mode === 'recibir' && inSess) { notice = 'Ya agregaste ' + uds(inSess.qty) + ' en esta recepción. Lo que pongas ahora se suma.'; noticeStyle = 'background: color-mix(in oklab, var(--sel) 8%, var(--card))'; }
+    else if (p && mode === 'recibir' && p.rx && wk && p.rx[wk]) { notice = 'Ya se recibieron ' + p.rx[wk] + ' uds ayer en ' + FULL[wk] + '. Revisa que no sea la misma entrega.'; noticeStyle = 'background: color-mix(in oklab, var(--low) 9%, var(--card))'; }
+    else if (p && mode === 'contar' && inSess) { notice = 'Ya lo contaste en esta sesión (' + inSess.qty + '). Si guardas, se reemplaza.'; noticeStyle = 'background: color-mix(in oklab, var(--sel) 8%, var(--card))'; }
+
+    // Branch lines for Consultar
+    var branches = p ? ['o', 'l'].sort(function (a, b) { return (a === wk ? -1 : 0) - (b === wk ? -1 : 0); }).map(function (k, i) {
+      var n = p.st[k];
+      return { name: FULL[k], here: !isOwner && k === wk, stock: uds(n), meta: 'normalmente ' + p.par[k],
+        style: n <= 0 ? 'color: var(--out); font-weight: 600' : (isLow(p, k) ? 'color: var(--low); font-weight: 600' : 'color: var(--ink)'),
+        sep: i ? 'border-top: .5px solid var(--line2)' : '' };
+    }) : [];
+
+    var r = p ? {
+      name: p.name, tags: p.tags, initials: p.name[0], codeHead: p.code.slice(0, -5), codeTail: p.code.slice(-5),
+      price: money(p.price), cost: money(p.cost), total: 'Total ' + uds(p.st.o + p.st.l), branches: branches,
+      supLine: p.sup + ' · última compra ' + p.last
+    } : { name: '', tags: [], initials: '', codeHead: '', codeTail: '', price: '', cost: '', total: '', branches: [], supLine: '' };
+
+    // Actions
+    var wkShort = wk ? FULL[wk] : '';
+    var primaryLabel = '', primaryHref = '#', primary = function () {}, secondaryLabel = 'Siguiente', secondary = function () { self.setState({ cur: null }); };
+    var primaryStyle = 'opacity: 1';
+    if (cur === '?') {
+      secondaryLabel = 'Cancelar';
+      if (isManager) { primaryLabel = 'Dar de alta'; primaryHref = 'NewProduct.dc.html'; }
+      else {
+        // Cajero (decided 21 nov 2026): no report to send. Show the code and tell them who can add it.
+        primaryLabel = 'Escanear otro'; primaryHref = '#'; primary = function (e) { if (e && e.preventDefault) e.preventDefault(); self.setState({ cur: null }); };
+        secondaryLabel = 'Buscar por nombre'; secondary = function () { self.setState({ cur: null, searching: true }); };
+      }
+    } else if (mode === 'consultar') {
+      secondaryLabel = 'Siguiente';
+      primaryLabel = 'Ver producto'; primaryHref = 'Main.dc.html';
+    } else if (mode === 'recibir') {
+      secondaryLabel = 'Omitir';
+      primaryLabel = qty ? 'Agregar y seguir · ' + uds(qty) : 'Indica la cantidad';
+      primaryStyle = qty && (cost || !isManager) ? 'opacity: 1' : 'opacity: .35; pointer-events: none';
+      primary = function (e) {
+        if (e && e.preventDefault) e.preventDefault();
+        var item = { mode: 'recibir', id: cur, name: p.name, qty: qty, cost: cost, before: sysQty, after: after, at: Date.now(), newPrice: priceChanged ? newPrice : null };
+        self.setState({ session: self.state.session.concat([item]), cur: null, costCents: null, qty: 0, priceMode: 'keep', customCents: '', other: false, toast: { undo: true, text: p.name + ' · +' + qty, sub: 'Guardado en ' + FULL[wk] + ' · ' + sysQty + ' → ' + after + ' uds' + (priceChanged ? ' · precio ' + money(newPrice) : '') } });
+        clearTimeout(self._tt); self._tt = setTimeout(function () { self.setState({ toast: null }); }, 4000);
+      };
+    } else {
+      secondaryLabel = 'Omitir';
+      primaryLabel = diff === 0 ? 'Coincide · siguiente' : 'Guardar conteo · ' + (diff > 0 ? '+' : '−') + Math.abs(diff);
+      primary = function (e) {
+        if (e && e.preventDefault) e.preventDefault();
+        var rest = self.state.session.filter(function (x) { return !(x.mode === 'contar' && x.id === cur); });
+        var item = { mode: 'contar', id: cur, name: p.name, qty: qty, sys: sysQty, diff: diff, cost: p.cost };
+        self.setState({ session: rest.concat([item]), cur: null, toast: diff ? { undo: true, text: p.name + ' · ' + (diff > 0 ? '+' : '−') + Math.abs(diff), sub: 'Conteo guardado en ' + FULL[wk] + ' · ' + sysQty + ' → ' + qty + ' uds' } : null });
+        clearTimeout(self._tt); self._tt = setTimeout(function () { self.setState({ toast: null }); }, 4000);
+      };
+    }
+
+    // Strip above actions
+    var stripVerb = '', stripBranch = '', stripFig = '', stripStyle = 'background: var(--line2)', stripFigStyle = '', hasStrip = !!p && mode !== 'consultar';
+    if (hasStrip && mode === 'recibir') {
+      stripVerb = 'Entra a'; stripBranch = FULL[wk];
+      stripStyle = qty ? 'background: color-mix(in oklab, var(--ok) 7%, var(--card))' : 'background: var(--line2)';
+      stripFig = qty ? '+' + qty + (isManager && cost ? ' · ' + money(qty * cost) : '') : ''; stripFigStyle = 'color: var(--ok)';
+    } else if (hasStrip && mode === 'contar') {
+      stripVerb = 'En'; stripBranch = FULL[wk];
+      stripStyle = diff > 0 ? 'background: color-mix(in oklab, var(--ok) 7%, var(--card))' : (diff < 0 ? 'background: color-mix(in oklab, var(--out) 7%, var(--card))' : 'background: var(--line2)');
+      stripFig = diff ? (diff > 0 ? '+' : '−') + Math.abs(diff) + (isManager ? ' · ' + money(Math.abs(diff) * p.cost) : '') : 'sin diferencia';
+      stripFigStyle = diff > 0 ? 'color: var(--ok)' : (diff < 0 ? 'color: var(--out)' : 'color: var(--muted); font-weight: 500');
+    }
+
+    // Session bar + summary
+    var hasSession = mode !== 'consultar' && sess.length > 0 && !cur;
+    var units = sess.reduce(function (a, x) { return a + x.qty; }, 0);
+    var spend = sess.reduce(function (a, x) { return a + x.qty * x.cost; }, 0);
+    var diffs = sess.filter(function (x) { return x.diff; });
+    var diffMoney = sess.reduce(function (a, x) { return a + (x.diff || 0) * x.cost; }, 0);
+    var sessTitle = mode === 'recibir' ? 'Recepción de ' + s.sup + ' · ' + FULL[wk] : 'Conteo en ' + FULL[wk];
+    var sessSub = mode === 'recibir' ? sess.length + (sess.length === 1 ? ' producto' : ' productos') + ' · ' + uds(units) : sess.length + ' contados · ' + diffs.length + ' con diferencia';
+    var sessFig = mode === 'recibir' ? (isManager ? money(spend) : uds(units)) : (!diffs.length ? 'sin diferencias' : (isManager ? (diffMoney < 0 ? '−' : '+') + money(Math.abs(diffMoney)) : diffs.length + ' dif.'));
+    var sessFigStyle = mode === 'contar' && diffMoney < 0 ? 'color: var(--out)' : 'color: var(--ink)';
+
+    var sumRows = sess.map(function (x, i) {
+      return mode === 'recibir'
+        ? { name: x.name, sub: x.before + ' → ' + x.after + ' uds' + (isManager ? ' · ' + money(x.cost) + ' c/u' : '') + (x.newPrice ? ' · precio ' + money(x.newPrice) : ''), fig: '+' + x.qty, figStyle: 'color: var(--ok)', sep: i ? 'border-top: .5px solid var(--line2)' : '' }
+        : { name: x.name, sub: 'sistema ' + x.sys + ' · contado ' + x.qty, fig: x.diff ? (x.diff > 0 ? '+' : '−') + Math.abs(x.diff) : '=', figStyle: x.diff > 0 ? 'color: var(--ok)' : (x.diff < 0 ? 'color: var(--out)' : 'color: var(--muted)'), sep: i ? 'border-top: .5px solid var(--line2)' : '' };
+    });
+    var sumTotals = mode === 'recibir'
+      ? [{ l: 'Productos', v: String(sess.length), style: '' }, { l: 'Unidades', v: String(units), style: '' }, { l: 'Precios cambiados', v: String(sess.filter(function (x) { return x.newPrice; }).length), style: '' }].concat(isManager ? [{ l: 'Total a costo', v: money(spend), style: 'color: var(--ink)' }] : [])
+      : [{ l: 'Contados', v: String(sess.length), style: '' }, { l: 'Con diferencia', v: String(diffs.length), style: '' }].concat(isManager ? [{ l: 'Diferencia a costo', v: (diffMoney < 0 ? '−' : '+') + money(Math.abs(diffMoney)), style: diffMoney < 0 ? 'color: var(--out)' : 'color: var(--ok)' }] : []);
+
+    function setMode(m) {
+      if (m === mode) return;
+      if (sess.length && mode !== 'consultar') self.setState({ pendingMode: m });
+      else self.setState({ mode: m, cur: null, summary: false });
+    }
+    var setupOpts = [];
+    if (needBr) setupOpts = ['o', 'l'].map(function (k) { return { label: FULL[k], hint: 'Sucursal', pick: function () { self.setState({ ownerBr: k }); } }; });
+    else if (needSup) setupOpts = SUPS.map(function (x, i) { return { label: x, hint: i === 0 ? 'Preferido de 34 productos' : 'Proveedor', pick: function () { self.setState({ sup: x }); } }; });
+
+    // ---- One sheet: which view, which height ----
+    var dirty = !!p && ((mode === 'recibir' && qty > 0) || (mode === 'contar' && qty !== sysQty));
+    var view = s.summary ? 'summary' : (cur ? 'product' : (s.searching ? 'search' : 'idle'));
+    var height = view === 'idle' ? 'small' : (view === 'product' ? (mode === 'recibir' && cur !== '?' ? 'large' : 'medium') : 'large');
+    var TOPS = { small: 'top: 716px', medium: 'top: 420px', large: 'top: 58px' };
+
+    // Search: name, base name, labels or barcode digits; seeds before typing.
+    var qn = s.q.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    var ids = Object.keys(P);
+    function hay(id) { var x = P[id]; return (x.name + ' ' + x.tags.join(' ')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+    var doneIds = sess.map(function (x) { return x.id; });
+    var porPedir = ids.filter(function (id) { var x = P[id]; return s.sup && (x.sup === s.sup || x.costBy[s.sup] != null) && need(x, wk) > 0; });
+    var recents = ['flanax', 'gasa', 'tempra', 'omeprazol'];
+    var seedId = s.seed || (mode === 'recibir' && s.sup ? 'pedir' : 'recientes');
+    var list = qn ? ids.filter(function (id) { return /^\d+$/.test(qn) ? P[id].code.indexOf(qn) >= 0 : qn.split(/\s+/).every(function (w) { return hay(id).indexOf(w) >= 0; }); })
+      : (seedId === 'pedir' ? porPedir : recents);
+    var results = list.map(function (id, i) {
+      var x = P[id], n = x.st[wk], nd = need(x, wk);
+      var asPedir = mode === 'recibir' && !qn && seedId === 'pedir';
+      return { name: x.name, tags: x.tags, done: doneIds.indexOf(id) >= 0,
+        detail: '▥ ' + x.code.slice(-5) + ' · ' + FULL[wk] + ' ' + n + ' · normalmente ' + x.par[wk],
+        dStyle: n <= 0 ? 'color: var(--out)' : (isLow(x, wk) ? 'color: var(--low)' : 'color: var(--muted)'),
+        fig: asPedir ? 'pedir ' + nd : money(x.price), figStyle: asPedir ? 'color: var(--low)' : 'color: var(--ink)',
+        sub: isManager ? 'costo ' + money(x.costBy[s.sup] != null ? x.costBy[s.sup] : x.cost) : '',
+        sep: i ? 'border-top: .5px solid var(--line2)' : '',
+        pick: function () { self.setState({ searching: false, q: '' }); scanId(id); } };
+    });
+    var seeds = [{ id: 'recientes', label: 'Recientes', n: '' }].concat(mode === 'recibir' && s.sup ? [{ id: 'pedir', label: 'Por pedir a ' + s.sup, n: String(porPedir.length) }] : []);
+
+    return {
+      themeVars: themeVars, isManager: isManager,
+      vIdle: view === 'idle', vSearch: view === 'search', vProduct: view === 'product', vSummary: view === 'summary',
+      sheetTop: TOPS[height], sheetLarge: height === 'large', sheetLabel: view === 'summary' ? 'Resumen' : (view === 'search' ? 'Buscar' : 'Escáner'),
+      frameStyle: 'top: ' + (height === 'medium' ? '150px' : '220px') + (height === 'large' || needBr || needSup ? '; visibility: hidden' : ''),
+      showTorch: height === 'small' && !needBr && !needSup, lastStyle: 'top: 384px',
+      noSession: !(mode !== 'consultar' && sess.length), idleHint: mode === 'consultar' ? 'Escanea o busca para ver existencias y precio.' : (mode === 'recibir' ? 'Cada producto se guarda al agregarlo.' : 'Escanea y escribe cuántas hay en el anaquel.'),
+      openSearch: function () { self.setState({ searching: true }); }, closeSearch: function () { self.setState({ searching: false, q: '' }); },
+      q: s.q, setQ: function (e) { self.setState({ q: e.target.value }); },
+      seeds: seeds.map(function (c) { var on = c.id === seedId && !qn; return { label: c.label, n: c.n, style: on ? 'background: var(--ink); color: var(--card)' : 'background: var(--card); color: var(--ink2); box-shadow: inset 0 0 0 .5px var(--line)', pick: function () { self.setState({ seed: c.id, q: '' }); } }; }),
+      results: results, hasRes: results.length > 0, noRes: !!qn && results.length === 0,
+      resTitle: qn ? 'Resultados' : (seedId === 'pedir' ? 'Menos de 2 semanas · ' + FULL[wk] : 'Recientes'), resCount: String(results.length),
+      closeHref: sess.length && mode !== 'consultar' ? '#' : (mode === 'consultar' ? 'Productos.dc.html' : 'Inventario.dc.html'), closeAria: sess.length && mode !== 'consultar' ? 'Terminar sesión' : 'Cerrar escáner',
+      close: function (e) { if (sess.length && mode !== 'consultar') { if (e && e.preventDefault) e.preventDefault(); self.setState({ summary: true, cur: null, searching: false }); } },
+      supChipStyle: s.sup ? 'background: rgba(255,255,255,.16)' : 'background: color-mix(in oklab, var(--low) 70%, transparent)',
+      menuOpen: !!s.menu, closeMenu: function () { self.setState({ menu: null }); },
+      menuTitle: s.menu === 'branch' ? 'Sucursal de esta sesión' : 'Proveedor de esta recepción',
+      menuPos: s.menu === 'branch' ? 'left: 12px' : 'right: 12px',
+      menuOpts: (s.menu === 'branch'
+        ? ['o', 'l'].map(function (k) { return { label: FULL[k], hint: '', on: s.ownerBr === k, pick: function () { self.setState({ ownerBr: k, menu: null }); } }; })
+        : [{ x: 'Moscoso', hint: 'Preferido · 34 productos' }, { x: 'Mx', hint: 'Reciente' }, { x: 'Nadro', hint: 'Reciente' }].map(function (o) { return { label: o.x, hint: o.hint, on: s.sup === o.x, pick: function () { self.setState({ sup: o.x, menu: null, seed: null }); } }; })
+            .concat([{ label: 'Buscar proveedor…', hint: '', on: false, more: true, pick: function () { self.setState({ menu: null }); } }]))
+        .map(function (o, i) { o.sep = i ? 'border-top: .5px solid var(--line2)' : ''; o.check = o.on ? '✓' : ''; o.labelStyle = o.more ? 'color: var(--sel)' : (o.on ? 'font-weight: 600' : ''); return o; }),
+      cancelLabel: sess.length && mode !== 'consultar' ? 'Terminar' : 'Cancelar',
+      cancelHref: sess.length && mode !== 'consultar' ? '#' : (mode === 'consultar' ? 'Productos.dc.html' : 'Inventario.dc.html'),
+      cancel: function (e) { if (sess.length && mode !== 'consultar') { if (e && e.preventDefault) e.preventDefault(); self.setState({ summary: true }); } },
+      showModes: false, noModes: true, modeTitle: { consultar: 'Escanear', recibir: 'Recibir', contar: 'Conteo inicial' }[mode],
+      modes: [{ id: 'consultar', label: 'Consultar', hint: 'ver producto' }, { id: 'recibir', label: 'Recibir', hint: 'entrada' }, { id: 'contar', label: 'Contar', hint: 'corregir conteo' }].map(function (m) {
+        var on = m.id === mode;
+        return { label: m.label, hint: m.hint, on: on, style: on ? 'background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.2)' : 'color: #fff', pick: function () { setMode(m.id); } };
+      }),
+
+      branchVerb: mode === 'recibir' ? 'Recibiendo en' : (mode === 'contar' ? 'Contando en' : 'En'),
+      branchName: FULL[wk],
+      branchPickable: false, openBranch: function () {},
+      branchStyle: 'background: var(--line2)',
+      isRecibir: mode === 'recibir', supName: s.sup || 'elige proveedor', openSup: function () { self.setState({ menu: 'sup' }); },
+      supStyle: s.sup ? 'background: var(--line2)' : 'background: color-mix(in oklab, var(--low) 10%, var(--card))',
+
+      frameHint: 'Toca para simular un escaneo',
+      simulate: function () { if (dirty) { self.setState({ toast: { text: 'Termina ' + p.name + ' primero', sub: 'Guárdalo u omítelo para escanear otro' } }); clearTimeout(self._tt); self._tt = setTimeout(function () { self.setState({ toast: null }); }, 2500); return; } var id = CYCLE[self.state.scanIdx % CYCLE.length]; self.setState({ scanIdx: self.state.scanIdx + 1 }); scanId(id); },
+      hasLast: !!s.last && !cur && !s.searching && !s.summary, lastText: s.last || '',
+      showTools: !cur, typing: s.typing, typed: s.typed, setTyped: function (e) { self.setState({ typed: String(e.target.value).replace(/\D/g, '') }); },
+      toggleTyping: function () { self.setState({ typing: !self.state.typing }); }, typingLabel: s.typing ? 'Usar cámara' : 'Escribir código',
+      lookup: function () { var q = self.state.typed; if (!q) return; var id = Object.keys(P).filter(function (k) { return P[k].code.indexOf(q) >= 0; })[0]; scanId(id || '?'); },
+
+      needSetup: (needBr || needSup) && !cur && !s.menu,
+      setupTitle: needBr ? '¿En qué sucursal vas a ' + (mode === 'recibir' ? 'recibir' : 'contar') + '?' : '¿De quién recibes?',
+      setupHint: needBr ? 'Como dueño no tienes sucursal asignada. Todo lo de esta sesión se registra en la que elijas.' : 'Se usa para toda la recepción: no tendrás que elegirlo en cada producto. Puedes cambiarlo arriba.',
+      setupOpts: setupOpts,
+
+      hasSession: hasSession, openSummary: function () { self.setState({ summary: true }); },
+      sessTitle: sessTitle, sessSub: sessSub, sessFig: sessFig, sessFigStyle: sessFigStyle,
+
+      hasResult: !!cur, resultTop: 'top: ' + (cur === '?' || mode === 'consultar' ? '400px' : (mode === 'recibir' ? '66px' : '300px')),
+      known: !!p, r: r, showCostTop: isManager && mode !== 'recibir',
+      hasNotice: !!notice, noticeText: notice, noticeStyle: noticeStyle,
+      showConsult: !!p && mode === 'consultar', showRecibir: !!p && mode === 'recibir', showContar: !!p && mode === 'contar',
+      unknown: cur === '?', unkCode: UNK,
+      unkHint: isManager ? 'Dalo de alta: el código ya va capturado. Después vuelves aquí para seguir escaneando.' : 'Pídele al encargado que lo dé de alta. Muéstrale este código.',
+
+      qty: String(qty), qtyUnit: qty === 1 ? 'unidad' : 'unidades',
+      qtyStyle: qty ? 'color: var(--ink)' : 'color: var(--faint)',
+      decStyle: qty > 0 ? 'opacity: 1' : 'opacity: .35; pointer-events: none',
+      inc: function () { self.setState({ qty: self.state.qty + 1 }); }, dec: function () { self.setState({ qty: Math.max(0, self.state.qty - 1) }); },
+      quick: [1, 5, 10, 20].map(function (n) { return { label: '+' + n, add: function () { self.setState({ qty: self.state.qty + n }); } }; }),
+      setQty: function (e) { var v = String(e.target.value); var d = self.state.qtyFresh ? v.slice(-1).replace(/\D/g, '') : v.replace(/\D/g, ''); self.setState({ qty: d ? Math.min(9999, parseInt(d, 10)) : 0, qtyFresh: false }); },
+      qtyFocus: function () { self.setState({ qtyFresh: true }); }, qtyBlur: function () { self.setState({ qtyFresh: false }); },
+      qtyFresh: (s.qtyFresh ? 'background: color-mix(in oklab, var(--sel) 16%, transparent)' : 'background: transparent') + '; color: ' + (diff === 0 ? 'var(--ink)' : 'var(--ink)'),
+      sysQty: String(sysQty), wkShort: wkShort,
+      stockLine: mode === 'recibir' ? (qty ? sysQty + ' → ' + after + ' uds' : uds(sysQty)) : (diff ? sysQty + ' → ' + qty + ' uds (' + (diff > 0 ? '+' : '−') + Math.abs(diff) + ')' : 'coincide · ' + uds(sysQty)),
+      stockLineStyle: mode === 'recibir' ? (qty ? 'color: var(--ok)' : 'color: var(--ink2)') : (diff > 0 ? 'color: var(--ok)' : (diff < 0 ? 'color: var(--out)' : 'color: var(--muted)')),
+
+      costShown: costCents ? (parseInt(costCents, 10) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '',
+      setCost: function (e) { var v = String(e.target.value); var d = self.state.costFresh ? v.slice(-1).replace(/[^1-9]/g, '') : v.replace(/\D/g, '').replace(/^0+/, '').slice(0, 7); self.setState({ costCents: d, costFresh: false }); },
+      costFocus: function () { self.setState({ costFresh: true }); }, costBlur: function () { self.setState({ costFresh: false }); },
+      clearCost: function () { self.setState({ costCents: '', costFresh: false }); },
+      costFresh: s.costFresh ? 'background: color-mix(in oklab, var(--sel) 16%, transparent)' : 'background: transparent',
+      hasDelta: !!p && !!cost && Math.abs(costDiff) >= 0.005, hasCost: !!costCents,
+      lastLabel: p && p.costBy[s.sup] != null ? 'Última compra' : 'Última compra · otro proveedor',
+      lastCost: money(LAST), lastWho: lastFrom + ' · ' + (p ? p.last : ''),
+      canReuse: !!p && (Math.abs(cost - LAST) > 0.004 || !costCents),
+      reuse: function () { self.setState({ costCents: String(Math.round(LAST * 100)) }); },
+      priceLabel: priceChanged ? 'Precio nuevo · MXN' : 'Precio · MXN', priceShown: p ? money(newPrice) : '',
+      suggestKeep: costDiff > 0.004 && s.priceMode === 'keep' && keepPrice > PRICE,
+      oldMargin: Math.round(OLD_M * 100) + '%', keepPrice: money(keepPrice),
+      applyKeep: function () { self.setState({ priceMode: 'applied' }); },
+      priceChanged: priceChanged, resetPrice: function () { self.setState({ priceMode: 'keep', customCents: '', other: false }); },
+      showOther: !!s.other, showOtherLink: !s.other, openOther: function () { self.setState({ other: true }); },
+      marginChips: [OLD_M, 0.40, 0.45, 0.50].map(function (m, mi) {
+        var pr = cost ? Math.ceil(cost / (1 - m)) : 0;
+        var on = s.priceMode === 'custom' && s.customCents && Math.abs(parseInt(s.customCents, 10) / 100 - pr) < 0.004;
+        return { label: Math.round(m * 100) + '%' + (mi === 0 ? ' · antes' : ''), price: money(pr), style: chipS(!!on), pick: function () { self.setState({ priceMode: 'custom', customCents: String(pr * 100) }); } };
+      }),
+      customShown: s.priceMode === 'custom' && s.customCents ? (parseInt(s.customCents, 10) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '',
+      setCustom: function (e) { var v = String(e.target.value); var d = self.state.customFresh ? v.slice(-1).replace(/[^1-9]/g, '') : v.replace(/\D/g, '').replace(/^0+/, '').slice(0, 7); self.setState({ priceMode: 'custom', customCents: d, customFresh: false }); },
+      customFocus: function () { if (self.state.customCents) self.setState({ customFresh: true }); }, customBlur: function () { self.setState({ customFresh: false }); },
+      clearCustom: function () { self.setState({ customCents: '', customFresh: false }); },
+      hasCustom: s.priceMode === 'custom' && !!s.customCents,
+      customFresh: s.customFresh ? 'background: color-mix(in oklab, var(--sel) 16%, transparent)' : 'background: transparent',
+      cad: s.cad, setCad: function (e) { self.setState({ cad: e.target.value }); },
+      lote: s.lote, setLote: function (e) { self.setState({ lote: e.target.value }); },
+      note: s.note, setNote: function (e) { self.setState({ note: e.target.value }); },
+      delta: (costDiff > 0 ? '▲ ' : '▼ ') + money(Math.abs(costDiff)) + (LAST ? ' · ' + Math.abs(Math.round(costDiff / LAST * 100)) + '%' : ''), deltaStyle: costDiff > 0 ? 'color: var(--out)' : 'color: var(--ok)',
+      costSource: p ? (p.costBy[s.sup] != null ? 'Último costo de ' + s.sup + ' · ' + p.last : 'Último costo general (' + p.sup + ')') : '',
+      marginText: p && cost ? margin + '% · ' + money(newPrice - cost) + ' por unidad' : '', marginStyle: margin < 20 ? 'color: var(--low); font-weight: 600' : 'color: var(--muted)',
+
+      hasStrip: hasStrip, stripVerb: stripVerb, stripBranch: stripBranch, stripFig: stripFig, stripStyle: stripStyle, stripFigStyle: stripFigStyle,
+      primaryLabel: primaryLabel, primaryHref: primaryHref, primary: primary, primaryStyle: primaryStyle,
+      secondaryLabel: secondaryLabel, secondary: secondary,
+
+      summaryOpen: !!s.summary, closeSummary: function () { self.setState({ summary: false }); },
+      summaryOpenUnused: false,
+      // Transfer suggestions for what was just received (GET /transfers/suggestions?fromLocationId&productIds).
+      showTransferHint: mode === 'recibir' && isManager,
+      sumTitle: mode === 'recibir' ? 'Recepción de ' + s.sup : 'Conteo en ' + FULL[wk],
+      sumSub: (mode === 'recibir' ? 'Entró a ' : 'En ') + FULL[wk] + ' · hoy',
+      sumRows: sumRows, sumTotals: sumTotals,
+      finishLabel: mode === 'recibir' ? 'Terminar recepción' : 'Terminar conteo',
+      finish: function () { self.setState({ session: self.state.session.filter(function (x) { return x.mode !== mode; }), summary: false, last: null, toast: { text: mode === 'recibir' ? 'Recepción terminada' : 'Conteo terminado', sub: sess.length + ' productos · ' + FULL[wk] } }); clearTimeout(self._tt); self._tt = setTimeout(function () { self.setState({ toast: null }); }, 4000); },
+
+      pickerOpen: !!s.picker, closePicker: function () { self.setState({ picker: null }); },
+      pickerTitle: s.picker === 'branch' ? 'Sucursal de esta sesión' : 'Proveedor de esta recepción',
+      pickerOpts: (s.picker === 'branch' ? ['o', 'l'].map(function (k) { return { label: FULL[k], hint: '', on: s.ownerBr === k, pick: function () { self.setState({ ownerBr: k, picker: null }); } }; })
+        : SUPS.map(function (x) { return { label: x, hint: x === 'Moscoso' ? 'Preferido de 34 productos' : '', on: s.sup === x, pick: function () { self.setState({ sup: x, picker: null }); } }; }))
+        .map(function (o, i) { o.sep = i ? 'border-top: .5px solid var(--line2)' : ''; return o; }),
+
+      confirmSwitch: !!s.pendingMode,
+      switchTitle: mode === 'recibir' ? 'Terminar la recepción de ' + s.sup : 'Terminar el conteo',
+      switchSub: sessSub + ' · ya está todo guardado',
+      switchLabel: 'Terminar y cambiar a ' + (s.pendingMode === 'consultar' ? 'Consultar' : s.pendingMode === 'recibir' ? 'Recibir' : 'Contar'),
+      doSwitch: function () { var m = self.state.pendingMode; self.setState({ session: self.state.session.filter(function (x) { return x.mode !== mode; }), mode: m, pendingMode: null, cur: null, last: null }); },
+      keepMode: function () { self.setState({ pendingMode: null }); },
+
+      toast: !!s.toast, canUndo: !!(s.toast && s.toast.undo), toastText: s.toast ? s.toast.text : '', toastSub: s.toast ? s.toast.sub : '',
+      undo: function () { clearTimeout(self._tt); self.setState({ toast: null, session: self.state.session.slice(0, -1) }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

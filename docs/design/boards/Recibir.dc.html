@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<title>Recibir inventario</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{opacity:.8}
+.tnum{font-variant-numeric:tabular-nums}
+.num{font-family:'Geist Mono',ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+.cap{font-size:11px;line-height:1.1;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.card{background:var(--card);border-radius:12px;box-shadow:0 0 0 .5px var(--line)}
+.scroll::-webkit-scrollbar{display:none}
+button,input,textarea{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+input::placeholder,textarea::placeholder{color:var(--faint)}
+.row{padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.row + .row{border-top:.5px solid var(--line2)}
+.field{width:100%;box-sizing:border-box;border:0;background:transparent;outline:none;padding:0;font-size:14px;color:var(--ink);min-height:26px}
+.chip{height:32px;padding:0 11px;border-radius:8.5px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;transition:background-color 180ms,color 180ms}
+.sechead{display:flex;align-items:center;gap:8px;padding:10px 4px 0}
+</style>
+</helmet>
+<div style="{{themeVars}}; width: 402px; height: 874px; position: relative; overflow: hidden; background: rgba(0, 0, 0, 0.32); color: var(--ink); font-family: -apple-system, 'SF Pro Text', BlinkMacSystemFont, 'Instrument Sans', 'Helvetica Neue', system-ui, sans-serif; -webkit-font-smoothing: antialiased">
+
+<div role="dialog" aria-modal="true" aria-labelledby="ri-title" style="position: absolute; left: 0; right: 0; top: 62px; bottom: 0; background: var(--paper); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.22); display: flex; flex-direction: column; overflow: hidden">
+<span style="align-self: center; margin-top: 8px; width: 36px; height: 5px; border-radius: 999px; background: var(--line)"></span>
+<div style="padding: 4px 8px 6px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center">
+<button onClick="{{cancel}}" style="justify-self: start; min-height: 44px; padding: 0 8px; font-size: 14px; font-weight: 500; color: var(--ink)">Cancelar</button>
+<h2 id="ri-title" style="margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -0.03em">Recibir inventario</h2>
+<span></span>
+</div>
+
+<div class="scroll" style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 4px 12px 20px; display: flex; flex-direction: column; gap: 7px">
+
+<!-- Product -->
+<div class="card" style="padding: 10px 12px; display: flex; gap: 11px; align-items: center">
+<div style="width: 44px; height: 44px; flex: none; border-radius: 10px; background: var(--thumb); box-shadow: inset 0 0 0 1px var(--line); display: flex; align-items: center; justify-content: center; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"></path><path d="M3 8v8l9 5 9-5V8"></path><path d="M12 13v8"></path></svg>
+</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 15px; line-height: 1.24; font-weight: 600; letter-spacing: -0.012em">Gasa 10x10 c/10</span>
+<span class="num" style="font-size: 11px; color: var(--muted)">7503003406051</span>
+</div>
+</div>
+
+<!-- Possible duplicate -->
+<sc-if value="{{dupe}}" hint-placeholder-val="{{ true }}">
+<div role="status" style="padding: 4px 4px 4px 12px; border-radius: 8px; background: color-mix(in oklab, var(--low) 8%, var(--card)); display: flex; align-items: center; gap: 8px">
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 5px 0">
+<span style="font-size: 12.5px; font-weight: 600; color: var(--ink)">Ya se recibieron 19 uds ayer</span>
+<span style="font-size: 11px; color: var(--muted)">Mx · 2:00 p.m. · revisa que no sea la misma entrega</span>
+</span>
+<a href="Movimientos.dc.html" style="min-height: 36px; padding: 0 8px; display: flex; align-items: center; font-size: 12.5px; font-weight: 600; color: var(--ink); text-decoration: none">Ver</a>
+</div>
+</sc-if>
+
+<!-- Quantity -->
+<div class="sechead"><span class="cap">Cantidad recibida</span><span style="flex: 1; height: .5px; background: var(--line)"></span></div>
+<div class="card" style="padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 8px">
+<button aria-label="Quitar uno" onClick="{{dec}}" style="{{decStyle}}; width: 44px; height: 44px; flex: none; border-radius: 11px; background: var(--line2); display: flex; align-items: center; justify-content: center; color: var(--ink)">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px">
+<span class="num" style="{{qtyStyle}}; font-size: 29px; line-height: .9; font-weight: 500; letter-spacing: -0.05em">{{qty}}</span>
+<span style="font-size: 11.5px; color: var(--muted)">{{qtyUnit}}</span>
+</div>
+<button aria-label="Agregar uno" onClick="{{inc}}" style="width: 44px; height: 44px; flex: none; border-radius: 11px; background: var(--line2); display: flex; align-items: center; justify-content: center; color: var(--ink)">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px">
+<sc-for list="{{quick}}" as="q" hint-placeholder-count="4">
+<button onClick="{{q.add}}" style="height: 44px; display: flex; align-items: center"><span class="chip num" style="width: 100%; background: var(--card); box-shadow: 0 0 0 .5px var(--line); color: var(--ink2); font-weight: 500">{{q.label}}</span></button>
+</sc-for>
+</div>
+<div style="border-top: .5px solid var(--line2); padding-top: 9px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px">
+<span style="font-size: 12.5px; color: var(--ink2)">Oriente</span>
+<span class="num" style="font-size: 12.5px; font-weight: 500">{{stockLine}}</span>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-top: -4px">
+<span style="font-size: 11px; color: var(--faint)">Farmacia Lolita</span>
+<span class="num" style="font-size: 11px; color: var(--faint)">7 uds</span>
+</div>
+</div>
+
+<!-- Supplier and cost -->
+<div class="sechead"><span class="cap">Proveedor y costo</span><span style="flex: 1; height: .5px; background: var(--line)"></span></div>
+<div class="card">
+<a href="Proveedores.dc.html" class="row" style="flex-direction: row; align-items: center; gap: 10px; min-height: 44px; text-decoration: none">
+<span style="flex: 1; display: flex; flex-direction: column; gap: 4px">
+<span class="cap">Proveedor</span>
+<span style="display: flex; align-items: center; gap: 6px"><span style="font-size: 14px; font-weight: 600; color: var(--ink)">Mx</span>
+<span style="display: inline-flex; align-items: center; gap: 3px; padding: 2px 5px; border-radius: 4px; background: var(--line2); font-size: 11px; font-weight: 650; letter-spacing: .03em; color: var(--ink2)"><svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg>PREFERIDO</span></span>
+</span>
+<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--muted)"><path d="M9 18l6-6-6-6"></path></svg>
+</a>
+<label class="row" style="border-top: .5px solid var(--line2)"><span class="cap">Factura · opcional</span>
+<input class="field" type="text" placeholder="Número de factura" value="{{invoice}}" onInput="{{setInvoice}}" style="font-size: 14px"></label>
+<div class="row" style="border-top: .5px solid var(--line2)">
+<label for="ri-cost" class="cap">Costo unitario · MXN</label>
+<span style="display: flex; align-items: baseline; gap: 8px">
+<span class="num" style="font-size: 20px; letter-spacing: -0.045em; color: var(--faint)">$</span>
+<input id="ri-cost" class="field num" type="text" inputmode="numeric" placeholder="0.00" value="{{costShown}}" onInput="{{setCost}}" onFocus="{{costFocus}}" onBlur="{{costBlur}}" style="{{costFreshStyle}}; flex: 1; min-width: 0; font-size: 20px; font-weight: 500; letter-spacing: -0.045em; border-radius: 4px">
+<sc-if value="{{hasDelta}}" hint-placeholder-val="{{ false }}">
+<span class="num" style="{{costDeltaStyle}}; font-size: 11.5px; font-weight: 500; white-space: nowrap">{{costDelta}}</span>
+</sc-if>
+<sc-if value="{{hasCost}}" hint-placeholder-val="{{ true }}">
+<button onClick="{{clearCost}}" aria-label="Borrar costo" style="width: 32px; height: 44px; margin: -12px -6px -12px 0; flex: none; display: flex; align-items: center; justify-content: center; color: var(--faint)">
+<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"></circle><path d="M8.5 8.5l7 7M15.5 8.5l-7 7" stroke="var(--card)" stroke-width="2" stroke-linecap="round"></path></svg></button>
+</sc-if>
+</span>
+</div>
+<div style="margin: 0 12px 10px; padding: 4px 4px 4px 10px; border-radius: 8px; background: var(--line2); display: flex; align-items: center; gap: 8px">
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 4px 0">
+<span class="cap">Última compra</span>
+<span style="font-size: 12.5px; color: var(--ink2)"><span class="num" style="font-weight: 500; color: var(--ink)">$11.22</span> · Mx · <span class="num">19 nov</span></span>
+</span>
+<sc-if value="{{canReuse}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{reuse}}" style="height: 36px; padding: 0 12px; border-radius: 10px; background: var(--card); box-shadow: inset 0 0 0 .5px var(--line); font-size: 12.5px; font-weight: 600; color: var(--ink)">Usar</button>
+</sc-if>
+</div>
+</div>
+
+<!-- Price -->
+<div class="sechead"><span class="cap">Precio de venta</span><span style="flex: 1; height: .5px; background: var(--line)"></span></div>
+<div class="card" style="padding: 11px 12px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px">
+<span style="display: flex; flex-direction: column; gap: 4px">
+<span class="cap">{{priceLabel}}</span>
+<span class="num" style="font-size: 20px; line-height: 1; font-weight: 500; letter-spacing: -0.045em">{{priceShown}}</span>
+</span>
+<span class="tnum" style="{{marginStyle}}; font-size: 12.5px; font-weight: 500; text-align: right">{{marginText}}</span>
+</div>
+<sc-if value="{{suggestKeep}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 4px 4px 4px 10px; border-radius: 8px; background: var(--line2); display: flex; align-items: center; gap: 8px">
+<span style="flex: 1; font-size: 11.5px; line-height: 1.35; color: var(--ink2)">El costo subió · para mantener <span class="num" style="font-weight: 600; color: var(--ink)">{{oldMargin}}</span> el precio sería <span class="num" style="font-weight: 600; color: var(--ink)">{{keepPrice}}</span></span>
+<button onClick="{{applyKeep}}" style="height: 36px; padding: 0 12px; border-radius: 10px; background: var(--ink); color: var(--card); font-size: 12.5px; font-weight: 600">Aplicar</button>
+</div>
+</sc-if>
+<sc-if value="{{priceChanged}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted)">
+<span style="flex: 1">Antes <span class="num" style="color: var(--ink2)">$20.00</span> · se aplica en todas las sucursales y en Square</span>
+<button onClick="{{resetPrice}}" style="min-height: 32px; padding: 0 4px; font-size: 12.5px; font-weight: 600; color: var(--ink)">Deshacer</button>
+</div>
+</sc-if>
+<sc-if value="{{showOther}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px; border-top: .5px solid var(--line2); padding-top: 10px">
+<span class="cap">Precio para un margen de</span>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{marginChips}}" as="m" hint-placeholder-count="3">
+<button onClick="{{m.pick}}" aria-pressed="{{m.on}}" style="{{m.style}}; min-height: 50px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; transition: background-color 180ms, color 180ms">
+<span class="num" style="font-size: 14px; font-weight: 500">{{m.price}}</span><span style="font-size: 11px; font-weight: 600; opacity: .72">{{m.label}}</span></button>
+</sc-for>
+</div>
+<label style="display: flex; align-items: baseline; gap: 6px">
+<span class="cap" style="width: 86px">O escribe uno</span>
+<span class="num" style="font-size: 15.5px; color: var(--faint)">$</span>
+<input class="field num" type="text" inputmode="numeric" placeholder="0.00" value="{{customShown}}" onInput="{{setCustom}}" onFocus="{{customFocus}}" onBlur="{{customBlur}}" style="{{customFreshStyle}}; flex: 1; min-width: 0; font-size: 15.5px; font-weight: 500; border-radius: 4px">
+<sc-if value="{{hasCustom}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{clearCustom}}" aria-label="Borrar precio" style="width: 32px; height: 44px; margin: -12px -6px -12px 0; flex: none; display: flex; align-items: center; justify-content: center; color: var(--faint)">
+<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"></circle><path d="M8.5 8.5l7 7M15.5 8.5l-7 7" stroke="var(--card)" stroke-width="2" stroke-linecap="round"></path></svg></button>
+</sc-if>
+</label>
+</div>
+</sc-if>
+<sc-if value="{{showOtherLink}}" hint-placeholder-val="{{ true }}">
+<button onClick="{{openOther}}" style="align-self: flex-start; min-height: 32px; display: flex; align-items: center; gap: 3px; font-size: 12.5px; font-weight: 600; color: var(--ink)">Otro precio
+<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></button>
+</sc-if>
+</div>
+
+<!-- Lot and expiry -->
+<div class="sechead"><span class="cap">Lote y caducidad · opcional</span><span style="flex: 1; height: .5px; background: var(--line)"></span></div>
+<div class="card">
+<div style="padding: 10px 12px 2px">
+<button style="width: 100%; min-height: 44px; border-radius: 11px; background: var(--line2); display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--ink)">
+<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><path d="M7.5 9.5h9M7.5 14.5h5"></path></svg>Capturar caducidad y lote con la cámara</button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))">
+<label class="row" style="border-right: .5px solid var(--line2)"><span class="cap">Caducidad</span><input class="field num" type="text" placeholder="mes y año"></label>
+<label class="row" style="border-top: 0"><span class="cap">Lote</span><input class="field num" type="text" placeholder="Número"></label>
+</div>
+</div>
+
+<!-- Notes -->
+<div class="card">
+<label class="row"><span class="cap">Notas · opcional</span>
+<textarea rows="2" placeholder="Algo que deba saber el equipo" value="{{note}}" onInput="{{setNote}}" style="resize: none; border: 0; outline: none; background: transparent; padding: 0; font-size: 12.5px; line-height: 1.4; font-family: inherit; color: var(--ink)"></textarea>
+</label>
+</div>
+</div>
+
+<!-- Bottom bar -->
+<div style="padding: 8px 12px 34px; background: var(--card); box-shadow: 0 -0.5px 0 var(--line); display: flex; flex-direction: column; gap: 7px">
+<div style="{{sumBg}}; min-height: 34px; padding: 0 10px; border-radius: 9px; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px; color: var(--ink2); transition: background-color 180ms">
+<span style="display: flex; align-items: center; gap: 5px; min-width: 0">
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; color: var(--muted)"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.4"></circle></svg>
+<span>Entra a <span style="font-weight: 600; color: var(--ink)">Oriente</span></span></span>
+<sc-if value="{{hasUnits}}" hint-placeholder-val="{{ false }}">
+<span style="white-space: nowrap"><span class="num" style="color: var(--ok); font-size: 12.5px; font-weight: 600">+{{unitsN}}</span> <span class="num">{{totalCost}}</span></span>
+</sc-if>
+</div>
+<button onClick="{{submit}}" style="{{submitStyle}}; height: 46px; border-radius: 12px; background: var(--ink); color: var(--card); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600">{{submitLabel}}</button>
+</div>
+</div>
+
+<!-- Discard: only when something was entered -->
+<sc-if value="{{confirmDiscard}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 20">
+<button aria-label="Seguir editando" onClick="{{keepEditing}}" style="position: absolute; inset: 0; background: rgba(0, 0, 0, 0.32)"></button>
+<div role="alertdialog" aria-modal="true" aria-labelledby="dd-title" style="position: absolute; left: 0; right: 0; bottom: 0; background: var(--card); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.22); padding: 8px 16px 34px; display: flex; flex-direction: column; gap: 8px">
+<span style="align-self: center; width: 36px; height: 5px; border-radius: 999px; background: var(--line)"></span>
+<h3 id="dd-title" style="margin: 10px 0 0; font-size: 16px; font-weight: 650; letter-spacing: -0.03em">¿Descartar esta recepción?</h3>
+<p class="num" style="margin: 0 0 6px; font-size: 12.5px; line-height: 1.4; color: var(--muted)">{{discardSummary}}</p>
+<button onClick="{{discard}}" style="height: 46px; border-radius: 12px; background: color-mix(in oklab, var(--out) 9%, var(--card)); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: var(--out)">Descartar</button>
+<button onClick="{{keepEditing}}" style="height: 46px; border-radius: 12px; background: var(--ink); color: var(--card); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600">Seguir editando</button>
+</div>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["piedra","nieve","noche"],"default":"piedra"},"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { qty: 0, costCents: '1122', priceMode: 'keep', customCents: '', marginPick: '', other: false, invoice: '', note: '', discard: false };
+  }
+  renderVals() {
+    var THEMES = {
+      piedra: { paper:'#eff0f2', card:'#ffffff', ink:'#101114', ink2:'#33363b', muted:'#6e7178', faint:'#9c9fa6', line:'#dfe0e3', line2:'#ecedef', ok:'#1a7a52', low:'#9a5f06', out:'#b02a17', sel:'#0a64d8', selInk:'#ffffff', thumb:'#f1f2f4' },
+      nieve:  { paper:'#f4f3f0', card:'#ffffff', ink:'#17181a', ink2:'#3a3c3f', muted:'#74736f', faint:'#a3a19b', line:'#e3e1db', line2:'#eeede8', ok:'#22694b', low:'#9a5f06', out:'#ac2f1c', sel:'#17181a', selInk:'#ffffff', thumb:'#f0eee9' },
+      noche:  { paper:'#101113', card:'#1b1d20', ink:'#f2f3f4', ink2:'#d3d5d8', muted:'#96999f', faint:'#73767c', line:'#2c2f33', line2:'#232629', ok:'#57c297', low:'#e0a34a', out:'#ef7a63', sel:'#f2f3f4', selInk:'#101113', thumb:'#262a2e' }
+    };
+    var t = THEMES[this.props.theme] || THEMES.piedra;
+    var themeVars = Object.keys(t).map(function (k) { return '--' + k + ':' + t[k]; }).join(';');
+    var self = this, s = this.state;
+    function money(n) { return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function cents(d) { return d ? parseInt(d, 10) / 100 : 0; }
+    function shownCents(d) { return d ? cents(d).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''; }
+    function digits(e) { return String(e.target.value).replace(/\D/g, '').replace(/^0+/, '').slice(0, 7); }
+    // Overwrite on first key: after focusing a filled field, the first digit starts a new amount.
+    function fresh(e, isFresh) {
+      if (!isFresh) return digits(e);
+      var ch = String(e.target.value).slice(-1);
+      return /[1-9]/.test(ch) ? ch : '';
+    }
+    function chip(on) { return on ? 'background: var(--ink); color: var(--card)' : 'background: var(--card); color: var(--ink2); box-shadow: inset 0 0 0 .5px var(--line)'; }
+
+    // Test data: Gasa 10x10 c/10 at Oriente.
+    var PRICE = 20, LAST_COST = 11.22, STOCK = 26;
+    var units = s.qty;
+    var cost = cents(s.costCents);
+    var oldMargin = Math.round((PRICE - LAST_COST) / PRICE * 100);
+    // Suggested prices always round UP to the next whole peso.
+    var OLD_M = (PRICE - LAST_COST) / PRICE;
+    var keepPrice = Math.ceil(cost / (1 - OLD_M));
+
+    var newPrice = PRICE;
+    if (s.priceMode === 'applied') newPrice = keepPrice;
+    if (s.priceMode === 'custom' && s.customCents) newPrice = cents(s.customCents);
+    var priceChanged = Math.abs(newPrice - PRICE) > 0.004;
+    var margin = cost ? Math.round((newPrice - cost) / newPrice * 100) : 0;
+    var unitGain = newPrice - cost;
+    var costDiff = cost - LAST_COST;
+
+    var MARGINS = [OLD_M, 0.40, 0.45, 0.50];
+    var marginChips = MARGINS.map(function (m, mi) {
+      var p = Math.ceil(cost / (1 - m));
+      var on = s.priceMode === 'custom' && s.customCents && Math.abs(cents(s.customCents) - p) < 0.004;
+      return { label: Math.round(m * 100) + '%' + (mi === 0 ? ' · antes' : ''), price: money(p), on: !!on, style: chip(!!on), pick: function () { self.setState({ priceMode: 'custom', customCents: String(Math.round(p * 100)) }); } };
+    });
+
+    var dirty = s.qty > 0 || s.costCents !== '1122' || s.priceMode !== 'keep' || s.invoice || s.note;
+
+    return {
+      themeVars: themeVars, dupe: true,
+      qty: String(s.qty), qtyUnit: s.qty === 1 ? 'unidad' : 'unidades',
+      qtyStyle: s.qty ? 'color: var(--ink)' : 'color: var(--faint)',
+      decStyle: s.qty > 0 ? 'opacity: 1' : 'opacity: .35; pointer-events: none',
+      inc: function () { self.setState({ qty: s.qty + 1 }); },
+      dec: function () { self.setState({ qty: Math.max(0, s.qty - 1) }); },
+      quick: [1, 5, 10, 20].map(function (n) { return { label: '+' + n, add: function () { self.setState({ qty: s.qty + n }); } }; }),
+      stockLine: units ? STOCK + ' → ' + (STOCK + units) + ' uds' : STOCK + ' uds',
+
+      costShown: shownCents(s.costCents), setCost: function (e) { self.setState({ costCents: fresh(e, self.state.costFresh), costFresh: false }); },
+      costFocus: function () { if (self.state.costCents) self.setState({ costFresh: true }); },
+      costBlur: function () { self.setState({ costFresh: false }); },
+      clearCost: function () { self.setState({ costCents: '', costFresh: false }); },
+      hasCost: !!s.costCents,
+      costFreshStyle: s.costFresh ? 'background: color-mix(in oklab, var(--sel) 16%, transparent)' : 'background: transparent',
+      hasDelta: !!cost && Math.abs(costDiff) >= 0.004,
+      canReuse: s.costCents !== '1122',
+      reuse: function () { self.setState({ costCents: '1122' }); },
+      costDelta: (costDiff > 0 ? '▲ ' : '▼ ') + money(Math.abs(costDiff)) + ' · ' + Math.abs(Math.round(costDiff / LAST_COST * 100)) + '%',
+      costDeltaStyle: Math.abs(costDiff) < 0.004 || !cost ? 'color: var(--faint)' : (costDiff > 0 ? 'color: var(--out)' : 'color: var(--ok)'),
+      invoice: s.invoice, setInvoice: function (e) { self.setState({ invoice: e.target.value }); },
+
+      priceLabel: priceChanged ? 'Precio nuevo · MXN' : 'Precio · MXN',
+      priceShown: money(newPrice),
+      marginText: cost ? margin + '% · ' + money(unitGain) + ' por unidad' : '',
+      marginStyle: unitGain < 0 ? 'color: var(--out)' : (margin < 25 ? 'color: var(--low)' : 'color: var(--ink2)'),
+      suggestKeep: costDiff > 0.004 && s.priceMode === 'keep' && keepPrice > PRICE,
+      oldMargin: oldMargin + '%', keepPrice: money(keepPrice),
+      applyKeep: function () { self.setState({ priceMode: 'applied' }); },
+      priceChanged: priceChanged,
+      resetPrice: function () { self.setState({ priceMode: 'keep', customCents: '', other: false }); },
+      showOther: !!s.other, showOtherLink: !s.other,
+      openOther: function () { self.setState({ other: true }); },
+      marginChips: marginChips,
+      customShown: s.priceMode === 'custom' ? shownCents(s.customCents) : '',
+      setCustom: function (e) { self.setState({ priceMode: 'custom', customCents: fresh(e, self.state.customFresh), customFresh: false }); },
+      customFocus: function () { if (self.state.customCents) self.setState({ customFresh: true }); },
+      customBlur: function () { self.setState({ customFresh: false }); },
+      clearCustom: function () { self.setState({ customCents: '', customFresh: false }); },
+      hasCustom: s.priceMode === 'custom' && !!s.customCents,
+      customFreshStyle: s.customFresh ? 'background: color-mix(in oklab, var(--sel) 16%, transparent)' : 'background: transparent',
+
+      note: s.note, setNote: function (e) { self.setState({ note: e.target.value }); },
+      sumBg: units ? 'background: color-mix(in oklab, var(--ok) 7%, var(--card))' : 'background: var(--line2)',
+      hasUnits: units > 0, unitsN: units, totalCost: cost ? '· ' + money(units * cost) : '',
+      totalLine: units && cost ? units + ' uds × ' + money(cost) + ' = ' + money(units * cost) : '',
+      submitLabel: units ? 'Recibir ' + units + (units === 1 ? ' ud' : ' uds') : 'Indica la cantidad',
+      submitStyle: units && cost ? 'opacity: 1' : 'opacity: .35; pointer-events: none',
+      submit: function () {},
+
+      cancel: function () { if (dirty) self.setState({ discard: true }); },
+      confirmDiscard: !!s.discard,
+      discardSummary: (units ? units + ' uds · ' : '') + (cost ? money(cost) + ' c/u' : '') + (priceChanged ? ' · precio ' + money(newPrice) : '') + ' no se guardarán.',
+      discard: function () { self.setState({ qty: 0, costCents: '1122', priceMode: 'keep', customCents: '', other: false, invoice: '', note: '', discard: false }); },
+      keepEditing: function () { self.setState({ discard: false }); }
+    };
+  }
+}
+</script>
+</body>
+</html>
