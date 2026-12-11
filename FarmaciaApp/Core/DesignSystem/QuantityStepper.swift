@@ -12,6 +12,8 @@ struct QuantityStepper<Field: Hashable>: View {
     let field: Field
     /// + stops here (e.g. the store's stock); nil: no limit. Typing past it isn't clamped.
     var maximum: Int? = nil
+    /// The boards' look (Nuevo producto, Recibir): big monospaced number, rounded-square buttons.
+    var board = false
 
     /// ± taps only: typing, or Unidades/Cajas swapping the bound value, stays silent.
     @State private var ups = 0
@@ -30,7 +32,7 @@ struct QuantityStepper<Field: Hashable>: View {
 
             VStack(spacing: 0) {
                 AmountField(value: $value, focus: focus, field: field, alignment: .center)
-                    .font(.system(.largeTitle, design: .rounded, weight: .semibold))
+                    .font(board ? .largeTitle.monospaced().weight(.medium) : .system(.largeTitle, design: .rounded, weight: .semibold))
                     .monospacedDigit()
                     .accessibilityLabel("Cantidad en \(unit)")
                     .accessibilityAdjustableAction { direction in
@@ -57,7 +59,26 @@ struct QuantityStepper<Field: Hashable>: View {
         .padding(.vertical, DS.Spacing.s)
     }
 
+    @ViewBuilder
     private func stepButton(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
+        if board {
+            Button(action: action) {
+                Image(systemName: systemImage)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Color.ds.ink)
+                    .frame(width: DS.minTapSize, height: DS.minTapSize)
+                    .background(Color.ds.line2, in: .rect(cornerRadius: DS.Radius.ctl))
+                    .contentShape(.rect(cornerRadius: DS.Radius.ctl))
+            }
+            .buttonStyle(.plain)
+            .buttonRepeatBehavior(.enabled)
+            .accessibilityLabel(title)
+        } else {
+            roundStepButton(title, systemImage: systemImage, action: action)
+        }
+    }
+
+    private func roundStepButton(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
         Button(title, systemImage: systemImage, action: action)
             .labelStyle(.iconOnly)
             .font(.title2.weight(.semibold))

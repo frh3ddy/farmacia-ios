@@ -47,15 +47,19 @@ public struct StoreStock: Decodable, Equatable, Identifiable, Sendable {
         stores.first { $0.locationId == currentLocationId }?.quantity
     }
 
-    /// Receiving, next to the quantity: "Aquí 7 · Centro 0 · Sur 0".
-    public static func summary(_ stores: [StoreStock], currentLocationId: String?) -> String? {
-        guard !stores.isEmpty else { return nil }
-        let here = stores.filter { $0.locationId == currentLocationId }.map { "Aquí \($0.quantity)" }
-        let rest = others(stores, currentLocationId: currentLocationId).map { "\($0.locationName) \($0.quantity)" }
-        return (here + rest).joined(separator: " · ")
+    /// One line of receiving's stock card.
+    public struct Row: Equatable, Sendable {
+        public let name: String
+        public let quantity: Int
+        public let isCurrent: Bool
+    }
+    /// Receiving's stock card (Recibir board): this store first, then the others in order.
+    public static func rows(_ stores: [StoreStock], currentLocationId: String?) -> [Row] {
+        let here = stores.filter { $0.locationId == currentLocationId }
+        return (here + others(stores, currentLocationId: currentLocationId))
+            .map { Row(name: $0.locationName, quantity: $0.quantity, isCurrent: $0.locationId == currentLocationId) }
     }
 }
-
 public struct StoreStockResponse: Decodable, Sendable {
     public let data: [StoreStock]
 }

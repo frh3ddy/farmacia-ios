@@ -38,14 +38,22 @@ struct StoreStockTests {
         #expect(!norte.standsOut(hereQuantity: 3))
     }
 
-    @Test("given the list, receiving should name every store, this one as Aquí first")
-    func receivingSummary() {
-        #expect(StoreStock.summary([centro, norte, sur], currentLocationId: "n") == "Aquí 7 · Centro 0 · Sur 0")
+    @Test("given the list, receiving's card should list this store first, then the others in order")
+    func receivingRows() {
+        let rows = StoreStock.rows([centro, norte, sur], currentLocationId: "n")
+        #expect(rows.map(\.name) == ["Norte", "Centro", "Sur"])
+        #expect(rows.map(\.quantity) == [7, 0, 0])
+        #expect(rows.map(\.isCurrent) == [true, false, false])
     }
 
-    @Test("given an empty list (stock not tracked) or a failed fetch, receiving should show nothing")
-    func noSummary() {
-        #expect(StoreStock.summary([], currentLocationId: "c") == nil)
+    @Test("given an empty list (stock not tracked) or a failed fetch, receiving should show no rows")
+    func noRows() {
+        #expect(StoreStock.rows([], currentLocationId: "c").isEmpty)
+    }
+
+    @Test("given this store missing from the list, every row is another store")
+    func noCurrentRow() {
+        #expect(StoreStock.rows([centro, sur], currentLocationId: "n").map(\.isCurrent) == [false, false])
     }
 
     @Test("given the list, receiving's stock preview should start from this store's fresh quantity")

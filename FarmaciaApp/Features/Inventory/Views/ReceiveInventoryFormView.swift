@@ -362,9 +362,41 @@ struct ReceiveInventoryFormView: View {
                 value: $quantity,
                 unit: "unidades",
                 focus: $focusedField,
-                field: .quantity
+                field: .quantity,
+                board: true
             )
             .fieldError(error(.quantity), shake: attempts, field: Field.quantity)
+
+            // The board's quick adds: one tap adds to what's typed.
+            HStack(spacing: DS.Space.s2) {
+                ForEach([1, 5, 10, 20], id: \.self) { n in
+                    BoardChip(title: "+\(n)", isOn: false, fills: true) {
+                        focusedField = nil
+                        quantity = (quantity ?? 0) + n
+                    }
+                    .accessibilityLabel("Agregar \(n) unidades")
+                }
+            }
+            .buttonStyle(.plain)
+
+            // Stock at every store (Recibir board): one block under a hairline; this store in ink
+            // with a bold figure, the others smaller and muted.
+            let rows = StoreStock.rows(storeStock, currentLocationId: authManager.currentLocation?.id)
+            if !rows.isEmpty {
+                VStack(spacing: DS.Space.s4) {
+                    ForEach(rows, id: \.name) { row in
+                        HStack {
+                            Text(row.name)
+                            Spacer()
+                            Text("\(row.quantity) uds")
+                                .font((row.isCurrent ? Font.body.weight(.semibold) : .subheadline).monospaced())
+                        }
+                        .font(row.isCurrent ? .body : .subheadline)
+                        .foregroundStyle(row.isCurrent ? Color.ds.ink : Color.ds.muted)
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            }
         } header: {
             SectionHeader("Cantidad recibida")
         } footer: {
@@ -378,10 +410,6 @@ struct ReceiveInventoryFormView: View {
                         systemImage: "arrow.up.circle.fill"
                     )
                     .monospacedDigit()
-                }
-                if let summary = StoreStock.summary(storeStock, currentLocationId: authManager.currentLocation?.id) {
-                    Label(summary, systemImage: "building.2")
-                        .accessibilityLabel("Existencia por tienda: \(summary)")
                 }
             }
         }
