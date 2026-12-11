@@ -512,23 +512,9 @@ struct ReceiveInventoryFormView: View {
 
             CardRule()
             BoardCell("Costo unitario · MXN", isActive: focusedField == .unitCost) {
-                // Typed as written (not the cents entry Nuevo producto uses): money entry is unchanged here.
-                HStack {
-                    AmountField(prefix: "$", value: $receivingCost.value, focus: $focusedField, field: .unitCost,
-                                prompt: "0.00", clearable: false)
-                        .font(.title3.monospaced().weight(.medium))
-                        .accessibilityElement(children: .contain)
-                        .accessibilityLabel("Costo unitario")
-                    if receivingCost.value != nil {
-                        Button("Borrar costo", systemImage: "xmark.circle.fill") { receivingCost.value = nil }
-                            .labelStyle(.iconOnly)
-                            .font(.body)
-                            .foregroundStyle(Color.ds.faint)
-                            .frame(width: DS.minTapSize, height: DS.minTapSize)
-                            .contentShape(.rect)
-                            .buttonStyle(.borderless)
-                    }
-                }
+                // Cents entry, as Nuevo producto (typing 1122 gives $11.22); its own ⊗ clears it.
+                BoardMoneyField(title: "Costo unitario", value: $receivingCost.value, focus: $focusedField,
+                                field: .unitCost)
             }
             .fieldError(error(.unitCost), shake: attempts, field: Field.unitCost)
 
@@ -655,11 +641,12 @@ struct ReceiveInventoryFormView: View {
                         showsHeader: false
                     )
 
-                    LabeledContent {
-                        AmountField(prefix: "$", unit: "MXN", value: $newSellingPrice, focus: $focusedField,
-                                    field: .sellingPrice, alignment: .trailing)
-                    } label: {
+                    HStack {
                         CapLabel("O escribe uno")
+                        Spacer()
+                        BoardMoneyField(title: "Precio", value: $newSellingPrice, focus: $focusedField,
+                                        field: .sellingPrice)
+                            .fixedSize()
                     }
                     .fieldError(error(.sellingPrice), shake: attempts, field: Field.sellingPrice)
                 } else {
