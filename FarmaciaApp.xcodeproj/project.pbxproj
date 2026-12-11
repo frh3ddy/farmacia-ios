@@ -50,7 +50,6 @@
 		E5D7A0040000000000000001 /* EditBarcodesSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5D7A0040000000000000002 /* EditBarcodesSection.swift */; };
 		E5D7A0030000000000000001 /* ArchiveProductSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5D7A0030000000000000002 /* ArchiveProductSheet.swift */; };
 		E5D7A00F0000000000000001 /* MergeProductsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5D7A00F0000000000000002 /* MergeProductsSheet.swift */; };
-		E5D7A07A0000000000000001 /* MedicationLinkSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5D7A07A0000000000000002 /* MedicationLinkSheet.swift */; };
 		E5D7A07B0000000000000001 /* MedicationInfoCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5D7A07B0000000000000002 /* MedicationInfoCard.swift */; };
 		E5D7A0A10000000000000001 /* NewCategorySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5D7A0A10000000000000002 /* NewCategorySheet.swift */; };
 		E5D7A07C0000000000000001 /* ProductInfoCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5D7A07C0000000000000002 /* ProductInfoCard.swift */; };
@@ -205,7 +204,6 @@
 		E5D7A0040000000000000002 /* EditBarcodesSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditBarcodesSection.swift; sourceTree = "<group>"; };
 		E5D7A0030000000000000002 /* ArchiveProductSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveProductSheet.swift; sourceTree = "<group>"; };
 		E5D7A00F0000000000000002 /* MergeProductsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MergeProductsSheet.swift; sourceTree = "<group>"; };
-		E5D7A07A0000000000000002 /* MedicationLinkSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MedicationLinkSheet.swift; sourceTree = "<group>"; };
 		E5D7A07B0000000000000002 /* MedicationInfoCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MedicationInfoCard.swift; sourceTree = "<group>"; };
 		E5D7A0A10000000000000002 /* NewCategorySheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewCategorySheet.swift; sourceTree = "<group>"; };
 		E5D7A07C0000000000000002 /* ProductInfoCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductInfoCard.swift; sourceTree = "<group>"; };
@@ -391,7 +389,6 @@
 				E5D7A0040000000000000002 /* EditBarcodesSection.swift */,
 				E5D7A0030000000000000002 /* ArchiveProductSheet.swift */,
 				E5D7A00F0000000000000002 /* MergeProductsSheet.swift */,
-				E5D7A07A0000000000000002 /* MedicationLinkSheet.swift */,
 				E5D7A07B0000000000000002 /* MedicationInfoCard.swift */,
 				E5D7A0A10000000000000002 /* NewCategorySheet.swift */,
 				E5D7A07C0000000000000002 /* ProductInfoCard.swift */,
@@ -830,7 +827,6 @@
 				E5D7A0040000000000000001 /* EditBarcodesSection.swift in Sources */,
 				E5D7A0030000000000000001 /* ArchiveProductSheet.swift in Sources */,
 				E5D7A00F0000000000000001 /* MergeProductsSheet.swift in Sources */,
-				E5D7A07A0000000000000001 /* MedicationLinkSheet.swift in Sources */,
 				E5D7A07B0000000000000001 /* MedicationInfoCard.swift in Sources */,
 				E5D7A0A10000000000000001 /* NewCategorySheet.swift in Sources */,
 				E5D7A07C0000000000000001 /* ProductInfoCard.swift in Sources */,

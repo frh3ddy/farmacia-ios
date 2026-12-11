@@ -64,6 +64,8 @@ struct Product: Codable, Identifiable, Equatable, Hashable {
     var manualPresentation: String? = nil
     var requiresPrescription: Bool? = nil
     var isControlled: Bool? = nil
+    /// Marcas conocidas (brand names customers ask for); GET /products/:id and list rows send them.
+    var searchAliases: [String]? = nil
     /// Otros atributos (6c), in order. Only GET /products/:id sends them: nil means not loaded, never "none".
     var attributes: [ProductAttribute]? = nil
 

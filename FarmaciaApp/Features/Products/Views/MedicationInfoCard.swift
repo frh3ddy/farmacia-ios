@@ -20,6 +20,16 @@ struct MedicationInfoCard<Field: Hashable>: View {
     let focus: FocusState<Field?>.Binding
     /// The form's case for each of the card's fields (`MedicationInfoDraft.fieldOrder`).
     let field: (MedicationInfoDraft.Field) -> Field
+    /// "Detectado del nombre" (MedicationSuggestion): Editar's button or Nuevo producto's offer; hidden once a
+    /// detected field shows its badge.
+    var detection: Detection?
+
+    enum Detection {
+        /// Editar: asks the server on tap; `note` = "No se pudo detectar" and the like.
+        case detect(isRunning: Bool, note: String?, run: () -> Void)
+        /// Nuevo producto: a suggestion is waiting; nothing fills until "Usar".
+        case offer(use: () -> Void)
+    }
 
     // The board's fixed widths, scaled with Dynamic Type; rows wrap when they still don't fit.
     /// The name's ideal width, fixed so typing a long name doesn't flip the row to its stacked layout.
@@ -34,6 +44,7 @@ struct MedicationInfoCard<Field: Hashable>: View {
             VStack(alignment: .leading, spacing: 0) {
                 header
                 if isExpanded {
+                    detectionLine
                     CardRule()
                     ingredients
                     CardRule()
@@ -94,10 +105,68 @@ struct MedicationInfoCard<Field: Hashable>: View {
         .accessibilityHint(isExpanded ? "Cierra la información del medicamento" : "Abre la información del medicamento")
     }
 
+    // MARK: Detectado del nombre
+
+    private func title(_ base: String, _ detected: MedicationInfoDraft.Detected) -> String {
+        draft.detected.contains(detected) ? "\(base) · Detectado" : base
+    }
+
+    @ViewBuilder private var detectionLine: some View {
+        if let label = draft.detectionLabel {
+            detectionRow { badge(label) }
+        } else {
+            switch detection {
+            case .detect(let isRunning, let note, let run):
+                detectionRow {
+                    Button(action: run) {
+                        badge(isRunning ? "Detectando…" : "Detectar del nombre", systemImage: "wand.and.stars")
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isRunning)
+                    if let note {
+                        Text(note).font(.caption).foregroundStyle(Color.ds.faint)
+                    }
+                }
+            case .offer(let use):
+                detectionRow {
+                    badge("Detectado del nombre · verifícalo")
+                    Button("Usar", action: use)
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Color.ds.ink)
+                        .frame(minWidth: DS.minTapSize, minHeight: DS.minTapSize)
+                        .contentShape(.rect)
+                        .buttonStyle(.plain)
+                }
+            case nil:
+                EmptyView()
+            }
+        }
+    }
+
+    /// The board's `sep` line under the header (padding 10 12 0).
+    private func detectionRow(@ViewBuilder _ content: () -> some View) -> some View {
+        HStack(spacing: DS.Space.s3) { content() }
+            .frame(maxWidth: .infinity, minHeight: DS.minTapSize, alignment: .leading)
+            .padding(.horizontal, DS.Space.s5)
+            .padding(.top, 4)
+    }
+
+    private func badge(_ text: String, systemImage: String? = nil) -> some View {
+        HStack(spacing: 4) {
+            if let systemImage { Image(systemName: systemImage) }
+            Text(text)
+        }
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(Color.ds.low)
+        .padding(.horizontal, 9)
+        .padding(.vertical, 5)
+        .background(Color.ds.low.opacity(0.09), in: .capsule)
+    }
+
     // MARK: Principio(s) activo(s)
 
     private var ingredients: some View {
-        BoardCell("Principio(s) activo(s)") {
+        BoardCell(title("Principio(s) activo(s)", .principios)) {
             VStack(alignment: .leading, spacing: 6) {
                 ForEach($draft.rows) { $row in
                     ViewThatFits(in: .horizontal) {
@@ -177,7 +246,7 @@ struct MedicationInfoCard<Field: Hashable>: View {
 
     private var formAndRoute: some View {
         HStack(spacing: 0) {
-            BoardCell("Forma") {
+            BoardCell(title("Forma", .form)) {
                 BoardMenu(label: "Forma", value: draft.form.isEmpty ? "Sin especificar" : MedicationLabels.form(draft.form),
                           isPlaceholder: draft.form.isEmpty) {
                     Picker("Forma", selection: $draft.form) {
@@ -187,7 +256,7 @@ struct MedicationInfoCard<Field: Hashable>: View {
                 }
             }
             CardRule(vertical: true)
-            BoardCell("Vía") {
+            BoardCell(title("Vía", .route)) {
                 BoardMenu(label: "Vía", value: draft.route.isEmpty ? "Sin especificar" : MedicationLabels.route(draft.route),
                           isPlaceholder: draft.route.isEmpty) {
                     Picker("Vía", selection: $draft.route) {

@@ -112,6 +112,29 @@ class CreateProductViewModel: ObservableObject {
         }
     }
 
+    /// "Detectado del nombre · verifícalo": POST /products/parse-name's answer for `name`; offered, never filled
+    /// until "Usar" (a fast typist is never overwritten).
+    @Published var nameSuggestion: MedicationSuggestion?
+
+    /// Debounced by the caller's `.task(id:)` (cancelled on every keystroke); quiet on failure.
+    func suggestFromName(allowed: Bool) async {
+        nameSuggestion = nil
+        guard allowed, MedicationSuggestion.shouldParse(name: name, isMedication: isMedicationCategory,
+                                                        cardEmpty: medicationInfo.isEmpty) else { return }
+        do { try await Task.sleep(for: .milliseconds(600)) } catch { return }
+        let response: MedicationSuggestionResponse? = try? await apiClient.request(
+            endpoint: .parseProductName, body: ["name": name.trimmingCharacters(in: .whitespacesAndNewlines)])
+        guard !Task.isCancelled else { return }
+        nameSuggestion = response?.data.suggestion
+    }
+
+    /// "Usar": fills the card's empty fields and marks them detected.
+    func useNameSuggestion() {
+        guard let nameSuggestion else { return }
+        medicationInfo.apply(nameSuggestion, known: knownIngredients, forms: forms, routes: routes)
+        self.nameSuggestion = nil
+    }
+
     /// How the form started (e.g. with a scanned barcode): the baseline for
     /// "has the user entered anything?".
     private let start: ProductDraft

@@ -109,12 +109,11 @@ struct ProductInfoDraftTests {
         d.info.baseName = "Gasa"
         d.piecesText = "99"
         #expect(d.body == .init())
-        #expect(!d.allowsParts)
     }
 
     // MARK: Name mode
 
-    @Test("given a switch to Por partes, should send nameMode, baseName and nameParts, never name or useGeneratedName")
+    @Test("given a switch to Por partes, should send nameMode, baseName and nameParts, never name")
     func switchToParts() throws {
         var d = Self.draft(info: Self.gauze)
         d.info.nameMode = .parts
@@ -161,15 +160,5 @@ struct ProductInfoDraftTests {
         #expect(try json(d.body) == ["nameMode": "WHOLE", "name": "Gasa estéril 10x10"])
         d.name = " "
         #expect(!d.canSave)
-    }
-
-    @Test("given the built-name preview, should follow the draft's current values")
-    func preview() {
-        var d = Self.draft(info: Self.gauze)
-        d.info.baseName = "Gasa"
-        d.info.nameParts = [.brand, .pieces]
-        #expect(d.builtName == "Gasa Quirmex c/10")
-        d.piecesText = "20"
-        #expect(d.builtName == "Gasa Quirmex c/20")
     }
 }

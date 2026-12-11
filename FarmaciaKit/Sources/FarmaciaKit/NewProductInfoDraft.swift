@@ -272,3 +272,61 @@ public struct NewProductInfoDraft: Equatable, Sendable {
         "salud sexual": "personal/salud sexual",
     ]
 }
+
+// MARK: - Editar: the card loaded from a product
+//
+// Marca, medida, estéril and piezas come from the product's own fields; an attribute whose key is a field's label
+// fills that field when the field can show it ("200 ml" in Contenido, "Azul" in Color), every other one stays a
+// custom row. What Guardar sends: ProductEditDraft.applying(_:) for the product fields, `attributes` for the PUT.
+
+extension NewProductInfoDraft {
+    public init(loading info: ProductInfo, attributes: [ProductAttribute], category: String?, subcategory: String?) {
+        self.init()
+        useTemplate(category: category, subcategory: subcategory)
+        values["marca"] = info.brandName
+        values["medida"] = info.size
+        values["esteril"] = info.isSterile ? "Sí" : "No"
+        values["piezas"] = info.pieces.map(String.init) ?? ""
+        var rows: [ProductAttribute] = []
+        for attribute in attributes {
+            guard let field = fields.first(where: { $0.label == attribute.key && !Self.productFields.contains($0.key) }),
+                  (values[field.key] ?? "").isEmpty, load(attribute.value, into: field) else {
+                rows.append(attribute)
+                continue
+            }
+        }
+        custom = AttributeEditDraft(rows)
+    }
+
+    /// Puts `value` in the field when the field can show it as is.
+    private mutating func load(_ value: String, into field: ProductInfoField) -> Bool {
+        let digits = { (s: Substring) in !s.isEmpty && s.count <= Self.maxDigits && s.allSatisfy { ("0"..."9").contains($0) } }
+        switch field.kind {
+        case .text: values[field.key] = value
+        case .chips(let options): guard options.contains(value) else { return false }; values[field.key] = value
+        case .color: guard Self.colors.contains(value) else { return false }; values[field.key] = value
+        case .count: guard digits(Substring(value)) else { return false }; values[field.key] = value
+        case .amount(let all, _):
+            let parts = value.split(separator: " ", maxSplits: 1)
+            guard parts.count == 2, digits(parts[0]), all.contains(String(parts[1])) else { return false }
+            values[field.key] = String(parts[0])
+            units[field.key] = String(parts[1])
+        }
+        return true
+    }
+
+    /// Whether the PUT has anything new (order aside: the card lists its fields first).
+    public func attributesChanged(from original: [ProductAttribute]) -> Bool { Set(attributes) != Set(original) }
+
+    /// Editar's category change: like `useTemplate`, but a filled field the new card doesn't have becomes a custom
+    /// row, so changing the category never drops a saved attribute (past 20 rows too: `error` then blocks Guardar).
+    public mutating func moveTemplate(category: String?, subcategory: String?) {
+        let before = fields.compactMap { field in attribute(for: field).map { (field, $0) } }
+        useTemplate(category: category, subcategory: subcategory)
+        for (old, attribute) in before where !fields.contains(old) {
+            values[old.key] = nil
+            units[old.key] = nil
+            custom.append(key: attribute.key, value: attribute.value)
+        }
+    }
+}

@@ -74,7 +74,12 @@ public struct AttributeEditDraft: Equatable, Sendable {
 
     public mutating func add(key: String = "") {
         guard canAdd else { return }
-        rows.append(Row(id: nextId, key: key, value: ""))
+        append(key: key, value: "")
+    }
+
+    /// A row past the cap too (Editar's category change keeping an attribute): the 20 limit then blocks Guardar.
+    mutating func append(key: String, value: String) {
+        rows.append(Row(id: nextId, key: key, value: value))
         nextId += 1
     }
 

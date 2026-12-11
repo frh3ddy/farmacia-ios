@@ -9,7 +9,7 @@ import Foundation
 //   2. POST /products/medication-definitions/match with `definition` (unwrapped) → MedicationMatchResponse.
 //   3. `request(_:match:currentId:)`: the matched id ("Usar el existente") or the definition to find-or-create;
 //      sent by `method`: PUT /products/:id/medication when linked, POST when the product has no definition yet.
-// POST/PUT never rename: "generar nombre" is PATCH { useGeneratedName: true } after the link.
+// POST/PUT never rename: the wand beside Nombre fills in `GeneratedName` and the name goes in the PATCH like a typed one.
 // Refusals by code: MedicationLink.message(for:) (CHANGED_MEANWHILE = retry).
 
 public enum MedicationEditPlan: Equatable, Sendable {
@@ -41,18 +41,19 @@ public enum MedicationEditPlan: Equatable, Sendable {
         self = .save(definition, linked ? .put : .post)
     }
 
-    /// The match's id when the server found one (nil when it is the product's own: nothing to do), else the
-    /// definition for the server to find or create.
+    /// The match's id when the server found another one, else the definition for the server to find or create.
+    /// The product's own match still sends the definition: the match ignores per-ingredient doses, and the
+    /// server answers NO_CHANGE for a dose that wouldn't be kept, so it is never dropped silently.
     public static func request(_ definition: MedicationLinkRequest.Definition, match: MedicationDefinitionSummary?,
                                currentId: String?) -> MedicationLinkRequest? {
-        guard let match else { return MedicationLinkRequest(definition: definition) }
-        return match.id == currentId ? nil : MedicationLinkRequest(definitionId: match.id)
+        guard let match, match.id != currentId else { return MedicationLinkRequest(definition: definition) }
+        return MedicationLinkRequest(definitionId: match.id)
     }
 
     /// The definition's part of the card, order, case, accents, spaces and "400.0" aside.
     private static func key(_ draft: MedicationInfoDraft) -> [String] {
         let rows = draft.rows.compactMap { row -> String? in
-            let name = MedicationLinkDraft.fold(row.name)
+            let name = MedicationLink.fold(row.name)
             guard !name.isEmpty else { return nil }
             let dose = Decimal(string: row.dose, locale: Locale(identifier: "en_US_POSIX")).map { "\($0)" } ?? row.dose
             return [name, dose, row.unit].joined(separator: "|")
@@ -80,9 +81,27 @@ public enum GeneratedName {
         return [names, doses, MedicationLabels.form(med.form)].filter { !$0.isEmpty }.joined(separator: " ")
     }
 
-    /// A non-medicine: Por partes' name with every part (marca, medida, "Estéril", "c/<piezas>") that has a value.
+    /// A non-medicine: Por partes' name with every part (marca, medida, "Estéril", "c/<piezas>") that has a value,
+    /// minus the ones the base already says as whole words (a whole name used as the base; "c/10" doesn't say "c/1").
     public static func product(base: String, info: ProductInfo) -> String {
-        ProductNameParts.build(base: base, parts: Set(NamePart.allCases), brandName: info.brandName, size: info.size,
-                               isSterile: info.isSterile, pieces: info.pieces)
+        let words = { (s: String) in s.split(whereSeparator: \.isWhitespace).map { MedicationLink.fold(String($0)) } }
+        let baseWords = words(base)
+        let has = { (part: String) in
+            let part = words(part)
+            guard !part.isEmpty, part.count <= baseWords.count else { return false }
+            return (0...(baseWords.count - part.count)).contains { Array(baseWords[$0..<$0 + part.count]) == part }
+        }
+        return ProductNameParts.build(base: base, parts: Set(NamePart.allCases), brandName: has(info.brandName) ? "" : info.brandName,
+                                      size: has(info.size) ? "" : info.size, isSterile: info.isSterile && !has("Estéril"),
+                                      pieces: info.pieces.flatMap { has("c/\($0)") ? nil : $0 })
+    }
+}
+
+extension MedicationEditPlan {
+    /// "Ya existe: Paracetamol 500mg Tableta · usado en 3 productos" (no count from an older server).
+    public static func existingLine(_ match: MedicationDefinitionSummary) -> String {
+        let line = "Ya existe: \(match.name)"
+        guard let n = match.productCount else { return line }
+        return line + " · usado en \(n) \(n == 1 ? "producto" : "productos")"
     }
 }

@@ -3,7 +3,7 @@ import FarmaciaKit
 
 // MARK: - Editar producto · Códigos de barras (S38 #21 slice 3)
 //
-// Board: farmacia-design boards/Editar.dc.html, "Códigos de barras". Rows from
+// Board: docs/design/boards/Editar.dc.html, "Códigos de barras" (a card on Editar's canvas). Rows from
 // GET /products/:id/barcodes; every change waits for Guardar (EditProductView PUTs
 // the whole set). Rules and words: `BarcodeEditDraft`, `TakenCode`. Agregar código
 // checks the code with the scan's exact search (+ the owner's stock); Escanear is
@@ -34,33 +34,52 @@ struct EditBarcodesSection: View {
         case failed
     }
 
+    /// The board's section: a cap header, one card of rows, the note under it.
     var body: some View {
-        Section {
-            if let draft {
-                ForEach(draft.rows) { row in
-                    codeRow(row, actions: draft.actions(for: row))
-                }
-                if isAdding {
-                    addForm(draft)
-                } else {
-                    Button {
-                        typed = ""
-                        openCode = nil
-                        isAdding = true
-                    } label: {
-                        Label("Agregar código · nueva presentación", systemImage: "plus")
+        VStack(alignment: .leading, spacing: 0) {
+            SectionHeader("Códigos de barras")
+            VStack(alignment: .leading, spacing: 0) {
+                if let draft {
+                    ForEach(draft.rows) { row in
+                        codeRow(row, actions: draft.actions(for: row))
+                            .padding(.horizontal, DS.Space.s5)
+                            .padding(.vertical, 10)
+                        CardRule()
                     }
+                    Group {
+                        if isAdding {
+                            addForm(draft)
+                        } else {
+                            Button {
+                                typed = ""
+                                openCode = nil
+                                isAdding = true
+                            } label: {
+                                Label("Agregar código · nueva presentación", systemImage: "plus")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(Color.ds.ink)
+                                    .frame(maxWidth: .infinity, minHeight: DS.minTapSize, alignment: .leading)
+                                    .contentShape(.rect)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal, DS.Space.s5)
+                    .padding(.vertical, 4)
+                } else if failed {
+                    StatusLabel("No se pudieron cargar los códigos", tone: .caution)
+                        .padding(DS.Space.s5)
+                } else {
+                    ProgressView()
+                        .frame(maxWidth: .infinity, minHeight: DS.minTapSize)
                 }
-            } else if failed {
-                StatusLabel("No se pudieron cargar los códigos", tone: .caution)
-            } else {
-                ProgressView()
-                    .frame(maxWidth: .infinity)
             }
-        } header: {
-            Text("Códigos de barras")
-        } footer: {
+            .dsCardBackground()
             Text("Todos los códigos escanean este producto. Square recibe el principal.")
+                .font(.caption)
+                .foregroundStyle(Color.ds.faint)
+                .padding(.horizontal, DS.Space.s1 + 1)
+                .padding(.top, DS.Space.s2)
         }
     }
 

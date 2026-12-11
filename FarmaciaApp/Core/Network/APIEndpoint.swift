@@ -141,11 +141,19 @@ enum APIEndpoint {
     case setProductAttributes(id: String)
     /// Suggestion chips (`?categoryId=` only for a category that exists: an unknown one is 404).
     case productAttributeKeys
-    /// Vincular a un medicamento (7a, owner): POST `{ definitionId }` or `{ definition }` links, DELETE unlinks.
+    /// Editar (owner): POST `{ definitionId }` or `{ definition }` links a product that has no definition yet.
     case linkMedication(id: String)
-    case unlinkMedication(id: String)
-    /// `?q=` (max 20; empty q → []), the forms/routes, and every active ingredient (filtered in the app).
-    case medicationDefinitions
+    /// Editar (owner): PUT moves a linked product to another definition ("solo este producto"), same body as POST.
+    case relinkMedication(id: String)
+    /// Owner/manager: the definition the server already has for these ingredients, strength, form and route (or null).
+    case matchMedicationDefinition
+    /// "Detectado del nombre" (owner/manager): POST `{ name }` → `{ data: { suggestion | null } }`. Not replayed.
+    case parseProductName
+    /// Editar (owner): the same suggestion for a saved product; 400 ALREADY_A_MEDICATION when linked.
+    case medicationSuggestion(id: String)
+    /// Marcas conocidas (owner/manager): PATCH `{ searchAliases }` replaces the list.
+    case setSearchAliases(id: String)
+    /// The forms/routes, and every active ingredient (filtered in the app).
     case medicationOptions
     case activeIngredients
     case createCategory
@@ -303,8 +311,11 @@ enum APIEndpoint {
         case .productBarcodes(let id), .setProductBarcodes(let id): return "/products/\(id)/barcodes"
         case .setProductAttributes(let id): return "/products/\(id)/attributes"
         case .productAttributeKeys: return "/products/attribute-keys"
-        case .linkMedication(let id), .unlinkMedication(let id): return "/products/\(id)/medication"
-        case .medicationDefinitions: return "/products/medication-definitions"
+        case .linkMedication(let id), .relinkMedication(let id): return "/products/\(id)/medication"
+        case .matchMedicationDefinition: return "/products/medication-definitions/match"
+        case .parseProductName: return "/products/parse-name"
+        case .medicationSuggestion(let id): return "/products/\(id)/medication-suggestion"
+        case .setSearchAliases(let id): return "/products/\(id)/search-aliases"
         case .medicationOptions: return "/products/medication-options"
         case .activeIngredients: return "/products/active-ingredients"
         case .createCategory: return "/products/categories"
@@ -418,17 +429,16 @@ enum APIEndpoint {
         // Products
         case .listProducts, .getProduct, .productSuppliers, .productCostHistory, .supplierCatalog,
              .productCounts, .productDeltaSync, .productStock, .listLooseLinks, .productCategories, .productBarcodes,
-             .mergePreview, .productAttributeKeys, .medicationDefinitions, .medicationOptions, .activeIngredients:
+             .mergePreview, .productAttributeKeys, .medicationOptions, .activeIngredients, .medicationSuggestion:
             return .get
-        case .archiveProduct, .unarchiveProduct, .createCategory, .mergeProduct, .linkMedication:
+        case .archiveProduct, .unarchiveProduct, .createCategory, .mergeProduct, .linkMedication, .matchMedicationDefinition,
+             .parseProductName:
             return .post
-        case .unlinkMedication:
-            return .delete
-        case .setProductBarcodes, .setProductAttributes:
+        case .setProductBarcodes, .setProductAttributes, .relinkMedication:
             return .put
         case .createProduct, .syncProductsToSquare, .createSupplier:
             return .post
-        case .updateProductPrice, .setLooseLink, .updateProduct:
+        case .updateProductPrice, .setLooseLink, .updateProduct, .setSearchAliases:
             return .patch
         case .pauseProduct:
             return .post

@@ -158,34 +158,6 @@ struct AttributeEditDraftTests {
     }
 }
 
-/// Guardar with the attributes: dirty attributes alone allow it; invalid ones block it.
-struct AttributeSaveTests {
-    let draft = ProductEditDraft(name: "Gasa", description: nil, categoryId: nil, sku: nil, gtin: nil, supportsInfo: true)
-
-    @Test("given only the attributes changed, should allow Guardar")
-    func attributesOnly() {
-        var attributes = AttributeEditDraft([])
-        attributes.add(key: "Color")
-        attributes.rows[0].value = "Azul"
-        #expect(draft.canSave(codes: nil, attributes: attributes))
-    }
-
-    @Test("given an attribute with no value, should block Guardar even with other changes")
-    func invalidBlocks() {
-        var edited = draft
-        edited.sku = "GASA"
-        var attributes = AttributeEditDraft([])
-        attributes.add(key: "Color")
-        #expect(edited.canSave(codes: nil, attributes: AttributeEditDraft([])))
-        #expect(!edited.canSave(codes: nil, attributes: attributes))
-    }
-
-    @Test("given nothing changed anywhere, should not allow Guardar")
-    func nothing() {
-        #expect(!draft.canSave(codes: nil, attributes: AttributeEditDraft([])))
-    }
-}
-
 /// PUT /products/:id/attributes refusals, by `code` (never the message), naming the key when the API sends it.
 struct AttributeErrorTests {
     func error(_ json: String) throws -> NetworkError {

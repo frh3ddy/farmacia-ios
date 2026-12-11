@@ -55,6 +55,8 @@ struct ProductDetailView: View {
     @State private var storeStockLoaded = false
     /// Set by Editar's archive: the screen closes once the sheet is gone.
     @State private var wasArchived = false
+    /// Editar producto, full screen.
+    @State private var isEditing = false
     @State private var mergeToast: String?
     /// Set by Editar's archive refusal ("Contar existencias"): the count opens once Editar is gone.
     @State private var countsAfterEdit = false
@@ -118,7 +120,7 @@ struct ProductDetailView: View {
             if authManager.isOwner {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Editar", systemImage: "pencil") {
-                        sheet = .edit
+                        isEditing = true
                     }
                     // The list row lacks the description and medication link; the form starts from the full product.
                     .disabled(currentProduct == nil)
@@ -131,18 +133,8 @@ struct ProductDetailView: View {
                 }
             }
         }
-        .sheet(item: $sheet, onDismiss: {
-            // Drop the row only once the sheet is gone: removing it earlier pops this detail from under the sheet.
-            if wasArchived {
-                onProductArchived?(product.id)
-                dismiss()
-            } else if countsAfterEdit {
-                countsAfterEdit = false
-                selectAdjustment(.countCorrection)
-            }
-        }) { sheet in
-            switch sheet {
-            case .edit:
+        // Full screen like Nuevo producto (the board's Cancelar pill); after it, as after a sheet.
+        .fullScreenCover(isPresented: $isEditing, onDismiss: afterPresentation) {
                 EditProductView(product: displayProduct) { change in
                     switch change {
                     case .saved:
@@ -162,11 +154,11 @@ struct ProductDetailView: View {
                         Task { await refreshProduct() }
                     case .countStock:
                         countsAfterEdit = true
-                    case .medicationLink(let toast):
-                        showMergeToast(toast)
-                        Task { await refreshProduct() }
                     }
                 }
+        }
+        .sheet(item: $sheet, onDismiss: afterPresentation) { sheet in
+            switch sheet {
             case .editPrice:
                 EditPriceView(product: displayProduct) { updatedProduct in
                     currentProduct = updatedProduct
@@ -537,7 +529,8 @@ struct ProductDetailView: View {
     }
 
     /// The API answers the updated row (stockAlert included): no refetch. Editar's
-    /// price change comes here too.
+    /// price change doesn't come here: the price endpoint's row lacks the medication
+    /// and attributes Editar loads from, so Editar sends `.saved` (a full re-fetch).
     private func applyPauseChange(_ updated: Product) {
         currentProduct = updated
         onProductUpdated?(updated)
@@ -588,6 +581,17 @@ struct ProductDetailView: View {
         Task {
             try? await Task.sleep(for: .seconds(5))
             if mergeToast == text { mergeToast = nil }
+        }
+    }
+
+    /// Drop the row only once Editar (or a sheet) is gone: removing it earlier pops this detail from under it.
+    private func afterPresentation() {
+        if wasArchived {
+            onProductArchived?(product.id)
+            dismiss()
+        } else if countsAfterEdit {
+            countsAfterEdit = false
+            selectAdjustment(.countCorrection)
         }
     }
 
@@ -772,7 +776,6 @@ struct ProductDetailResponse: Decodable {
 
 /// What `ProductDetailView`'s single sheet shows.
 private enum DetailSheet: Identifiable {
-    case edit
     case editPrice
     case receive
     case adjust(AdjustmentType)
@@ -782,7 +785,6 @@ private enum DetailSheet: Identifiable {
 
     var id: String {
         switch self {
-        case .edit: "edit"
         case .editPrice: "editPrice"
         case .receive: "receive"
         case .adjust(let type): "adjust-\(type.id)"

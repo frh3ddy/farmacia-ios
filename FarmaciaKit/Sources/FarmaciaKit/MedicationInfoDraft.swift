@@ -48,13 +48,23 @@ public struct MedicationInfoDraft: Equatable, Sendable {
         "sobres": [1, 6, 10, 12], "piezas": [1, 2, 6, 10], "ampolletas": [1, 3, 5, 10],
     ]
 
-    public var rows = [Row()]
+    /// What "Detectar del nombre" filled (MedicationSuggestion); a field's mark goes when the user edits it.
+    public enum Detected: Hashable, Sendable { case principios, form, route }
+    public internal(set) var detected: Set<Detected> = []
+    /// The suggestion was MEDIUM: "verifícalo".
+    public internal(set) var detectedNeedsCheck = false
+
+    public var rows = [Row()] {
+        didSet { if rows != oldValue { detected.remove(.principios) } }
+    }
     /// FORM / ROUTE raw values; "" = sin especificar.
     /// A new forma drops a unit picked by hand: the presentación follows the new one.
     public var form = "" {
-        didSet { if form != oldValue { unitPick = "" } }
+        didSet { if form != oldValue { unitPick = ""; detected.remove(.form) } }
     }
-    public var route = ""
+    public var route = "" {
+        didSet { if route != oldValue { detected.remove(.route) } }
+    }
     /// One of `boxes`; "" = none.
     public var box = ""
     /// Units per presentación, up to 4 digits.
@@ -212,8 +222,8 @@ public struct MedicationInfoDraft: Equatable, Sendable {
         var seen = Set<String>()
         let ingredients = namedRows.compactMap { row -> CreateProductRequest.Medication.Ingredient? in
             let typed = Self.trimmed(row.name)
-            let name = MedicationLinkDraft.known(typed, in: known)?.name ?? typed
-            guard seen.insert(MedicationLinkDraft.fold(name)).inserted else { return nil }
+            let name = MedicationLink.known(typed, in: known)?.name ?? typed
+            guard seen.insert(MedicationLink.fold(name)).inserted else { return nil }
             return .init(name: name, concentrationValue: Self.doseValue(row), concentrationUnit: row.unit)
         }
         guard !ingredients.isEmpty else { return nil }

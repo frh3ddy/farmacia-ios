@@ -220,11 +220,11 @@ struct MedicationEditPlanTests {
         #expect(MedicationEditPlan.request(definition, match: nil, currentId: "d-ibu") == MedicationLinkRequest(definition: definition))
     }
 
-    @Test("given the match is the definition the product already has, should send nothing")
+    @Test("given the match is the definition the product already has but the card changed, should send the definition so the server answers (NO_CHANGE for a lost dose)")
     func sameAsCurrent() {
         let definition = MedicationLinkRequest.Definition(name: nil, form: "TABLET", route: "ORAL", strength: "400mg",
                                                           ingredients: [])
-        #expect(MedicationEditPlan.request(definition, match: Self.ibuprofeno, currentId: "d-ibu") == nil)
+        #expect(MedicationEditPlan.request(definition, match: Self.ibuprofeno, currentId: "d-ibu") == MedicationLinkRequest(definition: definition))
     }
 }
 

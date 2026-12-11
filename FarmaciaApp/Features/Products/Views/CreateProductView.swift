@@ -170,7 +170,8 @@ struct CreateProductView: View {
                             routes: viewModel.routes,
                             footer: nil,
                             focus: $focusedField,
-                            field: Field.medication
+                            field: Field.medication,
+                            detection: viewModel.nameSuggestion.map { _ in .offer { viewModel.useNameSuggestion() } }
                         )
                     }
                     if showsProductInfoCard {
@@ -240,6 +241,10 @@ struct CreateProductView: View {
             .onDisappear { photoReadTask?.cancel() }
             .onChange(of: viewModel.createdProduct) { _, product in
                 if let product { onCreated?(product) }
+            }
+            // Detectado del nombre: re-asked ~600 ms after the name, category or card stops changing.
+            .task(id: [viewModel.name, viewModel.categoryId ?? "", String(viewModel.medicationInfo.isEmpty)]) {
+                await viewModel.suggestFromName(allowed: authManager.isOwner || authManager.isManager)
             }
             .task(id: viewModel.isDone) {
                 guard viewModel.isDone else { return }
