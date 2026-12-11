@@ -524,19 +524,36 @@ struct ReceiveInventoryFormView: View {
     private var priceSection: some View {
         if let currentPrice = product.sellingPrice {
             Section {
-                LabeledContent {
-                    Text(currentPrice.mxn)
-                        .strikethrough(updateSellingPrice && newSellingPrice != nil)
-                        .monospacedDigit()
-                } label: {
-                    Text(updateSellingPrice ? "Precio actual" : "Precio")
-                    if let cost = receivingCost.value, let margin = Margin.percent(price: currentPrice, cost: cost) {
-                        Text("Margen \(Int(margin.rounded()))% con este costo")
+                // The board's price card: the price big (the new one once chosen), its margin on the
+                // right, "Otro precio ›" to change it, "Deshacer" to go back.
+                let shownPrice = updateSellingPrice ? (newSellingPrice ?? currentPrice) : currentPrice
+                HStack(alignment: .firstTextBaseline) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        CapLabel(updateSellingPrice && newSellingPrice != nil ? "Precio nuevo · MXN" : "Precio · MXN")
+                        Text(shownPrice.mxn)
+                            .font(.title2.monospaced().weight(.semibold))
+                            .foregroundStyle(Color.ds.ink)
+                    }
+                    Spacer()
+                    if let cost = receivingCost.value, let margin = Margin.percent(price: shownPrice, cost: cost) {
+                        Text("\(Int(margin.rounded()))% con este costo")
+                            .font(.footnote.monospacedDigit())
                             .foregroundStyle(Margin.tone(forPercent: margin).color)
                     }
                 }
+                .accessibilityElement(children: .combine)
 
-                Toggle("Cambiar precio", isOn: $updateSellingPrice.animation())
+                if updateSellingPrice, newSellingPrice != nil {
+                    HStack {
+                        Text("Antes \(currentPrice.mxn)")
+                            .font(.footnote.monospacedDigit())
+                            .foregroundStyle(Color.ds.muted)
+                        Spacer()
+                        Button("Deshacer") { withAnimation { updateSellingPrice = false; newSellingPrice = nil } }
+                            .font(.footnote.weight(.semibold))
+                            .buttonStyle(.borderless)
+                    }
+                }
 
                 if updateSellingPrice {
                     MarginChips(
@@ -558,9 +575,22 @@ struct ReceiveInventoryFormView: View {
                         AmountField(prefix: "$", unit: "MXN", value: $newSellingPrice, focus: $focusedField,
                                     field: .sellingPrice, alignment: .trailing)
                     } label: {
-                        Text("Nuevo precio")
+                        CapLabel("O escribe uno")
                     }
                     .fieldError(error(.sellingPrice), shake: attempts, field: Field.sellingPrice)
+                } else {
+                    Button { withAnimation { updateSellingPrice = true } } label: {
+                        HStack(spacing: 4) {
+                            Text("Otro precio")
+                            Image(systemName: "chevron.right").font(.caption2.weight(.bold))
+                        }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.ds.ink)
+                        // The whole row, not just the label (a borderless button only hits its content).
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.borderless)
                 }
             } header: {
                 SectionHeader("Precio de venta")
