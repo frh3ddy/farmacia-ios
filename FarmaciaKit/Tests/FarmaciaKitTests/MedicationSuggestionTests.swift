@@ -88,6 +88,15 @@ struct MedicationSuggestionTests {
         #expect(card.detected == [.form])
     }
 
+    @Test("given a forma the user already typed, should keep it and mark only the empty fields")
+    func keepsTypedForm() throws {
+        var card = MedicationInfoDraft()
+        card.form = "SYRUP"
+        card.apply(try suggestion(), known: known, forms: forms, routes: routes)
+        #expect(card.form == "SYRUP")
+        #expect(!card.detected.contains(.form))
+    }
+
     @Test("given a suggestion with nothing to fill, should report false and mark nothing")
     func nothingApplied() throws {
         var card = MedicationInfoDraft()
