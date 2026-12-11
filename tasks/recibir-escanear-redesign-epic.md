@@ -1,0 +1,25 @@
+# Recibir + Escanear redesign epic
+
+**Branch**: `feature/editar-medication-link` for now (move to `feature/recibir-escanear-style` before committing).
+**Boards**: `docs/design/boards/Recibir`, `docs/design/boards/Escanear` (design confirmed 2026-12-11: shape final, not pixel-checked against the app).
+
+## Recibir inventario (ReceiveInventoryFormView)
+- ✅ Style pass 1 (uncommitted): section headers are `SectionHeader` (caps + hairline); Notas is "Notas · opcional"; bottom bar uses `ink: true`. Checked on the simulator (light).
+- ⬜ Form → ScrollView + cards (as Editar). Risk: keyboard focus (`formField`, `formKeyboard`), field hit-testing. Do after design answers.
+- ✅ Cajas removed (uncommitted): view state/fields, `PackQuantity` + tests, `ReceivingDraft.boxes/perBox` + 2 tests. kit tests 1740 pass, app builds. Simulator check pending.
+- ⬜ Quantity card: quick adds +1/+5/+10/+20, per-store stock rows inside the card.
+- ⬜ Cost block: big cost with clear button, "Última compra" chip (cost · supplier · date); supplier label stacked over value.
+- ⬜ Bottom bar: "Entra a {tienda}" pill, disabled "Indica la cantidad" until quantity > 0 (`isReady`), then a count label.
+- ⬜ Check the "Ya se recibieron…" note's "Ver" link on a product received today/yesterday.
+- Design answers (2026-12-11, board updated + full PNGs `Recibir-{piedra,noche}-full.png`):
+  - Order: OVERRIDDEN by Fredy ("follow the board order for everything"): Cantidad → Proveedor y costo → Precio → Lote y caducidad → Notas. ✅ app done (uncommitted); `ExpiryPlacement` now only orders the rows inside the lot section. Design asked to restore that order in the board.
+  - ~~Cajas toggle stays~~ OVERRIDDEN by Fredy: the board had no Cajas on purpose; follow the board. Design asked to revert their Cajas additions.
+  - Per-store stock rows: current store live/bold, others dimmed; no role gating on this screen (Escanear gates Recibir to encargado/dueño).
+  - Bottom bar: label "Indica la cantidad" until units > 0, then "Recibir {n} ud(s)" (not "Recibir en {tienda}"); location pill "Entra a {tienda}" above it.
+  - Factura stays: "Factura · opcional" row under Proveedor, above Costo unitario.
+
+## Escanear (ScanFlowSheet)
+- ⬜ Board: full-screen camera + floating controls; one sheet small → medium → full; modes Consultar/Recibir/Contar; session chips ("Recibiendo en {tienda} · de {proveedor}"); "¿De quién recibes?" gate on the camera; session summary; mode-switch alert with an open session; toast with undo. Cajero: Consultar only, no cost.
+- ⬜ `ScanSession` in FarmaciaKit (items, units, spend, mode-switch rule), test first.
+- ⬜ Undo of a receiving: decide delete vs reversing entry (needs farmacia-ops if delete).
+- Device run of the Vision scanner still pending (barcode-scanner-epic).

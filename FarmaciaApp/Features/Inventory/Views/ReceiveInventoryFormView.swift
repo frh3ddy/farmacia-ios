@@ -6,9 +6,10 @@ import FarmaciaKit
 // Layout (tasks/inventory-forms-redesign-epic.md), in the order the paperwork
 // is read: what's arriving and how many (the hero) → who sent it, the invoice
 // and the cost (the same piece of paper; supplier first, since it fills the
-// cost) → sale price → lot and expiry → notes. Lot and expiry move up, right
-// after the quantity, for products that expire (`ExpiryPlacement`, from the
-// latest receiving; tasks/lot-expiry-capture-epic.md). One action at the bottom,
+// cost) → sale price → lot and expiry → notes: the Recibir board's order for every
+// product (Fredy, 2026-12-11; it used to move up after the quantity for products
+// that expire). `ExpiryPlacement` now only orders the rows inside the lot section.
+// One action at the bottom,
 // always enabled; what's missing shows on the field after a tap.
 // The supplier is chosen by a push, so the form presents nothing.
 
@@ -72,8 +73,6 @@ struct ReceiveInventoryFormView: View {
     private var draft: ReceivingDraft {
         var draft = ReceivingDraft(expiryDate: expiryMonth?.firstDay() ?? .distantPast)
         draft.quantity = quantity
-        draft.boxes = receivesByBox ? boxes : nil
-        draft.perBox = receivesByBox ? perBox : nil
         draft.unitCost = receivingCost.value
         draft.updatesPrice = updateSellingPrice
         draft.newPrice = newSellingPrice
@@ -92,22 +91,15 @@ struct ReceiveInventoryFormView: View {
     }
 
     private enum Field: Hashable {
-        case quantity, boxes, perBox, invoiceNumber, unitCost, sellingPrice, batchNumber, notes
+        case quantity, invoiceNumber, unitCost, sellingPrice, batchNumber, notes
     }
-    @State private var receivesByBox = false
-    @State private var boxes: Int?
-    @State private var perBox: Int?
     @FocusState private var focusedField: Field?
 
     /// Top to bottom, skipping rows that aren't shown.
     private var focusOrder: FocusOrder<Field> {
-        let lotUpTop = expiryPlacement == .prominent
-        return FocusOrder((receivesByBox ? [.boxes, .perBox] : [.quantity])
-            + (lotUpTop ? [.batchNumber] : [])
-            + [.invoiceNumber, .unitCost]
+        FocusOrder([.quantity, .invoiceNumber, .unitCost]
             + (updateSellingPrice ? [.sellingPrice] : [])
-            + (lotUpTop ? [] : [.batchNumber])
-            + [.notes])
+            + [.batchNumber, .notes])
     }
 
     // Supplier intelligence
@@ -130,11 +122,6 @@ struct ReceiveInventoryFormView: View {
     /// The cost was filled in from the supplier's last one.
     @State private var costFromSupplier = false
 
-    private func fillQuantityFromBoxes() {
-        guard receivesByBox else { return }
-        quantity = PackQuantity.total(boxes: boxes, perBox: perBox)
-    }
-
     private var issues: [ReceivingForm.Issue] {
         ReceivingForm.issues(
             quantity: quantity,
@@ -144,16 +131,9 @@ struct ReceiveInventoryFormView: View {
         )
     }
 
-    /// Where a missing quantity is fixed: the hero, or — by the box, with boxes
-    /// typed — the units per box.
-    private var quantityField: Field {
-        guard receivesByBox else { return .quantity }
-        return (boxes ?? 0) > 0 ? .perBox : .boxes
-    }
-
     private func field(for issue: ReceivingForm.Issue) -> Field {
         switch issue {
-        case .quantity: quantityField
+        case .quantity: .quantity
         case .cost: .unitCost
         case .price: .sellingPrice
         }
@@ -162,8 +142,7 @@ struct ReceiveInventoryFormView: View {
     /// The message under `field`, once the user has tried to save.
     private func error(_ field: Field) -> String? {
         guard attempts > 0, let issue = issues.first(where: { self.field(for: $0) == field }) else { return nil }
-        // By the box, with boxes typed, what's missing is the box size.
-        return field == .perBox ? "Indica cuántas unidades trae cada caja" : issue.message
+        return issue.message
     }
 
     /// This store's stock: from the fresh fetch when it's in, else the cached product's.
@@ -264,17 +243,16 @@ struct ReceiveInventoryFormView: View {
                 }
 
                 quantitySection
-                if expiryPlacement == .prominent { lotSection }
                 supplierSection
                 priceSection
-                if expiryPlacement == .optional { lotSection }
+                lotSection
 
                 Section {
                     TextField("Notas", text: $notes, prompt: Text("Algo que deba saber el equipo"), axis: .vertical)
                         .lineLimit(2...5)
                         .formField(.notes, focus: $focusedField)
                 } header: {
-                    OptionalHeader(title: "Notas")
+                    SectionHeader("Notas · opcional")
                 }
             }
             // No edits while a save is in flight.
@@ -288,6 +266,7 @@ struct ReceiveInventoryFormView: View {
                 summaryTone: summary?.tone ?? .neutral,
                 isSubmitting: viewModel.isSubmitting || waitingForSupplier,
                 isDone: isDone,
+                ink: true,
                 action: submit
             ))
             .sensoryFeedback(.error, trigger: attempts)
@@ -378,33 +357,15 @@ struct ReceiveInventoryFormView: View {
 
     private var quantitySection: some View {
         Section {
-            Picker("Recibir por", selection: $receivesByBox.animation()) {
-                Text("Unidades").tag(false)
-                Text("Cajas").tag(true)
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-
             QuantityStepper(
-                value: receivesByBox ? $boxes : $quantity,
-                unit: receivesByBox ? "cajas" : "unidades",
+                value: $quantity,
+                unit: "unidades",
                 focus: $focusedField,
-                field: receivesByBox ? .boxes : .quantity
+                field: .quantity
             )
-            .fieldError(error(receivesByBox ? .boxes : .quantity), shake: attempts, field: receivesByBox ? Field.boxes : .quantity)
-
-            if receivesByBox {
-                AmountField("Unidades por caja", unit: "UDS", value: $perBox, focus: $focusedField, field: .perBox)
-                    .fieldError(error(.perBox), shake: attempts, field: Field.perBox)
-
-                // The arithmetic, so nobody multiplies in their head.
-                if let boxes, let perBox, let total = PackQuantity.total(boxes: boxes, perBox: perBox) {
-                    LabeledContent("Total", value: "\(boxes) × \(perBox) = \(total) uds")
-                        .monospacedDigit()
-                }
-            }
+            .fieldError(error(.quantity), shake: attempts, field: Field.quantity)
         } header: {
-            Text("Cantidad recibida")
+            SectionHeader("Cantidad recibida")
         } footer: {
             VStack(alignment: .leading, spacing: DS.Spacing.xs) {
                 // What saving does to this store's stock.
@@ -421,16 +382,6 @@ struct ReceiveInventoryFormView: View {
                     Label(summary, systemImage: "building.2")
                         .accessibilityLabel("Existencia por tienda: \(summary)")
                 }
-            }
-        }
-        // Typing boxes fills the quantity. Switching to Cajas keeps a typed
-        // quantity until the boxes add up to one; back to Unidades keeps the
-        // total, ready to edit.
-        .onChange(of: boxes) { fillQuantityFromBoxes() }
-        .onChange(of: perBox) { fillQuantityFromBoxes() }
-        .onChange(of: receivesByBox) {
-            if let total = PackQuantity.total(boxes: boxes, perBox: perBox), receivesByBox {
-                quantity = total
             }
         }
     }
@@ -499,7 +450,7 @@ struct ReceiveInventoryFormView: View {
             }
             .fieldError(error(.unitCost), shake: attempts, field: Field.unitCost)
         } header: {
-            Text("Proveedor y costo")
+            SectionHeader("Proveedor y costo")
         } footer: {
             if suppliersFailed && selectedSupplier == nil {
                 Text("No se pudieron cargar los proveedores; elige uno o escribe el costo.")
@@ -574,7 +525,7 @@ struct ReceiveInventoryFormView: View {
                     .fieldError(error(.sellingPrice), shake: attempts, field: Field.sellingPrice)
                 }
             } header: {
-                Text("Precio de venta")
+                SectionHeader("Precio de venta")
             } footer: {
                 if updateSellingPrice {
                     Text("Con un margen elegido, el precio sigue al costo; escribe un precio para fijarlo. "
@@ -721,7 +672,7 @@ struct ReceiveInventoryFormView: View {
             .id(Field.batchNumber)
             if expiryPlacement == .optional { expiryRow }
         } header: {
-            Text("Lote y caducidad")
+            SectionHeader("Lote y caducidad")
         } footer: {
             if expiryPlacement == .prominent && expiryMonth == nil {
                 Text("Vacío si no tiene caducidad.")
