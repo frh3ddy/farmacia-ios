@@ -45,6 +45,8 @@ struct SectionHeader: View {
     var body: some View {
         HStack(spacing: DS.Spacing.s) {
             CapLabel(title)
+                // The label first, the rule takes what's left (a long title wrapped beside it).
+                .layoutPriority(1)
                 .accessibilityAddTraits(.isHeader)
             Rectangle()
                 .fill(Color.ds.line)

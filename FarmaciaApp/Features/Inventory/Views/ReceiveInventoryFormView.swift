@@ -543,15 +543,23 @@ struct ReceiveInventoryFormView: View {
                 }
                 .accessibilityElement(children: .combine)
 
-                if updateSellingPrice, newSellingPrice != nil {
+                // Whenever the change is on, even with no price yet (no cost to take a margin from):
+                // it's the way back to the old price.
+                if updateSellingPrice {
                     HStack {
-                        Text("Antes \(currentPrice.mxn)")
-                            .font(.footnote.monospacedDigit())
-                            .foregroundStyle(Color.ds.muted)
-                        Spacer()
-                        Button("Deshacer") { withAnimation { updateSellingPrice = false; newSellingPrice = nil } }
-                            .font(.footnote.weight(.semibold))
-                            .buttonStyle(.borderless)
+                        if newSellingPrice != nil {
+                            Text("Antes \(currentPrice.mxn)")
+                                .font(.footnote.monospacedDigit())
+                                .foregroundStyle(Color.ds.muted)
+                        }
+                        Button { withAnimation { updateSellingPrice = false; newSellingPrice = nil } } label: {
+                            Text("Deshacer")
+                                .font(.footnote.weight(.semibold))
+                                // The whole row, not just the word.
+                                .frame(maxWidth: .infinity, alignment: .trailing)
+                                .contentShape(.rect)
+                        }
+                        .buttonStyle(.borderless)
                     }
                 }
 
@@ -721,26 +729,30 @@ struct ReceiveInventoryFormView: View {
     /// Expiry first when it's up top: on a medication box it's what matters.
     private var lotSection: some View {
         Section {
+            // The board's capture button first: one scan fills both fields.
+            if LotScannerView.isSupported {
+                Button {
+                    showLotScanner = true
+                } label: {
+                    Label("Capturar caducidad y lote con la cámara", systemImage: "camera.viewfinder")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.ds.ink)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.borderless)
+            }
             if expiryPlacement == .prominent { expiryRow }
             LabeledContent("Lote") {
-                HStack(spacing: DS.Spacing.s) {
-                    TextField("Lote", text: $batchNumber, prompt: Text("Número"))
-                        .multilineTextAlignment(.trailing)
-                        .formField(.batchNumber, focus: $focusedField)
-                    if LotScannerView.isSupported {
-                        Button("Escanear lote y caducidad", systemImage: "camera.viewfinder") {
-                            showLotScanner = true
-                        }
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(.borderless)
-                    }
-                }
+                TextField("Lote", text: $batchNumber, prompt: Text("Número"))
+                    .multilineTextAlignment(.trailing)
+                    .formField(.batchNumber, focus: $focusedField)
             }
             // Row-level id: .formKeyboard scrolls to it (see .fieldError).
             .id(Field.batchNumber)
             if expiryPlacement == .optional { expiryRow }
         } header: {
-            SectionHeader("Lote y caducidad")
+            SectionHeader("Lote y caducidad · opcional")
         } footer: {
             if expiryPlacement == .prominent && expiryMonth == nil {
                 Text("Vacío si no tiene caducidad.")
