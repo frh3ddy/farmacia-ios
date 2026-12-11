@@ -15,6 +15,7 @@ import FarmaciaKit
 
 struct ReceiveInventoryFormView: View {
     @Environment(\.dismiss) var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @EnvironmentObject var authManager: AuthManager
     @ObservedObject var viewModel: InventoryViewModel
 
@@ -41,6 +42,10 @@ struct ReceiveInventoryFormView: View {
     @State private var updateSellingPrice = false
     @State private var newSellingPrice: Double?
     @State private var marginPick = MarginPick()
+    /// The Factura field is hidden: the pharmacy doesn't enter invoice numbers. Everything behind it
+    /// is still wired (the field, its focus slot, the draft and the request), so bringing it back
+    /// is this flag, plus showing it in the board again. `invoiceNumber` stays "" meanwhile.
+    private static let showsInvoice = false
     @State private var invoiceNumber = ""
     @State private var batchNumber = ""
     /// Empty means no expiry. Saved as the 1st of the month.
@@ -97,7 +102,7 @@ struct ReceiveInventoryFormView: View {
 
     /// Top to bottom, skipping rows that aren't shown.
     private var focusOrder: FocusOrder<Field> {
-        FocusOrder([.quantity, .invoiceNumber, .unitCost]
+        FocusOrder([.quantity] + (Self.showsInvoice ? [.invoiceNumber] : []) + [.unitCost]
             + (updateSellingPrice ? [.sellingPrice] : [])
             + [.batchNumber, .notes])
     }
@@ -185,7 +190,7 @@ struct ReceiveInventoryFormView: View {
         var options: [MarginChips.Option] = []
         if let currentMargin {
             options.append(.init(
-                label: "Actual",
+                label: "\(Int(currentMargin.rounded()))% · antes",
                 margin: currentMargin,
                 price: ReceivingPrice.keepingMargin(
                     currentPrice: product.sellingPrice,
@@ -225,36 +230,30 @@ struct ReceiveInventoryFormView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    ProductSummaryRow(product: product, stock: currentStock)
-                } footer: {
-                    // The server's history covers the scanner's note (it includes that receiving).
-                    if let recentReceiving {
-                        Label(recentReceiving, systemImage: "exclamationmark.triangle")
-                            .foregroundStyle(.orange)
-                    } else if let note {
-                        Label(note, systemImage: "info.circle")
+            ScrollView {
+                VStack(spacing: DS.Space.rowGap) {
+                    productCard
+                    productNotes
+                    SectionHeader("Cantidad recibida")
+                    quantityCard
+                    impactLine
+                    SectionHeader("Proveedor y costo")
+                    supplierCard
+                    supplierFootnote
+                    if product.sellingPrice != nil {
+                        SectionHeader("Precio de venta")
+                        priceCard
+                        priceFootnote
                     }
-                    if let countWarning {
-                        Label(countWarning, systemImage: "exclamationmark.triangle")
-                            .foregroundStyle(.orange)
-                    }
+                    SectionHeader("Lote y caducidad · opcional")
+                    lotCard
+                    lotFootnote
+                    notesCard
                 }
-
-                quantitySection
-                supplierSection
-                priceSection
-                lotSection
-
-                Section {
-                    TextField("Notas", text: $notes, prompt: Text("Algo que deba saber el equipo"), axis: .vertical)
-                        .lineLimit(2...5)
-                        .formField(.notes, focus: $focusedField)
-                } header: {
-                    SectionHeader("Notas · opcional")
-                }
+                .padding(.horizontal, DS.Space.gutterDetail)
+                .padding(.top, 6)
             }
+            .background(Color.ds.paper)
             // No edits while a save is in flight.
             .disabled(viewModel.isSubmitting || isDone || waitingForSupplier)
             .storeStrip()
@@ -354,10 +353,50 @@ struct ReceiveInventoryFormView: View {
         }
     }
 
-    // MARK: - Sections
+    // MARK: - Cards
+    //
+    // The board's layout, as Editar and Nuevo producto: a ScrollView of cards (hairline, no
+    // shadow) under cap-label headers, not a Form. Rows inside a card are `BoardCell`s split by
+    // `CardRule`s; every field keeps its `Field` id for the keyboard bar and the scroll to it.
 
-    private var quantitySection: some View {
-        Section {
+    private var productCard: some View {
+        DSCard { ProductSummaryRow(product: product, stock: currentStock) }
+    }
+
+    /// Under the product: what was just received here (the server's history covers the scanner's
+    /// note), the scanner's note, an open count.
+    @ViewBuilder private var productNotes: some View {
+        if recentReceiving != nil || note != nil || countWarning != nil {
+            VStack(alignment: .leading, spacing: DS.Space.s2) {
+                if let recentReceiving {
+                    Label(recentReceiving, systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(.orange)
+                } else if let note {
+                    Label(note, systemImage: "info.circle")
+                        .foregroundStyle(Color.ds.muted)
+                }
+                if let countWarning {
+                    Label(countWarning, systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(.orange)
+                }
+            }
+            .font(.footnote)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, DS.Space.s1 + 1)
+        }
+    }
+
+    /// Small text under a card, where a Form had its footer.
+    private func footnote(_ text: String) -> some View {
+        Text(text)
+            .font(.footnote)
+            .foregroundStyle(Color.ds.muted)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, DS.Space.s1 + 1)
+    }
+
+    private var quantityCard: some View {
+        VStack(alignment: .leading, spacing: DS.Space.s4) {
             QuantityStepper(
                 value: $quantity,
                 unit: "unidades",
@@ -366,7 +405,6 @@ struct ReceiveInventoryFormView: View {
                 board: true
             )
             .fieldError(error(.quantity), shake: attempts, field: Field.quantity)
-
             // The board's quick adds: one tap adds to what's typed.
             HStack(spacing: DS.Space.s2) {
                 ForEach([1, 5, 10, 20], id: \.self) { n in
@@ -378,11 +416,10 @@ struct ReceiveInventoryFormView: View {
                 }
             }
             .buttonStyle(.plain)
-
-            // Stock at every store (Recibir board): one block under a hairline; this store in ink
-            // with a bold figure, the others smaller and muted.
+            // Stock at every store: this store in ink with a bold figure, the others smaller and muted.
             let rows = StoreStock.rows(storeStock, currentLocationId: authManager.currentLocation?.id)
             if !rows.isEmpty {
+                CardRule()
                 VStack(spacing: DS.Space.s4) {
                     ForEach(rows) { row in
                         HStack {
@@ -397,114 +434,151 @@ struct ReceiveInventoryFormView: View {
                     }
                 }
             }
-        } header: {
-            SectionHeader("Cantidad recibida")
-        } footer: {
-            VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-                // What saving does to this store's stock.
-                if let impact = StockImpact(before: currentStock, change: quantity) {
-                    StatusLabel(
-                        [authManager.currentLocation?.name, impact.summary]
-                            .compactMap { $0 }.joined(separator: " · "),
-                        tone: impact.tone,
-                        systemImage: "arrow.up.circle.fill"
-                    )
-                    .monospacedDigit()
-                }
-            }
+        }
+        .padding(DS.Space.s5)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .dsCardBackground()
+    }
+
+    /// What saving does to this store's stock.
+    @ViewBuilder private var impactLine: some View {
+        if let impact = StockImpact(before: currentStock, change: quantity) {
+            StatusLabel(
+                [authManager.currentLocation?.name, impact.summary].compactMap { $0 }.joined(separator: " · "),
+                tone: impact.tone,
+                systemImage: "arrow.up.circle.fill"
+            )
+            .monospacedDigit()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, DS.Space.s1 + 1)
         }
     }
 
-    private var supplierSection: some View {
-        Section {
+    private var supplierCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
             NavigationLink {
                 SupplierPickerView(
                     suppliers: $viewModel.suppliers,
                     selectedSupplier: $selectedSupplier
                 )
             } label: {
-                LabeledContent {
-                    if isLoadingSuppliers {
-                        ProgressView()
-                            .controlSize(.small)
-                            .accessibilityLabel("Cargando proveedores")
-                    } else {
-                        Text(selectedSupplier?.name ?? "Sin proveedor")
-                    }
-                } label: {
-                    HStack(spacing: DS.Spacing.s) {
-                        Text("Proveedor")
+                BoardCell("Proveedor") {
+                    HStack(spacing: DS.Space.s3) {
+                        if isLoadingSuppliers {
+                            ProgressView()
+                                .controlSize(.small)
+                                .accessibilityLabel("Cargando proveedores")
+                        } else {
+                            Text(selectedSupplier?.name ?? "Sin proveedor")
+                                .foregroundStyle(selectedSupplier == nil ? Color.ds.faint : Color.ds.ink)
+                        }
                         if isPreferred {
-                            Text("Preferido")
-                                .font(.caption)
+                            Label("Preferido", systemImage: "star.fill")
+                                .labelStyle(.titleAndIcon)
+                                .font(.caption2.weight(.semibold))
+                                .textCase(.uppercase)
+                                .imageScale(.small)
                                 .padding(.horizontal, DS.Spacing.xs)
                                 .padding(.vertical, DS.Spacing.xxs)
-                                .background(Tone.info.color.opacity(0.15), in: .rect(cornerRadius: DS.Radius.s))
-                                .foregroundStyle(Tone.info.color)
+                                .background(Color.ds.line2, in: .rect(cornerRadius: DS.Radius.s))
+                                .foregroundStyle(Color.ds.ink2)
                         }
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Color.ds.muted)
                     }
+                    .frame(minHeight: 34)
                 }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            // Still focused when the picker opens, the field takes focus back on return.
+            .simultaneousGesture(TapGesture().onEnded { focusedField = nil })
+            .accessibilityLabel("Proveedor")
+            .accessibilityValue(selectedSupplier?.name ?? "Sin proveedor")
+
+            if Self.showsInvoice {
+                CardRule()
+                BoardCell("Factura · opcional", isActive: focusedField == .invoiceNumber) {
+                    TextField("Factura", text: $invoiceNumber, prompt: Text("Número de factura"))
+                        .font(.subheadline.monospaced())
+                        .frame(minHeight: 30)
+                        .formField(.invoiceNumber, focus: $focusedField)
+                }
+                .contentShape(.rect)
+                .onTapGesture { focusedField = .invoiceNumber }
             }
 
-            LabeledContent("Factura") {
-                TextField("Factura", text: $invoiceNumber, prompt: Text("Número"))
-                    .multilineTextAlignment(.trailing)
-                    .formField(.invoiceNumber, focus: $focusedField)
-            }
-            // Row-level id: .formKeyboard scrolls to it (see .fieldError).
-            .id(Field.invoiceNumber)
-
-            VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                AmountField(
-                    "Costo unitario",
-                    prefix: "$",
-                    unit: "MXN",
-                    value: $receivingCost.value,
-                    focus: $focusedField,
-                    field: .unitCost
-                )
-                // Catches supplier increases and typos; the arrow says it without color.
-                if let costChange {
-                    Text(costChange.text)
-                        .font(.footnote)
-                        .monospacedDigit()
-                        .foregroundStyle(costChange.tone.color)
-                }
-                // The board's chip, under the field, not its placeholder (cut off in the narrow
-                // field): still there to type from after the field is cleared.
-                if let last = ReceivingCost.lastPurchase(previousCost) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        CapLabel("Última compra")
-                        Text(last)
-                            .font(.footnote.monospaced())
-                            .foregroundStyle(Color.ds.ink)
+            CardRule()
+            BoardCell("Costo unitario · MXN", isActive: focusedField == .unitCost) {
+                // Typed as written (not the cents entry Nuevo producto uses): money entry is unchanged here.
+                HStack {
+                    AmountField(prefix: "$", value: $receivingCost.value, focus: $focusedField, field: .unitCost,
+                                prompt: "0.00", clearable: false)
+                        .font(.title3.monospaced().weight(.medium))
+                        .accessibilityElement(children: .contain)
+                        .accessibilityLabel("Costo unitario")
+                    if receivingCost.value != nil {
+                        Button("Borrar costo", systemImage: "xmark.circle.fill") { receivingCost.value = nil }
+                            .labelStyle(.iconOnly)
+                            .font(.body)
+                            .foregroundStyle(Color.ds.faint)
+                            .frame(width: DS.minTapSize, height: DS.minTapSize)
+                            .contentShape(.rect)
+                            .buttonStyle(.borderless)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(Color.ds.line2, in: .rect(cornerRadius: DS.Radius.ctl))
-                    .accessibilityElement(children: .combine)
                 }
             }
             .fieldError(error(.unitCost), shake: attempts, field: Field.unitCost)
-        } header: {
-            SectionHeader("Proveedor y costo")
-        } footer: {
-            if suppliersFailed && selectedSupplier == nil {
-                Text("No se pudieron cargar los proveedores; elige uno o escribe el costo.")
-            } else if costFromSupplier, let supplier = selectedSupplier {
-                Text("Costo tomado del último precio de \(supplier.name).")
-            } else if !productSuppliers.isEmpty && selectedSupplier == nil {
-                Text(productSuppliers.count == 1
-                    ? "1 proveedor disponible para este producto."
-                    : "\(productSuppliers.count) proveedores disponibles para este producto.")
+
+            // Catches supplier increases and typos; the arrow says it without color.
+            if costChange != nil || ReceivingCost.lastPurchase(previousCost) != nil {
+                VStack(alignment: .leading, spacing: DS.Space.s2) {
+                    if let costChange {
+                        Text(costChange.text)
+                            .font(.footnote)
+                            .monospacedDigit()
+                            .foregroundStyle(costChange.tone.color)
+                    }
+                    // The board's chip, under the field: still there to type from after the field is cleared.
+                    if let last = ReceivingCost.lastPurchase(previousCost) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            CapLabel("Última compra")
+                            let parts = last.split(separator: " · ", maxSplits: 1).map(String.init)
+                            (Text(parts[0]).font(.footnote.monospaced().weight(.bold))
+                                + Text(parts.count > 1 ? " · " + parts[1] : "").font(.footnote))
+                                .foregroundStyle(Color.ds.ink)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(Color.ds.line2, in: .rect(cornerRadius: DS.Radius.ctl))
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+                .padding(.horizontal, DS.Space.s5)
+                .padding(.bottom, DS.Space.s4)
             }
         }
+        .dsCardBackground()
         .onChange(of: receivingCost.value) { _, cost in
             // A picked margin follows the cost.
             if updateSellingPrice, let price = marginPick.price(forCost: cost) {
                 newSellingPrice = price
             }
+        }
+    }
+
+    @ViewBuilder private var supplierFootnote: some View {
+        if suppliersFailed && selectedSupplier == nil {
+            footnote("No se pudieron cargar los proveedores; elige uno o escribe el costo.")
+        } else if costFromSupplier, let supplier = selectedSupplier {
+            footnote("Costo tomado del último precio de \(supplier.name).")
+        } else if !productSuppliers.isEmpty && selectedSupplier == nil {
+            footnote(productSuppliers.count == 1
+                ? "1 proveedor disponible para este producto."
+                : "\(productSuppliers.count) proveedores disponibles para este producto.")
         }
     }
 
@@ -521,9 +595,9 @@ struct ReceiveInventoryFormView: View {
     }
 
     @ViewBuilder
-    private var priceSection: some View {
+    private var priceCard: some View {
         if let currentPrice = product.sellingPrice {
-            Section {
+            VStack(alignment: .leading, spacing: DS.Space.s4) {
                 // The board's price card: the price big (the new one once chosen), its margin on the
                 // right, "Otro precio ›" to change it, "Deshacer" to go back.
                 let shownPrice = updateSellingPrice ? (newSellingPrice ?? currentPrice) : currentPrice
@@ -536,9 +610,9 @@ struct ReceiveInventoryFormView: View {
                     }
                     Spacer()
                     if let cost = receivingCost.value, let margin = Margin.percent(price: shownPrice, cost: cost) {
-                        Text("\(Int(margin.rounded()))% con este costo")
+                        Text("\(Int(margin.rounded()))% · \((shownPrice - cost).mxn) por unidad")
                             .font(.footnote.monospacedDigit())
-                            .foregroundStyle(Margin.tone(forPercent: margin).color)
+                            .foregroundStyle(Color.ds.ink)
                     }
                 }
                 .accessibilityElement(children: .combine)
@@ -564,6 +638,7 @@ struct ReceiveInventoryFormView: View {
                 }
 
                 if updateSellingPrice {
+                    CapLabel("Precio para un margen de")
                     MarginChips(
                         options: marginOptions,
                         selected: marginPick.selected,
@@ -576,7 +651,8 @@ struct ReceiveInventoryFormView: View {
                             focusedField = .sellingPrice
                         },
                         result: newMarginResult,
-                        onRelease: { marginPick.selected = nil }
+                        onRelease: { marginPick.selected = nil },
+                        showsHeader: false
                     )
 
                     LabeledContent {
@@ -600,19 +676,10 @@ struct ReceiveInventoryFormView: View {
                     }
                     .buttonStyle(.borderless)
                 }
-            } header: {
-                SectionHeader("Precio de venta")
-            } footer: {
-                if updateSellingPrice {
-                    Text("Con un margen elegido, el precio sigue al costo; escribe un precio para fijarlo. "
-                         + PriceEditing.scopeNote(allLocations: priceAtAllLocations, syncToSquare: true,
-                                                  inSquare: product.hasSquareSync == true,
-                                                  storeName: authManager.currentLocation?.name ?? "esta sucursal",
-                                                  isOwner: authManager.isOwner))
-                } else if costChange?.isUp == true {
-                    Text("El costo subió: revisa el precio.")
-                }
             }
+            .padding(DS.Space.s5)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .dsCardBackground()
             .onChange(of: updateSellingPrice) { _, on in
                 // Keeping the margin is the usual reaction to a cost increase: one tap.
                 guard on, newSellingPrice == nil, let currentMargin else { return }
@@ -622,6 +689,18 @@ struct ReceiveInventoryFormView: View {
             .onChange(of: newSellingPrice) { _, price in
                 marginPick.priceTyped(price, cost: receivingCost.value)
             }
+        }
+    }
+
+    @ViewBuilder private var priceFootnote: some View {
+        if updateSellingPrice {
+            footnote("Con un margen elegido, el precio sigue al costo; escribe un precio para fijarlo. "
+                     + PriceEditing.scopeNote(allLocations: priceAtAllLocations, syncToSquare: true,
+                                              inSquare: product.hasSquareSync == true,
+                                              storeName: authManager.currentLocation?.name ?? "esta sucursal",
+                                              isOwner: authManager.isOwner))
+        } else if costChange?.isUp == true {
+            footnote("El costo subió: revisa el precio.")
         }
     }
 
@@ -726,42 +805,66 @@ struct ReceiveInventoryFormView: View {
         start?.supplierId = selectedSupplier?.id
     }
 
-    /// Expiry first when it's up top: on a medication box it's what matters.
-    private var lotSection: some View {
-        Section {
-            // The board's capture button first: one scan fills both fields.
+    /// Side by side; stacked at accessibility text sizes.
+    private var rowLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 0))
+    }
+
+    /// The board's order: the capture button, then Caducidad | Lote side by side.
+    private var lotCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
             if LotScannerView.isSupported {
                 Button {
+                    focusedField = nil
                     showLotScanner = true
                 } label: {
                     Label("Capturar caducidad y lote con la cámara", systemImage: "camera.viewfinder")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.footnote.weight(.semibold))
                         .foregroundStyle(Color.ds.ink)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .contentShape(.rect)
+                        .frame(maxWidth: .infinity, minHeight: DS.minTapSize)
+                        .background(Color.ds.line2, in: .rect(cornerRadius: DS.Radius.ctl))
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(.plain)
+                .padding(.horizontal, DS.Space.s5)
+                .padding(.vertical, 10)
+                CardRule()
             }
-            if expiryPlacement == .prominent { expiryRow }
-            LabeledContent("Lote") {
-                TextField("Lote", text: $batchNumber, prompt: Text("Número"))
-                    .multilineTextAlignment(.trailing)
-                    .formField(.batchNumber, focus: $focusedField)
+            rowLayout {
+                MonthYearPicker(title: "Caducidad", value: $expiryMonth.animation(), boardStyle: true)
+                CardRule(vertical: !dynamicTypeSize.isAccessibilitySize)
+                BoardCell("Lote", isActive: focusedField == .batchNumber) {
+                    TextField("Lote", text: $batchNumber, prompt: Text("Número"))
+                        .font(.subheadline.monospaced())
+                        .frame(minHeight: 30)
+                        .formField(.batchNumber, focus: $focusedField)
+                }
+                .contentShape(.rect)
+                .onTapGesture { focusedField = .batchNumber }
             }
-            // Row-level id: .formKeyboard scrolls to it (see .fieldError).
-            .id(Field.batchNumber)
-            if expiryPlacement == .optional { expiryRow }
-        } header: {
-            SectionHeader("Lote y caducidad · opcional")
-        } footer: {
-            if expiryPlacement == .prominent && expiryMonth == nil {
-                Text("Vacío si no tiene caducidad.")
-            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .dsCardBackground()
+    }
+
+    @ViewBuilder private var lotFootnote: some View {
+        if expiryPlacement == .prominent && expiryMonth == nil {
+            footnote("Vacío si no tiene caducidad.")
         }
     }
 
-    private var expiryRow: some View {
-        MonthYearPicker(title: "Vence", value: $expiryMonth.animation())
+    private var notesCard: some View {
+        BoardCell("Notas · opcional", isActive: focusedField == .notes) {
+            TextField("Notas", text: $notes, prompt: Text("Algo que deba saber el equipo"), axis: .vertical)
+                .lineLimit(2...5)
+                .formField(.notes, focus: $focusedField)
+        }
+        .padding(.vertical, 2)
+        .contentShape(.rect)
+        .onTapGesture { focusedField = .notes }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .dsCardBackground()
     }
 
     /// The product's receivings: the expiry placement follows the latest (up top if
