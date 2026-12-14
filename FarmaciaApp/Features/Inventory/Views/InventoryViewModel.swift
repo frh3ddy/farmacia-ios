@@ -80,6 +80,17 @@ class InventoryViewModel: ObservableObject {
         }
     }
 
+    /// "Deshacer" a receiving made in the last hour. Never queued for later (OfflineReplay doesn't list it): it has
+    /// to reach the server now, which decides if it's still allowed. The caller refreshes the product's stock.
+    func reverseReceiving(id: String) async -> ReceivingReversalOutcome {
+        do {
+            let response: ReceivingReversalResponse = try await apiClient.request(endpoint: .reverseReceiving(receivingId: id))
+            return ReceivingReversalOutcome(response: response)
+        } catch {
+            return ReceivingReversalOutcome(error: error, fallback: "No se pudo deshacer la recepción")
+        }
+    }
+
     // MARK: - Create Adjustment
     /// `clientRequestId` is the form's, kept across retries. `countedQuantity`
     /// (count correction only) lets the API derive the change from its own stock.
