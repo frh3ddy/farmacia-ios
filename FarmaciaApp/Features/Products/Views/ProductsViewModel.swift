@@ -325,6 +325,53 @@ class ProductsViewModel: ObservableObject {
         )
     }
     
+    /// What a scanned code is: loaded products, the on-device cache, then the server (FarmaciaKit `BarcodeLookup`).
+    func lookup(code: String, locationId: String?) async -> ScanOutcome {
+        let variants = BarcodeLookup.codeVariants(code)
+
+        // LEVEL 1a: loaded products in memory (instant), then LEVEL 1b: the SwiftData
+        // cache (whole catalog, indexed). Open a product only if it's the one match:
+        // a barcode shared by several goes to the server, which lists them all.
+        let inMemory = products.filter {
+            BarcodeLookup.matches(sku: $0.sku, gtin: $0.gtin, barcodes: $0.barcodes ?? [], variants: variants)
+        }
+        let cache = ProductCacheManager.shared
+        var seen = Set<String>()
+        let cached = variants
+            .flatMap { cache.findBySku($0) + cache.findByGtin($0) }
+            .filter { seen.insert($0.id).inserted }
+        // The cache can know a second product with this barcode that isn't loaded yet.
+        let matches = cached.count > inMemory.count ? cached : inMemory
+        if BarcodeLookup.cacheDecision(matchCount: matches.count) == .open, let match = matches.first {
+            return .open(match)
+        }
+
+        // LEVEL 2 + 3: Server search with exact=true (does NOT touch the product list),
+        // one form at a time until one matches a SKU or barcode exactly; else the scanned code's
+        // fallback results.
+        guard let locationId else { return .create }
+        do {
+            let found = try await BarcodeLookup.searchVariants(of: code, isExact: { $0.exactMatch == true && !$0.data.isEmpty }) {
+                try await searchExact(locationId: locationId, code: $0)
+            }
+            return Self.outcome(of: found.response)
+        } catch {
+            // Network error — offer to create anyway
+            return .create
+        }
+    }
+
+    private static func outcome(of response: ProductListResponse) -> ScanOutcome {
+        switch BarcodeLookup.serverDecision(exactMatch: response.exactMatch, resultCount: response.data.count) {
+        case .open:
+            return response.data.first.map(ScanOutcome.open) ?? .create
+        case .choose:
+            return .choose(response.data)
+        case .create:
+            return .create
+        }
+    }
+
     /// Update a single product in the list (e.g. after detail view refresh).
     /// Write-through: updates both in-memory array AND SwiftData cache.
     func updateProduct(_ product: Product) {

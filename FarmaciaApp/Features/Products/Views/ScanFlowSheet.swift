@@ -32,9 +32,10 @@ struct ScanFlowSheet: View {
     let onCreated: (Product) -> Void
     /// A receive or count saved: Productos refreshes the product's row.
     let onStockChanged: (Product) -> Void
+    /// Where the scanner opened: it fixes the mode (no switch on screen).
+    var entry: ScanEntry = .productos
 
     @Environment(\.dismiss) private var dismiss
-    @AppStorage("scanMode") private var savedMode: FarmaciaKit.ScanMode = .consult
     /// One for the whole run: the supplier list loads once, not per item.
     @StateObject private var inventoryViewModel = InventoryViewModel()
     @State private var step: Step = .scan
@@ -55,10 +56,14 @@ struct ScanFlowSheet: View {
     @State private var session: ScanSession?
     @State private var toast: ScanToast?
     @State private var showsSummary = false
+    /// The search under the camera: a name, an active ingredient or a code, for what has no barcode or won't scan.
+    @State private var query = ""
+    @State private var results: [Product] = []
+    @FocusState private var searchFocused: Bool
     @EnvironmentObject private var authManager: AuthManager
 
     private var mode: FarmaciaKit.ScanMode {
-        FarmaciaKit.ScanMode.effective(saved: savedMode, canManageInventory: canManageInventory)
+        entry.mode(canManageInventory: canManageInventory)
     }
 
     private enum Step: Equatable {
@@ -143,7 +148,9 @@ struct ScanFlowSheet: View {
     private var scanner: some View {
         NavigationStack {
             Group {
-                if cameraFailed {
+                if ScanSetup.needsSupplier(mode: mode, supplierChosen: runSupplierChosen) {
+                    supplierGate
+                } else if cameraFailed {
                     ContentUnavailableView("No se pudo usar la cámara", systemImage: "camera",
                                            description: Text("Revisa el permiso de cámara en Ajustes."))
                 } else {
@@ -160,15 +167,17 @@ struct ScanFlowSheet: View {
             }
             .overlay(alignment: .bottom) {
                 VStack(spacing: DS.Spacing.s) {
-                    if let toast {
+                    if searchFocused || !query.isEmpty { searchResults }
+                    if let toast, !searchFocused {
                         ScanToastView(toast: toast) { await undo(toast) }
                     }
-                    if let session, !session.isEmpty {
+                    if let session, !session.isEmpty, !searchFocused {
                         ScanSessionBar(session: session, canSeeCosts: canManageInventory) { showsSummary = true }
                     }
-                    if let recent {
+                    if let recent, !searchFocused {
                         RecentSaveStrip(text: recent.save.text) { open(recent.product) }
                     }
+                    if !ScanSetup.needsSupplier(mode: mode, supplierChosen: runSupplierChosen) { searchField }
                 }
                 .animation(.smooth, value: toast?.id)
             }
@@ -186,16 +195,10 @@ struct ScanFlowSheet: View {
                 }
             }
             .safeAreaInset(edge: .top) {
-                if canManageInventory {
+                if (mode == .receive && runSupplierChosen) || (mode == .count && openCount != nil) {
                     VStack(spacing: DS.Spacing.xs) {
-                        Picker("Modo", selection: $savedMode) {
-                            ForEach(FarmaciaKit.ScanMode.allCases, id: \.self) { mode in
-                                Text(mode.title).tag(mode)
-                            }
-                        }
-                        .pickerStyle(.segmented)
-                        if mode == .receive { runSupplierRow }
-                        if mode == .count, openCount != nil {
+                        if mode == .receive && runSupplierChosen { runSupplierRow }
+                        if mode == .count {
                             Label("Conteo inicial en curso", systemImage: "checklist")
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(.tint)
@@ -206,7 +209,7 @@ struct ScanFlowSheet: View {
                     .background(.bar)
                 }
             }
-            // After the mode picker's inset, so the strip sits above it.
+            // After the top inset, so the strip sits above it.
             .storeStrip()
             .task(id: mode) {
                 guard mode == .count, let locationId = authManager.currentLocation?.id else { return }
@@ -229,6 +232,109 @@ struct ScanFlowSheet: View {
                     }
                 }
             }
+        }
+    }
+
+    private var searchField: some View {
+        HStack(spacing: DS.Spacing.s) {
+            Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+            TextField("Nombre, sustancia o código", text: $query)
+                .focused($searchFocused)
+                .submitLabel(.search)
+                .autocorrectionDisabled()
+            if !query.isEmpty {
+                Button { query = "" } label: { Image(systemName: "xmark.circle.fill") }
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel("Borrar búsqueda")
+            }
+        }
+        .padding(DS.Spacing.m)
+        .background(.regularMaterial, in: .capsule)
+        .padding(.horizontal)
+        .padding(.bottom, DS.Spacing.s)
+        .task(id: query) { await search() }
+    }
+
+    @ViewBuilder private var searchResults: some View {
+        if results.isEmpty {
+            Text(query.isEmpty ? "Prueba con la sustancia activa o escanea el código." : "Sin resultados")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity)
+                .padding(DS.Spacing.l)
+                .background(.regularMaterial, in: .rect(cornerRadius: DS.Radius.l))
+                .padding(.horizontal)
+        } else {
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    ForEach(results) { product in
+                        Button {
+                            searchFocused = false
+                            query = ""
+                            route(.matched, product: product)
+                        } label: {
+                            ProductOptionLabel(product: product, subtitle: product.sku ?? "")
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(DS.Spacing.m)
+                                .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        Divider()
+                    }
+                }
+            }
+            .frame(maxHeight: 360)
+            .background(.regularMaterial, in: .rect(cornerRadius: DS.Radius.l))
+            .padding(.horizontal)
+        }
+    }
+
+    private func search() async {
+        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, let locationId = authManager.currentLocation?.id else {
+            results = []
+            return
+        }
+        try? await Task.sleep(for: .milliseconds(300)) // a newer keystroke cancels this one
+        guard !Task.isCancelled else { return }
+        let response: ProductListResponse? = try? await APIClient.shared.request(
+            endpoint: .listProducts,
+            queryParams: ["search": text, "limit": "20", "locationId": locationId]
+        )
+        guard !Task.isCancelled else { return }
+        results = response?.data ?? []
+    }
+
+    /// Recibir asks who the delivery is from before the camera opens ("Sin proveedor" is an answer too).
+    private var supplierGate: some View {
+        VStack(spacing: DS.Spacing.l) {
+            Image(systemName: "shippingbox")
+                .font(.system(size: 44))
+                .foregroundStyle(.secondary)
+            Text("¿De quién recibes?")
+                .font(.title3.weight(.semibold))
+            Text("Cada producto que escanees entra con este proveedor.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            Button("Elegir proveedor") { showsRunSupplierPicker = true }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+            Button("Sin proveedor") {
+                runSupplier = nil
+                runSupplierChosen = true
+            }
+            .buttonStyle(.bordered)
+            if inventoryViewModel.suppliersFailed && inventoryViewModel.suppliers.isEmpty {
+                Text("No se pudieron cargar los proveedores.")
+                    .font(.caption)
+                    .foregroundStyle(Tone.critical.color)
+            }
+        }
+        .padding(DS.Spacing.xl)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .task {
+            if inventoryViewModel.suppliers.isEmpty { await inventoryViewModel.loadSuppliers() }
         }
     }
 
