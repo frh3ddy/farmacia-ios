@@ -62,7 +62,7 @@ The mockups show the intent; they aren't a spec. Where they differ, the build do
 ## Logic (FarmaciaKit, TDD)
 
 1. [x] `PriceSuggestion.price(cost:marginPercent:)` gives the price that yields that margin, rounded **up** to the
-   next $0.50. It returns nil for margins ≥ 100 or a cost ≤ 0. `PriceSuggestion.chips = [30, 40, 50]`.
+   next $0.50 (since 2026-12-14: next whole peso, Fredy). It returns nil for margins ≥ 100 or a cost ≤ 0. `PriceSuggestion.chips = [30, 40, 50]`.
    First test: **given cost 12 and 30 %, should be 17.50.**
    Then: given cost 12 and 40 %, should be 20.00. Given cost 21 and 30 %, should be 30.00, not 30.50:
    21 / 0.7 = 30.000000000000004, so round to cents before taking the ceiling. (12 / 0.6 is exact in Double;
