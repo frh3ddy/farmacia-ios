@@ -13,6 +13,8 @@ struct MarginChips: View {
         let label: String
         let margin: Double
         let price: Double?
+        /// Takes the room "Otro" left: the long "27% · antes" chip.
+        var isWide = false
         var id: String { label }
     }
 
@@ -28,11 +30,13 @@ struct MarginChips: View {
     let onRelease: () -> Void
     /// False where the screen shows the margin itself (Nuevo producto's Margen line).
     var showsHeader = true
+    /// False where the screen has its own price field (Recibir's "O escribe uno").
+    var showsOther = true
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var columns: [GridItem] {
-        let count = dynamicTypeSize.isAccessibilitySize ? 2 : options.count + 1
+        let count = dynamicTypeSize.isAccessibilitySize ? 2 : options.count + (showsOther ? 1 : 0)
         return Array(repeating: GridItem(.flexible(), spacing: DS.Spacing.s), count: count)
     }
 
@@ -65,17 +69,33 @@ struct MarginChips: View {
         }
     }
 
-    private var grid: some View {
-        LazyVGrid(columns: columns, spacing: DS.Spacing.s) {
-            ForEach(options) { option in
-                chip(option.label, detail: option.price?.mxn, isSelected: option.margin == selected) {
-                    onSelect(option.margin)
+    @ViewBuilder private var grid: some View {
+        if !showsOther && !dynamicTypeSize.isAccessibilitySize {
+            // One row; the wide chip is as wide as its text, the rest share the remainder.
+            HStack(spacing: DS.Spacing.s) {
+                ForEach(options) { option in
+                    if option.isWide {
+                        optionChip(option).fixedSize(horizontal: true, vertical: false)
+                    } else {
+                        optionChip(option)
+                    }
                 }
-                .disabled(option.price == nil)
             }
-            chip("Otro", detail: nil, isSelected: false, action: onOther)
+            .padding(.vertical, DS.Spacing.xs)
+        } else {
+            LazyVGrid(columns: columns, spacing: DS.Spacing.s) {
+                ForEach(options) { option in optionChip(option) }
+                if showsOther { chip("Otro", detail: nil, isSelected: false, action: onOther) }
+            }
+            .padding(.vertical, DS.Spacing.xs)
         }
-        .padding(.vertical, DS.Spacing.xs)
+    }
+
+    private func optionChip(_ option: Option) -> some View {
+        chip(option.label, detail: option.price?.mxn, isSelected: option.margin == selected) {
+            onSelect(option.margin)
+        }
+        .disabled(option.price == nil)
     }
 
     private func chip(_ title: String, detail: String?, isSelected: Bool, action: @escaping () -> Void) -> some View {
@@ -90,8 +110,9 @@ struct MarginChips: View {
                         .opacity(0.8)
                 }
             }
+            .padding(.horizontal, DS.Spacing.s)
             .frame(maxWidth: .infinity, minHeight: DS.minTapSize)
-            .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+            .foregroundStyle(isSelected ? AnyShapeStyle(Color.ds.paper) : AnyShapeStyle(.primary))
             .background(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.fill.tertiary),
                         in: .rect(cornerRadius: DS.Radius.m))
             .contentShape(.rect)

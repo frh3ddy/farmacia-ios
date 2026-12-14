@@ -196,7 +196,8 @@ struct ReceiveInventoryFormView: View {
                     currentPrice: product.sellingPrice,
                     oldCost: previousCost?.cost,
                     newCost: cost
-                )
+                ),
+                isWide: true
             ))
         }
         options += PriceSuggestion.chips.map { margin in
@@ -256,7 +257,6 @@ struct ReceiveInventoryFormView: View {
             .background(Color.ds.paper)
             // No edits while a save is in flight.
             .disabled(viewModel.isSubmitting || isDone || waitingForSupplier)
-            .storeStrip()
             .primaryActionBar(PrimaryActionBar(
                 title: ReceivingForm.actionTitle(quantity: quantity),
                 doneTitle: "Inventario recibido",
@@ -638,7 +638,8 @@ struct ReceiveInventoryFormView: View {
                         },
                         result: newMarginResult,
                         onRelease: { marginPick.selected = nil },
-                        showsHeader: false
+                        showsHeader: false,
+                        showsOther: false
                     )
 
                     HStack {
@@ -650,6 +651,22 @@ struct ReceiveInventoryFormView: View {
                     }
                     .fieldError(error(.sellingPrice), shake: attempts, field: Field.sellingPrice)
                 } else {
+                    // The cost went up: one tap to keep the margin the product had (the onChange
+                    // below does the pricing, as the "antes" chip does).
+                    if costChange?.isUp == true, let currentMargin,
+                       let kept = ReceivingPrice.keepingMargin(currentPrice: product.sellingPrice,
+                                                               oldCost: previousCost?.cost,
+                                                               newCost: receivingCost.value) {
+                        Button { withAnimation { updateSellingPrice = true } } label: {
+                            Text("Mantener el margen de \(Int(currentMargin.rounded()))% · \(kept.mxn)")
+                                .font(.subheadline.weight(.semibold))
+                                .frame(maxWidth: .infinity, minHeight: DS.minTapSize)
+                                .background(Color.ds.line2, in: .rect(cornerRadius: DS.Radius.s))
+                                .contentShape(.rect)
+                        }
+                        .buttonStyle(.borderless)
+                        .foregroundStyle(Color.ds.ink)
+                    }
                     Button { withAnimation { updateSellingPrice = true } } label: {
                         HStack(spacing: 4) {
                             Text("Otro precio")

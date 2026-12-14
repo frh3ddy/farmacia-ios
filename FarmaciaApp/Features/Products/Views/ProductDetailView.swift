@@ -57,6 +57,8 @@ struct ProductDetailView: View {
     @State private var wasArchived = false
     /// Editar producto, full screen.
     @State private var isEditing = false
+    /// Recibir inventario opens full screen, like Editar (the board's Cancelar pill), not on the sheet.
+    @State private var isReceiving = false
     @State private var mergeToast: String?
     /// Set by Editar's archive refusal ("Contar existencias"): the count opens once Editar is gone.
     @State private var countsAfterEdit = false
@@ -157,6 +159,15 @@ struct ProductDetailView: View {
                     }
                 }
         }
+        .fullScreenCover(isPresented: $isReceiving, onDismiss: afterPresentation) {
+            ReceiveInventoryFormView(
+                viewModel: inventoryViewModel,
+                product: displayProduct,
+                onComplete: { _ in
+                    Task { await refreshDependentData() }
+                }
+            )
+        }
         .sheet(item: $sheet, onDismiss: afterPresentation) { sheet in
             switch sheet {
             case .editPrice:
@@ -170,14 +181,6 @@ struct ProductDetailView: View {
                         await refreshProduct()
                     }
                 }
-            case .receive:
-                ReceiveInventoryFormView(
-                    viewModel: inventoryViewModel,
-                    product: displayProduct,
-                    onComplete: { _ in
-                        Task { await refreshDependentData() }
-                    }
-                )
             case .adjust(let type):
                 AdjustmentFormView(
                     adjustmentType: type,
@@ -497,7 +500,7 @@ struct ProductDetailView: View {
 
                     if canAddStock {
                         Button {
-                            sheet = .receive
+                            isReceiving = true
                         } label: {
                             Label("Recibir inventario", systemImage: "plus")
                                 .frame(maxWidth: .infinity)
@@ -777,7 +780,6 @@ struct ProductDetailResponse: Decodable {
 /// What `ProductDetailView`'s single sheet shows.
 private enum DetailSheet: Identifiable {
     case editPrice
-    case receive
     case adjust(AdjustmentType)
     case batch(String)
     case suppliers
@@ -786,7 +788,6 @@ private enum DetailSheet: Identifiable {
     var id: String {
         switch self {
         case .editPrice: "editPrice"
-        case .receive: "receive"
         case .adjust(let type): "adjust-\(type.id)"
         case .batch(let batchId): "batch-\(batchId)"
         case .suppliers: "suppliers"
