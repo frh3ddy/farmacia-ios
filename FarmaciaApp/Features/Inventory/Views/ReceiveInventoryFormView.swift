@@ -125,7 +125,6 @@ struct ReceiveInventoryFormView: View {
     @State private var supplierCost = SelectedSupplierCost()
     private var supplierLastCost: Double? { supplierCost.lastCost }
     /// The cost was filled in from the supplier's last one.
-    @State private var costFromSupplier = false
 
     private var issues: [ReceivingForm.Issue] {
         ReceivingForm.issues(
@@ -190,14 +189,13 @@ struct ReceiveInventoryFormView: View {
         var options: [MarginChips.Option] = []
         if let currentMargin {
             options.append(.init(
-                label: "\(Int(currentMargin.rounded()))% · antes",
+                label: "\(Int(currentMargin.rounded()))%",
                 margin: currentMargin,
                 price: ReceivingPrice.keepingMargin(
                     currentPrice: product.sellingPrice,
                     oldCost: previousCost?.cost,
                     newCost: cost
-                ),
-                isWide: true
+                )
             ))
         }
         options += PriceSuggestion.chips.map { margin in
@@ -237,7 +235,6 @@ struct ReceiveInventoryFormView: View {
                     productNotes
                     SectionHeader("Cantidad recibida")
                     quantityCard
-                    impactLine
                     SectionHeader("Proveedor y costo")
                     supplierCard
                     supplierFootnote
@@ -425,7 +422,7 @@ struct ReceiveInventoryFormView: View {
                         HStack {
                             Text(row.name)
                             Spacer()
-                            Text("\(row.quantity) uds")
+                            Text(row.unitsText(adding: quantity))
                                 .font((row.isCurrent ? Font.body.weight(.semibold) : .subheadline).monospaced())
                         }
                         .font(row.isCurrent ? .body : .subheadline)
@@ -441,19 +438,6 @@ struct ReceiveInventoryFormView: View {
     }
 
     /// What saving does to this store's stock.
-    @ViewBuilder private var impactLine: some View {
-        if let impact = StockImpact(before: currentStock, change: quantity) {
-            StatusLabel(
-                [authManager.currentLocation?.name, impact.summary].compactMap { $0 }.joined(separator: " · "),
-                tone: impact.tone,
-                systemImage: "arrow.up.circle.fill"
-            )
-            .monospacedDigit()
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, DS.Space.s1 + 1)
-        }
-    }
-
     private var supplierCard: some View {
         VStack(alignment: .leading, spacing: 0) {
             NavigationLink {
@@ -515,34 +499,47 @@ struct ReceiveInventoryFormView: View {
                 // Cents entry, as Nuevo producto (typing 1122 gives $11.22); its own ⊗ clears it.
                 BoardMoneyField(title: "Costo unitario", value: $receivingCost.value, focus: $focusedField,
                                 field: .unitCost)
+                    // The board: how far it moved, beside the amount, clear of the ⊗. The arrow says it without color.
+                    .overlay(alignment: .trailing) {
+                        if let costChange {
+                            Text(costChange.text)
+                                .font(.footnote.weight(.medium))
+                                .monospacedDigit()
+                                .foregroundStyle(costChange.tone.color)
+                                .padding(.trailing, DS.minTapSize)
+                                .allowsHitTesting(false)
+                        }
+                    }
             }
             .fieldError(error(.unitCost), shake: attempts, field: Field.unitCost)
 
             // Catches supplier increases and typos; the arrow says it without color.
-            if costChange != nil || ReceivingCost.lastPurchase(previousCost) != nil {
-                VStack(alignment: .leading, spacing: DS.Space.s2) {
-                    if let costChange {
-                        Text(costChange.text)
-                            .font(.footnote)
-                            .monospacedDigit()
-                            .foregroundStyle(costChange.tone.color)
+            if let last = ReceivingCost.lastPurchase(previousCost) {
+                // The board's chip: what was paid last, with "Usar" while the cost differs from it.
+                HStack(spacing: DS.Space.s2) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        CapLabel("Última compra")
+                        let parts = last.split(separator: " · ", maxSplits: 1).map(String.init)
+                        (Text(parts[0]).font(.footnote.monospaced().weight(.bold))
+                            + Text(parts.count > 1 ? " · " + parts[1] : "").font(.footnote))
+                            .foregroundStyle(Color.ds.ink)
                     }
-                    // The board's chip, under the field: still there to type from after the field is cleared.
-                    if let last = ReceivingCost.lastPurchase(previousCost) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            CapLabel("Última compra")
-                            let parts = last.split(separator: " · ", maxSplits: 1).map(String.init)
-                            (Text(parts[0]).font(.footnote.monospaced().weight(.bold))
-                                + Text(parts.count > 1 ? " · " + parts[1] : "").font(.footnote))
-                                .foregroundStyle(Color.ds.ink)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(Color.ds.line2, in: .rect(cornerRadius: DS.Radius.ctl))
-                        .accessibilityElement(children: .combine)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityElement(children: .combine)
+                    if let lastCost = previousCost?.cost, receivingCost.value != lastCost {
+                        Button("Usar") { useLastCost(lastCost) }
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Color.ds.ink)
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: DS.minTapSize)
+                            .background(Color.ds.card, in: .rect(cornerRadius: DS.Radius.s))
+                            .buttonStyle(.borderless)
+                            .accessibilityLabel("Usar el costo de la última compra")
                     }
                 }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(Color.ds.line2, in: .rect(cornerRadius: DS.Radius.ctl))
                 .padding(.horizontal, DS.Space.s5)
                 .padding(.bottom, DS.Space.s4)
             }
@@ -559,8 +556,6 @@ struct ReceiveInventoryFormView: View {
     @ViewBuilder private var supplierFootnote: some View {
         if suppliersFailed && selectedSupplier == nil {
             footnote("No se pudieron cargar los proveedores; elige uno o escribe el costo.")
-        } else if costFromSupplier, let supplier = selectedSupplier {
-            footnote("Costo tomado del último precio de \(supplier.name).")
         } else if !productSuppliers.isEmpty && selectedSupplier == nil {
             footnote(productSuppliers.count == 1
                 ? "1 proveedor disponible para este producto."
@@ -703,12 +698,22 @@ struct ReceiveInventoryFormView: View {
                                               inSquare: product.hasSquareSync == true,
                                               storeName: authManager.currentLocation?.name ?? "esta sucursal",
                                               isOwner: authManager.isOwner))
-        } else if costChange?.isUp == true {
-            footnote("El costo subió: revisa el precio.")
         }
     }
 
     // MARK: - Actions
+
+    /// "Usar" on the Última compra chip: back to the last cost, and with it no price change to make
+    /// (the owner can still open "Otro precio" to raise the price at the same cost).
+    private func useLastCost(_ cost: Double) {
+        focusedField = nil
+        receivingCost.value = cost
+        withAnimation {
+            updateSellingPrice = false
+            newSellingPrice = nil
+            marginPick.selected = nil
+        }
+    }
 
     private func submit() {
         guard !viewModel.isSubmitting, !isDone, !waitingForSupplier else { return }
@@ -748,17 +753,11 @@ struct ReceiveInventoryFormView: View {
     /// selection and after the product's supplier costs load, since either can come
     /// first (a run supplier is picked before the costs arrive).
     private func offerSupplierCost(_ last: Double?) {
-        guard let last else {
-            costFromSupplier = false
-            return
-        }
+        guard let last else { return }
         // Auto-fill unit cost if empty
         if receivingCost.offerSupplierCost(last, forProductId: product.id) {
             // Filled in by the form, not the user: not an unsaved change.
             start?.unitCost = receivingCost.value
-            costFromSupplier = true
-        } else {
-            costFromSupplier = false
         }
     }
 

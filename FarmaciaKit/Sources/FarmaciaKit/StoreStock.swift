@@ -53,6 +53,12 @@ public struct StoreStock: Decodable, Equatable, Identifiable, Sendable {
         public let name: String
         public let quantity: Int
         public let isCurrent: Bool
+
+        /// "26 uds", or "26 → 31 uds" on this store's row while units are being received (Recibir board).
+        public func unitsText(adding units: Int?) -> String {
+            guard isCurrent, let units, units > 0 else { return "\(quantity) uds" }
+            return "\(quantity) → \(quantity + units) uds"
+        }
     }
     /// Receiving's stock card (Recibir board): this store first, then the others in order.
     public static func rows(_ stores: [StoreStock], currentLocationId: String?) -> [Row] {

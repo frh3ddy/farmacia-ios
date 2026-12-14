@@ -13,8 +13,6 @@ struct MarginChips: View {
         let label: String
         let margin: Double
         let price: Double?
-        /// Takes the room "Otro" left: the long "27% · antes" chip.
-        var isWide = false
         var id: String { label }
     }
 
@@ -71,15 +69,8 @@ struct MarginChips: View {
 
     @ViewBuilder private var grid: some View {
         if !showsOther && !dynamicTypeSize.isAccessibilitySize {
-            // One row; the wide chip is as wide as its text, the rest share the remainder.
             HStack(spacing: DS.Spacing.s) {
-                ForEach(options) { option in
-                    if option.isWide {
-                        optionChip(option).fixedSize(horizontal: true, vertical: false)
-                    } else {
-                        optionChip(option)
-                    }
-                }
+                ForEach(options) { option in optionChip(option) }
             }
             .padding(.vertical, DS.Spacing.xs)
         } else {

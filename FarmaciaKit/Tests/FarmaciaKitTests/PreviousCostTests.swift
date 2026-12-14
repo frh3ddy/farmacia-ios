@@ -58,14 +58,10 @@ struct PreviousCostTests {
         #expect(ReceivingPrice.previous(supplierLast: nil, lastReceiving: nadro, onRecord: fanasa, average: 12) == nadro)
     }
 
-    @Test("given $18 typed against Nadro's last $16.50, the line should say whose cost it compares with")
-    func namedChange() {
-        #expect(CostChange(current: 18, last: 16.5, supplierName: "Nadro")?.text == "▲ $1.50 (9%) vs último $16.50 (Nadro)")
-    }
-
-    @Test("given the selected supplier's own cost, the line should read as before")
-    func unnamedChange() {
-        #expect(CostChange(current: 18, last: 16.5)?.text == "▲ $1.50 (9%) vs último $16.50")
+    @Test("given a change against another supplier's cost, the line should not repeat the name: the Última compra chip carries it")
+    func lineHasNoSupplier() {
+        #expect(CostChange(current: 18, last: 16.5, supplierName: "Nadro")?.text == "▲ $1.50 · 9%")
+        #expect(CostChange(current: 18, last: 16.5)?.text == "▲ $1.50 · 9%")
     }
 
     @Test("given the newest receiving's date, the previous cost should carry it")

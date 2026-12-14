@@ -90,4 +90,15 @@ struct StoreStockTests {
         #expect(StoreStock.placeholderRows(knownLocations: 1) == 1)
         #expect(StoreStock.placeholderRows(knownLocations: 0) == 1)
     }
+
+    @Test("given units being received, this store's row should read 26 → 31 uds, the others unchanged")
+    func rowShowsTheArrow() {
+        let rows = StoreStock.rows([StoreStock(locationId: "o", locationName: "Oriente", quantity: 26),
+                                    StoreStock(locationId: "c", locationName: "Centro", quantity: 7)],
+                                   currentLocationId: "o")
+        #expect(rows[0].unitsText(adding: 5) == "26 → 31 uds")
+        #expect(rows[0].unitsText(adding: nil) == "26 uds")
+        #expect(rows[0].unitsText(adding: 0) == "26 uds")
+        #expect(rows[1].unitsText(adding: 5) == "7 uds")
+    }
 }

@@ -27,11 +27,10 @@ public struct CostChange: Equatable, Sendable {
 
     public var tone: Tone { isUp ? .caution : .positive }
 
+    /// "▲ $3.39 · 9%": the Última compra chip beside it already says against what.
     public var text: String {
         let rounded = Int(abs(percent).rounded())
         let amount = rounded == 0 ? "<1%" : "\(rounded)%"
-        let whose = supplierName.map { " (\($0))" } ?? ""
-        let pesos = ReportFormat.currency(abs(difference))
-        return "\(isUp ? "▲" : "▼") \(pesos) (\(amount)) vs último \(ReportFormat.currency(last))\(whose)"
+        return "\(isUp ? "▲" : "▼") \(ReportFormat.currency(abs(difference))) · \(amount)"
     }
 }
