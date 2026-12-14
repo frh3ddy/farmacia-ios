@@ -131,6 +131,22 @@ struct OfflineReplayTests {
         #expect(OfflineReplay.afterFailure(error) == .markFailed)
     }
 
+    @Test("given a replayed receive the server says was already undone (RECEIVING_REVERSED), should drop it: done, never retried, never a failed entry")
+    func reversedReceiveIsDropped() {
+        let body = #"{"success":false,"code":"RECEIVING_REVERSED","message":"Esta recepción ya se deshizo."}"#
+        let error = NetworkError.from(statusCode: 409, body: Data(body.utf8)) ?? NetworkError.noData
+        guard case .refused(let refusal) = error else { Issue.record("not a refusal: \(error)"); return }
+        #expect(refusal.code == "RECEIVING_REVERSED")
+        #expect(OfflineReplay.afterFailure(error) == .drop)
+    }
+
+    @Test("given any other refusal on replay, should still mark it failed for a person to review")
+    func otherRefusalsStayFailed() {
+        let body = #"{"success":false,"code":"INSUFFICIENT_STOCK","message":"No hay suficientes existencias"}"#
+        let error = NetworkError.from(statusCode: 409, body: Data(body.utf8)) ?? NetworkError.noData
+        #expect(OfflineReplay.afterFailure(error) == .markFailed)
+    }
+
     // MARK: Items already on a device from an older version
 
     @Test("given a stored item carrying credentials, cleanup should delete it, pending or failed",

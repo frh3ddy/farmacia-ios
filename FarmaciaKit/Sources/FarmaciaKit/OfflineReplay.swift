@@ -66,10 +66,13 @@ public enum OfflineReplay {
         case stopAndKeep
         /// The server rejected it (or transient retries ran out): move it to the failed list.
         case markFailed
+        /// Nothing left to do: the receive was already undone (RECEIVING_REVERSED) before this replay. Delete it quietly.
+        case drop
     }
 
     public static func afterFailure(_ error: Error) -> FailureStep {
         if NetworkError.isCancellation(error) { return .stopAndKeep }
+        if case NetworkError.refused(let refusal)? = error as? NetworkError, refusal.code == "RECEIVING_REVERSED" { return .drop }
         switch error as? NetworkError {
         case .networkUnavailable?, .timeout?, .sessionExpired?, .pinRequired?:
             return .stopAndKeep

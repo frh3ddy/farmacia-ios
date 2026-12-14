@@ -54,7 +54,13 @@ class InventoryViewModel: ObservableObject {
 
     // MARK: - Receive Inventory
     /// The form builds `request` once per receiving, so a retry reuses its clientRequestId.
-    func receiveInventory(_ request: ReceiveInventoryRequest) async -> Bool {
+    /// `.saved` carries the server's receiving (nil when the write was queued offline: it syncs later, nothing to undo yet).
+    enum ReceiveResult: Equatable {
+        case saved(receivingId: String?, receivedAt: Date?)
+        case failed
+    }
+
+    func receiveInventory(_ request: ReceiveInventoryRequest) async -> ReceiveResult {
         isSubmitting = true
         defer { isSubmitting = false }
 
@@ -74,9 +80,10 @@ class InventoryViewModel: ObservableObject {
             if let updatedProduct = response.data.product {
                 ProductCacheManager.shared.saveProduct(updatedProduct)
             }
-            return true
+            return .saved(receivingId: response.data.receiving.id, receivedAt: response.data.receiving.receivedAt)
         } catch {
             return report(SaveOutcome(error: error, fallback: "Error al recibir inventario")) == .saved
+                ? .saved(receivingId: nil, receivedAt: nil) : .failed
         }
     }
 

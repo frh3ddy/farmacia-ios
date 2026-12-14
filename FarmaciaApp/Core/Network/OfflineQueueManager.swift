@@ -121,6 +121,9 @@ final class OfflineQueueManager {
                     try? context.save()
                     refresh()
                     return
+                case .drop:
+                    // Undone with Deshacer before it replayed: nothing to apply, nothing to review.
+                    context.delete(item)
                 case .markFailed:
                     item.status = "failed"
                     item.lastError = (error as? NetworkError)?.errorDescription ?? error.localizedDescription

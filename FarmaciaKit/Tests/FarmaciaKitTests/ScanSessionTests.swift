@@ -122,3 +122,123 @@ struct ScanSessionTests {
         #expect(s.units == 14)
     }
 }
+
+struct ReceivedLineTests {
+    private let t = Date(timeIntervalSince1970: 2_000_000)
+    private func line(id: String? = "r1", at: Date? = nil) -> ReceivedLine {
+        ReceivedLine(quantity: 10, before: 5, unitCost: 12.5, newPrice: 25, receivingId: id, receivedAt: at ?? t)
+    }
+
+    @Test("given a saved receiving, the session line should carry the quantity, stock before, cost, new price and the receiving to undo")
+    func itemFromLine() {
+        let item = ScanSession.Item(productId: "a", name: "Aspirina", received: line())
+        #expect(item.quantity == 10)
+        #expect(item.before == 5)
+        #expect(item.unitCost == 12.5)
+        #expect(item.newPrice == 25)
+        #expect(item.receivingId == "r1")
+        #expect(item.detail(canSeeCosts: true, mode: .receive) == "5 → 15 uds · $12.50 c/u · precio $25.00")
+    }
+
+    @Test("given a receiving inside the hour, Deshacer should be offered; past it, or a count line, or one queued offline (no id), not")
+    func canUndo() {
+        let fresh = ScanSession.Item(productId: "a", name: "Aspirina", received: line())
+        #expect(fresh.canUndo(now: t.addingTimeInterval(30 * 60)))
+        #expect(!fresh.canUndo(now: t.addingTimeInterval(61 * 60)))
+        let offline = ScanSession.Item(productId: "a", name: "Aspirina", received: line(id: nil))
+        #expect(!offline.canUndo(now: t))
+        let counted = ScanSession.Item(productId: "a", name: "Aspirina", quantity: 8, before: 10, unitCost: 10, newPrice: nil, receivingId: nil)
+        #expect(!counted.canUndo(now: t))
+    }
+
+    @Test("given two receivings queued offline for the same product, both should stay in the session with their own identity")
+    func offlineLinesKeepIdentity() {
+        var s = ScanSession(kind: .receive(supplier: "Moscoso"), store: "Oriente")
+        s.add(ScanSession.Item(productId: "a", name: "Aspirina", received: line(id: nil)))
+        s.add(ScanSession.Item(productId: "a", name: "Aspirina", received: line(id: nil)))
+        #expect(s.items.count == 2)
+        #expect(Set(s.items.map(\.id)).count == 2)
+        #expect(s.units == 20)
+    }
+
+    @Test("given the form's stock before is unknown, the line should still total and say 0 → N rather than crash")
+    func unknownBefore() {
+        let l = ReceivedLine(quantity: 3, before: nil, unitCost: 4, newPrice: nil, receivingId: "r", receivedAt: t)
+        let item = ScanSession.Item(productId: "a", name: "Aspirina", received: l)
+        #expect(item.detail(canSeeCosts: false, mode: .receive) == "0 → 3 uds")
+    }
+}
+
+struct ScanSessionFlowTests {
+    private let t = Date(timeIntervalSince1970: 2_000_000)
+    private func receivedItem(price: Double? = nil) -> ScanSession.Item {
+        .init(productId: "a", name: "Aspirina", received: ReceivedLine(quantity: 10, before: 5, unitCost: 12.5, newPrice: price, receivingId: "r1", receivedAt: t))
+    }
+    private func countedItem(counted: Int, system: Int?) -> ScanSession.Item {
+        .init(productId: "a", name: "Aspirina", quantity: counted, before: system, unitCost: 10, newPrice: nil, receivingId: nil)
+    }
+
+    @Test("given the same mode, supplier and store, the run should continue its session; another supplier, mode or store starts a fresh one")
+    func continuing() {
+        var s = ScanSession(kind: .receive(supplier: "Moscoso"), store: "Oriente")
+        s.add(receivedItem())
+        #expect(ScanSession.continuing(s, kind: .receive(supplier: "Moscoso"), store: "Oriente").items.count == 1)
+        #expect(ScanSession.continuing(s, kind: .receive(supplier: "Nadro"), store: "Oriente").items.isEmpty)
+        #expect(ScanSession.continuing(s, kind: .count, store: "Oriente").items.isEmpty)
+        #expect(ScanSession.continuing(s, kind: .receive(supplier: "Moscoso"), store: "Centro").items.isEmpty)
+        #expect(ScanSession.continuing(nil, kind: .count, store: "Oriente").items.isEmpty)
+    }
+
+    @Test("given a receive, the toast should name the product and units, and say where and what stock became (and a new price)")
+    func receiveToast() {
+        #expect(receivedItem().toastTitle(mode: .receive) == "Aspirina · +10")
+        #expect(receivedItem().toastDetail(mode: .receive, store: "Oriente") == "Guardado en Oriente · 5 → 15 uds")
+        #expect(receivedItem(price: 25).toastDetail(mode: .receive, store: "Oriente") == "Guardado en Oriente · 5 → 15 uds · precio $25.00")
+    }
+
+    @Test("given a count, the toast should show the difference, and nothing when it matched")
+    func countToast() {
+        #expect(countedItem(counted: 8, system: 10).toastTitle(mode: .count) == "Aspirina · −2")
+        #expect(countedItem(counted: 8, system: 10).toastDetail(mode: .count, store: "Oriente") == "Conteo guardado en Oriente · 10 → 8 uds")
+        #expect(countedItem(counted: 10, system: 10).toastTitle(mode: .count) == nil)
+        #expect(countedItem(counted: 4, system: nil).toastTitle(mode: .count) == "Aspirina · contados 4")
+    }
+
+    @Test("given the undo toast, only a receiving that can still be undone should show Deshacer")
+    func toastUndo() {
+        #expect(receivedItem().canUndo(now: t.addingTimeInterval(10)))
+        #expect(!countedItem(counted: 8, system: 10).canUndo(now: t))
+    }
+}
+
+struct ScanSessionTotalsTests {
+    private func item(_ id: String, qty: Int, before: Int, cost: Double) -> ScanSession.Item {
+        .init(productId: id, name: id, quantity: qty, before: before, unitCost: cost, newPrice: nil, receivingId: "r\(id)")
+    }
+
+    @Test("given a reception with no supplier named (each product's preferred), the title should not say 'de'")
+    func untitledSupplier() {
+        #expect(ScanSession(kind: .receive(supplier: nil), store: "Oriente").title == "Recepción · Oriente")
+        #expect(ScanSession(kind: .receive(supplier: "Moscoso"), store: "Oriente").title == "Recepción de Moscoso · Oriente")
+    }
+
+    @Test("given a reception, the summary totals should be products, units and (with costs) the spend")
+    func receiveTotals() {
+        var s = ScanSession(kind: .receive(supplier: "Moscoso"), store: "Oriente")
+        s.add(item("a", qty: 10, before: 5, cost: 12.5))
+        s.add(item("b", qty: 5, before: 0, cost: 20))
+        #expect(s.totals(canSeeCosts: true).map(\.label) == ["Productos", "Unidades", "Gasto total"])
+        #expect(s.totals(canSeeCosts: true).map(\.value) == ["2", "15", "$225.00"])
+        #expect(s.totals(canSeeCosts: false).map(\.label) == ["Productos", "Unidades"])
+    }
+
+    @Test("given a count, the totals should be counted, with a difference, and (with costs) the value of the difference")
+    func countTotals() {
+        var s = ScanSession(kind: .count, store: "Oriente")
+        s.add(.init(productId: "a", name: "a", quantity: 8, before: 10, unitCost: 10, newPrice: nil, receivingId: nil))
+        s.add(.init(productId: "b", name: "b", quantity: 5, before: 5, unitCost: 10, newPrice: nil, receivingId: nil))
+        #expect(s.totals(canSeeCosts: true).map(\.label) == ["Contados", "Con diferencia", "Valor de la diferencia"])
+        #expect(s.totals(canSeeCosts: true).map(\.value) == ["2", "1", "−$20.00"])
+        #expect(s.totals(canSeeCosts: false).map(\.label) == ["Contados", "Con diferencia"])
+    }
+}

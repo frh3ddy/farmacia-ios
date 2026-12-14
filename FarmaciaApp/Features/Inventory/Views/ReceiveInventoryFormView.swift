@@ -21,8 +21,9 @@ struct ReceiveInventoryFormView: View {
 
     /// The product being received (from its detail screen, or the scanner's Recibir).
     let product: Product
-    /// Called after a successful receive with the quantity, so the parent can refresh data
-    var onComplete: ((Int) -> Void)?
+    /// Called after a successful receive with the saved line (quantity, stock before, cost, price, receiving id), so the
+    /// parent can refresh data or keep a session tally.
+    var onComplete: ((ReceivedLine) -> Void)?
     /// Set by the scanner: closing goes back to it instead of dismissing its whole sheet.
     var onClose: (() -> Void)? = nil
     /// A reminder shown under the product (the scanner's "Ya recibiste…").
@@ -903,7 +904,8 @@ struct ReceiveInventoryFormView: View {
             return
         }
 
-        let success = await viewModel.receiveInventory(ReceiveInventoryRequest(
+        let before = currentStock
+        let result = await viewModel.receiveInventory(ReceiveInventoryRequest(
             locationId: locationId,
             productId: product.id,
             quantity: qty,
@@ -918,11 +920,13 @@ struct ReceiveInventoryFormView: View {
             clientRequestId: clientRequestId
         ))
 
-        if success {
+        if case .saved(let receivingId, let receivedAt) = result {
             isDone = true
             // DEBUG lot bench: whether the scanned lote/caducidad were changed before saving.
             LotLab.shared.saved(lot: batchNumber.isEmpty ? nil : batchNumber, expiry: expiryMonth)
-            onComplete?(qty)
+            onComplete?(ReceivedLine(quantity: qty, before: before, unitCost: cost,
+                                     newPrice: updateSellingPrice ? newSellingPrice : nil,
+                                     receivingId: receivingId, receivedAt: receivedAt))
             // Long enough to read the checkmark, short enough not to wait on.
             try? await Task.sleep(for: .milliseconds(600))
             close()

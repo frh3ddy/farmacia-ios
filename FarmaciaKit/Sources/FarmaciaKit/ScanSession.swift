@@ -5,12 +5,14 @@ import Foundation
 /// The mode is fixed by where the scanner opened, so there is no mode switch to guard.
 public struct ScanSession: Equatable, Sendable {
     public enum Kind: Equatable, Sendable {
-        case receive(supplier: String)
+        /// nil: no supplier was named for the run (each product's preferred one, or none).
+        case receive(supplier: String?)
         case count
     }
 
     public struct Item: Equatable, Identifiable, Sendable {
-        public var id: String { receivingId ?? productId }
+        /// One per line: a receiving queued offline has no receiving id, and two can be for the same product.
+        public let id: UUID
         public let productId: String
         public let name: String
         /// Units received, or units counted.
@@ -22,8 +24,13 @@ public struct ScanSession: Equatable, Sendable {
         public let newPrice: Double?
         /// The receiving the server made: what "Deshacer" sends.
         public let receivingId: String?
+        /// When the server saved it: the clock for the undo window.
+        public let receivedAt: Date?
 
-        public init(productId: String, name: String, quantity: Int, before: Int?, unitCost: Double?, newPrice: Double?, receivingId: String?) {
+        public init(productId: String, name: String, quantity: Int, before: Int?, unitCost: Double?, newPrice: Double?,
+                    receivingId: String?, receivedAt: Date? = nil) {
+            self.id = UUID()
+            self.receivedAt = receivedAt
             self.productId = productId
             self.name = name
             self.quantity = quantity
@@ -31,6 +38,38 @@ public struct ScanSession: Equatable, Sendable {
             self.unitCost = unitCost
             self.newPrice = newPrice
             self.receivingId = receivingId
+        }
+
+        /// A saved receiving, as the form hands it back.
+        public init(productId: String, name: String, received line: ReceivedLine) {
+            self.init(productId: productId, name: name, quantity: line.quantity, before: line.before, unitCost: line.unitCost,
+                      newPrice: line.newPrice, receivingId: line.receivingId, receivedAt: line.receivedAt)
+        }
+
+        /// "Deshacer" is offered for a receiving the server knows (not one queued offline) and inside its hour.
+        public func canUndo(now: Date = Date()) -> Bool {
+            guard receivingId != nil, let receivedAt else { return false }
+            return ReceivingReversalOutcome.isOffered(receivedAt: receivedAt, now: now)
+        }
+
+        /// The toast's first line: "Aspirina · +10", "Aspirina · −2"; nil for a count that matched (nothing to say).
+        public func toastTitle(mode: ScanMode) -> String? {
+            if mode == .count {
+                guard before != nil else { return "\(name) · contados \(quantity)" }
+                return difference == 0 ? nil : "\(name) · \(differenceText)"
+            }
+            return "\(name) · +\(quantity)"
+        }
+
+        /// The toast's second line: where it was saved and what the stock became.
+        public func toastDetail(mode: ScanMode, store: String) -> String {
+            if mode == .count {
+                guard let before else { return "Conteo guardado en \(store)" }
+                return "Conteo guardado en \(store) · \(before) → \(quantity) uds"
+            }
+            var text = "Guardado en \(store) · \(before ?? 0) → \((before ?? 0) + quantity) uds"
+            if let newPrice { text += " · precio \(ReportFormat.currency(newPrice))" }
+            return text
         }
 
         /// Counted minus system; nil without the system figure.
@@ -68,6 +107,13 @@ public struct ScanSession: Equatable, Sendable {
 
     public var isEmpty: Bool { items.isEmpty }
 
+    /// The run's session for the next save: the same one while mode, supplier and store hold, else a fresh one
+    /// (what was saved stays saved; only the tally restarts).
+    public static func continuing(_ session: ScanSession?, kind: Kind, store: String) -> ScanSession {
+        if let session, session.kind == kind, session.store == store { return session }
+        return ScanSession(kind: kind, store: store)
+    }
+
     /// A count keeps one line per product (a recount replaces it); a reception keeps every lot.
     public mutating func add(_ item: Item) {
         if kind == .count { items.removeAll { $0.productId == item.productId } }
@@ -91,7 +137,8 @@ public struct ScanSession: Equatable, Sendable {
 
     public var title: String {
         switch kind {
-        case .receive(let supplier): "Recepción de \(supplier) · \(store)"
+        case .receive(let supplier?): "Recepción de \(supplier) · \(store)"
+        case .receive(nil): "Recepción · \(store)"
         case .count: "Conteo en \(store)"
         }
     }
@@ -115,8 +162,46 @@ public struct ScanSession: Equatable, Sendable {
         }
     }
 
+    /// The summary's totals; costs only for who may see them.
+    public func totals(canSeeCosts: Bool) -> [(label: String, value: String)] {
+        switch kind {
+        case .receive:
+            var rows = [("Productos", "\(items.count)"), ("Unidades", "\(units)")]
+            if canSeeCosts { rows.append(("Gasto total", ReportFormat.currency(spend))) }
+            return rows
+        case .count:
+            var rows = [("Contados", "\(items.count)"), ("Con diferencia", "\(differences)")]
+            if canSeeCosts {
+                rows.append(("Valor de la diferencia", (differenceValue < 0 ? "−" : differenceValue > 0 ? "+" : "") + ReportFormat.currency(abs(differenceValue))))
+            }
+            return rows
+        }
+    }
+
     /// With lines saved the close button opens the summary; without, it just leaves.
     public var closeLabel: String { isEmpty ? "Cancelar" : "Terminar" }
 
     private static func units(_ n: Int) -> String { n == 1 ? "1 ud" : "\(n) uds" }
+}
+
+/// What the receive form hands back after a save: the line for the scanner's session. `receivingId` and `receivedAt`
+/// are nil when the write was queued offline (it syncs later, and there is nothing to undo yet).
+public struct ReceivedLine: Equatable, Sendable {
+    public let quantity: Int
+    /// Stock on hand when the form opened.
+    public let before: Int?
+    public let unitCost: Double
+    /// A selling price changed in the same save.
+    public let newPrice: Double?
+    public let receivingId: String?
+    public let receivedAt: Date?
+
+    public init(quantity: Int, before: Int?, unitCost: Double, newPrice: Double?, receivingId: String?, receivedAt: Date?) {
+        self.quantity = quantity
+        self.before = before
+        self.unitCost = unitCost
+        self.newPrice = newPrice
+        self.receivingId = receivingId
+        self.receivedAt = receivedAt
+    }
 }

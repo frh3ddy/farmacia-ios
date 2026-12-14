@@ -51,6 +51,10 @@ struct ScanFlowSheet: View {
     @State private var showsRunSupplierPicker = false
     /// The store's open Conteo inicial, so counters see that Contar is going to it.
     @State private var openCount: StockCountSession?
+    /// What this run has saved (mode, supplier and store held), for the session bar, the summary and Deshacer.
+    @State private var session: ScanSession?
+    @State private var toast: ScanToast?
+    @State private var showsSummary = false
     @EnvironmentObject private var authManager: AuthManager
 
     private var mode: FarmaciaKit.ScanMode {
@@ -97,7 +101,10 @@ struct ScanFlowSheet: View {
                 ReceiveInventoryFormView(
                     viewModel: inventoryViewModel,
                     product: product,
-                    onComplete: { quantity in saved(product, .received(quantity)) },
+                    onComplete: { line in
+                        saved(product, .received(line.quantity),
+                              item: ScanSession.Item(productId: product.id, name: product.displayName, received: line))
+                    },
                     onClose: { route(.closed) },
                     note: note,
                     runSupplier: RunSupplier(chosen: runSupplierChosen, id: runSupplier?.id),
@@ -109,7 +116,11 @@ struct ScanFlowSheet: View {
                     adjustmentType: .countCorrection,
                     viewModel: inventoryViewModel,
                     product: product,
-                    onCounted: { before, counted in saved(product, .counted(before: before, counted: counted)) },
+                    onCounted: { before, counted in
+                        saved(product, .counted(before: before, counted: counted),
+                              item: ScanSession.Item(productId: product.id, name: product.displayName, quantity: counted,
+                                                     before: before, unitCost: product.averageCost, newPrice: nil, receivingId: nil))
+                    },
                     onClose: { route(.closed) },
                     note: note
                 )
@@ -148,8 +159,30 @@ struct ScanFlowSheet: View {
                 }
             }
             .overlay(alignment: .bottom) {
-                if let recent {
-                    RecentSaveStrip(text: recent.save.text) { open(recent.product) }
+                VStack(spacing: DS.Spacing.s) {
+                    if let toast {
+                        ScanToastView(toast: toast) { await undo(toast) }
+                    }
+                    if let session, !session.isEmpty {
+                        ScanSessionBar(session: session, canSeeCosts: canManageInventory) { showsSummary = true }
+                    }
+                    if let recent {
+                        RecentSaveStrip(text: recent.save.text) { open(recent.product) }
+                    }
+                }
+                .animation(.smooth, value: toast?.id)
+            }
+            .task(id: toast?.id) {
+                guard toast != nil else { return }
+                try? await Task.sleep(for: .seconds(4))
+                // A newer toast cancels this timer; `try?` hides that, and clearing then would wipe the new one.
+                guard !Task.isCancelled else { return }
+                toast = nil
+            }
+            .sheet(isPresented: $showsSummary) {
+                if let session {
+                    ScanSessionSummary(session: session, canSeeCosts: canManageInventory,
+                                       mode: mode == .receive ? .receive : .count) { dismiss() }
                 }
             }
             .safeAreaInset(edge: .top) {
@@ -190,8 +223,9 @@ struct ScanFlowSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancelar") {
-                        dismiss()
+                    // With lines saved, the summary first (as the board); without, just leave.
+                    Button(session?.closeLabel ?? "Cancelar") {
+                        if let session, !session.isEmpty { showsSummary = true } else { dismiss() }
                     }
                 }
             }
@@ -281,9 +315,34 @@ struct ScanFlowSheet: View {
         recent?.save.repeatNote(productId: product.id, mode: mode)
     }
 
-    private func saved(_ product: Product, _ kind: RecentScanSave.Kind) {
+    private func saved(_ product: Product, _ kind: RecentScanSave.Kind, item: ScanSession.Item) {
         recent = (RecentScanSave(productId: product.id, name: product.displayName, kind: kind), product)
         onStockChanged(product)
+        let sessionKind: ScanSession.Kind = mode == .receive
+            ? .receive(supplier: runSupplierChosen ? runSupplier?.name : nil) : .count
+        var next = ScanSession.continuing(session, kind: sessionKind, store: storeName)
+        next.add(item)
+        session = next
+        let sessionMode: FarmaciaKit.ScanMode = mode == .receive ? .receive : .count
+        // A count that matched has nothing to announce.
+        guard let title = item.toastTitle(mode: sessionMode) else { return }
+        toast = ScanToast(title: title, detail: item.toastDetail(mode: sessionMode, store: storeName),
+                          item: item.canUndo() ? item : nil, product: product)
+    }
+
+    private var storeName: String { authManager.currentLocation?.name ?? "" }
+
+    /// Deshacer: the server reverses the receiving only inside the hour and while nothing touched the lot.
+    private func undo(_ shown: ScanToast) async {
+        guard let item = shown.item, let receivingId = item.receivingId else { return }
+        let outcome = await inventoryViewModel.reverseReceiving(id: receivingId)
+        if case .undone = outcome {
+            session?.remove(receivingId: receivingId)
+            if recent?.product.id == shown.product.id { recent = nil }
+            onStockChanged(shown.product)
+        }
+        let text = outcome.message.isEmpty ? "Recepción deshecha" : outcome.message
+        toast = ScanToast(title: text, detail: nil, item: outcome.endsOffer ? nil : item, product: shown.product)
     }
 
     private func show(_ next: Step) {
@@ -347,6 +406,124 @@ private struct RecentSaveStrip: View {
         .padding(.horizontal)
         .accessibilityHint("Abre el producto")
         .accessibilityInputLabels(["Último guardado", "Abrir producto"])
+    }
+}
+
+// MARK: - Session
+
+/// The line under the viewfinder after a save; "Deshacer" while the receiving can still be reversed.
+private struct ScanToast: Equatable {
+    let id = UUID()
+    let title: String
+    let detail: String?
+    /// The receiving "Deshacer" would reverse; nil when there is nothing to undo.
+    let item: ScanSession.Item?
+    let product: Product
+    static func == (lhs: ScanToast, rhs: ScanToast) -> Bool { lhs.id == rhs.id }
+}
+
+private struct ScanToastView: View {
+    let toast: ScanToast
+    let undo: () async -> Void
+    @State private var isUndoing = false
+    var body: some View {
+        HStack(spacing: DS.Spacing.m) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(toast.title).font(.subheadline.weight(.semibold))
+                if let detail = toast.detail {
+                    Text(detail).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .monospacedDigit()
+            Spacer(minLength: 0)
+            if toast.item != nil {
+                Button("Deshacer") {
+                    isUndoing = true
+                    Task { await undo(); isUndoing = false }
+                }
+                .font(.subheadline.weight(.semibold))
+                .disabled(isUndoing)
+            }
+        }
+        .padding(.horizontal, DS.Spacing.l)
+        .padding(.vertical, DS.Spacing.m)
+        .background(.regularMaterial, in: .rect(cornerRadius: DS.Radius.l))
+        .padding(.horizontal)
+        .transition(.move(edge: .bottom).combined(with: .opacity))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The run's tally: title, how many, and the figure; tapping it opens the summary.
+private struct ScanSessionBar: View {
+    let session: ScanSession
+    let canSeeCosts: Bool
+    let open: () -> Void
+    var body: some View {
+        Button(action: open) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(session.title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                    Text(session.subtitle).font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: DS.Spacing.m)
+                Text(session.figure(canSeeCosts: canSeeCosts)).font(.headline.monospacedDigit())
+                Image(systemName: "chevron.up").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+            }
+            .padding(.horizontal, DS.Spacing.l)
+            .padding(.vertical, DS.Spacing.m)
+            .background(.regularMaterial, in: .rect(cornerRadius: DS.Radius.l))
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal)
+        .accessibilityHint("Abre el resumen")
+    }
+}
+
+/// Everything saved in this run, with totals; "Listo" leaves the scanner.
+private struct ScanSessionSummary: View {
+    let session: ScanSession
+    let canSeeCosts: Bool
+    let mode: FarmaciaKit.ScanMode
+    let onDone: () -> Void
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(session.items) { item in
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(item.name)
+                                Text(item.detail(canSeeCosts: canSeeCosts, mode: mode))
+                                    .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                            }
+                            Spacer()
+                            Text(mode == .count ? item.differenceText : "+\(item.quantity)")
+                                .font(.headline.monospacedDigit())
+                                .foregroundStyle(mode == .count && (item.difference ?? 0) < 0 ? Tone.critical.color : Tone.positive.color)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                } header: {
+                    Text(session.title)
+                }
+                Section {
+                    ForEach(session.totals(canSeeCosts: canSeeCosts), id: \.label) { row in
+                        LabeledContent(row.label, value: row.value).monospacedDigit()
+                    }
+                }
+            }
+            .navigationTitle("Resumen")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Seguir escaneando") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Listo") { dismiss(); onDone() }.fontWeight(.semibold)
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 }
 
