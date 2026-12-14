@@ -8,6 +8,8 @@ import Foundation
 
 public struct CostChange: Equatable, Sendable {
     public let percent: Double
+    /// How far the cost moved, in pesos (positive when it went up).
+    public let difference: Double
     public let last: Double
     /// Whose last cost, when it isn't the selected supplier's (`ReceivingPrice.previous`).
     public let supplierName: String?
@@ -16,6 +18,7 @@ public struct CostChange: Equatable, Sendable {
     public init?(current: Double?, last: Double, supplierName: String? = nil) {
         guard let current, last > 0, abs(current - last) >= 0.01 else { return nil }
         self.percent = (current - last) / last * 100
+        self.difference = current - last
         self.last = last
         self.supplierName = supplierName
     }
@@ -28,6 +31,7 @@ public struct CostChange: Equatable, Sendable {
         let rounded = Int(abs(percent).rounded())
         let amount = rounded == 0 ? "<1%" : "\(rounded)%"
         let whose = supplierName.map { " (\($0))" } ?? ""
-        return "\(isUp ? "▲" : "▼") \(amount) vs último \(ReportFormat.currency(last))\(whose)"
+        let pesos = ReportFormat.currency(abs(difference))
+        return "\(isUp ? "▲" : "▼") \(pesos) (\(amount)) vs último \(ReportFormat.currency(last))\(whose)"
     }
 }

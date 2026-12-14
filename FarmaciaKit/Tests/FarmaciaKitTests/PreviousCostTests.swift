@@ -60,12 +60,12 @@ struct PreviousCostTests {
 
     @Test("given $18 typed against Nadro's last $16.50, the line should say whose cost it compares with")
     func namedChange() {
-        #expect(CostChange(current: 18, last: 16.5, supplierName: "Nadro")?.text == "▲ 9% vs último $16.50 (Nadro)")
+        #expect(CostChange(current: 18, last: 16.5, supplierName: "Nadro")?.text == "▲ $1.50 (9%) vs último $16.50 (Nadro)")
     }
 
     @Test("given the selected supplier's own cost, the line should read as before")
     func unnamedChange() {
-        #expect(CostChange(current: 18, last: 16.5)?.text == "▲ 9% vs último $16.50")
+        #expect(CostChange(current: 18, last: 16.5)?.text == "▲ $1.50 (9%) vs último $16.50")
     }
 
     @Test("given the newest receiving's date, the previous cost should carry it")
