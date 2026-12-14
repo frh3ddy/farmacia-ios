@@ -56,11 +56,11 @@ public enum ReceivingPrice {
         return PreviousCost(cost: pick.cost, supplierName: name)
     }
 
-    /// The current price's margin at the old cost, priced at the new cost.
+    /// The current price's margin at the old cost, priced at the new cost, up to a whole peso.
     public static func keepingMargin(currentPrice: Double?, oldCost: Double?, newCost: Double?) -> Double? {
         guard let currentPrice, let oldCost, let newCost,
               let margin = Margin.percent(price: currentPrice, cost: oldCost)
         else { return nil }
-        return PriceSuggestion.price(cost: newCost, marginPercent: margin)
+        return PriceSuggestion.price(cost: newCost, marginPercent: margin)  // whole pesos, up
     }
 }
