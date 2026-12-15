@@ -29,6 +29,12 @@ public enum ScanSetup {
     public static func needsSupplier(mode: ScanMode, supplierChosen: Bool) -> Bool {
         mode == .receive && !supplierChosen
     }
+
+    /// A read counts only when the run is set up and the search isn't in use: with the keyboard up a
+    /// barcode that drifts into view would open a product mid-typing.
+    public static func cameraRuns(mode: ScanMode, supplierChosen: Bool, isSearching: Bool) -> Bool {
+        !needsSupplier(mode: mode, supplierChosen: supplierChosen) && !isSearching
+    }
 }
 
 /// The one sheet under the camera, and how tall it is for what it shows.

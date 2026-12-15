@@ -42,4 +42,13 @@ struct ScanEntryTests {
         #expect(ScanSheetView.current(isSearching: true, hasProduct: true, unknownCode: false, showsSummary: false) == .searching)
         #expect(ScanSheetView.current(isSearching: true, hasProduct: true, unknownCode: false, showsSummary: true) == .summary)
     }
+
+    @Test("given the search is in use, a read should be ignored so a stray barcode can't open a product; also ignored until the supplier is chosen")
+    func cameraRuns() {
+        #expect(ScanSetup.cameraRuns(mode: .receive, supplierChosen: true, isSearching: false))
+        #expect(!ScanSetup.cameraRuns(mode: .receive, supplierChosen: true, isSearching: true))
+        #expect(!ScanSetup.cameraRuns(mode: .receive, supplierChosen: false, isSearching: false))
+        #expect(ScanSetup.cameraRuns(mode: .consult, supplierChosen: false, isSearching: false))
+        #expect(!ScanSetup.cameraRuns(mode: .count, supplierChosen: false, isSearching: true))
+    }
 }

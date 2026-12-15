@@ -60,6 +60,7 @@ struct ScanFlowSheet: View {
     @State private var query = ""
     @State private var results: [Product] = []
     @FocusState private var searchFocused: Bool
+    @State private var scannerGeneration = 0
     @EnvironmentObject private var authManager: AuthManager
 
     private var mode: FarmaciaKit.ScanMode {
@@ -154,10 +155,19 @@ struct ScanFlowSheet: View {
                     ContentUnavailableView("No se pudo usar la cámara", systemImage: "camera",
                                            description: Text("Revisa el permiso de cámara en Ajustes."))
                 } else {
+                    // Reads are ignored while the search is in use (a barcode drifting into view mid-typing must not open a
+                    // product). The scanner takes one read per opening, so it is rebuilt when the search ends.
                     ProductBarcodeScanner(simulatedData: Self.simulatedCode, completion: handleScan)
+                        .id(scannerGeneration)
                 }
             }
             .ignoresSafeArea(edges: .bottom)
+            // Tapping the camera area ends an empty search (the scanner is paused while it is in use).
+            .overlay {
+                if searchFocused {
+                    Color.clear.contentShape(.rect).onTapGesture { searchFocused = false }
+                }
+            }
             // The camera's dark base: the header's white text must read before it starts, and on the supplier gate.
             .background(Color(white: 0.1).ignoresSafeArea())
             .overlay {
@@ -288,12 +298,16 @@ struct ScanFlowSheet: View {
             .background(warn ? AnyShapeStyle(Color.orange.opacity(0.55)) : AnyShapeStyle(.ultraThinMaterial), in: .capsule)
     }
     /// Recibir asks who the delivery is from before the camera opens ("Sin proveedor" is an answer too).
+    /// Typing, or results on screen.
+    private var searchInUse: Bool { searchFocused || !query.isEmpty }
+
     private var searchField: some View {
         HStack(spacing: DS.Spacing.s) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
             TextField("Nombre, sustancia o código", text: $query)
                 .focused($searchFocused)
                 .submitLabel(.search)
+                .onSubmit { searchFocused = false }
                 .autocorrectionDisabled()
             if !query.isEmpty {
                 Button { query = "" } label: { Image(systemName: "xmark.circle.fill") }
@@ -306,6 +320,9 @@ struct ScanFlowSheet: View {
         .padding(.horizontal)
         .padding(.bottom, DS.Spacing.s)
         .task(id: query) { await search() }
+        .onChange(of: searchInUse) { _, inUse in
+            if !inUse { scannerGeneration += 1 }
+        }
     }
 
     @ViewBuilder private var searchResults: some View {
@@ -461,6 +478,7 @@ struct ScanFlowSheet: View {
     private func handleScan(result: Result<String, Error>) {
         switch result {
         case .success(let code):
+            guard ScanSetup.cameraRuns(mode: mode, supplierChosen: runSupplierChosen, isSearching: searchInUse) else { return }
             Task {
                 isLookingUp = true
                 let outcome = await lookup(code)
