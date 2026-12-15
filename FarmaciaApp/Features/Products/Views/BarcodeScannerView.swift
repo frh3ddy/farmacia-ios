@@ -14,6 +14,8 @@ import SwiftUI
 struct ProductBarcodeScanner: View {
     /// What the simulator "scans" when tapped (it has no camera).
     var simulatedData = ""
+    /// While true a read is dropped silently (no beep, no haptic, no completion): the search field is in use.
+    var paused = false
     let completion: (Result<String, Error>) -> Void
 
     @State private var openedAt = Date()
@@ -42,10 +44,11 @@ struct ProductBarcodeScanner: View {
                 scanMode: .once,
                 showViewfinder: true,
                 simulatedData: simulatedData,
-                shouldVibrateOnSuccess: true
+                shouldVibrateOnSuccess: !paused
             ) { result in
                 switch result {
                 case .success(let scan):
+                    guard !paused else { return }
                     finished = true
                     lab.log(legacyMetrics(code: scan.string))
                     completion(.success(scan.string))
@@ -58,7 +61,7 @@ struct ProductBarcodeScanner: View {
                 if !finished { lab.log(legacyMetrics(code: nil)) }
             }
         } else {
-            BarcodeScannerView(settings: settings, simulatedData: simulatedData, completion: completion) { lab.log($0) }
+            BarcodeScannerView(settings: settings, simulatedData: simulatedData, paused: paused, completion: completion) { lab.log($0) }
         }
     }
 
@@ -170,6 +173,7 @@ final class ScannerLab {
 struct BarcodeScannerView: View {
     let settings: ScanSettings
     var simulatedData = ""
+    var paused = false
     let completion: (Result<String, Error>) -> Void
     /// Each opening's one metrics row (its accept, else a give-up at close), straight from
     /// the camera, so it still arrives when the read lands as the scanner closes.
@@ -196,7 +200,7 @@ struct BarcodeScannerView: View {
         .buttonStyle(.plain)
         #else
         CameraPreview(settings: settings, torch: torch) { code in
-            guard accepted == 0 else { return } // one scan per opening, like CodeScanner's .once
+            guard !paused, accepted == 0 else { return } // paused: silent drop; one scan per opening, like CodeScanner's .once
             accepted += 1
             AudioServicesPlaySystemSound(1057)
             completion(.success(code))

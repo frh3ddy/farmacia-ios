@@ -157,7 +157,7 @@ struct ScanFlowSheet: View {
                 } else {
                     // Reads are ignored while the search is in use (a barcode drifting into view mid-typing must not open a
                     // product). The scanner takes one read per opening, so it is rebuilt when the search ends.
-                    ProductBarcodeScanner(simulatedData: Self.simulatedCode, completion: handleScan)
+                    ProductBarcodeScanner(simulatedData: Self.simulatedCode, paused: searchInUse, completion: handleScan)
                         .id(scannerGeneration)
                 }
             }
