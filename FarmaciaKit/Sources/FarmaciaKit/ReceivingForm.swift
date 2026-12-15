@@ -46,6 +46,12 @@ public enum ReceivingForm {
         guard let quantity, quantity > 0 else { return "Indica la cantidad" }
         return "Recibir \(quantity) \(quantity == 1 ? "ud" : "uds")"
     }
+    /// The right side of the "Entra a {tienda}" row: "+5 · $962.55" (units, and what they cost).
+    public static func entryDetail(quantity: Int?, unitCost: Double?) -> String? {
+        guard let quantity, quantity > 0 else { return nil }
+        guard let unitCost else { return "+\(quantity)" }
+        return "+\(quantity) · \(ReportFormat.currency(unitCost * Double(quantity)))"
+    }
 
     /// The line above the button after a failed tap: "Falta cantidad y costo".
     public static func summary(_ issues: [Issue]) -> String? {

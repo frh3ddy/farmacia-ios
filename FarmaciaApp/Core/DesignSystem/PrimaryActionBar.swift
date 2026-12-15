@@ -32,6 +32,8 @@ struct PrimaryActionBar: View {
     var ink = false
     /// The Recibir board's "Entra a {tienda}" pill above the button: where the save lands.
     var destination: String?
+    /// The right side of the "Entra a" row, as the board: "+5 · $962.55".
+    var destinationDetail: String?
     let action: () -> Void
 
     var body: some View {
@@ -46,15 +48,24 @@ struct PrimaryActionBar: View {
             }
 
             if let destination {
-                Label("Entra a \(destination)", systemImage: "mappin")
-                    .font(.footnote)
-                    .foregroundStyle(Color.ds.ink2)
-                    .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
-                    .padding(.horizontal, 10)
-                    .background(Color.ds.ink.opacity(0.06), in: .rect(cornerRadius: DS.Radius.l))
-                    .accessibilityElement(children: .combine)
+                HStack {
+                    Label("Entra a \(destination)", systemImage: "mappin")
+                        .font(.footnote)
+                        .foregroundStyle(Color.ds.ink2)
+                    Spacer(minLength: DS.Spacing.s)
+                    if let destinationDetail {
+                        Text(destinationDetail)
+                            .font(.footnote.weight(.semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(Tone.positive.color)
+                            .contentTransition(.numericText())
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
+                .padding(.horizontal, 10)
+                .background(Color.ds.ink.opacity(0.06), in: .rect(cornerRadius: DS.Radius.l))
+                .accessibilityElement(children: .combine)
             }
-
             Button(action: action) {
                 Group {
                     if isSubmitting {

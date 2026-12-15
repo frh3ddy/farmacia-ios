@@ -57,4 +57,13 @@ struct ReceivingFormTests {
         #expect(ReceivingForm.actionTitle(quantity: 1) == "Recibir 1 ud")
         #expect(ReceivingForm.actionTitle(quantity: 12) == "Recibir 12 uds")
     }
+
+    @Test("given a quantity and a cost, the Entra a row shows the units and what they cost; no cost, just the units; no quantity, nothing")
+    func entryDetail() {
+        #expect(ReceivingForm.entryDetail(quantity: 5, unitCost: 192.51) == "+5 · $962.55")
+        #expect(ReceivingForm.entryDetail(quantity: 5, unitCost: 192.51 * 1000) == "+5 · $962,550.00")
+        #expect(ReceivingForm.entryDetail(quantity: 5, unitCost: nil) == "+5")
+        #expect(ReceivingForm.entryDetail(quantity: 0, unitCost: 3) == nil)
+        #expect(ReceivingForm.entryDetail(quantity: nil, unitCost: 3) == nil)
+    }
 }

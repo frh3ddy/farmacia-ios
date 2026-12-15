@@ -158,6 +158,8 @@ struct ScanFlowSheet: View {
                 }
             }
             .ignoresSafeArea(edges: .bottom)
+            // The camera's dark base: the header's white text must read before it starts, and on the supplier gate.
+            .background(Color(white: 0.1).ignoresSafeArea())
             .overlay {
                 if isLookingUp {
                     ProgressView("Buscando…")
@@ -181,8 +183,9 @@ struct ScanFlowSheet: View {
                 }
                 .animation(.smooth, value: toast?.id)
             }
-            .task(id: toast?.id) {
-                guard toast != nil else { return }
+            // Restarts when the search loses focus, so a toast hidden while typing (Deshacer) isn't lost unseen.
+            .task(id: ToastTimer(id: toast?.id, hidden: searchFocused)) {
+                guard toast != nil, !searchFocused else { return }
                 try? await Task.sleep(for: .seconds(4))
                 // A newer toast cancels this timer; `try?` hides that, and clearing then would wipe the new one.
                 guard !Task.isCancelled else { return }
@@ -194,23 +197,7 @@ struct ScanFlowSheet: View {
                                        mode: mode == .receive ? .receive : .count) { dismiss() }
                 }
             }
-            .safeAreaInset(edge: .top) {
-                if (mode == .receive && runSupplierChosen) || (mode == .count && openCount != nil) {
-                    VStack(spacing: DS.Spacing.xs) {
-                        if mode == .receive && runSupplierChosen { runSupplierRow }
-                        if mode == .count {
-                            Label("Conteo inicial en curso", systemImage: "checklist")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.tint)
-                        }
-                    }
-                    .padding(.horizontal)
-                    .padding(.vertical, DS.Spacing.s)
-                    .background(.bar)
-                }
-            }
-            // After the top inset, so the strip sits above it.
-            .storeStrip()
+            .safeAreaInset(edge: .top) { glassHeader }
             .task(id: mode) {
                 guard mode == .count, let locationId = authManager.currentLocation?.id else { return }
                 let active: APIResponse<StockCountSession>? = try? await APIClient.shared.request(
@@ -222,19 +209,85 @@ struct ScanFlowSheet: View {
             .navigationDestination(isPresented: $showsRunSupplierPicker) {
                 SupplierPickerView(suppliers: $inventoryViewModel.suppliers, selectedSupplier: runSupplierSelection)
             }
-            .navigationTitle("Escanear Código")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    // With lines saved, the summary first (as the board); without, just leave.
-                    Button(session?.closeLabel ?? "Cancelar") {
-                        if let session, !session.isEmpty { showsSummary = true } else { dismiss() }
-                    }
-                }
-            }
+            .toolbar(showsRunSupplierPicker ? .visible : .hidden, for: .navigationBar)
         }
     }
-
+    /// The board's glass header: X (or Terminar once something is saved), the mode as the title, and the
+    /// pills for the store and the delivery's supplier.
+    private var glassHeader: some View {
+        VStack(spacing: DS.Spacing.s) {
+            ZStack {
+                Text(mode.title).font(.headline)
+                HStack {
+                    Button {
+                        if let session, !session.isEmpty { showsSummary = true } else { dismiss() }
+                    } label: {
+                        if let session, !session.isEmpty {
+                            Text(session.closeLabel).font(.subheadline.weight(.semibold)).padding(.horizontal, DS.Spacing.m)
+                        } else {
+                            Image(systemName: "xmark").font(.body.weight(.semibold))
+                        }
+                    }
+                    .frame(minWidth: 44, minHeight: 44)
+                    .background(.ultraThinMaterial, in: .capsule)
+                    .accessibilityLabel(session?.closeLabel ?? "Cerrar")
+                    Spacer()
+                }
+            }
+            // The full pills if they fit, else the store without its verb.
+            ViewThatFits(in: .horizontal) {
+                pillsRow(compact: false)
+                pillsRow(compact: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal)
+        .padding(.top, DS.Spacing.xs)
+        .padding(.bottom, DS.Spacing.s)
+    }
+    private func pillsRow(compact: Bool) -> some View {
+        HStack(spacing: DS.Spacing.s) {
+            headerPill {
+                Label {
+                    if compact {
+                        Text(storeName).bold()
+                    } else {
+                        Text(mode == .receive ? "Recibiendo en " : mode == .count ? "Contando en " : "En ") + Text(storeName).bold()
+                    }
+                } icon: { Image(systemName: "mappin") }
+            }
+            if mode == .receive {
+                Button { showsRunSupplierPicker = true } label: {
+                    headerPill(warn: !runSupplierChosen) {
+                        HStack(spacing: DS.Spacing.xs) {
+                            if runSupplierChosen {
+                                Text("de ") + Text(runSupplierName).bold()
+                            } else {
+                                Text("Elige proveedor").bold()
+                            }
+                            Image(systemName: "chevron.down").font(.caption.weight(.semibold))
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Recibiendo de")
+                .accessibilityValue(runSupplierName)
+            }
+            if mode == .count, openCount != nil {
+                headerPill { Label("Conteo inicial en curso", systemImage: "checklist") }
+            }
+        }
+        .lineLimit(1)
+    }
+    private func headerPill<Content: View>(warn: Bool = false, @ViewBuilder _ content: () -> Content) -> some View {
+        content()
+            .font(.subheadline)
+            .padding(.horizontal, DS.Spacing.m)
+            .frame(minHeight: 36)
+            .background(warn ? AnyShapeStyle(Color.orange.opacity(0.55)) : AnyShapeStyle(.ultraThinMaterial), in: .capsule)
+    }
+    /// Recibir asks who the delivery is from before the camera opens ("Sin proveedor" is an answer too).
     private var searchField: some View {
         HStack(spacing: DS.Spacing.s) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
@@ -305,37 +358,58 @@ struct ScanFlowSheet: View {
         results = response?.data ?? []
     }
 
-    /// Recibir asks who the delivery is from before the camera opens ("Sin proveedor" is an answer too).
     private var supplierGate: some View {
-        VStack(spacing: DS.Spacing.l) {
-            Image(systemName: "shippingbox")
-                .font(.system(size: 44))
-                .foregroundStyle(.secondary)
-            Text("¿De quién recibes?")
-                .font(.title3.weight(.semibold))
-            Text("Cada producto que escanees entra con este proveedor.")
+        VStack(alignment: .leading, spacing: DS.Spacing.s) {
+            Text("¿De quién recibes?").font(.title3.weight(.semibold))
+            Text("Se usa para toda la recepción: no tendrás que elegirlo en cada producto. Puedes cambiarlo arriba.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-            Button("Elegir proveedor") { showsRunSupplierPicker = true }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-            Button("Sin proveedor") {
-                runSupplier = nil
-                runSupplierChosen = true
+            ScrollView {
+                VStack(spacing: DS.Spacing.s) {
+                    ForEach(inventoryViewModel.suppliers) { supplier in
+                        gateRow(supplier.name, detail: "Proveedor") {
+                            runSupplier = supplier
+                            runSupplierChosen = true
+                        }
+                    }
+                    gateRow("Sin proveedor", detail: "Cada producto usa el suyo, si tiene") {
+                        runSupplier = nil
+                        runSupplierChosen = true
+                    }
+                }
             }
-            .buttonStyle(.bordered)
+            .frame(maxHeight: 340)
             if inventoryViewModel.suppliersFailed && inventoryViewModel.suppliers.isEmpty {
                 Text("No se pudieron cargar los proveedores.")
                     .font(.caption)
                     .foregroundStyle(Tone.critical.color)
             }
         }
-        .padding(DS.Spacing.xl)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(DS.Spacing.l)
+        .background(Color.ds.card, in: .rect(cornerRadius: DS.Radius.l))
+        .padding(.horizontal)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .padding(.top, DS.Spacing.l)
         .task {
             if inventoryViewModel.suppliers.isEmpty { await inventoryViewModel.loadSuppliers() }
         }
+    }
+    private func gateRow(_ title: String, detail: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.headline)
+                    Text(detail).font(.subheadline).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Image(systemName: "chevron.forward").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+            }
+            .foregroundStyle(Color.ds.ink)
+            .padding(DS.Spacing.m)
+            .background(Color.ds.ink.opacity(0.06), in: .rect(cornerRadius: DS.Radius.m))
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 
     /// Pushes the supplier list; the camera comes back when it pops.
@@ -518,6 +592,8 @@ private struct RecentSaveStrip: View {
 // MARK: - Session
 
 /// The line under the viewfinder after a save; "Deshacer" while the receiving can still be reversed.
+private struct ToastTimer: Equatable { let id: UUID?; let hidden: Bool }
+
 private struct ScanToast: Equatable {
     let id = UUID()
     let title: String

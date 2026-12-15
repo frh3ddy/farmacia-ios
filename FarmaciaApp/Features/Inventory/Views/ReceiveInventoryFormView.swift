@@ -59,7 +59,7 @@ struct ReceiveInventoryFormView: View {
     /// "Count it first": shown when the store's open Conteo inicial hasn't counted this product.
     @State private var countWarning: String?
     /// "Ya se recibieron…": this store received the product today or yesterday (RecentReceiving).
-    @State private var recentReceiving: String?
+    @State private var recentReceiving: RepeatNote?
     /// The latest receiving's cost and supplier: the previous cost when the selected supplier has none.
     @State private var lastReceiving: ReceivingPrice.PreviousCost?
     /// One per receiving being entered: a retry (or the offline queue's replay) reuses it.
@@ -206,13 +206,12 @@ struct ReceiveInventoryFormView: View {
         return options
     }
 
-    /// Above the button: what's missing after a failed tap, else the total.
+    /// Above the button: what's missing after a failed tap (the "Entra a" row carries the total).
     private var summary: (text: String, tone: Tone)? {
         if attempts > 0, let missing = ReceivingForm.summary(issues) {
             return (missing, .critical)
         }
-        guard let qty = quantity, qty > 0, let cost = receivingCost.value else { return nil }
-        return ("\(qty) uds × \(cost.mxn) · Total \((Double(qty) * cost).mxn)", .neutral)
+        return nil
     }
 
     /// Nothing when there's no open count or a read fails: it's a hint, never a guess.
@@ -265,6 +264,7 @@ struct ReceiveInventoryFormView: View {
                 isReady: issues.isEmpty,
                 ink: true,
                 destination: authManager.currentLocation?.name,
+                destinationDetail: ReceivingForm.entryDetail(quantity: quantity, unitCost: receivingCost.value),
                 action: submit
             ))
             .sensoryFeedback(.error, trigger: attempts)
@@ -367,11 +367,9 @@ struct ReceiveInventoryFormView: View {
         if recentReceiving != nil || note != nil || countWarning != nil {
             VStack(alignment: .leading, spacing: DS.Space.s2) {
                 if let recentReceiving {
-                    Label(recentReceiving, systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(.orange)
+                    repeatCard(recentReceiving)
                 } else if let note {
-                    Label(note, systemImage: "info.circle")
-                        .foregroundStyle(Color.ds.muted)
+                    repeatCard(RepeatNote(title: note, detail: nil))
                 }
                 if let countWarning {
                     Label(countWarning, systemImage: "exclamationmark.triangle")
@@ -382,6 +380,25 @@ struct ReceiveInventoryFormView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, DS.Space.s1 + 1)
         }
+    }
+
+    /// The board's warm card: a bold title, a quieter line under it.
+    private func repeatCard(_ note: RepeatNote) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(note.title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.ds.ink)
+            if let detail = note.detail {
+                Text(detail)
+                    .font(.footnote)
+                    .foregroundStyle(Color.ds.muted)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, DS.Space.s3)
+        .padding(.vertical, DS.Space.s2 + 2)
+        .background(Tone.caution.color.opacity(0.12), in: .rect(cornerRadius: DS.Radius.l))
+        .accessibilityElement(children: .combine)
     }
 
     /// Small text under a card, where a Form had its footer.

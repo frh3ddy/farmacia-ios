@@ -24,27 +24,37 @@ public enum RecentReceiving {
     }
 
     /// `rows` newest first, as the API returns them; nil when they couldn't be loaded.
-    public static func note(_ rows: [Row]?, locationId: String, now: Date = Date(), timeZone: TimeZone = .current) -> String? {
-        guard let rows else { return "No se pudo revisar si ya se recibió hoy o ayer." }
+    public static func note(_ rows: [Row]?, locationId: String, now: Date = Date(), timeZone: TimeZone = .current) -> RepeatNote? {
+        guard let rows else { return RepeatNote(title: "No se pudo revisar si ya se recibió hoy o ayer", detail: nil) }
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         guard let since = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: now)) else { return nil }
         let recent = rows.filter { $0.locationId == locationId && $0.receivedAt >= since }
         guard let latest = recent.first else { return nil }
-
         let day = DisplayDate.relative(latest.receivedAt, now: now, timeZone: timeZone)
-        let at = calendar.component(.hour, from: latest.receivedAt) % 12 == 1 ? "a la" : "a las"
         let time = DisplayDate.time(latest.receivedAt, timeZone: timeZone)
-        let supplier = latest.supplierName.map { " (\($0))" } ?? ""
-        let when = "\(day) \(at) \(time)\(supplier)"
-        let what = recent.count == 1
-            ? "Ya se \(latest.quantity == 1 ? "recibió" : "recibieron") \(units(latest.quantity)) \(when)"
-            : "Ya se recibió \(recent.count) veces \(recent.allSatisfy { calendar.isDate($0.receivedAt, inSameDayAs: now) } ? "hoy" : "desde ayer") (\(units(recent.reduce(0) { $0 + $1.quantity }))); la última \(when)"
-        // "p.m." already ends the sentence.
-        return what + (what.hasSuffix(".") ? " " : ". ") + "Revisa antes de recibir otra vez."
+        let check = "revisa que no sea la misma entrega"
+        if recent.count == 1 {
+            let verb = latest.quantity == 1 ? "recibió" : "recibieron"
+            return RepeatNote(title: "Ya se \(verb) \(units(latest.quantity)) \(day)",
+                              detail: ([latest.supplierName, time] as [String?]).compactMap { $0 }.joined(separator: " · ") + " · " + check)
+        }
+        let span = recent.allSatisfy { calendar.isDate($0.receivedAt, inSameDayAs: now) } ? "hoy" : "desde ayer"
+        let total = units(recent.reduce(0) { $0 + $1.quantity })
+        return RepeatNote(title: "Ya se recibió \(recent.count) veces \(span) · \(total)",
+                          detail: (["última \(day)", latest.supplierName, time] as [String?]).compactMap { $0 }.joined(separator: " · ") + " · " + check)
     }
-
     private static func units(_ quantity: Int) -> String {
         quantity == 1 ? "1 ud" : "\(quantity) uds"
+    }
+}
+
+/// A warning card on a form: a bold title and a quieter line under it (the Recibir board's "Ya se recibieron 19 uds ayer").
+public struct RepeatNote: Equatable, Sendable {
+    public let title: String
+    public let detail: String?
+    public init(title: String, detail: String?) {
+        self.title = title
+        self.detail = detail
     }
 }
