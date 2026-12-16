@@ -227,9 +227,31 @@ struct ScanSessionTotalsTests {
         var s = ScanSession(kind: .receive(supplier: "Moscoso"), store: "Oriente")
         s.add(item("a", qty: 10, before: 5, cost: 12.5))
         s.add(item("b", qty: 5, before: 0, cost: 20))
-        #expect(s.totals(canSeeCosts: true).map(\.label) == ["Productos", "Unidades", "Gasto total"])
-        #expect(s.totals(canSeeCosts: true).map(\.value) == ["2", "15", "$225.00"])
-        #expect(s.totals(canSeeCosts: false).map(\.label) == ["Productos", "Unidades"])
+        #expect(s.totals(canSeeCosts: true).map(\.label) == ["Productos", "Unidades", "Precios cambiados", "Total a costo"])
+        #expect(s.totals(canSeeCosts: true).map(\.value) == ["2", "15", "0", "$225.00"])
+        #expect(s.totals(canSeeCosts: false).map(\.label) == ["Productos", "Unidades", "Precios cambiados"])
+    }
+
+    @Test("given two of three lines changed the selling price, 'Precios cambiados' should say 2")
+    func pricesChanged() {
+        var s = ScanSession(kind: .receive(supplier: "Moscoso"), store: "Oriente")
+        s.add(.init(productId: "a", name: "a", quantity: 1, before: 0, unitCost: 5, newPrice: 9, receivingId: "ra"))
+        s.add(.init(productId: "b", name: "b", quantity: 1, before: 0, unitCost: 5, newPrice: nil, receivingId: "rb"))
+        s.add(.init(productId: "c", name: "c", quantity: 1, before: 0, unitCost: 5, newPrice: 12, receivingId: "rc"))
+        #expect(s.totals(canSeeCosts: false).first { $0.label == "Precios cambiados" }?.value == "2")
+    }
+
+    @Test("given a reception or a count, the summary header and the finish button follow the board")
+    func summaryHeader() {
+        let r = ScanSession(kind: .receive(supplier: "Moscoso"), store: "Oriente")
+        #expect(r.summaryTitle == "Recepción de Moscoso")
+        #expect(r.summarySubtitle == "Entró a Oriente · hoy")
+        #expect(r.finishLabel == "Terminar recepción")
+        #expect(ScanSession(kind: .receive(supplier: nil), store: "Oriente").summaryTitle == "Recepción")
+        let c = ScanSession(kind: .count, store: "Oriente")
+        #expect(c.summaryTitle == "Conteo en Oriente")
+        #expect(c.summarySubtitle == "En Oriente · hoy")
+        #expect(c.finishLabel == "Terminar conteo")
     }
 
     @Test("given a count, the totals should be counted, with a difference, and (with costs) the value of the difference")
@@ -237,7 +259,7 @@ struct ScanSessionTotalsTests {
         var s = ScanSession(kind: .count, store: "Oriente")
         s.add(.init(productId: "a", name: "a", quantity: 8, before: 10, unitCost: 10, newPrice: nil, receivingId: nil))
         s.add(.init(productId: "b", name: "b", quantity: 5, before: 5, unitCost: 10, newPrice: nil, receivingId: nil))
-        #expect(s.totals(canSeeCosts: true).map(\.label) == ["Contados", "Con diferencia", "Valor de la diferencia"])
+        #expect(s.totals(canSeeCosts: true).map(\.label) == ["Contados", "Con diferencia", "Diferencia a costo"])
         #expect(s.totals(canSeeCosts: true).map(\.value) == ["2", "1", "−$20.00"])
         #expect(s.totals(canSeeCosts: false).map(\.label) == ["Contados", "Con diferencia"])
     }

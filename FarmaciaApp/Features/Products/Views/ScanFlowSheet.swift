@@ -54,6 +54,8 @@ struct ScanFlowSheet: View {
     @State private var openCount: StockCountSession?
     /// What this run has saved (mode, supplier and store held), for the session bar, the summary and Deshacer.
     @State private var session: ScanSession?
+    /// The products of this run's saved lines, by id: the summary's per-line Deshacer refreshes their stock.
+    @State private var savedProducts: [String: Product] = [:]
     @State private var toast: ScanToast?
     @State private var showsSummary = false
     /// The search under the camera: a name, an active ingredient or a code, for what has no barcode or won't scan.
@@ -204,7 +206,8 @@ struct ScanFlowSheet: View {
             .sheet(isPresented: $showsSummary) {
                 if let session {
                     ScanSessionSummary(session: session, canSeeCosts: canManageInventory,
-                                       mode: mode == .receive ? .receive : .count) { dismiss() }
+                                       mode: mode == .receive ? .receive : .count,
+                                       undoLine: { await undoLine($0) }) { dismiss() }
                 }
             }
             .safeAreaInset(edge: .top) { glassHeader }
@@ -248,6 +251,7 @@ struct ScanFlowSheet: View {
             ViewThatFits(in: .horizontal) {
                 pillsRow(compact: false)
                 pillsRow(compact: true)
+                pillsRow(compact: true, stacked: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -256,8 +260,12 @@ struct ScanFlowSheet: View {
         .padding(.top, DS.Spacing.xs)
         .padding(.bottom, DS.Spacing.s)
     }
-    private func pillsRow(compact: Bool) -> some View {
-        HStack(spacing: DS.Spacing.s) {
+    /// `stacked`: at the largest text sizes a long store plus a long supplier don't fit side by side, so the
+    /// pills go one under the other instead of clipping.
+    private func pillsRow(compact: Bool, stacked: Bool = false) -> some View {
+        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Spacing.s))
+                             : AnyLayout(HStackLayout(spacing: DS.Spacing.s))
+        return layout {
             headerPill {
                 Label {
                     if compact {
@@ -515,6 +523,7 @@ struct ScanFlowSheet: View {
 
     private func saved(_ product: Product, _ kind: RecentScanSave.Kind, item: ScanSession.Item) {
         recent = (RecentScanSave(productId: product.id, name: product.displayName, kind: kind), product)
+        savedProducts[product.id] = product
         onStockChanged(product)
         let sessionKind: ScanSession.Kind = mode == .receive
             ? .receive(supplier: runSupplierChosen ? runSupplier?.name : nil) : .count
@@ -543,6 +552,19 @@ struct ScanFlowSheet: View {
         toast = ScanToast(title: text, detail: nil, item: outcome.endsOffer ? nil : item, product: shown.product)
     }
 
+    /// Deshacer from the summary: nil when it worked (the line is gone), else what to tell the user.
+    private func undoLine(_ item: ScanSession.Item) async -> String? {
+        guard let receivingId = item.receivingId, let product = savedProducts[item.productId] else {
+            return "No se pudo deshacer"
+        }
+        let outcome = await inventoryViewModel.reverseReceiving(id: receivingId)
+        guard case .undone = outcome else { return outcome.message.isEmpty ? "No se pudo deshacer" : outcome.message }
+        session?.remove(receivingId: receivingId)
+        if recent?.product.id == product.id { recent = nil }
+        onStockChanged(product)
+        if session?.isEmpty ?? true { showsSummary = false }
+        return nil
+    }
     private func show(_ next: Step) {
         withAnimation(.smooth) { step = next }
     }
@@ -680,50 +702,113 @@ private struct ScanSessionBar: View {
     }
 }
 
-/// Everything saved in this run, with totals; "Listo" leaves the scanner.
+/// The run's summary, as the board: header, one card of lines (each with Deshacer inside its hour), a totals
+/// card, and the two buttons. Every line is already saved; "Terminar" only closes the sitting.
 private struct ScanSessionSummary: View {
     let session: ScanSession
     let canSeeCosts: Bool
     let mode: FarmaciaKit.ScanMode
+    /// Reverses one line; nil when it worked, else the message to show under it.
+    let undoLine: (ScanSession.Item) async -> String?
     let onDone: () -> Void
     @Environment(\.dismiss) private var dismiss
+    @State private var undoing: UUID?
+    @State private var failures: [UUID: String] = [:]
+
     var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    ForEach(session.items) { item in
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(item.name)
-                                Text(item.detail(canSeeCosts: canSeeCosts, mode: mode))
-                                    .font(.caption).foregroundStyle(.secondary).monospacedDigit()
-                            }
-                            Spacer()
-                            Text(mode == .count ? item.differenceText : "+\(item.quantity)")
-                                .font(.headline.monospacedDigit())
-                                .foregroundStyle(mode == .count && (item.difference ?? 0) < 0 ? Tone.critical.color : Tone.positive.color)
-                        }
-                        .accessibilityElement(children: .combine)
-                    }
-                } header: {
-                    Text(session.title)
-                }
-                Section {
-                    ForEach(session.totals(canSeeCosts: canSeeCosts), id: \.label) { row in
-                        LabeledContent(row.label, value: row.value).monospacedDigit()
-                    }
-                }
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(session.summaryTitle).font(.title3.weight(.bold))
+                Text(session.summarySubtitle).font(.subheadline).foregroundStyle(Color.ds.muted)
             }
-            .navigationTitle("Resumen")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Seguir escaneando") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Listo") { dismiss(); onDone() }.fontWeight(.semibold)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, DS.Space.s5)
+            .padding(.top, DS.Space.s5)
+            ScrollView {
+                VStack(spacing: DS.Space.s3) {
+                    DSCard(padding: 0) {
+                        VStack(spacing: 0) {
+                            ForEach(Array(session.items.enumerated()), id: \.element.id) { index, item in
+                                if index > 0 { Divider() }
+                                line(item)
+                            }
+                        }
+                    }
+                    DSCard(padding: 0) {
+                        VStack(spacing: 0) {
+                            let totals = session.totals(canSeeCosts: canSeeCosts)
+                            ForEach(Array(totals.enumerated()), id: \.offset) { index, row in
+                                if index > 0 { Divider() }
+                                HStack {
+                                    Text(row.label)
+                                    Spacer()
+                                    Text(row.value).font(.body.monospacedDigit().weight(.semibold))
+                                }
+                                .padding(.horizontal, DS.Space.s5).padding(.vertical, DS.Space.s4)
+                            }
+                        }
+                    }
+                    Text("Cada producto ya quedó guardado al agregarlo. Terminar solo cierra la sesión.")
+                        .font(.footnote).foregroundStyle(Color.ds.muted)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, DS.Space.s2)
                 }
+                .padding(DS.Space.s5)
+            }
+            HStack(spacing: DS.Space.s3) {
+                Button { dismiss() } label: {
+                    Text("Seguir escaneando").font(.body.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                        .padding(.horizontal, DS.Space.s4).padding(.vertical, DS.Space.s3)
+                        .foregroundStyle(Color.ds.ink)
+                        .background(Color.ds.card, in: .rect(cornerRadius: DS.Radius.l))
+                        .overlay(RoundedRectangle(cornerRadius: DS.Radius.l).strokeBorder(Color.ds.muted.opacity(0.3), lineWidth: 0.5))
+                }
+                .buttonStyle(.plain)
+                Button { dismiss(); onDone() } label: {
+                    Text(session.finishLabel).font(.body.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                        .frame(maxWidth: .infinity).padding(.vertical, DS.Space.s3)
+                        .foregroundStyle(Color.ds.card)
+                        .background(Color.ds.ink, in: .rect(cornerRadius: DS.Radius.l))
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, DS.Space.s5).padding(.vertical, DS.Space.s3)
+        }
+        .background(Color.ds.paper)
+        .presentationDetents([.medium, .large])
+    }
+
+    @ViewBuilder private func line(_ item: ScanSession.Item) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(item.name).font(.body.weight(.medium))
+                    Text(item.detail(canSeeCosts: canSeeCosts, mode: mode))
+                        .font(.caption).foregroundStyle(Color.ds.muted).monospacedDigit()
+                }
+                Spacer(minLength: DS.Space.s3)
+                Text(mode == .count ? item.differenceText : "+\(item.quantity)")
+                    .font(.headline.monospacedDigit())
+                    .foregroundStyle(mode == .count && (item.difference ?? 0) < 0 ? Tone.critical.color : Tone.positive.color)
+            }
+            if mode == .receive, item.canUndo() {
+                Button {
+                    Task {
+                        undoing = item.id
+                        failures[item.id] = await undoLine(item)
+                        undoing = nil
+                    }
+                } label: {
+                    Text(undoing == item.id ? "Deshaciendo…" : "Deshacer").font(.subheadline.weight(.semibold))
+                }
+                .disabled(undoing != nil)
+            }
+            if let failure = failures[item.id] {
+                Text(failure).font(.footnote).foregroundStyle(Tone.critical.color)
             }
         }
-        .presentationDetents([.medium, .large])
+        .padding(.horizontal, DS.Space.s5).padding(.vertical, DS.Space.s4)
+        .accessibilityElement(children: .contain)
     }
 }
 

@@ -166,18 +166,40 @@ public struct ScanSession: Equatable, Sendable {
     public func totals(canSeeCosts: Bool) -> [(label: String, value: String)] {
         switch kind {
         case .receive:
-            var rows = [("Productos", "\(items.count)"), ("Unidades", "\(units)")]
-            if canSeeCosts { rows.append(("Gasto total", ReportFormat.currency(spend))) }
+            var rows = [("Productos", "\(items.count)"), ("Unidades", "\(units)"),
+                        ("Precios cambiados", "\(items.filter { $0.newPrice != nil }.count)")]
+            if canSeeCosts { rows.append(("Total a costo", ReportFormat.currency(spend))) }
             return rows
         case .count:
             var rows = [("Contados", "\(items.count)"), ("Con diferencia", "\(differences)")]
             if canSeeCosts {
-                rows.append(("Valor de la diferencia", (differenceValue < 0 ? "−" : differenceValue > 0 ? "+" : "") + ReportFormat.currency(abs(differenceValue))))
+                rows.append(("Diferencia a costo", (differenceValue < 0 ? "−" : differenceValue > 0 ? "+" : "") + ReportFormat.currency(abs(differenceValue))))
             }
             return rows
         }
     }
 
+    /// The summary's own header (the store goes in the subtitle, not the title).
+    public var summaryTitle: String {
+        switch kind {
+        case .receive(let supplier?): "Recepción de \(supplier)"
+        case .receive(nil): "Recepción"
+        case .count: "Conteo en \(store)"
+        }
+    }
+    public var summarySubtitle: String {
+        switch kind {
+        case .receive: "Entró a \(store) · hoy"
+        case .count: "En \(store) · hoy"
+        }
+    }
+    /// The summary's close button: it ends the sitting, saved lines stay saved.
+    public var finishLabel: String {
+        switch kind {
+        case .receive: "Terminar recepción"
+        case .count: "Terminar conteo"
+        }
+    }
     /// With lines saved the close button opens the summary; without, it just leaves.
     public var closeLabel: String { isEmpty ? "Cancelar" : "Terminar" }
 
