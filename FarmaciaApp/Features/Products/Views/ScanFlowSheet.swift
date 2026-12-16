@@ -599,6 +599,8 @@ private struct ScanSessionBar: View {
 
 /// The run's summary, as the board: header, one card of lines (each with Deshacer inside its hour), a totals
 /// card, and the two buttons. Every line is already saved; "Terminar" only closes the sitting.
+private struct UndoBanner: Equatable { let id = UUID(); let text: String }
+
 private struct ScanSessionSummary: View {
     let session: ScanSession
     let canSeeCosts: Bool
@@ -610,7 +612,7 @@ private struct ScanSessionSummary: View {
     @State private var undoing: UUID?
     @State private var failures: [UUID: String] = [:]
     /// "Deshecho · name" for a few seconds after a line is reversed, so the line vanishing is not the only sign.
-    @State private var confirmation: String?
+    @State private var confirmation: UndoBanner?
     /// The line the user tapped Deshacer on, until they confirm (a stray tap must not reverse a receiving).
     @State private var pendingUndo: ScanSession.Item?
 
@@ -624,7 +626,7 @@ private struct ScanSessionSummary: View {
             .padding(.horizontal, DS.Space.s5)
             .padding(.top, DS.Space.s5 + DS.Space.s3)
             if let confirmation {
-                Label(confirmation, systemImage: "arrow.uturn.backward.circle.fill")
+                Label(confirmation.text, systemImage: "arrow.uturn.backward.circle.fill")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Tone.positive.color)
                     .padding(.horizontal, DS.Space.s4).padding(.vertical, DS.Space.s3)
@@ -687,6 +689,13 @@ private struct ScanSessionSummary: View {
         }
         .background(Color.ds.paper)
         .sensoryFeedback(.success, trigger: confirmation)
+        // A newer banner cancels this timer (the id changes), so an earlier undo can't clear a later one.
+        .task(id: confirmation) {
+            guard confirmation != nil else { return }
+            try? await Task.sleep(for: .seconds(3))
+            guard !Task.isCancelled else { return }
+            withAnimation { confirmation = nil }
+        }
         .confirmationDialog("¿Deshacer esta recepción?", isPresented: Binding(get: { pendingUndo != nil }, set: { if !$0 { pendingUndo = nil } }),
                             titleVisibility: .visible, presenting: pendingUndo) { item in
             Button("Deshacer recepción", role: .destructive) { Task { await undo(item) } }
@@ -702,9 +711,7 @@ private struct ScanSessionSummary: View {
         failures[item.id] = await undoLine(item)
         undoing = nil
         guard failures[item.id] == nil else { return }
-        withAnimation { confirmation = "Deshecho · \(item.name)" }
-        try? await Task.sleep(for: .seconds(3))
-        withAnimation { confirmation = nil }
+        withAnimation { confirmation = UndoBanner(text: "Deshecho · \(item.name)") }
     }
 
     @ViewBuilder private func line(_ item: ScanSession.Item) -> some View {
