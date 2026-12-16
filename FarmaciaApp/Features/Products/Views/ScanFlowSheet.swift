@@ -597,9 +597,10 @@ private struct ScanSessionBar: View {
     }
 }
 
+private struct UndoBanner: Equatable { let id = UUID(); let text: String }
+
 /// The run's summary, as the board: header, one card of lines (each with Deshacer inside its hour), a totals
 /// card, and the two buttons. Every line is already saved; "Terminar" only closes the sitting.
-private struct UndoBanner: Equatable { let id = UUID(); let text: String }
 
 private struct ScanSessionSummary: View {
     let session: ScanSession
@@ -688,7 +689,7 @@ private struct ScanSessionSummary: View {
             .padding(.horizontal, DS.Space.s5).padding(.vertical, DS.Space.s3)
         }
         .background(Color.ds.paper)
-        .sensoryFeedback(.success, trigger: confirmation)
+        .sensoryFeedback(.success, trigger: confirmation?.id) { _, new in new != nil }
         // A newer banner cancels this timer (the id changes), so an earlier undo can't clear a later one.
         .task(id: confirmation) {
             guard confirmation != nil else { return }
