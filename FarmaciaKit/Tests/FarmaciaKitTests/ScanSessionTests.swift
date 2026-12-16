@@ -189,22 +189,7 @@ struct ScanSessionFlowTests {
         #expect(ScanSession.continuing(nil, kind: .count, store: "Oriente").items.isEmpty)
     }
 
-    @Test("given a receive, the toast should name the product and units, and say where and what stock became (and a new price)")
-    func receiveToast() {
-        #expect(receivedItem().toastTitle(mode: .receive) == "Aspirina · +10")
-        #expect(receivedItem().toastDetail(mode: .receive, store: "Oriente") == "Guardado en Oriente · 5 → 15 uds")
-        #expect(receivedItem(price: 25).toastDetail(mode: .receive, store: "Oriente") == "Guardado en Oriente · 5 → 15 uds · precio $25.00")
-    }
-
-    @Test("given a count, the toast should show the difference, and nothing when it matched")
-    func countToast() {
-        #expect(countedItem(counted: 8, system: 10).toastTitle(mode: .count) == "Aspirina · −2")
-        #expect(countedItem(counted: 8, system: 10).toastDetail(mode: .count, store: "Oriente") == "Conteo guardado en Oriente · 10 → 8 uds")
-        #expect(countedItem(counted: 10, system: 10).toastTitle(mode: .count) == nil)
-        #expect(countedItem(counted: 4, system: nil).toastTitle(mode: .count) == "Aspirina · contados 4")
-    }
-
-    @Test("given the undo toast, only a receiving that can still be undone should show Deshacer")
+    @Test("given a line, only a receiving that can still be undone should show Deshacer")
     func toastUndo() {
         #expect(receivedItem().canUndo(now: t.addingTimeInterval(10)))
         #expect(!countedItem(counted: 8, system: 10).canUndo(now: t))
@@ -241,17 +226,15 @@ struct ScanSessionTotalsTests {
         #expect(s.totals(canSeeCosts: false).first { $0.label == "Precios cambiados" }?.value == "2")
     }
 
-    @Test("given a reception or a count, the summary header and the finish button follow the board")
+    @Test("given a reception or a count, the summary header follows the board")
     func summaryHeader() {
         let r = ScanSession(kind: .receive(supplier: "Moscoso"), store: "Oriente")
         #expect(r.summaryTitle == "Recepción de Moscoso")
         #expect(r.summarySubtitle == "Entró a Oriente · hoy")
-        #expect(r.finishLabel == "Terminar recepción")
         #expect(ScanSession(kind: .receive(supplier: nil), store: "Oriente").summaryTitle == "Recepción")
         let c = ScanSession(kind: .count, store: "Oriente")
         #expect(c.summaryTitle == "Conteo en Oriente")
         #expect(c.summarySubtitle == "En Oriente · hoy")
-        #expect(c.finishLabel == "Terminar conteo")
     }
 
     @Test("given a count, the totals should be counted, with a difference, and (with costs) the value of the difference")

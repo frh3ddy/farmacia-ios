@@ -52,26 +52,6 @@ public struct ScanSession: Equatable, Sendable {
             return ReceivingReversalOutcome.isOffered(receivedAt: receivedAt, now: now)
         }
 
-        /// The toast's first line: "Aspirina · +10", "Aspirina · −2"; nil for a count that matched (nothing to say).
-        public func toastTitle(mode: ScanMode) -> String? {
-            if mode == .count {
-                guard before != nil else { return "\(name) · contados \(quantity)" }
-                return difference == 0 ? nil : "\(name) · \(differenceText)"
-            }
-            return "\(name) · +\(quantity)"
-        }
-
-        /// The toast's second line: where it was saved and what the stock became.
-        public func toastDetail(mode: ScanMode, store: String) -> String {
-            if mode == .count {
-                guard let before else { return "Conteo guardado en \(store)" }
-                return "Conteo guardado en \(store) · \(before) → \(quantity) uds"
-            }
-            var text = "Guardado en \(store) · \(before ?? 0) → \((before ?? 0) + quantity) uds"
-            if let newPrice { text += " · precio \(ReportFormat.currency(newPrice))" }
-            return text
-        }
-
         /// Counted minus system; nil without the system figure.
         public var difference: Int? { before.map { quantity - $0 } }
 
@@ -191,13 +171,6 @@ public struct ScanSession: Equatable, Sendable {
         switch kind {
         case .receive: "Entró a \(store) · hoy"
         case .count: "En \(store) · hoy"
-        }
-    }
-    /// The summary's close button: it ends the sitting, saved lines stay saved.
-    public var finishLabel: String {
-        switch kind {
-        case .receive: "Terminar recepción"
-        case .count: "Terminar conteo"
         }
     }
     /// With lines saved the close button opens the summary; without, it just leaves.

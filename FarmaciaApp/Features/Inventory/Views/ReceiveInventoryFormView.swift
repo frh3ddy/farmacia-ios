@@ -384,20 +384,25 @@ struct ReceiveInventoryFormView: View {
 
     /// The board's warm card: a bold title, a quieter line under it.
     private func repeatCard(_ note: RepeatNote) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(note.title)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color.ds.ink)
-            if let detail = note.detail {
-                Text(detail)
-                    .font(.footnote)
-                    .foregroundStyle(Color.ds.muted)
+        HStack(alignment: .top, spacing: DS.Space.s3) {
+            Image(systemName: "info.circle.fill")
+                .foregroundStyle(Color.blue)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(note.title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.ds.ink)
+                if let detail = note.detail {
+                    Text(detail)
+                        .font(.footnote)
+                        .foregroundStyle(Color.ds.ink2)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, DS.Space.s3)
         .padding(.vertical, DS.Space.s2 + 2)
-        .background(Tone.caution.color.opacity(0.12), in: .rect(cornerRadius: DS.Radius.l))
+        .background(Color.blue.opacity(0.14), in: .rect(cornerRadius: DS.Radius.l))
+        .overlay(RoundedRectangle(cornerRadius: DS.Radius.l).strokeBorder(Color.blue.opacity(0.45), lineWidth: 1))
         .accessibilityElement(children: .combine)
     }
 

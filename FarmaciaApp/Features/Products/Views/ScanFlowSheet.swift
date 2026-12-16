@@ -56,7 +56,6 @@ struct ScanFlowSheet: View {
     @State private var session: ScanSession?
     /// The products of this run's saved lines, by id: the summary's per-line Deshacer refreshes their stock.
     @State private var savedProducts: [String: Product] = [:]
-    @State private var toast: ScanToast?
     @State private var showsSummary = false
     /// The search under the camera: a name, an active ingredient or a code, for what has no barcode or won't scan.
     @State private var query = ""
@@ -159,17 +158,21 @@ struct ScanFlowSheet: View {
                 } else {
                     // Reads are ignored while the search is in use (a barcode drifting into view mid-typing must not open a
                     // product). The scanner takes one read per opening, so it is rebuilt when the search ends.
-                    ProductBarcodeScanner(simulatedData: Self.simulatedCode, paused: searchInUse, completion: handleScan)
+                    ProductBarcodeScanner(simulatedData: Self.simulatedCode, paused: cameraCovered, boxCenterY: 0.4, completion: handleScan)
                         .id(scannerGeneration)
                 }
             }
             .ignoresSafeArea(edges: .bottom)
-            // Tapping the camera area ends an empty search (the scanner is paused while it is in use).
+            // While the search is in use or the summary is open the camera is covered (its motion distracts, and the
+            // scanner is paused anyway); tapping the cover ends an empty search.
             .overlay {
-                if searchFocused {
-                    Color.clear.contentShape(.rect).onTapGesture { searchFocused = false }
+                if cameraCovered {
+                    Color(white: 0.1).ignoresSafeArea().contentShape(.rect)
+                        .onTapGesture { searchFocused = false }
+                        .transition(.opacity)
                 }
             }
+            .animation(.easeInOut(duration: 0.2), value: cameraCovered)
             // The camera's dark base: the header's white text must read before it starts, and on the supplier gate.
             .background(Color(white: 0.1).ignoresSafeArea())
             .overlay {
@@ -182,26 +185,11 @@ struct ScanFlowSheet: View {
             .overlay(alignment: .bottom) {
                 VStack(spacing: DS.Spacing.s) {
                     if searchFocused || !query.isEmpty { searchResults }
-                    if let toast, !searchFocused {
-                        ScanToastView(toast: toast) { await undo(toast) }
-                    }
                     if let session, !session.isEmpty, !searchFocused {
                         ScanSessionBar(session: session, canSeeCosts: canManageInventory) { showsSummary = true }
                     }
-                    if let recent, !searchFocused {
-                        RecentSaveStrip(text: recent.save.text) { open(recent.product) }
-                    }
                     if !ScanSetup.needsSupplier(mode: mode, supplierChosen: runSupplierChosen) { searchField }
                 }
-                .animation(.smooth, value: toast?.id)
-            }
-            // Restarts when the search loses focus, so a toast hidden while typing (Deshacer) isn't lost unseen.
-            .task(id: ToastTimer(id: toast?.id, hidden: searchFocused)) {
-                guard toast != nil, !searchFocused else { return }
-                try? await Task.sleep(for: .seconds(4))
-                // A newer toast cancels this timer; `try?` hides that, and clearing then would wipe the new one.
-                guard !Task.isCancelled else { return }
-                toast = nil
             }
             .sheet(isPresented: $showsSummary) {
                 if let session {
@@ -308,6 +296,8 @@ struct ScanFlowSheet: View {
     /// Recibir asks who the delivery is from before the camera opens ("Sin proveedor" is an answer too).
     /// Typing, or results on screen.
     private var searchInUse: Bool { searchFocused || !query.isEmpty }
+    /// The camera is covered (and its reads dropped) while the search is in use or the summary sheet is open.
+    private var cameraCovered: Bool { searchInUse || showsSummary }
 
     private var searchField: some View {
         HStack(spacing: DS.Spacing.s) {
@@ -328,7 +318,7 @@ struct ScanFlowSheet: View {
         .padding(.horizontal)
         .padding(.bottom, DS.Spacing.s)
         .task(id: query) { await search() }
-        .onChange(of: searchInUse) { _, inUse in
+        .onChange(of: cameraCovered) { _, inUse in
             if !inUse { scannerGeneration += 1 }
         }
     }
@@ -486,7 +476,7 @@ struct ScanFlowSheet: View {
     private func handleScan(result: Result<String, Error>) {
         switch result {
         case .success(let code):
-            guard ScanSetup.cameraRuns(mode: mode, supplierChosen: runSupplierChosen, isSearching: searchInUse) else { return }
+            guard ScanSetup.cameraRuns(mode: mode, supplierChosen: runSupplierChosen, isSearching: cameraCovered) else { return }
             Task {
                 isLookingUp = true
                 let outcome = await lookup(code)
@@ -530,29 +520,12 @@ struct ScanFlowSheet: View {
         var next = ScanSession.continuing(session, kind: sessionKind, store: storeName)
         next.add(item)
         session = next
-        let sessionMode: FarmaciaKit.ScanMode = mode == .receive ? .receive : .count
-        // A count that matched has nothing to announce.
-        guard let title = item.toastTitle(mode: sessionMode) else { return }
-        toast = ScanToast(title: title, detail: item.toastDetail(mode: sessionMode, store: storeName),
-                          item: item.canUndo() ? item : nil, product: product)
     }
 
     private var storeName: String { authManager.currentLocation?.name ?? "" }
 
-    /// Deshacer: the server reverses the receiving only inside the hour and while nothing touched the lot.
-    private func undo(_ shown: ScanToast) async {
-        guard let item = shown.item, let receivingId = item.receivingId else { return }
-        let outcome = await inventoryViewModel.reverseReceiving(id: receivingId)
-        if case .undone = outcome {
-            session?.remove(receivingId: receivingId)
-            if recent?.product.id == shown.product.id { recent = nil }
-            onStockChanged(shown.product)
-        }
-        let text = outcome.message.isEmpty ? "Recepción deshecha" : outcome.message
-        toast = ScanToast(title: text, detail: nil, item: outcome.endsOffer ? nil : item, product: shown.product)
-    }
-
     /// Deshacer from the summary: nil when it worked (the line is gone), else what to tell the user.
+    /// Undoing the last line leaves the summary open (empty) with its "Deshecho" banner.
     private func undoLine(_ item: ScanSession.Item) async -> String? {
         guard let receivingId = item.receivingId, let product = savedProducts[item.productId] else {
             return "No se pudo deshacer"
@@ -562,7 +535,6 @@ struct ScanFlowSheet: View {
         session?.remove(receivingId: receivingId)
         if recent?.product.id == product.id { recent = nil }
         onStockChanged(product)
-        if session?.isEmpty ?? true { showsSummary = false }
         return nil
     }
     private func show(_ next: Step) {
@@ -597,84 +569,7 @@ private extension FarmaciaKit.ScanMode {
     }
 }
 
-// MARK: - Recently Saved
-
-/// The last receive or count, under the viewfinder; tapping it opens the product
-/// to check or correct it.
-private struct RecentSaveStrip: View {
-    let text: String
-    let onOpen: () -> Void
-
-    var body: some View {
-        Button(action: onOpen) {
-            Label {
-                Text(text)
-            } icon: {
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(Tone.positive.color)
-            }
-                .font(.subheadline.weight(.medium))
-                .monospacedDigit()
-                .lineLimit(2)
-                .truncationMode(.middle)
-                .padding(.horizontal, DS.Spacing.l)
-                .padding(.vertical, DS.Spacing.m)
-                .background(.regularMaterial, in: .capsule)
-        }
-        .buttonStyle(.plain)
-        .padding(.bottom, DS.Spacing.xl)
-        .padding(.horizontal)
-        .accessibilityHint("Abre el producto")
-        .accessibilityInputLabels(["Último guardado", "Abrir producto"])
-    }
-}
-
 // MARK: - Session
-
-/// The line under the viewfinder after a save; "Deshacer" while the receiving can still be reversed.
-private struct ToastTimer: Equatable { let id: UUID?; let hidden: Bool }
-
-private struct ScanToast: Equatable {
-    let id = UUID()
-    let title: String
-    let detail: String?
-    /// The receiving "Deshacer" would reverse; nil when there is nothing to undo.
-    let item: ScanSession.Item?
-    let product: Product
-    static func == (lhs: ScanToast, rhs: ScanToast) -> Bool { lhs.id == rhs.id }
-}
-
-private struct ScanToastView: View {
-    let toast: ScanToast
-    let undo: () async -> Void
-    @State private var isUndoing = false
-    var body: some View {
-        HStack(spacing: DS.Spacing.m) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(toast.title).font(.subheadline.weight(.semibold))
-                if let detail = toast.detail {
-                    Text(detail).font(.caption).foregroundStyle(.secondary)
-                }
-            }
-            .monospacedDigit()
-            Spacer(minLength: 0)
-            if toast.item != nil {
-                Button("Deshacer") {
-                    isUndoing = true
-                    Task { await undo(); isUndoing = false }
-                }
-                .font(.subheadline.weight(.semibold))
-                .disabled(isUndoing)
-            }
-        }
-        .padding(.horizontal, DS.Spacing.l)
-        .padding(.vertical, DS.Spacing.m)
-        .background(.regularMaterial, in: .rect(cornerRadius: DS.Radius.l))
-        .padding(.horizontal)
-        .transition(.move(edge: .bottom).combined(with: .opacity))
-        .accessibilityElement(children: .combine)
-    }
-}
 
 /// The run's tally: title, how many, and the figure; tapping it opens the summary.
 private struct ScanSessionBar: View {
@@ -714,6 +609,10 @@ private struct ScanSessionSummary: View {
     @Environment(\.dismiss) private var dismiss
     @State private var undoing: UUID?
     @State private var failures: [UUID: String] = [:]
+    /// "Deshecho · name" for a few seconds after a line is reversed, so the line vanishing is not the only sign.
+    @State private var confirmation: String?
+    /// The line the user tapped Deshacer on, until they confirm (a stray tap must not reverse a receiving).
+    @State private var pendingUndo: ScanSession.Item?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -723,9 +622,20 @@ private struct ScanSessionSummary: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, DS.Space.s5)
-            .padding(.top, DS.Space.s5)
+            .padding(.top, DS.Space.s5 + DS.Space.s3)
+            if let confirmation {
+                Label(confirmation, systemImage: "arrow.uturn.backward.circle.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Tone.positive.color)
+                    .padding(.horizontal, DS.Space.s4).padding(.vertical, DS.Space.s3)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Tone.positive.color.opacity(0.14), in: .rect(cornerRadius: DS.Radius.l))
+                    .padding(.horizontal, DS.Space.s5).padding(.top, DS.Space.s3)
+                    .transition(.opacity)
+            }
             ScrollView {
                 VStack(spacing: DS.Space.s3) {
+                    if !session.items.isEmpty {
                     DSCard(padding: 0) {
                         VStack(spacing: 0) {
                             ForEach(Array(session.items.enumerated()), id: \.element.id) { index, item in
@@ -748,6 +658,7 @@ private struct ScanSessionSummary: View {
                             }
                         }
                     }
+                    }
                     Text("Cada producto ya quedó guardado al agregarlo. Terminar solo cierra la sesión.")
                         .font(.footnote).foregroundStyle(Color.ds.muted)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -757,16 +668,16 @@ private struct ScanSessionSummary: View {
             }
             HStack(spacing: DS.Space.s3) {
                 Button { dismiss() } label: {
-                    Text("Seguir escaneando").font(.body.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
-                        .padding(.horizontal, DS.Space.s4).padding(.vertical, DS.Space.s3)
+                    Text("Seguir").font(.headline).lineLimit(1)
+                        .frame(maxWidth: .infinity, minHeight: 46)
                         .foregroundStyle(Color.ds.ink)
                         .background(Color.ds.card, in: .rect(cornerRadius: DS.Radius.l))
                         .overlay(RoundedRectangle(cornerRadius: DS.Radius.l).strokeBorder(Color.ds.muted.opacity(0.3), lineWidth: 0.5))
                 }
                 .buttonStyle(.plain)
                 Button { dismiss(); onDone() } label: {
-                    Text(session.finishLabel).font(.body.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
-                        .frame(maxWidth: .infinity).padding(.vertical, DS.Space.s3)
+                    Text("Terminar").font(.headline).lineLimit(1)
+                        .frame(maxWidth: .infinity, minHeight: 46)
                         .foregroundStyle(Color.ds.card)
                         .background(Color.ds.ink, in: .rect(cornerRadius: DS.Radius.l))
                 }
@@ -775,7 +686,25 @@ private struct ScanSessionSummary: View {
             .padding(.horizontal, DS.Space.s5).padding(.vertical, DS.Space.s3)
         }
         .background(Color.ds.paper)
+        .sensoryFeedback(.success, trigger: confirmation)
+        .confirmationDialog("¿Deshacer esta recepción?", isPresented: Binding(get: { pendingUndo != nil }, set: { if !$0 { pendingUndo = nil } }),
+                            titleVisibility: .visible, presenting: pendingUndo) { item in
+            Button("Deshacer recepción", role: .destructive) { Task { await undo(item) } }
+            Button("Cancelar", role: .cancel) {}
+        } message: { item in
+            Text("\(item.name): se quitan \(item.quantity) uds del inventario.")
+        }
         .presentationDetents([.medium, .large])
+    }
+
+    private func undo(_ item: ScanSession.Item) async {
+        undoing = item.id
+        failures[item.id] = await undoLine(item)
+        undoing = nil
+        guard failures[item.id] == nil else { return }
+        withAnimation { confirmation = "Deshecho · \(item.name)" }
+        try? await Task.sleep(for: .seconds(3))
+        withAnimation { confirmation = nil }
     }
 
     @ViewBuilder private func line(_ item: ScanSession.Item) -> some View {
@@ -792,13 +721,7 @@ private struct ScanSessionSummary: View {
                     .foregroundStyle(mode == .count && (item.difference ?? 0) < 0 ? Tone.critical.color : Tone.positive.color)
             }
             if mode == .receive, item.canUndo() {
-                Button {
-                    Task {
-                        undoing = item.id
-                        failures[item.id] = await undoLine(item)
-                        undoing = nil
-                    }
-                } label: {
+                Button { pendingUndo = item } label: {
                     Text(undoing == item.id ? "Deshaciendo…" : "Deshacer").font(.subheadline.weight(.semibold))
                 }
                 .disabled(undoing != nil)

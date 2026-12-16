@@ -16,6 +16,8 @@ struct ProductBarcodeScanner: View {
     var simulatedData = ""
     /// While true a read is dropped silently (no beep, no haptic, no completion): the search field is in use.
     var paused = false
+    /// Where the scan box sits, as a fraction of the height (0.5 = centered): raised when overlays cover the bottom.
+    var boxCenterY = 0.5
     let completion: (Result<String, Error>) -> Void
 
     @State private var openedAt = Date()
@@ -61,7 +63,7 @@ struct ProductBarcodeScanner: View {
                 if !finished { lab.log(legacyMetrics(code: nil)) }
             }
         } else {
-            BarcodeScannerView(settings: settings, simulatedData: simulatedData, paused: paused, completion: completion) { lab.log($0) }
+            BarcodeScannerView(settings: settings, simulatedData: simulatedData, paused: paused, boxCenterY: boxCenterY, completion: completion) { lab.log($0) }
         }
     }
 
@@ -174,6 +176,8 @@ struct BarcodeScannerView: View {
     let settings: ScanSettings
     var simulatedData = ""
     var paused = false
+    /// Where the scan box sits, as a fraction of the height (0.5 = centered): raised when overlays cover the bottom.
+    var boxCenterY = 0.5
     let completion: (Result<String, Error>) -> Void
     /// Each opening's one metrics row (its accept, else a give-up at close), straight from
     /// the camera, so it still arrives when the read lands as the scanner closes.
@@ -199,7 +203,7 @@ struct BarcodeScannerView: View {
         }
         .buttonStyle(.plain)
         #else
-        CameraPreview(settings: settings, torch: torch) { code in
+        CameraPreview(settings: settings, torch: torch, boxCenterY: boxCenterY) { code in
             guard !paused, accepted == 0 else { return } // paused: silent drop; one scan per opening, like CodeScanner's .once
             accepted += 1
             AudioServicesPlaySystemSound(1057)
@@ -209,7 +213,7 @@ struct BarcodeScannerView: View {
         } onMetrics: { metrics in
             onMetrics(metrics)
         }
-        .overlay { ScanBoxOverlay(width: settings.scanBoxWidth, height: settings.scanBoxHeight) }
+        .overlay { ScanBoxOverlay(width: settings.scanBoxWidth, height: settings.scanBoxHeight, centerY: boxCenterY) }
         .overlay { torchButton }
         #endif
     }
@@ -229,7 +233,7 @@ extension BarcodeScannerView {
             }
             .foregroundStyle(torch ? .yellow : .white)
             .accessibilityLabel(torch ? "Apagar linterna" : "Encender linterna")
-            .position(x: geo.size.width / 2, y: geo.size.height * (0.5 + settings.scanBoxHeight / 2) + 52)
+            .position(x: geo.size.width / 2, y: geo.size.height * (boxCenterY + settings.scanBoxHeight / 2) + 52)
         }
     }
 }
@@ -238,10 +242,11 @@ extension BarcodeScannerView {
 struct ScanBoxOverlay: View {
     let width: Double
     let height: Double
+    var centerY = 0.5
 
     var body: some View {
         GeometryReader { geo in
-            let box = CGRect(x: geo.size.width * (1 - width) / 2, y: geo.size.height * (1 - height) / 2,
+            let box = CGRect(x: geo.size.width * (1 - width) / 2, y: geo.size.height * (centerY - height / 2),
                              width: geo.size.width * width, height: geo.size.height * height)
             Path { path in
                 path.addRect(CGRect(origin: .zero, size: geo.size))
@@ -263,6 +268,7 @@ struct ScanBoxOverlay: View {
 private struct CameraPreview: UIViewRepresentable {
     let settings: ScanSettings
     let torch: Bool
+    let boxCenterY: Double
     let onAccept: @MainActor (String) -> Void
     let onFailure: @MainActor (CameraController.Failure) -> Void
     let onMetrics: @MainActor (ScanMetrics) -> Void
@@ -280,6 +286,7 @@ private struct CameraPreview: UIViewRepresentable {
             onFailure: { [weak coordinator = context.coordinator] failure in coordinator?.onFailure(failure) },
             onConfigured: { [weak view] device in view?.configured(device) }
         )
+        view.centerY = boxCenterY
         view.attach(camera, box: CGSize(width: settings.scanBoxWidth, height: settings.scanBoxHeight))
         camera.start()
         return view
@@ -316,6 +323,8 @@ final class PreviewView: UIView {
     private var previewLayer: AVCaptureVideoPreviewLayer { layer as! AVCaptureVideoPreviewLayer }
     private(set) var camera: CameraController?
     private var box = CGSize(width: 1, height: 1)
+    /// The box center as a fraction of the height; the drawn box and the ROI must agree.
+    var centerY = 0.5
     private var rotation: AVCaptureDevice.RotationCoordinator?
 
     func attach(_ camera: CameraController, box: CGSize) {
@@ -352,7 +361,7 @@ final class PreviewView: UIView {
     private func updateROI() {
         // Before the camera is configured there's no connection; configured(_:) relayouts.
         guard previewLayer.connection != nil, bounds.width > 0 else { return }
-        let boxRect = CGRect(x: bounds.width * (1 - box.width) / 2, y: bounds.height * (1 - box.height) / 2,
+        let boxRect = CGRect(x: bounds.width * (1 - box.width) / 2, y: bounds.height * (centerY - box.height / 2),
                              width: bounds.width * box.width, height: bounds.height * box.height)
         let metadataRect = previewLayer.metadataOutputRectConverted(fromLayerRect: boxRect)
         camera?.setROI(ScanROI.visionRect(fromMetadataRect: metadataRect))
