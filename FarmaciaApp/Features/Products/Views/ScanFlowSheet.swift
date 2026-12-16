@@ -601,7 +601,6 @@ private struct UndoBanner: Equatable { let id = UUID(); let text: String }
 
 /// The run's summary, as the board: header, one card of lines (each with Deshacer inside its hour), a totals
 /// card, and the two buttons. Every line is already saved; "Terminar" only closes the sitting.
-
 private struct ScanSessionSummary: View {
     let session: ScanSession
     let canSeeCosts: Bool
