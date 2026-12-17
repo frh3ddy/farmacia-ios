@@ -97,7 +97,7 @@ public enum ProductRowFactsBuilder {
             stock: input.stock, price: input.price, cost: input.cost,
             expiredUnits: expiredUnits, expiredCost: expiredCost, soonDays: soonDays, soonUnits: soonUnits,
             daysAtZero: daysAtZero, alertsWhenOut: alerts, lostSales: lostSales, lostUnits: lostUnits,
-            coverDays: coverDays, typicalStock: nil, daysIdle: idle, marginPercent: margin,
+            coverDays: coverDays, typicalStock: alert?.typicalOnHand, daysIdle: idle, marginPercent: margin,
             pauseReason: paused ? alert?.pauseReason?.label : nil)
         return ProductRowBuild(facts: facts, active: active)
     }

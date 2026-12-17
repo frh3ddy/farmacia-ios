@@ -100,3 +100,21 @@ struct ProductRowFactsTests {
         #expect(build(alert: StockAlert(level: .none, rate: 1, lastSoldAt: daysAgo(2))).active.isEmpty)
     }
 }
+
+struct StockAlertTypicalOnHandTests {
+    @Test func decodesTypicalOnHandAndToleratesItsAbsence() throws {
+        let with = #"{"level":"low","typicalOnHand":12}"#.data(using: .utf8)!
+        let without = #"{"level":"low"}"#.data(using: .utf8)!
+        let null = #"{"level":"low","typicalOnHand":null}"#.data(using: .utf8)!
+        #expect(try JSONDecoder().decode(StockAlert.self, from: with).typicalOnHand == 12)
+        #expect(try JSONDecoder().decode(StockAlert.self, from: without).typicalOnHand == nil)
+        #expect(try JSONDecoder().decode(StockAlert.self, from: null).typicalOnHand == nil)
+    }
+
+    @Test func rowFactsCarryItForTheLowStockLine() {
+        let alert = StockAlert(level: .low, rate: 0.5, typicalOnHand: 12)
+        let b = ProductRowFactsBuilder.build(.init(stock: 3, price: 10, cost: 5, alert: alert, lots: [], now: Date()))
+        #expect(b.facts.typicalStock == 12)
+        #expect(ProductRowLine.context(.stockBajo, b.facts, canViewCosts: false)?.text == "Quedan 3 · normalmente tienes 12")
+    }
+}
