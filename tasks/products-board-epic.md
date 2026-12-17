@@ -43,7 +43,7 @@ that Cowork drew afterwards differs in places I can see from the PNG and its tex
 0c. [ ] Script the gap check (per project rule, not an agent): `scripts/board-gap.sh` greps each board's copy strings
     (headlines, context lines, button labels) against `FarmaciaApp/` and `FarmaciaKit/` and prints the ones missing.
     Output becomes the checklist under "Gaps" below.
-0d. [ ] Data check against farmacia-ops (read the controllers, no guessing): which of these the products list already
+0d. [x] Data check against farmacia-ops (read the controllers, no guessing): which of these the products list already
     carries — expired **units** per product (the expiring endpoint has `expiredCount` batches), `par` ("normalmente
     tienes N"), idle days (`riesgo`), lost-sales $ (`StockAlert.priority`, ✓), `zeroSince` (✓), `pauseReason` (✓),
     category / subcategory / attributes / supplier facets on `GET /products`. Anything missing → ask in
@@ -89,6 +89,20 @@ Red first for each; first test named.
     list refreshes; owner vs cashier; Noche; iPhone SE width + largest Dynamic Type, which no earlier epic checked),
     README features, `graphify update . --force` if anything was deleted, close this epic's boxes with hashes.
 
+## Step 0d result (farmacia-ops read 2026-12-17)
+
+- `GET /products`: only `locationId, page, limit, search, exact, filter`. **No category / subcategory / attribute /
+  supplier params** → filters (steps 6, 10) need an ops ask. `filter` values: outOfStock, lowStock, inStock, paused,
+  lowMargin, outAlert, lowAlert, atRisk, expiring (90 days, expired included, one list), archived.
+- Vencidos vs Por vencer: no server split, but `GET /inventory/aging/expiring` batches carry `quantity`, `unitCost`,
+  `isExpired`, `daysUntilExpiry` → expired units, "$ a costo", soonest days and units are computed **app-side**.
+- On the row's `stockAlert`: `zeroSince` (d en cero), `rate` (días de venta), `lastSoldAt` (d sin venta), `priority`
+  (lost sales/day → "Venta perdida $X" = priority × days at zero, to verify), `pauseReason`. ✓
+- **Missing: "normalmente tienes N"** (typical on-hand) for the Stock bajo context line → ops ask. Until then the line
+  is "Quedan N · alcanza para ~D días" (the text Alertas already uses).
+- Chip names on the board differ from the app: "Sin existencia" (app: Sin Stock), "Sin venta en 90 días" (En Riesgo),
+  and a separate **Vencidos** chip the app doesn't have. Cashier rows show "Venta perdida $" (no cost) on Sin existencia.
+
 ## Gaps list
 
 Filled by step 0c.
@@ -112,5 +126,5 @@ Filled by step 0c.
 - **D2 — scope order.** Default: list lines (1–3, 8) → detail gaps (7, 11) → quick sheet (4, 9) → filters (5, 6, 10),
   since the first two need no backend. Say if you want the sheet first.
 - ~~D3~~ Done: design synced everything (0a).
-- **D4 — Costo editable.** Editar (2026-12-09) makes Costo directly editable; the Main board shows a pencil on Costo.
+- **D4 — Costo pencil (Fredy decided 2026-12-17): owner and manager** (the roles that see cost); it opens Movimientos. Cashier: no pencil.
   Confirm Costo is editable from the detail for owner only, or still only through receiving / "Corregir costo".
