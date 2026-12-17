@@ -184,15 +184,6 @@ struct ScanFlowSheet: View {
                         .background(.regularMaterial, in: .rect(cornerRadius: DS.Radius.l))
                 }
             }
-            .overlay(alignment: .bottom) {
-                VStack(spacing: DS.Spacing.s) {
-                    if searchFocused || !query.isEmpty { searchResults }
-                    if let session, !session.isEmpty, !searchFocused {
-                        ScanSessionBar(session: session, canSeeCosts: canManageInventory) { showsSummary = true }
-                    }
-                    if !ScanSetup.needsSupplier(mode: mode, supplierChosen: runSupplierChosen) { searchField }
-                }
-            }
             .sheet(isPresented: $showsSummary) {
                 if let session {
                     ScanSessionSummary(session: session, canSeeCosts: canManageInventory,
@@ -200,7 +191,24 @@ struct ScanFlowSheet: View {
                                        undoLine: { await undoLine($0) }) { dismiss() }
                 }
             }
-            .safeAreaInset(edge: .top) { glassHeader }
+            // The search takes the whole screen: the header (close button, title, pills) steps aside and the list
+            // takes its place; "Cancelar" brings it back.
+            .safeAreaInset(edge: .top) { if !searchInUse { glassHeader.transition(.opacity) } }
+            .animation(.easeInOut(duration: 0.2), value: searchInUse)
+            // After the header inset, so the list and field stay below the header and above the keyboard
+            // (before it, a long list ran up under the header).
+            .overlay(alignment: .bottom) {
+                VStack(spacing: DS.Spacing.m) {
+                    if searchFocused || !query.isEmpty { searchResults }
+                    if let session, !session.isEmpty, !searchFocused {
+                        ScanSessionBar(session: session, canSeeCosts: canManageInventory) { showsSummary = true }
+                    }
+                    if !ScanSetup.needsSupplier(mode: mode, supplierChosen: runSupplierChosen) { searchField }
+                }
+                // The stack fills the height, so the list shrinks (it scrolls) instead of running past the top.
+                .padding(.top, DS.Spacing.s)
+                .frame(maxHeight: .infinity, alignment: .bottom)
+            }
             .task(id: mode) {
                 guard mode == .count, let locationId = authManager.currentLocation?.id else { return }
                 let active: APIResponse<StockCountSession>? = try? await APIClient.shared.request(
@@ -301,7 +309,24 @@ struct ScanFlowSheet: View {
     /// The camera is covered (and its reads dropped) while the search is in use or the summary sheet is open.
     private var cameraCovered: Bool { searchInUse || showsSummary }
 
+    /// The field, with "Cancelar" beside it while the search is in use: clears the text and drops the keyboard.
     private var searchField: some View {
+        HStack(spacing: 0) {
+            searchCapsule
+            if searchInUse {
+                Button("Cancelar") { query = ""; searchFocused = false }
+                    .padding(DS.Spacing.m)
+                    .background(.regularMaterial, in: .capsule)
+                    .padding(.leading, DS.Spacing.s)
+                    .padding(.trailing)
+                    .padding(.bottom, DS.Spacing.s)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeInOut(duration: 0.2), value: searchInUse)
+    }
+
+    private var searchCapsule: some View {
         HStack(spacing: DS.Spacing.s) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
             TextField("Nombre, sustancia o código", text: $query)
