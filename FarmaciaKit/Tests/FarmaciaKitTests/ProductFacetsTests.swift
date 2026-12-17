@@ -50,3 +50,43 @@ struct ProductFacetsTests {
         #expect(selection.attributes.isEmpty)
     }
 }
+
+struct ProductListQueryFacetsTests {
+    @Test func facetsRideAlongInTheListParams() {
+        let query = ProductListQuery(locationId: "L1", search: "gasa", filter: nil,
+                                     facets: FacetSelection(categoryId: "c1", subcategoryId: "s1", supplierId: "u1"))
+        let params = query.params(page: 1, limit: 50)
+        #expect(params["categoryId"] == "c1")
+        #expect(params["subcategoryId"] == "s1")
+        #expect(params["supplierId"] == "u1")
+        #expect(params["search"] == "gasa")
+    }
+
+    @Test func aFacetMeansItIsNotThePlainCatalog() {
+        #expect(ProductListQuery(locationId: "L1", search: nil).isCatalog)
+        #expect(!ProductListQuery(locationId: "L1", search: nil, filter: nil, facets: FacetSelection(categoryId: "c1")).isCatalog)
+    }
+
+    @Test func noFacetsAddNoParams() {
+        let params = ProductListQuery(locationId: "L1", search: nil).params(page: 1, limit: 50)
+        #expect(params["categoryId"] == nil && params["supplierId"] == nil)
+    }
+
+    @Test func repeatedAttributesTravelAsExtraQueryItems() {
+        let query = ProductListQuery(locationId: "L1", search: nil, filter: nil,
+                                     facets: FacetSelection(attributes: [.init(key: "Forma", value: "Tabletas")]))
+        #expect(query.extraQueryItems.map(\.value) == ["Forma:Tabletas"])
+        #expect(!query.isCatalog)
+    }
+}
+
+struct ProductsScreenFacetsTests {
+    @Test func aFacetAloneOpensAList() {
+        let q = ProductsScreen.query(locationId: "L1", search: "", filter: nil, facets: FacetSelection(categoryId: "c1"))
+        #expect(q?.facets.categoryId == "c1")
+    }
+
+    @Test func noSearchNoFilterNoFacetIsTheStartScreen() {
+        #expect(ProductsScreen.query(locationId: "L1", search: "", filter: nil, facets: FacetSelection()) == nil)
+    }
+}

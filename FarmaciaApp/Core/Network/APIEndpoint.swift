@@ -180,6 +180,7 @@ enum APIEndpoint {
     case supplierCatalog(supplierId: String)
     case syncProductsToSquare
     case productCounts
+    case productFacets
     /// Delta sync: the store's products changed since an opaque cursor (ProductSync).
     case productDeltaSync
     
@@ -336,6 +337,7 @@ enum APIEndpoint {
         case .supplierCatalog(let supplierId): return "/products/supplier-catalog/\(supplierId)"
         case .syncProductsToSquare: return "/products/sync-to-square"
         case .productCounts: return "/products/counts"
+        case .productFacets: return "/products/facets"
         case .productDeltaSync: return "/products/sync"
             
         // Suppliers
@@ -431,7 +433,7 @@ enum APIEndpoint {
             
         // Products
         case .listProducts, .getProduct, .productSuppliers, .productCostHistory, .supplierCatalog,
-             .productCounts, .productDeltaSync, .productStock, .listLooseLinks, .productCategories, .productBarcodes,
+             .productCounts, .productFacets, .productDeltaSync, .productStock, .listLooseLinks, .productCategories, .productBarcodes,
              .mergePreview, .productAttributeKeys, .medicationOptions, .activeIngredients, .medicationSuggestion:
             return .get
         case .archiveProduct, .unarchiveProduct, .createCategory, .mergeProduct, .linkMedication, .matchMedicationDefinition,

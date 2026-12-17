@@ -9,10 +9,11 @@ import Foundation
 
 public enum ProductsScreen {
     /// The list to load; nil on the start screen (recents) or before a store is set.
-    public static func query(locationId: String?, search: String, filter: ProductFilter?) -> ProductListQuery? {
+    public static func query(locationId: String?, search: String, filter: ProductFilter?,
+                             facets: FacetSelection = FacetSelection()) -> ProductListQuery? {
         guard let locationId else { return nil }
-        let query = ProductListQuery(locationId: locationId, search: search, filter: filter)
-        return query.search == nil && filter == nil ? nil : query
+        let query = ProductListQuery(locationId: locationId, search: search, filter: filter, facets: facets)
+        return query.search == nil && filter == nil && facets.isEmpty ? nil : query
     }
 }
 
@@ -36,5 +37,39 @@ public enum RecentProducts {
     public static func ordered<T: Identifiable>(_ items: [T], by ids: [String]) -> [T] where T.ID == String {
         let byId = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return ids.compactMap { byId[$0] }
+    }
+}
+
+// MARK: - Filtros (the board's state list)
+
+extension ProductFilter {
+    /// The board's name for the state, in the Filtros sheet and the pill under the search.
+    public var boardTitle: String {
+        switch self {
+        case .outOfStock: "Sin existencia"
+        case .lowStock: "Stock bajo"
+        case .expiringSoon: "Por vencer"
+        case .atRisk: "Sin venta en 90 días"
+        case .lowMargin: "Margen bajo"
+        case .paused: "Pausados"
+        case .archived: "Archivados"
+        case .all: "Todos"
+        case .inStock: "Con existencia"
+        }
+    }
+
+    /// "Estado en Oriente" in the order the board lists them (the urgent ones first), by role.
+    public static func stateList(canViewCosts: Bool, showsPaused: Bool, showsArchived: Bool) -> [ProductFilter] {
+        let visible = visible(canViewCosts: canViewCosts, showsPaused: showsPaused, showsArchived: showsArchived)
+        return [.expiringSoon, .outOfStock, .lowStock, .atRisk, .lowMargin, .paused, .archived].filter(visible.contains)
+    }
+
+    /// The dot beside the state: red / amber for urgent ones, grey for the quiet ones.
+    public var dotTone: Tone {
+        switch self {
+        case .outOfStock: .critical
+        case .lowStock, .expiringSoon, .atRisk, .lowMargin: .caution
+        case .paused, .archived, .all, .inStock: .neutral
+        }
     }
 }

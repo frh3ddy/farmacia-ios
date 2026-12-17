@@ -83,3 +83,28 @@ struct RowStateForFilterTests {
         #expect(ProductRowState.shown(for: .archived, active: []) == nil)
     }
 }
+
+struct FilterBoardTitleTests {
+    @Test func theBoardsNamesForTheStates() {
+        #expect(ProductFilter.outOfStock.boardTitle == "Sin existencia")
+        #expect(ProductFilter.lowStock.boardTitle == "Stock bajo")
+        #expect(ProductFilter.expiringSoon.boardTitle == "Por vencer")
+        #expect(ProductFilter.atRisk.boardTitle == "Sin venta en 90 días")
+        #expect(ProductFilter.lowMargin.boardTitle == "Margen bajo")
+        #expect(ProductFilter.paused.boardTitle == "Pausados")
+        #expect(ProductFilter.archived.boardTitle == "Archivados")
+    }
+
+    @Test func theFiltrosListSkipsTodosAndInStockAndKeepsTheBoardsOrder() {
+        let all = ProductFilter.stateList(canViewCosts: true, showsPaused: true, showsArchived: true)
+        #expect(all == [.expiringSoon, .outOfStock, .lowStock, .atRisk, .lowMargin, .paused, .archived])
+        let cashier = ProductFilter.stateList(canViewCosts: false, showsPaused: true, showsArchived: false)
+        #expect(cashier == [.expiringSoon, .outOfStock, .lowStock, .paused])
+    }
+
+    @Test func eachStateHasItsRowStateForTheLines() {
+        #expect(ProductFilter.outOfStock.dotTone == .critical)
+        #expect(ProductFilter.lowStock.dotTone == .caution)
+        #expect(ProductFilter.paused.dotTone == .neutral)
+    }
+}

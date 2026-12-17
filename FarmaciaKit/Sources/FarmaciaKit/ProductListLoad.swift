@@ -16,7 +16,11 @@ public struct ProductListQuery: Hashable, Sendable {
     /// An Alertas list (ranked by the server); nil for Productos.
     public let alert: AlertList?
 
-    public init(locationId: String, search: String?, filter: ProductFilter? = nil) {
+    /// Categoría, subcategoría, proveedor and attributes picked in Filtros.
+    public let facets: FacetSelection
+
+    public init(locationId: String, search: String?, filter: ProductFilter? = nil, facets: FacetSelection = FacetSelection()) {
+        self.facets = facets
         self.locationId = locationId
         let trimmed = search?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         self.search = trimmed.isEmpty ? nil : trimmed
@@ -28,18 +32,23 @@ public struct ProductListQuery: Hashable, Sendable {
         self.locationId = locationId
         search = nil
         filter = nil
+        facets = FacetSelection()
         self.alert = alert
     }
 
     /// The plain catalog: the only list that is cached, shown from cache first,
     /// and kept on screen (from cache) when a reload fails.
-    public var isCatalog: Bool { search == nil && filter == nil && alert == nil }
+    public var isCatalog: Bool { search == nil && filter == nil && alert == nil && facets.isEmpty }
+
+    /// Repeatable params (`attr=Key:Value`) that a dictionary can't hold; the API client appends them.
+    public var extraQueryItems: [URLQueryItem] { facets.queryItems.filter { $0.name == "attr" } }
 
     /// The GET /products query for one page of this list.
     public func params(page: Int, limit: Int) -> [String: String] {
         var params = ["locationId": locationId, "page": "\(page)", "limit": "\(limit)"]
         params["search"] = search
         params["filter"] = filter?.apiValue ?? alert?.apiFilter
+        for item in facets.queryItems where item.name != "attr" { params[item.name] = item.value }
         return params
     }
 }

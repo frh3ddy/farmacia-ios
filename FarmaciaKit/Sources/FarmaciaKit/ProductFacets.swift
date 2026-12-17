@@ -45,8 +45,8 @@ public struct ProductFacets: Decodable, Sendable, Equatable {
 }
 
 /// What the user picked in Filtros, as the query params `GET /products` and `/products/facets` take.
-public struct FacetSelection: Sendable, Equatable {
-    public struct Attribute: Sendable, Equatable {
+public struct FacetSelection: Sendable, Hashable {
+    public struct Attribute: Sendable, Hashable {
         public let key: String
         public let value: String
 
