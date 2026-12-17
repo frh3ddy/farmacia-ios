@@ -60,6 +60,8 @@ struct ScanFlowSheet: View {
     /// The search under the camera: a name, an active ingredient or a code, for what has no barcode or won't scan.
     @State private var query = ""
     @State private var results: [Product] = []
+    /// Opened recently on this phone (from the cache); shown while the search is focused and empty.
+    @State private var recents: [Product] = []
     @FocusState private var searchFocused: Bool
     @State private var scannerGeneration = 0
     @EnvironmentObject private var authManager: AuthManager
@@ -321,10 +323,15 @@ struct ScanFlowSheet: View {
         .onChange(of: cameraCovered) { _, inUse in
             if !inUse { scannerGeneration += 1 }
         }
+        .onChange(of: searchFocused) { _, focused in
+            if focused { recents = ProductCacheManager.shared.products(ids: RecentProductsStore.ids) }
+        }
     }
 
     @ViewBuilder private var searchResults: some View {
-        if results.isEmpty {
+        let showsRecents = query.isEmpty && !recents.isEmpty
+        let items = showsRecents ? recents : results
+        if items.isEmpty {
             Text(query.isEmpty ? "Prueba con la sustancia activa o escanea el código." : "Sin resultados")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
@@ -335,7 +342,12 @@ struct ScanFlowSheet: View {
         } else {
             ScrollView {
                 LazyVStack(spacing: 0) {
-                    ForEach(results) { product in
+                    if showsRecents {
+                        Text("Recientes").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding([.horizontal, .top], DS.Spacing.m)
+                    }
+                    ForEach(items) { product in
                         Button {
                             searchFocused = false
                             query = ""
@@ -496,6 +508,7 @@ struct ScanFlowSheet: View {
     }
 
     private func route(_ event: ScanEvent, product: Product? = nil, code: String = "", candidates: [Product] = []) {
+        if let product { RecentProductsStore.record(product.id) } // scanned and searched products join "Recientes"
         switch ScanNext.after(event, in: mode) {
         case .openDetail: if let product { open(product) }
         case .receive(let cost): if let product { show(.receive(product, note: repeatNote(product, .receive), cost: cost)) }
