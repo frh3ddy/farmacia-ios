@@ -9,8 +9,65 @@ struct ProductRow: View {
     /// Margin comes from cost: pass `authManager.canViewCosts`. Off unless asked, so a
     /// list that forgets can't show a cashier margins (e.g. from a cached owner row).
     var showsMargin = false
+    /// The board's row lines (headline, context, rail) when the row is in a state; nil keeps the plain row.
+    var lines: RowLines? = nil
     
     var body: some View {
+        if let lines {
+            stateRow(lines)
+        } else {
+            plainRow
+        }
+    }
+
+    /// Productos board: name and context line on the left, the state's headline over the price on the right,
+    /// and a rail on the leading edge for urgent states.
+    private func stateRow(_ lines: RowLines) -> some View {
+        HStack(alignment: .top, spacing: DS.Spacing.m) {
+            VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                Text(product.displayName)
+                    .font(.headline)
+                    .lineLimit(2)
+                if let context = lines.context {
+                    Text(context.text)
+                        .font(.caption)
+                        .foregroundStyle(context.tone == .neutral ? Color.secondary : context.tone.color)
+                }
+            }
+            Spacer(minLength: DS.Spacing.s)
+            VStack(alignment: .trailing, spacing: DS.Spacing.xs) {
+                HStack(alignment: .firstTextBaseline, spacing: 3) {
+                    Text(lines.headline.big)
+                        .font(.title3.monospacedDigit().weight(.medium))
+                    if !lines.headline.unit.isEmpty {
+                        Text(lines.headline.unit)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .foregroundStyle(lines.headline.tone == .neutral ? Color.primary : lines.headline.tone.color)
+                if lines.headline.tone != .neutral || lines.headline.big != lines.price {
+                    Text(lines.price)
+                        .font(.subheadline.monospacedDigit().weight(.semibold))
+                }
+                if let costNote = lines.costNote {
+                    Text(costNote)
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .padding(.vertical, DS.Spacing.xs)
+        .overlay(alignment: .leading) {
+            if let rail = lines.rail {
+                Rectangle().fill(rail.color).frame(width: 3)
+                    .padding(.leading, -DS.Spacing.l)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var plainRow: some View {
         HStack(spacing: DS.Spacing.m) {
             // Product Image or Placeholder (cached + downsampled to display size)
             if product.squareImageUrl != nil {

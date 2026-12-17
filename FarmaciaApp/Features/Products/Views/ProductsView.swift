@@ -87,6 +87,23 @@ struct ProductsView: View {
         let refresh: UUID
     }
 
+    /// The board's row lines for this product, from the chip on or the row's own worst state; nil for a healthy row.
+    private func rowLines(for product: Product) -> RowLines? {
+        let build = ProductRowFactsBuilder.build(.init(
+            stock: product.totalInventory ?? 0,
+            price: product.sellingPrice ?? 0,
+            cost: authManager.canViewCosts ? product.averageCost : nil,
+            alert: product.stockAlert,
+            lots: expiringViewModel.lots[product.id] ?? [],
+            now: Date()))
+        let state = ProductRowState.shown(for: activeFilter, active: build.active)
+            ?? (activeFilter == nil || activeFilter == .all
+                ? ProductRowState.top(active: build.active, alertsWhenOut: build.facts.alertsWhenOut,
+                                      canViewCosts: authManager.canViewCosts)
+                : nil)
+        return ProductRowLine.lines(state, build.facts, canViewCosts: authManager.canViewCosts)
+    }
+
     private var listLoadKey: ListLoadKey {
         let locationId = authManager.currentLocation?.id
         return ListLoadKey(
@@ -403,7 +420,8 @@ struct ProductsView: View {
                                         ProductRow(
                                             product: product,
                                             riskLevel: agingViewModel.productRiskLevels[product.id],
-                                            showsMargin: authManager.canViewCosts
+                                            showsMargin: authManager.canViewCosts,
+                                            lines: rowLines(for: product)
                                         )
                                     }
                                 }

@@ -93,7 +93,9 @@ Red first for each; first test named.
 
 - Done on `feature/products-board`: 0a, 0d, kit steps 1–3 (`5cc606f`: `ProductRowLine`, `ProductRowState.top/.rail`,
   `BranchStockLine`; 19 tests). Ops asked (facets, `typicalOnHand`) by message to farmacia-ops.
-- Next: 0b screenshots + 0c gap script, then kit steps 4–5 (pager, "N más fuera de"), then row UI (step 8) which also
+- `ddc744f` `ProductRowFactsBuilder`; `StockAlert.typicalOnHand` (ops has it locally on `feature/product-facets`, uncommitted). Row lines built into `ProductRow` (Lista only), checked in the simulator (owner, Sin Stock chip): headline, context, rail match the board; a slow mover at 0 shows no rail.
+- Open on row UI: Tarjetas (`ProductCard`) doesn't have the lines yet; branch stock line, "N más fuera de", the Vencidos chip and board chip names not wired; Stock bajo/Por vencer/Vencidos rows not yet seen on screen; cashier (PIN 2528) not checked; Noche and iPhone SE not checked.
+- Was next: 0b screenshots + 0c gap script, then kit steps 4–5 (pager, "N más fuera de"), then row UI (step 8) which also
   needs the app-side mapping from `Product` + `ExpiringProduct` batches to `ProductRowFacts`.
 - Kit suite: all pass except `PhotoTextTests` / `LotTextReaderTests`, which fail in this sandbox (Vision/ML runtime
   `e5rtError`), same with and without this branch's files.

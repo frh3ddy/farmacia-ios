@@ -99,3 +99,30 @@ extension ProductRowLineTests {
         #expect(ProductRowLine.context(.vencidos, f, canViewCosts: true)?.text == "$130.00 a costo · no vendibles")
     }
 }
+
+extension ProductRowLineTests {
+    @Test func linesBundleHeadlineContextAndRail() {
+        let f = ProductRowFacts(stock: 0, price: 62, cost: nil, daysAtZero: 5, lostSales: 248, lostUnits: 4)
+        let lines = ProductRowLine.lines(.sinExistencia, f, canViewCosts: false)
+        #expect(lines?.headline.big == "5")
+        #expect(lines?.context?.text == "Venta perdida $248.00 · ≈4 uds")
+        #expect(lines?.rail == .critical)
+        #expect(lines?.price == "$62.00")
+        #expect(ProductRowLine.lines(nil, f, canViewCosts: false) == nil)
+    }
+
+    @Test func ownerSeesTheCostUnderThePriceCashierDoesNot() {
+        let f = ProductRowFacts(stock: 5, price: 75, cost: 41, expiredUnits: 3)
+        #expect(ProductRowLine.lines(.vencidos, f, canViewCosts: true)?.costNote == "costo $41.00")
+        #expect(ProductRowLine.lines(.vencidos, f, canViewCosts: false)?.costNote == nil)
+    }
+}
+
+extension ProductRowLineTests {
+    @Test func aQuietRowGetsNoRail() {
+        let slow = ProductRowFacts(stock: 0, price: 45, cost: nil, daysAtZero: 11, alertsWhenOut: false)
+        #expect(ProductRowLine.lines(.sinExistencia, slow, canViewCosts: false)?.rail == nil)
+        let alerting = ProductRowFacts(stock: 0, price: 45, cost: nil, daysAtZero: 11, lostSales: 42, lostUnits: 3)
+        #expect(ProductRowLine.lines(.sinExistencia, alerting, canViewCosts: false)?.rail == .critical)
+    }
+}

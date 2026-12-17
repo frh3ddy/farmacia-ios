@@ -204,3 +204,46 @@ public enum BranchStockLine {
         return parts
     }
 }
+
+// MARK: - State for a chip
+
+extension ProductRowState {
+    /// The state a row shows while a chip is on; nil for no chip or a chip without a row line (Todos, In Stock,
+    /// Archivados). The server decides who is in the list, so a row missing the chip's own state still gets it.
+    public static func shown(for filter: ProductFilter?, active: Set<ProductRowState>) -> ProductRowState? {
+        switch filter {
+        case .outOfStock: .sinExistencia
+        case .lowStock: .stockBajo
+        case .lowMargin: .margenBajo
+        case .paused: .pausados
+        case .atRisk: .sinVenta
+        case .expiringSoon: active.contains(.vencidos) ? .vencidos : .porVencer
+        case .all, .inStock, .archived, nil: nil
+        }
+    }
+}
+
+// MARK: - All of a row's lines
+
+/// What a row prints when it has a state: the board's right column (headline, price, cost), the line under the
+/// name, and the left rail.
+public struct RowLines: Sendable, Equatable {
+    public let headline: RowHeadline
+    public let context: RowContext?
+    public let rail: Tone?
+    public let price: String
+    /// "costo $41.00", only for roles that see cost.
+    public let costNote: String?
+}
+
+extension ProductRowLine {
+    public static func lines(_ state: ProductRowState?, _ f: ProductRowFacts, canViewCosts: Bool) -> RowLines? {
+        guard let state else { return nil }
+        return RowLines(
+            headline: headline(state, f),
+            context: context(state, f, canViewCosts: canViewCosts),
+            rail: headline(state, f).tone == .neutral ? nil : state.rail,
+            price: ReportFormat.currency(f.price),
+            costNote: canViewCosts ? f.cost.map { "costo \(ReportFormat.currency($0))" } : nil)
+    }
+}

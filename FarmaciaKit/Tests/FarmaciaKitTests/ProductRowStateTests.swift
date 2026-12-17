@@ -55,3 +55,31 @@ struct BranchStockLineTests {
         #expect(BranchStockLine.parts(current: store("Oriente", 6), others: []).map(\.text) == ["Oriente 6"])
     }
 }
+
+struct RowStateForFilterTests {
+    @Test func eachChipShowsItsOwnState() {
+        #expect(ProductRowState.shown(for: .outOfStock, active: [.sinExistencia]) == .sinExistencia)
+        #expect(ProductRowState.shown(for: .lowStock, active: [.stockBajo]) == .stockBajo)
+        #expect(ProductRowState.shown(for: .lowMargin, active: [.margenBajo]) == .margenBajo)
+        #expect(ProductRowState.shown(for: .paused, active: [.pausados]) == .pausados)
+        #expect(ProductRowState.shown(for: .atRisk, active: [.sinVenta]) == .sinVenta)
+    }
+
+    @Test func porVencerShowsExpiredFirstThenSoon() {
+        #expect(ProductRowState.shown(for: .expiringSoon, active: [.vencidos, .porVencer]) == .vencidos)
+        #expect(ProductRowState.shown(for: .expiringSoon, active: [.porVencer]) == .porVencer)
+    }
+
+    @Test func aChipWhoseStateTheRowLacksStillShowsTheChipsState() {
+        // The server decides membership (e.g. at-risk comes from aging); the row line falls back gracefully.
+        #expect(ProductRowState.shown(for: .atRisk, active: []) == .sinVenta)
+        #expect(ProductRowState.shown(for: .expiringSoon, active: []) == .porVencer)
+    }
+
+    @Test func noChipMeansNoForcedState() {
+        #expect(ProductRowState.shown(for: nil, active: [.stockBajo]) == nil)
+        #expect(ProductRowState.shown(for: .all, active: [.stockBajo]) == nil)
+        #expect(ProductRowState.shown(for: .inStock, active: [.stockBajo]) == nil)
+        #expect(ProductRowState.shown(for: .archived, active: []) == nil)
+    }
+}
