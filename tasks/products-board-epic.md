@@ -1,0 +1,116 @@
+# Epic: Productos + Detalle de producto — build to the boards (S1, S2)
+
+**Status:** PLAN, not started. Nothing below is committed to yet; decisions for Fredy are at the end.
+**Branch:** `feature/products-board` from `main` (`e817fee`). The uncommitted `project.pbxproj` change on `main`
+(`objectVersion` 56 → 60 plus reordering, written by Xcode) is not ours; leave it out of every commit.
+**Boards (source of truth):**
+- `docs/design/boards/Productos.dc.html` + 6 PNGs (S1). Synced, last changed 2026-12-05.
+- `~/dev/farmacia-design/boards/Main.dc.html` + `out/snaps/Main/{piedra,noche}.png` (S2). **Not synced into this repo**
+  (`scripts/sync-ios.json` doesn't list `Main`; frozen at canvas v292, Nov). Also missing here: `Precio`, `Proveedores`,
+  `Lotes`, `Movimientos`, `Ajustar` (S5–S9, the detail's sheets).
+
+## What the boards ask for vs. what the app has (from reading both; the audit in step 0 confirms it)
+
+**Productos (S1)** — the board is a lookup screen: per-chip *headline* (big number + unit) and *context* line on every
+row, a left rail on urgent states, a branch stock line ("Oriente 6 · Lolita 0"), filters (categoría, subcategoría,
+atributos, proveedor), a sort menu, "N más fuera de Vencidos", a sync strip, and a **quick sheet** (medium → large
+detent, ‹ 3 de 12 › paging through the list, "Ver todo" opens the full detail).
+- Already in the app: chips by role, search-first start screen with Recientes, Ver todo, Archivados, sort on Ver todo,
+  Tarjetas/Lista, sync row, the "producto creado" return.
+- Not found in the app: per-chip headline/context lines, the quick sheet and its paging (rows push the full
+  `ProductDetailView` via `NavigationLink`), category/attribute/supplier filters, "N más fuera de …".
+
+**Detalle (S2)** — `ProductDetailView` was rebuilt to the v3 mockups (`product-detail-redesign-epic.md`), but the board
+that Cowork drew afterwards differs in places I can see from the PNG and its text:
+- Header: attribute **tags** ("500 mg + 65 mg", "Caja c/20 tabletas") under the name; the barcode on one line.
+- Inventario: `24 uds` + `~2/día · cubre 12 d` (rate already on `StockAlert.rate`), "AQUÍ" tag, other stores as rows,
+  **Traspasar** on a row that has stock to give.
+- Precio / Costo side by side with pencils, `Margen 39% · $18.60 por unidad`, and **"Con el lote que sale ahora"**
+  (margin at the next FIFO lot), a **stale-price** warning (price unchanged 6+ months while cost rose), supplier row
+  with **MEJOR PRECIO** / "2 proveedores · ver precios".
+- Expiry notice block with **Ver lotes**; lots with "SALE SIGUIENTE", value, expiry state, and the flow line
+  "24 recibidas · 0 salieron · 24 quedan"; "Ver todos los lotes · N más".
+- Detalles: **Nombre en ticket y Square**, Square sync; bottom bar Ajustar + Recibir, and a **"Más acciones"** sheet.
+
+## Step 0 — audit and inputs (no production code)
+
+0a. [x] Ask design to add `Main`, `Precio`, `Proveedores`, `Lotes`, `Movimientos` to `sync-ios.json` and sync (PNGs for
+    piedra/noche exist already), plus `Productos` states I can't read from the HTML: `estado=` vencidos, porvencer,
+    sinstock, bajo, riesgo, margen, pausados, archivados × dueño/encargado/cajero. Message goes in `tasks/ios-handoff.md`.
+0b. [ ] Screenshots of the **current app** (simulator, iPhone 17, local API, PIN 1234) of Productos (start, a chip, search)
+    and a product detail, owner and cashier (PIN 2528), Piedra + Noche → `docs/screenshots/products-board/`. I take these
+    myself with XcodeBuildMCP; no help needed.
+0c. [ ] Script the gap check (per project rule, not an agent): `scripts/board-gap.sh` greps each board's copy strings
+    (headlines, context lines, button labels) against `FarmaciaApp/` and `FarmaciaKit/` and prints the ones missing.
+    Output becomes the checklist under "Gaps" below.
+0d. [ ] Data check against farmacia-ops (read the controllers, no guessing): which of these the products list already
+    carries — expired **units** per product (the expiring endpoint has `expiredCount` batches), `par` ("normalmente
+    tienes N"), idle days (`riesgo`), lost-sales $ (`StockAlert.priority`, ✓), `zeroSince` (✓), `pauseReason` (✓),
+    category / subcategory / attributes / supplier facets on `GET /products`. Anything missing → ask in
+    `farmacia-ops/tasks/inventory-handoff.md` before the step that needs it.
+
+## Logic (FarmaciaKit, TDD — `cd FarmaciaKit && swift test`; view rules live here, not in views)
+
+Red first for each; first test named.
+
+1. [ ] `ProductRowLine.headline(chip:facts:)` → `(pre?, big, unit, tone)`; `.context(chip:facts:role:)` → `(text, tone)`.
+   Port `headline()` / `context()` from the board's script. First test: **given Vencidos and 3 expired units, should
+   be "3" / "uds vencidas" / critical**. Then: Por vencer "N d para vencer"; Sin stock "d en cero" from `zeroSince`;
+   Bajo "días de venta" from rate; Margen "39%"; owner sees "$X a costo · no vendibles", cashier "No vendibles ·
+   regístralos como merma" (no money); a slow mover at 0 → "Se vende poco · no alerta", neutral.
+2. [ ] `ProductRowLine.topState(facts:role:)` — which state a row shows with no chip (the board's `ORDER`; margin hidden
+   from non-managers; Sin stock only when the alert is real). First test: **given expired and out-of-stock, should
+   pick Vencidos**. Also decides the left rail (urgent states only).
+3. [ ] `BranchStockLine.parts(current:stocks:)` — this store first, tone by its own alert; with more than 2 stores,
+   "otras N". First test: **given Oriente 6 and Lolita 0, should read "Oriente 6 · Lolita 0" with Lolita critical**.
+4. [ ] `ProductPager` — position text "3 de 12", prev/next clamp, the list the sheet pages through is the visible list.
+   First test: **given index 0 of 12, should have no previous and "1 de 12"**. Detent toggle lives in the view.
+5. [ ] `OutsideChipCount` — "1 más fuera de Vencidos" (matches for the search that the chip hides). First test:
+   **given search matches 3 and chip keeps 2, should say "1 más fuera de Vencidos" with a Ver action**.
+6. [ ] `ProductFacets` (only after 0d): categoría → subcategoría → atributos, proveedor; `ProductListQuery` gains the
+   params. First test: **given category "Curación", should add `categoryId` to the query**.
+7. [ ] Detail rules (only the ones 0b/0c show are missing): `FifoMargin.next(price:lots:)` ("con el lote que sale
+   ahora"), `StalePrice.isStale(priceChangedAt:costRaisedAt:now:)` (6+ months, never together with the low-margin
+   warning), `LotFlow.text(received:out:remaining:)`, `ProductTags.from(name parts)` if the API gives parts. First
+   test: **given price 48 and next lot cost 29.40, should be 39% / $18.60**.
+
+## UI (SwiftUI — `swiftui-pro`; every new `.swift` registered in `project.pbxproj` by hand)
+
+8. [ ] `ProductRow` / `ProductCard`: headline right, context line, rail, branch line from steps 1–3. Dynamic Type
+   (headline wraps below the name at accessibility sizes). Smoke: each chip as owner and cashier vs its PNG.
+9. [ ] `ProductQuickSheet`: `.sheet` with `.presentationDetents([.medium, .large])` + `presentationBackgroundInteraction`
+   so the list stays usable at medium; ‹ › paging (step 4); "Ver todo" / scrolling goes large; the full detail is one
+   tap away. **Needs decision D1.** Mind the stacked-presentation memory: the sheet hosts Ajustar/Recibir, so those
+   must open from the detail's single `DetailSheet` enum, not chained modifiers.
+10. [ ] Filters sheet (after 6) + "N más fuera de …" row + sort menu on chips.
+11. [ ] Detail gaps from step 7 and 0c, one small commit each, in the existing extracted views
+    (`ProductEconomicsBox`, `ProductInventoryCard`, `ProductLotsSection`, `ProductDetailsCard`).
+12. [ ] Build, `swift test`, simulator pass on the critical flows (search → chip → sheet → receive from the sheet →
+    list refreshes; owner vs cashier; Noche; iPhone SE width + largest Dynamic Type, which no earlier epic checked),
+    README features, `graphify update . --force` if anything was deleted, close this epic's boxes with hashes.
+
+## Gaps list
+
+Filled by step 0c.
+
+## Design's answers (2026-12-17, `tasks/ios-handoff.md`)
+
+- Synced: Main, Precio, Proveedores, Lotes, Movimientos, Ajustar. Productos PNGs per estado × rol × tema (54) and the
+  quick sheet at medium/large (4) are in `docs/design/boards/Productos/states/`. Re-render with `?regreso=ninguno`.
+- Rail only on vencidos / sinstock (red) and porvencer / bajo (amber). Branch line past 2 stores: "store · otras N".
+- "N más fuera de X" needs a search **and** an active chip.
+- **The quick sheet does not replace the full detail**: the large detent has an "Abrir producto completo" link to Main. (D1 settled: build the sheet as drawn; the full detail stays.)
+- Costo's pencil goes to **Movimientos**, not Editar. Main has no `rol`, so who sees it is ours to decide (D4).
+- Name tags are hand-picked literals in the board, not derived from attributes: derive them ourselves (from `ProductInfo` / attributes) or skip.
+- Stale price is a boolean in the sample data; the "6 months" rule is S2's task text, not drawn. FIFO margin = oldest lot's cost vs the headline's latest cost.
+
+## Decisions for Fredy
+
+- ~~**D1 — quick sheet or push?**~~ Settled by design: sheet as drawn, with "Abrir producto completo". Was: The board's Productos opens a half-height sheet (with ‹ › paging) and the full detail
+  only on "Ver todo". Today a row pushes the full detail. Build the sheet as drawn (my default), or keep push and take
+  only the row lines/filters? The sheet is the biggest piece (steps 4, 9).
+- **D2 — scope order.** Default: list lines (1–3, 8) → detail gaps (7, 11) → quick sheet (4, 9) → filters (5, 6, 10),
+  since the first two need no backend. Say if you want the sheet first.
+- ~~D3~~ Done: design synced everything (0a).
+- **D4 — Costo editable.** Editar (2026-12-09) makes Costo directly editable; the Main board shows a pencil on Costo.
+  Confirm Costo is editable from the detail for owner only, or still only through receiving / "Corregir costo".

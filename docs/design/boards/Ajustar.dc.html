@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<title>Ajustar inventario</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{opacity:.8}
+.num{font-family:'Geist Mono',ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+.cap{font-size:11px;line-height:1.1;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.card{background:var(--card);border-radius:12px;box-shadow:0 0 0 .5px var(--line)}
+.scroll::-webkit-scrollbar{display:none}
+button,input,textarea{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+input::placeholder,textarea::placeholder{color:var(--faint)}
+.row{padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.chip{height:32px;padding:0 11px;border-radius:8.5px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;transition:background-color 180ms,color 180ms}
+.sechead{display:flex;align-items:center;gap:8px;padding:10px 4px 0}
+</style>
+</helmet>
+<div style="{{themeVars}}; width: 402px; height: 874px; position: relative; overflow: hidden; background: rgba(0, 0, 0, 0.32); color: var(--ink); font-family: -apple-system, 'SF Pro Text', BlinkMacSystemFont, 'Instrument Sans', 'Helvetica Neue', system-ui, sans-serif; -webkit-font-smoothing: antialiased">
+
+<div role="dialog" aria-modal="true" aria-labelledby="aj-title" style="position: absolute; left: 0; right: 0; top: 62px; bottom: 0; background: var(--paper); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.22); display: flex; flex-direction: column; overflow: hidden">
+<span style="align-self: center; margin-top: 8px; width: 36px; height: 5px; border-radius: 999px; background: var(--line)"></span>
+<div style="padding: 4px 8px 6px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center">
+<a href="Main.dc.html" style="justify-self: start; min-height: 44px; padding: 0 8px; display: flex; align-items: center; font-size: 14px; font-weight: 500; color: var(--ink); text-decoration: none">Cancelar</a>
+<h2 id="aj-title" style="margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -0.03em">Ajustar inventario</h2>
+<span></span>
+</div>
+
+<div class="scroll" style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 4px 12px 20px; display: flex; flex-direction: column; gap: 7px">
+
+<!-- Product -->
+<div class="card" style="padding: 10px 12px; display: flex; gap: 11px; align-items: center">
+<div style="width: 44px; height: 44px; flex: none; border-radius: 10px; background: var(--thumb); box-shadow: inset 0 0 0 1px var(--line); display: flex; align-items: center; justify-content: center; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"></path><path d="M3 8v8l9 5 9-5V8"></path><path d="M12 13v8"></path></svg>
+</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 15px; line-height: 1.24; font-weight: 600; letter-spacing: -0.012em">Gasa 10x10 c/10</span>
+<span class="num" style="font-size: 11px; color: var(--muted)">7503003406051 · $20.00</span>
+</div>
+</div>
+
+<!-- What happened: 3 intents -->
+<div class="sechead"><span class="cap">¿Qué pasó?</span><span style="flex: 1; height: .5px; background: var(--line)"></span></div>
+<div role="radiogroup" aria-label="Tipo de ajuste" style="padding: 3px; border-radius: 11px; background: var(--line2); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px">
+<sc-for list="{{modes}}" as="m" hint-placeholder-count="3">
+<button role="radio" aria-checked="{{m.on}}" onClick="{{m.pick}}" style="{{m.style}}; min-height: 44px; border-radius: 9px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; transition: background-color 180ms">
+<span style="font-size: 13px; font-weight: 600">{{m.label}}</span><span style="font-size: 11px; color: var(--muted)">{{m.hint}}</span></button>
+</sc-for>
+</div>
+
+<!-- Reason chips (not in Contar) -->
+<sc-if value="{{showReasons}}" hint-placeholder-val="{{ true }}">
+<div class="card" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 8px">
+<span class="cap">Motivo</span>
+<div style="{{reasonGrid}}; display: grid; gap: 6px">
+<sc-for list="{{reasons}}" as="r" hint-placeholder-count="4">
+<button role="radio" aria-checked="{{r.on}}" onClick="{{r.pick}}" style="height: 44px; display: flex; align-items: center"><span class="chip" style="{{r.style}}; width: 100%; height: 36px; padding: 0 6px">{{r.label}}</span></button>
+</sc-for>
+</div>
+<span style="font-size: 11.5px; line-height: 1.35; color: var(--muted)">{{reasonHint}}</span>
+</div>
+</sc-if>
+
+<!-- Quantity -->
+<div class="sechead"><span class="cap">{{qtyTitle}}</span><span style="flex: 1; height: .5px; background: var(--line)"></span></div>
+<div class="card" style="padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 8px">
+<button aria-label="Quitar uno" onClick="{{dec}}" style="{{decStyle}}; width: 44px; height: 44px; flex: none; border-radius: 11px; background: var(--line2); display: flex; align-items: center; justify-content: center; color: var(--ink)">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px">
+<input aria-label="{{qtyTitle}}" class="num" type="text" inputmode="numeric" value="{{qtyShown}}" onInput="{{setQty}}" onFocus="{{qtyFocus}}" onBlur="{{qtyBlur}}" placeholder="0" style="{{qtyStyle}}; width: 110px; border: 0; outline: none; border-radius: 6px; padding: 2px 0; text-align: center; font-size: 29px; line-height: 1; font-weight: 500; letter-spacing: -0.05em">
+<span style="font-size: 11.5px; color: var(--muted)">{{qtyUnit}}</span>
+</div>
+<button aria-label="Agregar uno" onClick="{{inc}}" style="{{incStyle}}; width: 44px; height: 44px; flex: none; border-radius: 11px; background: var(--line2); display: flex; align-items: center; justify-content: center; color: var(--ink)">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></button>
+</div>
+<sc-if value="{{showQuick}}" hint-placeholder-val="{{ true }}">
+<div style="{{quickGrid}}; display: grid; gap: 5px">
+<sc-for list="{{quick}}" as="q" hint-placeholder-count="4">
+<button onClick="{{q.add}}" style="height: 44px; display: flex; align-items: center"><span class="chip num" style="width: 100%; padding: 0 4px; background: var(--card); box-shadow: 0 0 0 .5px var(--line); color: var(--ink2); font-weight: 500">{{q.label}}</span></button>
+</sc-for>
+</div>
+</sc-if>
+<div style="border-top: .5px solid var(--line2); padding-top: 9px; display: flex; justify-content: space-between; align-items: center; gap: 8px">
+<span style="display: flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--ink2)">
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.4"></circle></svg>Farmacia Lolita</span>
+<span class="num" style="{{stockStyle}}; font-size: 12.5px; font-weight: 500">{{stockLine}}</span>
+</div>
+<sc-if value="{{warn}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="padding: 7px 10px; border-radius: 8px; background: color-mix(in oklab, var(--low) 9%, var(--card)); font-size: 11.5px; line-height: 1.35; color: var(--ink2)">{{warnText}}</div>
+</sc-if>
+</div>
+
+<!-- Lots -->
+<sc-if value="{{showLots}}" hint-placeholder-val="{{ true }}">
+<div class="sechead"><span class="cap">{{lotTitle}}</span><span style="flex: 1; height: .5px; background: var(--line)"></span></div>
+<div class="card" aria-label="{{lotTitle}}">
+<sc-for list="{{lots}}" as="l" hint-placeholder-count="2">
+<div style="{{l.rowStyle}}; width: 100%; min-height: 48px; box-sizing: border-box; padding: 8px 12px; display: flex; align-items: center; gap: 10px">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<span style="display: flex; align-items: center; gap: 6px"><span class="num" style="font-size: 13px; font-weight: 500; color: var(--ink)">{{l.id}}</span>
+<sc-if value="{{l.expired}}" hint-placeholder-val="{{ false }}"><span style="padding: 2px 5px; border-radius: 4px; background: color-mix(in oklab, var(--out) 11%, var(--card)); font-size: 11px; font-weight: 650; letter-spacing: .03em; color: var(--out)">VENCIDO</span></sc-if></span>
+<span class="num" style="font-size: 11px; color: var(--muted)">{{l.meta}}</span>
+</span>
+<span class="num" style="{{l.takeStyle}}; font-size: 13px; font-weight: 500">{{l.take}}</span>
+</div>
+</sc-for>
+<div style="padding: 8px 12px 10px; border-top: .5px solid var(--line2); font-size: 11px; line-height: 1.35; color: var(--muted)">{{lotNote}}</div>
+</div>
+</sc-if>
+
+<!-- Notes -->
+<div class="card">
+<label class="row"><span class="cap">{{noteLabel}}</span>
+<textarea rows="2" placeholder="{{notePh}}" value="{{note}}" onInput="{{setNote}}" style="resize: none; border: 0; outline: none; background: transparent; padding: 0; font-size: 12.5px; line-height: 1.4; font-family: inherit; color: var(--ink)"></textarea>
+</label>
+</div>
+</div>
+
+<!-- Bottom bar -->
+<div style="padding: 8px 12px 34px; background: var(--card); box-shadow: 0 -0.5px 0 var(--line); display: flex; flex-direction: column; gap: 7px">
+<div style="{{sumBg}}; min-height: 34px; padding: 0 10px; border-radius: 9px; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px; color: var(--ink2); transition: background-color 180ms">
+<span style="display: flex; align-items: center; gap: 5px; min-width: 0">
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; color: var(--muted)"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.4"></circle></svg>
+<span>{{whereVerb}} <span style="font-weight: 600; color: var(--ink)">Farmacia Lolita</span></span></span>
+<span style="white-space: nowrap">{{valueLabel}} <span class="num" style="{{valueStyle}}; font-size: 12.5px; font-weight: 600">{{valueAmt}}</span></span>
+</div>
+<button onClick="{{submit}}" style="{{submitStyle}}; height: 46px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600">{{submitLabel}}</button>
+</div>
+</div>
+
+<!-- Saved toast -->
+<sc-if value="{{toast}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="position: absolute; left: 12px; right: 12px; bottom: 118px; z-index: 30; padding: 6px 6px 6px 14px; border-radius: 13px; background: var(--ink); color: var(--card); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); display: flex; align-items: center; gap: 10px">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 4px 0"><span style="font-size: 13px; font-weight: 600">{{toastText}}</span><span class="num" style="font-size: 11px; opacity: .7">{{toastSub}}</span></span>
+<button onClick="{{undo}}" style="height: 36px; padding: 0 12px; border-radius: 9px; font-size: 12.5px; font-weight: 600; color: var(--card)">Deshacer</button>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["piedra","nieve","noche"],"default":"piedra"},"modo":{"editor":"enum","options":["sacar","agregar","contar"],"default":"sacar"},"motivo":{"editor":"enum","options":["vencido","danado","robo","otro","devolucion","encontrado"],"default":"vencido"},"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { mode: null, reason: null, qty: null, lot: null, note: '', qtyFresh: false, toast: null };
+  }
+  renderVals() {
+    var THEMES = {
+      piedra: { paper:'#eff0f2', card:'#ffffff', ink:'#101114', ink2:'#33363b', muted:'#6e7178', faint:'#9c9fa6', line:'#dfe0e3', line2:'#ecedef', ok:'#1a7a52', low:'#9a5f06', out:'#b02a17', sel:'#0a64d8', selInk:'#ffffff', thumb:'#f1f2f4' },
+      nieve:  { paper:'#f4f3f0', card:'#ffffff', ink:'#17181a', ink2:'#3a3c3f', muted:'#74736f', faint:'#a3a19b', line:'#e3e1db', line2:'#eeede8', ok:'#22694b', low:'#9a5f06', out:'#ac2f1c', sel:'#17181a', selInk:'#ffffff', thumb:'#f0eee9' },
+      noche:  { paper:'#101113', card:'#1b1d20', ink:'#f2f3f4', ink2:'#d3d5d8', muted:'#96999f', faint:'#73767c', line:'#2c2f33', line2:'#232629', ok:'#57c297', low:'#e0a34a', out:'#ef7a63', sel:'#f2f3f4', selInk:'#101113', thumb:'#262a2e' }
+    };
+    var t = THEMES[this.props.theme] || THEMES.piedra;
+    var themeVars = Object.keys(t).map(function (k) { return '--' + k + ':' + t[k]; }).join(';');
+    var self = this, s = this.state;
+    function money(n) { return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function uds(n) { return n + (n === 1 ? ' ud' : ' uds'); }
+    function chip(on) { return on ? 'background: var(--ink); color: var(--card)' : 'background: var(--card); color: var(--ink2); box-shadow: inset 0 0 0 .5px var(--line)'; }
+
+    // Test data: Gasa 10x10 c/10 at Farmacia Lolita, 7 uds in 2 lots (oldest received first = FIFO, as the API consumes them).
+    var STOCK = 7;
+    var LOTS = [
+      { id: 'L-2308', qty: 2, exp: 'oct 2026', cost: 10.85, expired: true },
+      { id: 'L-2405', qty: 5, exp: 'jun 2027', cost: 11.22, expired: false }
+    ];
+    var REASONS = {
+      sacar: [
+        { id: 'vencido', label: 'Vencido', hint: 'Pérdida · sale primero lo que entró primero.' },
+        { id: 'danado', label: 'Dañado', hint: 'Pérdida · roto, abierto o en mal estado.' },
+        { id: 'robo', label: 'Robo', hint: 'Pérdida · se suma al reporte de mermas.' },
+        { id: 'otro', label: 'Otro', hint: 'Escribe qué pasó en la nota.' }
+      ],
+      agregar: [
+        { id: 'devolucion', label: 'Devolución de cliente', hint: 'Solo si se puede volver a vender. Si viene dañado, no lo agregues.' },
+        { id: 'encontrado', label: 'Encontrado', hint: 'Producto que apareció en piso o bodega.' }
+      ]
+    };
+
+    var mode = s.mode || this.props.modo || 'sacar';
+    var propReason = this.props.motivo;
+    var list = REASONS[mode] || [];
+    var reason = s.reason && list.some(function (r) { return r.id === s.reason; }) ? s.reason
+      : (list.some(function (r) { return r.id === propReason; }) ? propReason : (list[0] ? list[0].id : null));
+    var reasonObj = list.filter(function (r) { return r.id === reason; })[0];
+
+    // Quantity: in Contar it is the counted total, starting at what the system has.
+    var qty = s.qty === null ? (mode === 'contar' ? STOCK : 0) : s.qty;
+    var delta = mode === 'sacar' ? -qty : (mode === 'agregar' ? qty : qty - STOCK);
+    var after = STOCK + delta;
+
+    // Lots (API): removals always take stock oldest-received first (FIFO); there is no lot field on adjustments.
+    // Additions create a new lot at the last known cost. Picking a lot is documented for later (optional batchId).
+    var LAST_COST = 11.22;
+    var take = {};
+    var out = delta < 0 ? -delta : 0;
+    if (out) {
+      var rest = out;
+      LOTS.forEach(function (l) { var n = Math.min(l.qty, rest); if (n) take[l.id] = -n; rest -= n; });
+    }
+    var costOut = 0;
+    LOTS.forEach(function (l) { if (take[l.id] < 0) costOut += -take[l.id] * l.cost; });
+    var expiredQty = LOTS.filter(function (l) { return l.expired; }).reduce(function (a, l) { return a + l.qty; }, 0);
+
+    var warn = '', warnOn = false;
+    if (mode === 'sacar' && qty > STOCK) { warnOn = true; warn = 'Solo hay ' + uds(STOCK) + ' en Farmacia Lolita.'; }
+    else if (mode === 'sacar' && reason === 'vencido' && qty > expiredQty) { warnOn = true; warn = 'Solo ' + uds(expiredQty) + ' están vencidas. Las demás saldrían de un lote vigente.'; }
+    else if (mode === 'contar' && Math.abs(delta) >= 3 && Math.abs(delta) / STOCK >= 0.3) { warnOn = true; warn = 'Diferencia de ' + uds(Math.abs(delta)) + ' (' + Math.round(Math.abs(delta) / STOCK * 100) + '%). Vuelve a contar antes de guardar.'; }
+
+    var needsNote = mode === 'sacar' && reason === 'otro' && !s.note.trim();
+    var valid = mode === 'contar' ? delta !== 0 : (qty > 0 && !(mode === 'sacar' && qty > STOCK) && !needsNote);
+
+    var VERB = { vencido: 'Registrar vencido', danado: 'Registrar daño', robo: 'Registrar robo', otro: 'Registrar baja', devolucion: 'Agregar devolución', encontrado: 'Agregar encontrado' };
+    var submitLabel;
+    if (mode === 'contar') submitLabel = delta === 0 ? 'Sin cambios' : 'Guardar conteo · ' + (delta > 0 ? '+' : '−') + Math.abs(delta);
+    else if (!qty) submitLabel = 'Indica la cantidad';
+    else if (needsNote) submitLabel = 'Escribe qué pasó';
+    else submitLabel = VERB[reason] + ' · ' + uds(qty);
+
+    var signed = (delta > 0 ? '+' : delta < 0 ? '−' : '±') + Math.abs(delta);
+    var modes = [
+      { id: 'sacar', label: 'Sacar', hint: 'merma o baja' },
+      { id: 'agregar', label: 'Agregar', hint: 'regresa o aparece' },
+      { id: 'contar', label: 'Contar', hint: 'corregir conteo' }
+    ];
+
+    var lotTitle = delta > 0 ? (mode === 'contar' ? 'La diferencia entra como lote nuevo' : 'Entra como lote nuevo') : (mode === 'contar' ? 'La diferencia sale de' : 'Sale de');
+    var lotNote = delta > 0 ? 'Al costo de la última compra, sin caducidad.' : 'Sale primero lo que entró primero.';
+
+    return {
+      themeVars: themeVars,
+      modes: modes.map(function (m) {
+        var on = m.id === mode;
+        return { label: m.label, hint: m.hint, on: on, style: on ? 'background: var(--card); box-shadow: 0 1px 2px rgba(0,0,0,.08); color: var(--ink)' : 'color: var(--muted)',
+          pick: function () { self.setState({ mode: m.id, reason: null, qty: null, lot: null, qtyFresh: false }); } };
+      }),
+      showReasons: mode !== 'contar',
+      reasonGrid: mode === 'sacar' ? 'grid-template-columns: repeat(4, minmax(0, 1fr))' : 'grid-template-columns: repeat(2, minmax(0, 1fr))',
+      reasons: list.map(function (r) { var on = r.id === reason; return { label: r.label, on: on, style: chip(on), pick: function () { self.setState({ reason: r.id, lot: null }); } }; }),
+      reasonHint: reasonObj ? reasonObj.hint : '',
+
+      qtyTitle: mode === 'contar' ? '¿Cuántas contaste?' : (mode === 'sacar' ? 'Cantidad que sale' : 'Cantidad que entra'),
+      qtyShown: String(qty),
+      qtyUnit: mode === 'contar' ? 'en sistema: ' + uds(STOCK) : (qty === 1 ? 'unidad' : 'unidades'),
+      qtyStyle: (qty || mode === 'contar' ? 'color: var(--ink)' : 'color: var(--faint)') + '; background: ' + (s.qtyFresh ? 'color-mix(in oklab, var(--sel) 16%, transparent)' : 'transparent'),
+      setQty: function (e) {
+        var v = String(e.target.value);
+        var d = self.state.qtyFresh ? v.slice(-1).replace(/\D/g, '') : v.replace(/\D/g, '');
+        self.setState({ qty: d ? Math.min(999, parseInt(d, 10)) : 0, qtyFresh: false });
+      },
+      qtyFocus: function () { self.setState({ qtyFresh: true }); },
+      qtyBlur: function () { self.setState({ qtyFresh: false }); },
+      decStyle: qty > 0 ? 'opacity: 1' : 'opacity: .35; pointer-events: none',
+      incStyle: mode === 'sacar' && qty >= STOCK ? 'opacity: .35; pointer-events: none' : 'opacity: 1',
+      inc: function () { self.setState({ qty: qty + 1 }); },
+      dec: function () { self.setState({ qty: Math.max(0, qty - 1) }); },
+      showQuick: mode !== 'contar',
+      // Sacar: the last chip (Todo / Vencidas) is wider so its label fits.
+      quickGrid: mode === 'sacar' ? 'grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 2fr)' : 'grid-template-columns: repeat(4, minmax(0, 1fr))',
+      quick: (mode === 'sacar'
+        ? [{ label: '+1', n: 1 }, { label: '+2', n: 2 }, { label: '+5', n: 5 }, reason === 'vencido' ? { label: 'Vencidas · ' + expiredQty, set: expiredQty } : { label: 'Todo · ' + STOCK, set: STOCK }]
+        : [{ label: '+1', n: 1 }, { label: '+2', n: 2 }, { label: '+5', n: 5 }, { label: '+10', n: 10 }]
+      ).map(function (q) { return { label: q.label, add: function () { self.setState({ qty: q.set != null ? q.set : Math.min(mode === 'sacar' ? STOCK : 999, qty + q.n) }); } }; }),
+      stockLine: delta ? STOCK + ' → ' + after + ' (' + signed + ')' : STOCK + ' uds',
+      stockStyle: delta > 0 ? 'color: var(--ok)' : (delta < 0 ? 'color: var(--out)' : 'color: var(--ink2)'),
+      warn: warnOn, warnText: warn,
+
+      showLots: delta !== 0,
+      lotTitle: lotTitle,
+      lots: delta > 0
+        ? [{ id: 'Lote nuevo', expired: false, meta: money(LAST_COST) + ' c/u · último costo', take: '+' + delta, takeStyle: 'color: var(--ok)', rowStyle: '' }]
+        : LOTS.map(function (l, i) {
+          var n = take[l.id] || 0;
+          return { id: l.id, expired: l.expired,
+            meta: uds(l.qty) + ' · cad. ' + l.exp + ' · ' + money(l.cost) + ' c/u',
+            take: n ? '−' + Math.abs(n) : '',
+            takeStyle: 'color: var(--out)',
+            rowStyle: i ? 'border-top: .5px solid var(--line2)' : '' };
+        }),
+      lotNote: lotNote,
+
+      noteLabel: needsNote || (mode === 'sacar' && reason === 'otro') ? 'Nota · requerida' : 'Nota · opcional',
+      notePh: mode === 'contar' ? 'Ej. conteo de fin de mes' : (reason === 'robo' ? 'Ej. faltante detectado al cerrar' : 'Algo que deba saber el equipo'),
+      note: s.note, setNote: function (e) { self.setState({ note: e.target.value }); },
+
+      whereVerb: delta > 0 ? 'Entra a' : (delta < 0 ? 'Sale de' : 'En'),
+      valueLine: delta < 0 && qty <= STOCK + (mode === 'contar' ? 999 : 0) ? 'Pérdida a costo ' + money(costOut) : (delta > 0 ? uds(delta) + ' de vuelta al inventario' : ''),
+      // Summary chip: soft tint of the direction color, amount in that color.
+      sumBg: delta < 0 ? 'background: color-mix(in oklab, var(--out) 7%, var(--card))' : (delta > 0 ? 'background: color-mix(in oklab, var(--ok) 7%, var(--card))' : 'background: var(--line2)'),
+      valueLabel: delta < 0 ? 'Pérdida a costo' : (delta > 0 ? 'Entran' : ''),
+      valueAmt: delta < 0 ? money(costOut) : (delta > 0 ? '+' + uds(delta) : ''),
+      valueStyle: delta < 0 ? 'color: var(--out)' : 'color: var(--ok)',
+      submitLabel: submitLabel,
+      submitStyle: (valid ? 'opacity: 1' : 'opacity: .35; pointer-events: none') + '; ' + (mode === 'sacar' ? 'background: var(--ink); color: var(--card)' : 'background: var(--ink); color: var(--card)'),
+      submit: function () {
+        var label = mode === 'contar' ? 'Conteo guardado' : (reasonObj.label + (mode === 'sacar' ? ' registrado' : ' agregado'));
+        self.setState({ toast: { text: label, sub: 'Farmacia Lolita · ' + STOCK + ' → ' + after + ' uds' }, qty: null, note: '', lot: null });
+        clearTimeout(self._tt); self._tt = setTimeout(function () { self.setState({ toast: null }); }, 5000);
+      },
+      toast: !!s.toast, toastText: s.toast ? s.toast.text : '', toastSub: s.toast ? s.toast.sub : '',
+      undo: function () { clearTimeout(self._tt); self.setState({ toast: null }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

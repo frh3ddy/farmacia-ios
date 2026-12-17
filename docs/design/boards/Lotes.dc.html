@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<title>Lotes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{opacity:.8}
+.tnum{font-variant-numeric:tabular-nums}
+.num{font-family:'Geist Mono',ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+.cap{font-size:11px;line-height:1.1;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.card{background:var(--card);border-radius:12px;box-shadow:0 0 0 .5px var(--line)}
+.scroll::-webkit-scrollbar{display:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.act{height:36px;padding:0 11px;border-radius:10px;background:var(--card);box-shadow:inset 0 0 0 .5px var(--line);display:flex;align-items:center;font-size:12.5px;font-weight:600;color:var(--ink);text-decoration:none}
+</style>
+</helmet>
+<div style="{{themeVars}}; width: 402px; height: 874px; position: relative; overflow: hidden; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font-family: -apple-system, 'SF Pro Text', BlinkMacSystemFont, 'Instrument Sans', 'Helvetica Neue', system-ui, sans-serif; -webkit-font-smoothing: antialiased">
+
+<!-- Nav -->
+<div style="padding: 54px 8px 8px; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 4px">
+<a href="Main.dc.html" aria-label="Volver al producto" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">
+<span style="width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; background: var(--card); border-radius: 999px; box-shadow: 0 0 0 .5px var(--line); color: var(--ink)">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></span>
+</a>
+<div style="min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center">
+<span style="font-size: 16px; line-height: 1.2; font-weight: 650; letter-spacing: -0.03em">Lotes</span>
+<span style="max-width: 100%; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Aspirina efervescente · Oriente</span>
+</div>
+<span></span>
+</div>
+
+<!-- Filter -->
+<div role="tablist" aria-label="Lotes" style="margin: 0 16px 8px; padding: 2px; border-radius: 11px; background: var(--line2); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+<button role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="{{t.style}}; height: 40px; border-radius: 9px; display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 12.5px; font-weight: 600; transition: background-color 180ms, color 180ms">{{t.label}} <span class="num" style="font-size: 11.5px; font-weight: 500; opacity: .62">{{t.count}}</span></button>
+</sc-for>
+</div>
+
+<div class="scroll" style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 4px 12px 110px; display: flex; flex-direction: column; gap: 7px">
+
+<!-- Summary of what is shown -->
+<div style="padding: 4px 4px 2px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px">
+<span style="font-size: 11.5px; color: var(--muted)">{{summaryLeft}}</span>
+<span class="tnum" style="font-size: 12.5px; font-weight: 500; color: var(--ink)">{{summaryRight}}</span>
+</div>
+<div style="padding: 0 4px 4px; font-size: 11px; color: var(--faint)">{{orderNote}}</div>
+
+<div class="card" style="padding: 0 12px; display: flex; flex-direction: column">
+<sc-for list="{{lots}}" as="l" hint-placeholder-count="4">
+<div style="{{l.rowStyle}}; display: flex; flex-direction: column">
+<button onClick="{{l.toggle}}" aria-expanded="{{l.open}}" style="width: 100%; padding: 10px 0; display: flex; align-items: flex-start; gap: 8px">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px">
+<span style="display: flex; align-items: baseline; gap: 6px">
+<span class="num" style="{{l.qtyStyle}}; font-size: 12.5px; font-weight: 500; letter-spacing: -0.025em">{{l.title}}</span>
+<sc-if value="{{l.hasDelta}}" hint-placeholder-val="{{ false }}">
+<span class="num" style="{{l.deltaStyle}}; font-size: 11px; font-weight: 500">{{l.delta}}</span>
+</sc-if>
+<sc-if value="{{l.next}}" hint-placeholder-val="{{ false }}">
+<span style="padding: 2px 4px; border-radius: 4px; background: var(--line2); font-size: 11px; font-weight: 650; letter-spacing: .03em; color: var(--ink2)">SALE SIGUIENTE</span>
+</sc-if>
+<sc-if value="{{l.empty}}" hint-placeholder-val="{{ false }}">
+<span style="padding: 2px 4px; border-radius: 4px; background: var(--line2); font-size: 11px; font-weight: 650; letter-spacing: .03em; color: var(--muted)">AGOTADO</span>
+</sc-if>
+<span style="flex: 1"></span>
+<span class="num" style="{{l.valueStyle}}; font-size: 12.5px; font-weight: 500">{{l.value}}</span>
+</span>
+<span style="display: flex; justify-content: space-between; gap: 8px">
+<span style="font-size: 11px; color: var(--faint)">{{l.meta}}</span>
+<span style="font-size: 11px; color: var(--faint)">{{l.valueLabel}}</span>
+</span>
+<span style="font-size: 11px; color: var(--muted)">{{l.expLine}}</span>
+</span>
+<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{l.chevron}}; flex: none; margin-top: 1px; color: var(--muted); transition: transform 180ms"><path d="M9 18l6-6-6-6"></path></svg>
+</button>
+<sc-if value="{{l.open}}" hint-placeholder-val="{{ false }}">
+<div style="margin: 0 0 10px; padding: 9px 10px 10px; border-radius: 8px; background: var(--line2); display: flex; flex-direction: column; gap: 6px">
+<span class="num" style="font-size: 11.5px; font-weight: 500; color: var(--ink2)">{{l.flow}}</span>
+<sc-for list="{{l.moves}}" as="mv" hint-placeholder-count="2">
+<div style="display: flex; align-items: baseline; gap: 8px; padding-top: 6px; border-top: .5px solid var(--line)">
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 12.5px; font-weight: 550">{{mv.k}}</span>
+<span style="font-size: 11px; color: var(--faint)">{{mv.m}}</span>
+</span>
+<span class="num" style="font-size: 12.5px; font-weight: 500">{{mv.q}}</span>
+</div>
+</sc-for>
+<sc-if value="{{l.noMoves}}" hint-placeholder-val="{{ false }}">
+<span style="font-size: 11.5px; color: var(--muted)">Sin movimientos aún</span>
+</sc-if>
+<sc-if value="{{l.hasActions}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 6px; padding-top: 4px">
+<button class="act">{{l.expAction}}</button>
+<sc-if value="{{l.fromRecv}}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{canFixCost}}" hint-placeholder-val="{{ true }}"><a class="act" href="Movimientos.dc.html">Corregir costo</a></sc-if>
+</sc-if>
+<button class="act">Traspasar</button>
+<button class="act">Merma</button>
+</div>
+</sc-if>
+<sc-if value="{{l.empty}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; gap: 6px; padding-top: 4px">
+<sc-if value="{{l.fromRecv}}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{canFixCost}}" hint-placeholder-val="{{ true }}"><a class="act" href="Movimientos.dc.html">Corregir costo</a></sc-if>
+</sc-if>
+</div>
+</sc-if>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+
+<sc-if value="{{noneShown}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 10px 4px; font-size: 12.5px; color: var(--muted)">Nada en este filtro</div>
+</sc-if>
+</div>
+
+
+<!-- Tab bar (dueño y encargado): on every tab root and pushed screen, never on sheets -->
+<div style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; padding: 0 16px 26px">
+<nav aria-label="Principal" style="height: 54px; border-radius: 20px; background: var(--glass); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.18), inset 0 0 0 0.5px rgba(0, 0, 0, 0.07); display: grid; {{tabCols}}">
+<a href="Inicio.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 20V12M10 20V5M15 20v-9M20 20V8"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Inicio</span></a>
+<a href="Productos.dc.html" aria-current="page" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--ink)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"></path><path d="M3 8v8l9 5 9-5V8"></path><path d="M12 13v8"></path></svg>
+<span style="font-size: 11px; font-weight: 650">Productos</span></a>
+<sc-if value="{{tabInv}}" hint-placeholder-val="{{ true }}">
+<a href="Inventario.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"></path><path d="M18 15v6M15 18h6"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Inventario</span></a>
+</sc-if>
+<a href="Alertas.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9.5 17h-19z"></path><path d="M12 10v4M12 17h.01"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Alertas</span></a>
+<a href="Mas.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg>
+<span style="font-size: 11px; font-weight: 550">Más</span></a>
+</nav>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["piedra","nieve","noche"],"default":"piedra"},"rol":{"editor":"enum","options":["dueño","encargado"],"default":"dueño"},"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { tab: 'stock', open: '' };
+  }
+  renderVals() { return Object.assign(this.renderBase(), this.tabVals()); }
+
+  // Tab bar: five tabs for dueño and encargado; cajero and contador don't get Inventario.
+  tabVals() {
+    var r = this.props.rol, noInv = r === 'cajero' || r === 'contador' || r === 'empleado';
+    return { tabInv: !noInv, tabCols: 'grid-template-columns: repeat(' + (noInv ? 4 : 5) + ', minmax(0, 1fr))' };
+  }
+  renderBase() {
+    var THEMES = {
+      piedra: { paper:'#eff0f2', card:'#ffffff', ink:'#101114', ink2:'#33363b', muted:'#6e7178', faint:'#9c9fa6', line:'#dfe0e3', line2:'#ecedef', ok:'#1a7a52', low:'#9a5f06', out:'#b02a17', sel:'#0a64d8', selInk:'#ffffff' },
+      nieve:  { paper:'#f4f3f0', card:'#ffffff', ink:'#17181a', ink2:'#3a3c3f', muted:'#74736f', faint:'#a3a19b', line:'#e3e1db', line2:'#eeede8', ok:'#22694b', low:'#9a5f06', out:'#ac2f1c', sel:'#17181a', selInk:'#ffffff' },
+      noche:  { paper:'#101113', card:'#1b1d20', ink:'#f2f3f4', ink2:'#d3d5d8', muted:'#96999f', faint:'#73767c', line:'#2c2f33', line2:'#232629', ok:'#57c297', low:'#e0a34a', out:'#ef7a63', sel:'#f2f3f4', selInk:'#101113' }
+    };
+    var t = THEMES[this.props.theme] || THEMES.piedra;
+    var themeVars = Object.keys(t).map(function (k) { return '--' + k + ':' + t[k]; }).join(';');
+    var self = this, s = this.state;
+    function money(n) { return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function uds(n) { return n + (n === 1 ? ' ud' : ' uds'); }
+
+    // Test data (aspirina, Oriente). Oldest first = FIFO order.
+    var LOTS = [
+      { id: 'm', rec: 3, left: 0, cost: 150.00, meta: 'Recibido 31 jul · migración', endedOn: '12 ago', moves: [{ k: 'Ventas', m: '3 tickets · ago', q: '−3' }] },
+      { id: 'e', rec: 5, left: 0, cost: 150.00, meta: 'Recibido 4 sep · encontrado', endedOn: '21 oct', moves: [{ k: 'Ventas', m: '5 tickets · sep – oct', q: '−5' }] },
+      { id: 'a', rec: 6, left: 4, cost: 148.20, meta: 'Recibido 22 oct · saldo inicial', moves: [{ k: 'Conteo · diferencia', m: '5 nov · 1:29 p.m.', q: '−1' }, { k: 'Venta', m: '3 nov', q: '−1' }] },
+      { id: 'b', rec: 5, left: 5, cost: 152.56, meta: 'Recibido 2 nov · compra · Moscoso', moves: [] },
+      { id: 'c', rec: 1, left: 1, cost: 155.10, meta: 'Recibido 10 nov · compra · Moscoso', moves: [] }
+    ];
+    var stock = LOTS.filter(function (l) { return l.left > 0; });
+    var emptied = LOTS.filter(function (l) { return l.left === 0; }).reverse();
+    var TABS = [{ id: 'stock', label: 'Con existencia', list: stock }, { id: 'empty', label: 'Agotados', list: emptied }, { id: 'all', label: 'Todos', list: LOTS }];
+    var cur = TABS.filter(function (x) { return x.id === s.tab; })[0] || TABS[0];
+    var tabs = TABS.map(function (x) {
+      var on = x.id === cur.id;
+      return { label: x.label, count: String(x.list.length), on: on, style: on ? 'background: var(--card); box-shadow: 0 1px 2px rgba(0,0,0,.08); color: var(--ink)' : 'color: var(--muted)', pick: function () { self.setState({ tab: x.id, open: '' }); } };
+    });
+
+    var firstStock = stock.length ? stock[0].id : '';
+    var lots = cur.list.map(function (l, i) {
+      var prevIdx = LOTS.indexOf(l) - 1, prev = prevIdx >= 0 ? LOTS[prevIdx] : null;
+      var diff = prev ? l.cost - prev.cost : 0;
+      var open = s.open === l.id;
+      var empty = l.left === 0;
+      return {
+        title: empty ? uds(l.rec) + ' × ' + money(l.cost) : uds(l.left) + ' × ' + money(l.cost),
+        qtyStyle: empty ? 'color: var(--muted)' : 'color: var(--ink)',
+        hasDelta: !empty && Math.abs(diff) > 0.004, delta: (diff > 0 ? '▲ ' : '▼ ') + money(Math.abs(diff)), deltaStyle: diff > 0 ? 'color: var(--out)' : 'color: var(--ok)',
+        next: l.id === firstStock, empty: empty,
+        value: empty ? l.endedOn : money(l.left * l.cost), valueLabel: empty ? 'se agotó' : 'valor del lote',
+        valueStyle: empty ? 'color: var(--muted)' : 'color: var(--ink)',
+        meta: l.meta, expLine: empty ? '' : 'Sin caducidad',
+        rowStyle: i > 0 ? 'border-top: .5px solid var(--line2)' : 'border-top: 0',
+        open: open, chevron: open ? 'transform: rotate(90deg)' : 'transform: none',
+        toggle: function () { self.setState({ open: open ? '' : l.id }); },
+        flow: l.rec + ' recibidas · ' + (l.rec - l.left) + ' salieron · ' + l.left + (l.left === 1 ? ' queda' : ' quedan'),
+        moves: l.moves, noMoves: l.moves.length === 0,
+        hasActions: !empty, expAction: 'Agregar caducidad', fromRecv: /compra/.test(l.meta)
+      };
+    });
+
+    var units = stock.reduce(function (a, l) { return a + l.left; }, 0);
+    var value = stock.reduce(function (a, l) { return a + l.left * l.cost; }, 0);
+    var summaryLeft = cur.id === 'empty' ? uds(emptied.reduce(function (a, l) { return a + l.rec; }, 0)) + ' vendidas o ajustadas en ' + emptied.length + ' lotes' : uds(units) + ' en ' + stock.length + ' lotes';
+    return {
+      canFixCost: (this.props.rol || 'dueño') === 'dueño',
+      themeVars: themeVars, tabs: tabs, lots: lots, noneShown: lots.length === 0,
+      summaryLeft: summaryLeft,
+      summaryRight: cur.id === 'empty' ? '' : money(value) + ' a costo',
+      orderNote: cur.id === 'empty' ? 'El último en agotarse primero' : 'En orden FIFO: sale primero el más antiguo'
+    };
+  }
+}
+</script>
+</body>
+</html>

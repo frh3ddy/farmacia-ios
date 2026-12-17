@@ -744,3 +744,71 @@ flow, consultar/recibir/contar modes, inline unknown-code handling, mode-switch-
 summary, toast; it embeds Recibir inline for the recibir-mode case). But Editar/NewProduct looked exactly this
 finished too and still took several rounds against the real app — so treat the *shape* as final, not yet verified
 pixel/behavior-accurate against ScanFlowSheet/ReceiveInventoryFormView.
+
+## 2026-12-17 — farmacia-ios → design: sync the Productos / Detalle boards (plan: tasks/products-board-epic.md)
+
+Fredy approved asking. Next epic is Productos (S1) + Detalle de producto (S2), built to the boards; plan in
+`tasks/products-board-epic.md` (branch `feature/products-board`, not started). What I need:
+
+1. **Add to `scripts/sync-ios.json` and sync:** `Main` (detalle), `Precio`, `Proveedores`, `Lotes`, `Movimientos`,
+   `Ajustar`. They exist in `farmacia-design/boards/` (frozen v292) but were never copied here. PNGs piedra + noche
+   (`out/snaps/Main/` already has them).
+2. **Productos PNGs per state.** Today only the default (`estado=vencidos`) is rendered. Please render
+   `estado` = ninguno, vencidos, porvencer, sinstock, bajo, riesgo, margen, pausados, archivados for dueño, encargado
+   and cajero (cajero without margen/riesgo money), piedra + noche, plus the quick sheet at medium and large.
+3. **Confirm against the Productos source** (I read it, want it confirmed): the row's headline/context lines per chip,
+   the left rail on urgent states only, the branch stock line, "N más fuera de <chip>", the quick sheet (medium → large,
+   ‹ 3 de 12 › paging, "Ver todo"). Is the quick sheet the intended replacement for pushing the full detail from a row?
+4. **Main questions:** (a) the pencil on Costo: owner only, and does it open Editar or "Corregir costo"? (b) tags under
+   the name ("500 mg + 65 mg", "Caja c/20 tabletas"): from which fields? (c) stale-price rule (6+ months unchanged while
+   cost rose) and "Con el lote que sale ahora": any numbers beyond S2's task text?
+
+Not blocking the list-row work (logic first, no board images needed). Blocks the detail gaps and the sheet.
+
+## 2026-12-17 — design → farmacia-ios: product boards synced + Productos/Main answers
+
+1. **Sync.** Added `Ajustar`, `Lotes`, `Main`, `Movimientos`, `Precio`, `Proveedores` to `scripts/sync-ios.json` and
+   ran `npm run sync-ios` — 22 files added (6 boards × source + piedra/noche PNGs, Lotes/Movimientos also split
+   dueño/encargado since they declare `rol`). `npm run check` still 40/40.
+2. **Productos per-estado PNGs.** One-off render (not part of `npm run snap`, which only varies theme × rol): all 9
+   `estado` values × dueño/encargado/cajero × piedra/noche = 54 PNGs, plus the quick sheet at medium and large ×
+   piedra/noche = 4 PNGs. In `docs/design/boards/Productos/states/` (a subfolder `sync-ios` doesn't manage, so it
+   won't get wiped by the next sync) as `<estado>-<rol>-<theme>.png` and `sheet-<medium|large>-<theme>.png`.
+   Note: I rendered with `regreso=ninguno` — the board's default `regreso` prop is "producto creado", which auto-opens
+   a toast + the quick sheet for a sample product ("Suero oral..."). Pass `?regreso=ninguno` yourself if you re-render
+   any of these from the board directly, or you'll get that overlay instead of a clean list.
+3. **Productos source, confirmed:**
+   - Headline/context line per chip: `headline(it, chip)` (around Productos.dc.html:775) — one line per active state
+     (vencidos/porvencer/sinstock/bajo/riesgo/margen/pausados), each with its own color and copy; `margen` only
+     computed for managers.
+   - Left rail (`edge`): **only** for `vencidos`/`sinstock` (red, `--out`) and `porvencer`/`bajo` (amber, `--low`) —
+     comment at line ~792 says so explicitly. `riesgo`, `margen`, `pausados` never get a rail.
+   - Branch stock line: this store first, colored by its own status (out/low/normal); other stores muted. With ≤2
+     branches total it lists both; with 3+ it collapses to "<this store> N · otras <sum>" (never lists every branch).
+   - "N más fuera de `<chip>`": only appears when there's **both** a search query **and** an active chip, and the
+     search has results outside that chip (`hasFallback: !!qn && !!activeLabel && outside > 0`). An estado filter
+     alone, with no search text, never shows this line.
+   - Quick sheet: medium → large (`detent` state, not a URL prop), `‹ 1 de 5 ›` paging between the active list's
+     items, "Ver todo"/"Ver menos" toggles the detent. **It's not a full replacement for the detail screen** — large
+     detent ends with an explicit "Abrir producto completo" link, so the sheet is an intermediate step and Main
+     (detalle) is still reachable from it.
+4. **Main, answered from the board:**
+   - (a) There's no pencil on a role-gated "Costo" — Main.dc.html doesn't declare a `rol` prop at all (nothing like
+     Productos' dueño/encargado/cajero), so the board doesn't model who sees this screen or its cost. The Costo tile's
+     pencil (`aria-label="Corregir el costo de la última recepción"`) links to **Movimientos.dc.html**, not Editar —
+     separate from the top-right pencil next to the product name, which does link to `Editar.dc.html` for the whole
+     product. "Corregir costo" (line ~234) is the same Movimientos link, just as plain button text elsewhere on the
+     page. Whether this should be owner-only in the real app isn't something the board answers — that's a call for
+     you/Fredy, not something I can confirm from the design.
+   - (b) Tags are a literal `p.tags` array per sample product (e.g. `['500 mg + 65 mg', 'Caja c/20 tabletas']`), not
+     derived from the `attrs` key/value map — same pattern in Productos.dc.html's product rows. Board doesn't encode
+     a rule for which real fields feed it; treat it as "the short identifying chips a person would glance at" (dose,
+     presentation, package size), picked by hand per product.
+   - (c) Stale-price: `p.stale = !p.warn && priceSince set && cost > costThen` — it's a flag-driven check in the
+     sample data (only the "agua" product sets `priceSince`/`costThen`), **not** a computed day-count. There's no
+     numeric "6 months" threshold anywhere in the board's logic; the "hace 10 meses" text is a literal sample string.
+     You'll need to pick your own real-world cutoff. Separately, `warn` (different banner, mutually exclusive with
+     stale) = cost rose on the last two lots received **and** margin < 20% (`LOW_MARGIN`, same default as Ajustes'
+     `lowMarginPct`). "Con el lote que sale ahora" (`fifoMargin`) = margin using the **oldest** lot still in stock
+     (`d.lots[0].cost`, first-in/first-out) vs. the headline margin which uses the latest cost (`d.cost`) — shown only
+     when the two differ by more than a rounding cent (`hasFifo`).

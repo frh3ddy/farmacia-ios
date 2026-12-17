@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<title>Costos y proveedores</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{opacity:.8}
+.tnum{font-variant-numeric:tabular-nums}
+.num{font-family:'Geist Mono',ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+.cap{font-size:11px;line-height:1.1;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.card{background:var(--card);border-radius:12px;box-shadow:0 0 0 .5px var(--line)}
+.sep{border-top:.5px solid var(--line2)}
+.scroll::-webkit-scrollbar{display:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+</style>
+</helmet>
+<div style="{{themeVars}}; width: 402px; height: 874px; position: relative; overflow: hidden; background: rgba(0, 0, 0, 0.32); color: var(--ink); font-family: -apple-system, 'SF Pro Text', BlinkMacSystemFont, 'Instrument Sans', 'Helvetica Neue', system-ui, sans-serif; -webkit-font-smoothing: antialiased">
+
+<!-- Large sheet over the product -->
+<div role="dialog" aria-modal="true" aria-labelledby="cp-title" style="position: absolute; left: 0; right: 0; top: 62px; bottom: 0; background: var(--paper); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.22); display: flex; flex-direction: column">
+<span style="align-self: center; margin-top: 8px; width: 36px; height: 5px; border-radius: 999px; background: var(--line)"></span>
+<div style="padding: 4px 8px 8px 16px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px">
+<div style="display: flex; flex-direction: column; gap: 3px; min-width: 0">
+<h2 id="cp-title" style="margin: 0; font-size: 16px; line-height: 1.2; font-weight: 650; letter-spacing: -0.03em">Costos y proveedores</h2>
+<span style="font-size: 11.5px; color: var(--muted)">Aspirina efervescente · precio <span class="num" style="color: var(--ink2)">$180.00</span></span>
+</div>
+<a href="Main.dc.html" style="min-height: 44px; padding: 0 8px; display: flex; align-items: center; font-size: 14px; font-weight: 600; color: var(--ink); text-decoration: none">Listo</a>
+</div>
+
+<div class="scroll" style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 4px 12px 34px; display: flex; flex-direction: column; gap: 7px">
+
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 6px 4px 2px">
+<span class="cap">Proveedores · del más barato</span>
+<span class="cap">Costo · margen</span>
+</div>
+
+<div class="card" style="display: flex; flex-direction: column">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+<div style="{{r.rowStyle}}">
+<button onClick="{{r.toggle}}" aria-expanded="{{r.open}}" style="width: 100%; padding: 11px 12px; min-height: 60px; display: flex; align-items: center; gap: 10px">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+<span style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
+<span style="font-size: 15px; font-weight: 600; letter-spacing: -0.012em; color: var(--ink)">{{r.name}}</span>
+<sc-if value="{{r.preferred}}" hint-placeholder-val="{{ false }}">
+<span style="display: inline-flex; align-items: center; gap: 3px; padding: 2px 5px; border-radius: 4px; background: var(--line2); font-size: 11px; font-weight: 650; letter-spacing: .03em; color: var(--ink2)">
+<svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"></path></svg>PREFERIDO</span>
+</sc-if>
+</span>
+<span style="{{r.metaStyle}}; font-size: 11px; line-height: 1.35">{{r.meta}}</span>
+</span>
+<span style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px">
+<span class="num" style="font-size: 15.5px; line-height: 1; font-weight: 500; letter-spacing: -0.04em">{{r.cost}}</span>
+<span class="tnum" style="{{r.marginStyle}}; font-size: 11px">{{r.sub}}</span>
+</span>
+<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{r.chevron}}; flex: none; color: var(--muted); transition: transform 180ms"><path d="M9 18l6-6-6-6"></path></svg>
+</button>
+<sc-if value="{{r.open}}" hint-placeholder-val="{{ false }}">
+<div style="margin: 0 12px 12px; padding: 4px 10px; border-radius: 8px; background: var(--line2); display: flex; flex-direction: column">
+<sc-for list="{{r.history}}" as="h" hint-placeholder-count="2">
+<div style="{{h.rowStyle}}; min-height: 34px; display: flex; align-items: center; gap: 8px">
+<span class="num" style="width: 70px; font-size: 11.5px; color: var(--ink2)">{{h.date}}</span>
+<span style="flex: 1; font-size: 11px; color: var(--muted)">{{h.kind}}</span>
+<sc-if value="{{h.hasDelta}}" hint-placeholder-val="{{ false }}">
+<span class="num" style="{{h.deltaStyle}}; font-size: 11px; font-weight: 500">{{h.delta}}</span>
+</sc-if>
+<span class="num" style="width: 66px; text-align: right; font-size: 12.5px; font-weight: 500">{{h.cost}}</span>
+</div>
+</sc-for>
+</div>
+<div style="padding: 0 12px 10px; display: flex; gap: 8px">
+<sc-if value="{{r.canPrefer}}" hint-placeholder-val="{{ true }}">
+<button onClick="{{r.prefer}}" style="height: 36px; padding: 0 12px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line); display: flex; align-items: center; font-size: 12.5px; font-weight: 600; color: var(--ink)">Marcar como preferido</button>
+</sc-if>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+
+<p style="margin: 2px 4px 0; font-size: 11px; line-height: 1.45; color: var(--faint)">El costo de cada proveedor es su última compra o cotización. El costo vigente del producto sigue siendo el de la última compra recibida.</p>
+
+<button style="margin-top: 6px; min-height: 44px; padding: 0 4px; display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--ink)">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Agregar proveedor</button>
+
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["piedra","nieve","noche"],"default":"noche"},"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { open: 'moscoso', preferred: 'moscoso' };
+  }
+  renderVals() {
+    var THEMES = {
+      piedra: { paper:'#eff0f2', card:'#ffffff', ink:'#101114', ink2:'#33363b', muted:'#6e7178', faint:'#9c9fa6', line:'#dfe0e3', line2:'#ecedef', ok:'#1a7a52', low:'#9a5f06', out:'#b02a17' },
+      nieve:  { paper:'#f4f3f0', card:'#ffffff', ink:'#17181a', ink2:'#3a3c3f', muted:'#74736f', faint:'#a3a19b', line:'#e3e1db', line2:'#eeede8', ok:'#22694b', low:'#9a5f06', out:'#ac2f1c' },
+      noche:  { paper:'#101113', card:'#1b1d20', ink:'#f2f3f4', ink2:'#d3d5d8', muted:'#96999f', faint:'#73767c', line:'#2c2f33', line2:'#232629', ok:'#57c297', low:'#e0a34a', out:'#ef7a63' }
+    };
+    var t = THEMES[this.props.theme] || THEMES.piedra;
+    var themeVars = Object.keys(t).map(function (k) { return '--' + k + ':' + t[k]; }).join(';');
+    var self = this, s = this.state;
+    function money(n) { return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    var PRICE = 180;
+
+    // Test data (aspirina), the same costs as its Lotes (31 jul migración $150.00, 2 nov $152.56, 10 nov $155.10). History newest first.
+    // Dates as everywhere else: day + month this year (lunes 23 nov 2026); the year only when it isn't 2026.
+    var SUP = [
+      { id: 'moscoso', name: 'Moscoso', history: [
+        { date: '10 nov', kind: 'recepción', cost: 155.10 },
+        { date: '2 nov', kind: 'recepción', cost: 152.56 },
+        { date: '31 jul', kind: 'migración', cost: 150.00 }
+      ] },
+      { id: 'gil', name: 'Gil', history: [{ date: '31 jul', kind: 'migración', cost: 160 }] },
+      { id: 'center', name: 'Center', history: [{ date: '12 may', kind: 'migración', cost: 165.50 }] }
+    ];
+    var STALE = { center: 'hace 6 meses' };
+    SUP.sort(function (a, b) { return a.history[0].cost - b.history[0].cost; });
+    var cheapest = SUP[0].history[0].cost;
+
+    var rows = SUP.map(function (sp, i) {
+      var cur = sp.history[0].cost;
+      var unit = PRICE - cur, pct = Math.round(unit / PRICE * 100);
+      var diff = cur - cheapest;
+      var last = sp.history[0];
+      var count = sp.history.length;
+      var meta = (last.kind === 'recepción' ? 'última recepción ' : 'costo de migración · ') + last.date + ' · ' + count + (count === 1 ? ' registro' : ' registros');
+      if (STALE[sp.id]) meta += ' · ' + STALE[sp.id];
+      var open = s.open === sp.id;
+      return {
+        name: sp.name, cost: money(cur), preferred: s.preferred === sp.id, open: open,
+        canPrefer: s.preferred !== sp.id,
+        sub: (diff > 0.004 ? '+' + money(diff) + ' · ' : '') + pct + '% margen',
+        marginStyle: pct < 25 ? 'color: var(--low)' : 'color: var(--muted)',
+        meta: meta, metaStyle: STALE[sp.id] ? 'color: var(--low)' : 'color: var(--faint)',
+        rowStyle: i > 0 ? 'border-top: .5px solid var(--line2)' : 'border-top: 0',
+        chevron: open ? 'transform: rotate(90deg)' : 'transform: none',
+        toggle: function () { self.setState({ open: open ? '' : sp.id }); },
+        prefer: function () { self.setState({ preferred: sp.id }); },
+        history: sp.history.map(function (h, j) {
+          var older = sp.history[j + 1], d = older ? h.cost - older.cost : 0;
+          return {
+            date: h.date, kind: h.kind, cost: money(h.cost),
+            hasDelta: Math.abs(d) > 0.004, delta: (d > 0 ? '▲ ' : '▼ ') + money(Math.abs(d)),
+            deltaStyle: d > 0 ? 'color: var(--out)' : 'color: var(--ok)',
+            rowStyle: j > 0 ? 'border-top: .5px solid var(--line)' : 'border-top: 0'
+          };
+        })
+      };
+    });
+    return { themeVars: themeVars, rows: rows };
+  }
+}
+</script>
+</body>
+</html>
