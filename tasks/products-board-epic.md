@@ -101,6 +101,32 @@ Red first for each; first test named.
 - Kit suite: all pass except `PhotoTextTests` / `LotTextReaderTests`, which fail in this sandbox (Vision/ML runtime
   `e5rtError`), same with and without this branch's files.
 
+## Correction (2026-12-17, after Fredy's board screenshots)
+
+I built the row lines on top of the **existing** screen (chips bar, Tarjetas / Lista toggle, `ProductRow`/`ProductCard`).
+The board is a different screen. What it actually draws (Productos PNGs, `ninguno` and the sheets):
+- **No chip bar and no Tarjetas/Lista toggle.** Header: title + store switcher, scan/+ pill, one search field with a
+  **filter icon** (a badge with the count when filters are on). An active state shows as a dark "Vencidos ×" pill.
+- **Start screen:** "RECIENTES" card of rows, then "EXPLORAR POR CATEGORÍA" (2-column grid with counts) and
+  "Ver todo el catálogo · N".
+- **Row:** a letter tile (no photo), name, attribute **tag chips** (10x10 cm · Estéril · 10 pz), the barcode with its
+  last 5 digits bold + "Oriente 26 uds" (the branch stock line, amber when low), price in mono on the right with
+  "costo $11.22" under it (owner / manager), amber/red rail on urgent rows.
+- **Filtros sheet:** "Estado en Oriente" radio list with counts (Vencidos, Por vencer, Sin existencia, Stock bajo, Sin
+  venta en 90 días, Margen bajo, Pausados, Archivados) + "Para actuar … usa Alertas", Categoría list, then attributes
+  once a category is picked, Proveedor chips (managers), "Ver N productos" button, Limpiar.
+- **Quick sheet:** ‹ 1 de 5 › · Ver todo / Ver menos · ×; name + price; tags; code · SKU · 17/mes; **Existencias por
+  sucursal** ("normalmente 20 · 17/mes", this store highlighted, total); Precio · Costo · Margen (+ "Mx · última
+  compra 19 nov"); Lotes; Actividad reciente; "Abrir producto completo"; bottom bar note + **Ajustar** / **Recibir en
+  Oriente**.
+
+What stays valid: the kit rules (`ProductRowLine`, `ProductRowFactsBuilder`, `ProductRowState`, `BranchStockLine`,
+`ProductPager`, `OutsideChipNote`) were ported from the board's script. What was wrong: the UI on top of them. Row
+lines on `ProductCard` / the chip bar are a stopgap, not the board.
+
+Open decision: the Tarjetas / Lista toggle comes from `product-cards-epic.md` (Fredy's earlier call) and the board has
+neither. Follow the board, or keep the toggle?
+
 ## Step 0d result (farmacia-ops read 2026-12-17)
 
 - `GET /products`: only `locationId, page, limit, search, exact, filter`. **No category / subcategory / attribute /
