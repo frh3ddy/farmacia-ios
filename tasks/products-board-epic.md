@@ -63,9 +63,9 @@ Red first for each; first test named.
    pick Vencidos**. Also decides the left rail (urgent states only).
 3. [x] `BranchStockLine.parts(current:stocks:)` — this store first, tone by its own alert; with more than 2 stores,
    "otras N". First test: **given Oriente 6 and Lolita 0, should read "Oriente 6 · Lolita 0" with Lolita critical**.
-4. [ ] `ProductPager` — position text "3 de 12", prev/next clamp, the list the sheet pages through is the visible list.
+4. [x] `ProductPager` — position text "3 de 12", prev/next clamp, the list the sheet pages through is the visible list.
    First test: **given index 0 of 12, should have no previous and "1 de 12"**. Detent toggle lives in the view.
-5. [ ] `OutsideChipCount` — "1 más fuera de Vencidos" (matches for the search that the chip hides). First test:
+5. [x] `OutsideChipNote` — "1 más fuera de Vencidos" (matches for the search that the chip hides). First test:
    **given search matches 3 and chip keeps 2, should say "1 más fuera de Vencidos" with a Ver action**.
 6. [ ] `ProductFacets` (only after 0d): categoría → subcategoría → atributos, proveedor; `ProductListQuery` gains the
    params. First test: **given category "Curación", should add `categoryId` to the query**.
