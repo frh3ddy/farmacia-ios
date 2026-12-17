@@ -53,15 +53,15 @@ that Cowork drew afterwards differs in places I can see from the PNG and its tex
 
 Red first for each; first test named.
 
-1. [ ] `ProductRowLine.headline(chip:facts:)` → `(pre?, big, unit, tone)`; `.context(chip:facts:role:)` → `(text, tone)`.
+1. [x] `ProductRowLine.headline(chip:facts:)` → `(pre?, big, unit, tone)`; `.context(chip:facts:role:)` → `(text, tone)`.
    Port `headline()` / `context()` from the board's script. First test: **given Vencidos and 3 expired units, should
    be "3" / "uds vencidas" / critical**. Then: Por vencer "N d para vencer"; Sin stock "d en cero" from `zeroSince`;
    Bajo "días de venta" from rate; Margen "39%"; owner sees "$X a costo · no vendibles", cashier "No vendibles ·
    regístralos como merma" (no money); a slow mover at 0 → "Se vende poco · no alerta", neutral.
-2. [ ] `ProductRowLine.topState(facts:role:)` — which state a row shows with no chip (the board's `ORDER`; margin hidden
+2. [x] `ProductRowLine.topState(facts:role:)` — which state a row shows with no chip (the board's `ORDER`; margin hidden
    from non-managers; Sin stock only when the alert is real). First test: **given expired and out-of-stock, should
    pick Vencidos**. Also decides the left rail (urgent states only).
-3. [ ] `BranchStockLine.parts(current:stocks:)` — this store first, tone by its own alert; with more than 2 stores,
+3. [x] `BranchStockLine.parts(current:stocks:)` — this store first, tone by its own alert; with more than 2 stores,
    "otras N". First test: **given Oriente 6 and Lolita 0, should read "Oriente 6 · Lolita 0" with Lolita critical**.
 4. [ ] `ProductPager` — position text "3 de 12", prev/next clamp, the list the sheet pages through is the visible list.
    First test: **given index 0 of 12, should have no previous and "1 de 12"**. Detent toggle lives in the view.
@@ -88,6 +88,15 @@ Red first for each; first test named.
 12. [ ] Build, `swift test`, simulator pass on the critical flows (search → chip → sheet → receive from the sheet →
     list refreshes; owner vs cashier; Noche; iPhone SE width + largest Dynamic Type, which no earlier epic checked),
     README features, `graphify update . --force` if anything was deleted, close this epic's boxes with hashes.
+
+## Status (2026-12-17)
+
+- Done on `feature/products-board`: 0a, 0d, kit steps 1–3 (`5cc606f`: `ProductRowLine`, `ProductRowState.top/.rail`,
+  `BranchStockLine`; 19 tests). Ops asked (facets, `typicalOnHand`) by message to farmacia-ops.
+- Next: 0b screenshots + 0c gap script, then kit steps 4–5 (pager, "N más fuera de"), then row UI (step 8) which also
+  needs the app-side mapping from `Product` + `ExpiringProduct` batches to `ProductRowFacts`.
+- Kit suite: all pass except `PhotoTextTests` / `LotTextReaderTests`, which fail in this sandbox (Vision/ML runtime
+  `e5rtError`), same with and without this branch's files.
 
 ## Step 0d result (farmacia-ops read 2026-12-17)
 
