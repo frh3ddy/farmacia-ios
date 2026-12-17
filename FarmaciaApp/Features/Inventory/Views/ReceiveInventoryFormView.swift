@@ -367,7 +367,7 @@ struct ReceiveInventoryFormView: View {
         if recentReceiving != nil || note != nil || countWarning != nil {
             VStack(alignment: .leading, spacing: DS.Space.s2) {
                 if let recentReceiving {
-                    repeatCard(recentReceiving)
+                    repeatCard(recentReceiving, showsVer: true)
                 } else if let note {
                     repeatCard(RepeatNote(title: note, detail: nil))
                 }
@@ -383,7 +383,8 @@ struct ReceiveInventoryFormView: View {
     }
 
     /// The board's warm card: a bold title, a quieter line under it.
-    private func repeatCard(_ note: RepeatNote) -> some View {
+    /// "Ver" opens this product's activity (its receivings are the evidence for "revisa que no sea la misma entrega").
+    private func repeatCard(_ note: RepeatNote, showsVer: Bool = false) -> some View {
         HStack(alignment: .top, spacing: DS.Space.s3) {
             Image(systemName: "info.circle.fill")
                 .foregroundStyle(Color.blue)
@@ -395,6 +396,14 @@ struct ReceiveInventoryFormView: View {
                     Text(detail)
                         .font(.footnote)
                         .foregroundStyle(Color.ds.ink2)
+                }
+            }
+            if showsVer, let locationId = authManager.currentLocation?.id {
+                Spacer(minLength: 0)
+                NavigationLink {
+                    ProductActivityLoader(product: product, locationId: locationId)
+                } label: {
+                    Text("Ver").font(.subheadline.weight(.semibold)).foregroundStyle(Color.blue)
                 }
             }
         }
@@ -958,6 +967,18 @@ struct ReceiveInventoryFormView: View {
 
 /// GET /inventory/receive/product/:id, newest first (every store for the owner):
 /// whether each had an expiry, and when, where and how many for the repeat warning.
+/// The product's activity screen, loaded on demand (the form only keeps the few receiving fields it needs).
+private struct ProductActivityLoader: View {
+    let product: Product
+    let locationId: String
+    @StateObject private var activity = ProductActivityViewModel()
+
+    var body: some View {
+        ProductActivityFullView(product: product, receivings: activity.receivings, adjustments: activity.adjustments)
+            .task { await activity.loadActivity(productId: product.id, locationId: locationId) }
+    }
+}
+
 private struct ReceivingHistoryResponse: Decodable {
     /// Only what's used: one row that fails to decode drops the whole history.
     struct Row: Decodable {
