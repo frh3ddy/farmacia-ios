@@ -44,6 +44,10 @@
 		60F1A074105F42A169FD4F72 /* ProductActivityModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE1BABB646D2A0D186E009DB /* ProductActivityModels.swift */; };
 		6251561FA87E93ECDA322277 /* ProductRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B554D9AF0B85104FDC78630 /* ProductRow.swift */; };
 		1CC8E0BA2B6C4966B77D1951 /* ProductCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C003E1536E46E7A7E549C6 /* ProductCard.swift */; };
+		583C96DD4B9EA54BBF46051D /* ProductFiltersSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 621BE99B1DBD75734A79AB20 /* ProductFiltersSheet.swift */; };
+		6F022332B7DE38148E8BF587 /* ProductsSearchBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 925F667C1A17198917A38720 /* ProductsSearchBar.swift */; };
+		7F2FD5CC1752487F4794C27C /* ProductFacetsModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 746D1B829B60A2D288578F80 /* ProductFacetsModel.swift */; };
+		6E1CFA449E6788E5B0BB8C9A /* ProductBoardRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9D076066E08A4A79F6F8F8F /* ProductBoardRow.swift */; };
 		9E25ADFE9081EC5831439365 /* ExpiringProductsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F15BF3D21F89E5EBF003160 /* ExpiringProductsViewModel.swift */; };
 		A72617238F43931DC3C57629 /* EditPriceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 551F6878C658EA6406F8A5A7 /* EditPriceView.swift */; };
 		E5D7A0010000000000000001 /* EditProductView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5D7A0010000000000000002 /* EditProductView.swift */; };
@@ -199,6 +203,10 @@
 		37E697412F3408EF00F6CB5D /* Setup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Setup.swift; sourceTree = "<group>"; };
 		3B554D9AF0B85104FDC78630 /* ProductRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductRow.swift; sourceTree = "<group>"; };
 		D0C003E1536E46E7A7E549C6 /* ProductCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductCard.swift; sourceTree = "<group>"; };
+		621BE99B1DBD75734A79AB20 /* ProductFiltersSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductFiltersSheet.swift; sourceTree = "<group>"; };
+		925F667C1A17198917A38720 /* ProductsSearchBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductsSearchBar.swift; sourceTree = "<group>"; };
+		746D1B829B60A2D288578F80 /* ProductFacetsModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductFacetsModel.swift; sourceTree = "<group>"; };
+		C9D076066E08A4A79F6F8F8F /* ProductBoardRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductBoardRow.swift; sourceTree = "<group>"; };
 		551F6878C658EA6406F8A5A7 /* EditPriceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditPriceView.swift; sourceTree = "<group>"; };
 		E5D7A0010000000000000002 /* EditProductView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditProductView.swift; sourceTree = "<group>"; };
 		E5D7A0040000000000000002 /* EditBarcodesSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditBarcodesSection.swift; sourceTree = "<group>"; };
@@ -409,6 +417,10 @@
 				DD00000200000010 /* ScanFlowSheet.swift */,
 				3B554D9AF0B85104FDC78630 /* ProductRow.swift */,
 				D0C003E1536E46E7A7E549C6 /* ProductCard.swift */,
+				621BE99B1DBD75734A79AB20 /* ProductFiltersSheet.swift */,
+				925F667C1A17198917A38720 /* ProductsSearchBar.swift */,
+				746D1B829B60A2D288578F80 /* ProductFacetsModel.swift */,
+				C9D076066E08A4A79F6F8F8F /* ProductBoardRow.swift */,
 				67DB948B9C5055D67639955A /* ProductsViewModel.swift */,
 				2F07F452947561CD91FFF44E /* ProductsAgingViewModel.swift */,
 				0F15BF3D21F89E5EBF003160 /* ExpiringProductsViewModel.swift */,
@@ -847,6 +859,10 @@
 				DD00000100000010 /* ScanFlowSheet.swift in Sources */,
 				6251561FA87E93ECDA322277 /* ProductRow.swift in Sources */,
 				1CC8E0BA2B6C4966B77D1951 /* ProductCard.swift in Sources */,
+				583C96DD4B9EA54BBF46051D /* ProductFiltersSheet.swift in Sources */,
+				6F022332B7DE38148E8BF587 /* ProductsSearchBar.swift in Sources */,
+				7F2FD5CC1752487F4794C27C /* ProductFacetsModel.swift in Sources */,
+				6E1CFA449E6788E5B0BB8C9A /* ProductBoardRow.swift in Sources */,
 				ED472745D3529AF20E11A7A3 /* ProductsViewModel.swift in Sources */,
 				F54D97249C9261EDD5DE1FF9 /* ProductsAgingViewModel.swift in Sources */,
 				9E25ADFE9081EC5831439365 /* ExpiringProductsViewModel.swift in Sources */,

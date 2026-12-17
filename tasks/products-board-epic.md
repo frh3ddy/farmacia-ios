@@ -101,6 +101,11 @@ Red first for each; first test named.
 - Kit suite: all pass except `PhotoTextTests` / `LotTextReaderTests`, which fail in this sandbox (Vision/ML runtime
   `e5rtError`), same with and without this branch's files.
 
+- Board rebuild (`53e7b8e` + project-file registration): header with search + filter icon + active pills, start screen (Recientes,
+  categories grid, Ver todo), `ProductBoardRow` (photo, tags, bold barcode tail, branch stock, price/costo, rail), Filtros sheet
+  (state list with counts, category, subcategory, supplier). Seen on screen as owner: start screen, categories grid, Filtros sheet.
+  Open: attributes (needs repeated `attr` in APIClient), Vencidos state, "N más fuera de", quick sheet, cashier/Noche/SE checks.
+
 ## Correction (2026-12-17, after Fredy's board screenshots)
 
 I built the row lines on top of the **existing** screen (chips bar, Tarjetas / Lista toggle, `ProductRow`/`ProductCard`).
@@ -124,8 +129,10 @@ What stays valid: the kit rules (`ProductRowLine`, `ProductRowFactsBuilder`, `Pr
 `ProductPager`, `OutsideChipNote`) were ported from the board's script. What was wrong: the UI on top of them. Row
 lines on `ProductCard` / the chip bar are a stopgap, not the board.
 
-Open decision: the Tarjetas / Lista toggle comes from `product-cards-epic.md` (Fredy's earlier call) and the board has
-neither. Follow the board, or keep the toggle?
+**Fredy decided (2026-12-17): follow the board** — no Tarjetas / Lista toggle (supersedes `product-cards-epic.md`'s
+layout switch) and no chip bar; **the row shows the product photo where the board draws the letter tile** (letter
+tile only when there is no photo). Build order: (1) header + start screen + new row, (2) Filtros sheet on the ops
+facets, (3) quick sheet.
 
 ## Step 0d result (farmacia-ops read 2026-12-17)
 
