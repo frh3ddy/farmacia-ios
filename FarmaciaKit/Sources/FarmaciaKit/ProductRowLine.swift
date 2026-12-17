@@ -20,6 +20,8 @@ public struct ProductRowFacts: Sendable, Equatable {
     public var price: Double
     public var cost: Double?
     public var expiredUnits: Int
+    /// What the expired lots cost, lot by lot; nil without lot costs (then units × the average cost).
+    public var expiredCost: Double?
     public var soonDays: Int?
     public var soonUnits: Int
     public var daysAtZero: Int?
@@ -35,7 +37,7 @@ public struct ProductRowFacts: Sendable, Equatable {
     public var pauseReason: String?
 
     public init(
-        stock: Int, price: Double, cost: Double?, expiredUnits: Int = 0, soonDays: Int? = nil, soonUnits: Int = 0,
+        stock: Int, price: Double, cost: Double?, expiredUnits: Int = 0, expiredCost: Double? = nil, soonDays: Int? = nil, soonUnits: Int = 0,
         daysAtZero: Int? = nil, alertsWhenOut: Bool = true, lostSales: Double? = nil, lostUnits: Double? = nil,
         coverDays: Int? = nil, typicalStock: Int? = nil, daysIdle: Int? = nil, marginPercent: Int? = nil,
         pauseReason: String? = nil
@@ -44,6 +46,7 @@ public struct ProductRowFacts: Sendable, Equatable {
         self.price = price
         self.cost = cost
         self.expiredUnits = expiredUnits
+        self.expiredCost = expiredCost
         self.soonDays = soonDays
         self.soonUnits = soonUnits
         self.daysAtZero = daysAtZero
@@ -106,8 +109,8 @@ public enum ProductRowLine {
     public static func context(_ state: ProductRowState?, _ f: ProductRowFacts, canViewCosts: Bool) -> RowContext? {
         switch state {
         case .vencidos:
-            if canViewCosts, let cost = f.cost {
-                return .init(text: "\(ReportFormat.currency(Double(f.expiredUnits) * cost)) a costo · no vendibles", tone: .critical)
+            if canViewCosts, let total = f.expiredCost ?? f.cost.map({ Double(f.expiredUnits) * $0 }) {
+                return .init(text: "\(ReportFormat.currency(total)) a costo · no vendibles", tone: .critical)
             }
             return .init(text: "No vendibles · regístralos como merma", tone: .critical)
         case .porVencer:

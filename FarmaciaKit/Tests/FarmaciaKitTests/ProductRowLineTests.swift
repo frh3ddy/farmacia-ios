@@ -92,3 +92,10 @@ struct ProductRowLineTests {
         #expect(ProductRowLine.context(nil, f, canViewCosts: true) == nil)
     }
 }
+
+extension ProductRowLineTests {
+    @Test func expiredContextPrefersTheLotsOwnCost() {
+        let f = ProductRowFacts(stock: 5, price: 75, cost: 41, expiredUnits: 3, expiredCost: 130)
+        #expect(ProductRowLine.context(.vencidos, f, canViewCosts: true)?.text == "$130.00 a costo · no vendibles")
+    }
+}
