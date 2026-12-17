@@ -56,7 +56,7 @@ private enum ProductsSheet: Identifiable {
 // Search-first (ProductsScreen): staff search or scan, they don't scroll the
 // catalog. The start screen shows the chips with counts and the products opened
 // recently on this phone; a chip opens its short list; Ver todo opens the full
-// catalog with its sort options and layout switch.
+// catalog with its sort options.
 
 struct ProductsView: View {
     @EnvironmentObject var authManager: AuthManager
@@ -69,7 +69,9 @@ struct ProductsView: View {
     /// nil: the start screen. `.all` is Ver todo (the full catalog).
     @State private var activeFilter: ProductFilter?
     @State private var sortOption: ProductSortOption = .name
-    @AppStorage("productsLayout") private var layout: ProductsLayout = .cards
+    @State private var facets = FacetSelection()
+    @State private var showFilters = false
+    @StateObject private var startFacets = ProductFacetsModel()
 
     // A scanned product opens here (the scan flow closes its sheet first)
     @State private var scannedProduct: Product? = nil
@@ -115,7 +117,8 @@ struct ProductsView: View {
                 locationId: locationId,
                 search: searchText,
                 filter: activeFilter.map { .coerced($0, canViewCosts: authManager.canViewCosts, showsPaused: true,
-                                                    showsArchived: authManager.isOwner) }
+                                                    showsArchived: authManager.isOwner) },
+                facets: facets
             ),
             refresh: refreshTrigger
         )
@@ -218,7 +221,6 @@ struct ProductsView: View {
                     }
                 }
             }
-            .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Nombre, SKU o últimos dígitos")
             .onChange(of: sortOption) { _, newSort in
                 viewModel.setSort(newSort)
             }
@@ -275,6 +277,20 @@ struct ProductsView: View {
                     )
                 }
             }
+            .sheet(isPresented: $showFilters) {
+                ProductFiltersSheet(
+                    storeName: StoreShortName.of(authManager.currentLocation?.name ?? "la sucursal"),
+                    states: ProductFilter.stateList(canViewCosts: authManager.canViewCosts,
+                                                    showsPaused: viewModel.counts.paused != nil,
+                                                    showsArchived: authManager.isOwner),
+                    stateCount: { filterCount(for: $0) },
+                    locationId: authManager.currentLocation?.id,
+                    search: searchText,
+                    filter: $activeFilter,
+                    facetSelection: $facets)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+            }
             .navigationDestination(isPresented: $navigateToScannedProduct) {
                 if let product = scannedProduct {
                     ProductDetailView(
@@ -298,6 +314,8 @@ struct ProductsView: View {
                 // Nothing from the previous store (or role) shows while this one loads.
                 agingViewModel.reset()
                 expiringViewModel.reset()
+                startFacets.reset()
+                facets = FacetSelection()
             }
             .task(id: authManager.currentLocation?.id) {
                 await loadAgingData()
@@ -368,9 +386,7 @@ struct ProductsView: View {
     
     private var productsList: some View {
         List {
-            if !isSearching {
-                chipsSection(showsLayout: true)
-            }
+            headerSection
 
             // Products Section
             Section {
@@ -409,23 +425,9 @@ struct ProductsView: View {
                                 NavigationLink {
                                     productDetail(product)
                                 } label: {
-                                    switch layout {
-                                    case .cards:
-                                        ProductCard(
-                                            product: product,
-                                            riskLevel: agingViewModel.productRiskLevels[product.id],
-                                            canViewCosts: authManager.canViewCosts,
-                                            lines: rowLines(for: product)
-                                        )
-                                    case .list:
-                                        ProductRow(
-                                            product: product,
-                                            riskLevel: agingViewModel.productRiskLevels[product.id],
-                                            showsMargin: authManager.canViewCosts,
-                                            lines: rowLines(for: product)
-                                        )
-                                    }
+                                    boardRow(product)
                                 }
+                                .listRowInsets(EdgeInsets())
                             }
                         }
                         .onAppear {
@@ -479,46 +481,153 @@ struct ProductsView: View {
             }
         }
         .listStyle(.insetGrouped)
-        // insetGrouped adds its own gap between Sections on top of row insets —
-        // that's what was creating the large empty band above the product
-        // cards. Compact it so the info block sits close to the list.
         .listSectionSpacing(.compact)
-        // Cards: a gap between rows, so each product sits in its own rounded cell.
-        .listRowSpacing(layout == .cards ? DS.Spacing.m : nil)
+        .scrollContentBackground(.hidden)
+        .background(Color.ds.paper)
     }
 
     // MARK: - Start Screen
-    // No search, no chip: the chips with counts and the products opened recently on
-    // this phone (from the cache, so it works offline). No list request.
+    // No search, no state: the products opened recently on this phone (from the cache, so it works
+    // offline), the categories to explore, and Ver todo. No list request.
 
     private var homeList: some View {
         List {
-            chipsSection(showsLayout: false)
+            headerSection
 
-            Section("Recientes") {
+            Section {
                 if viewModel.recents.isEmpty {
                     Text("Busca o escanea un producto. Los que abras aparecerán aquí.")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.ds.muted)
                 } else {
                     ForEach(viewModel.recents) { product in
                         NavigationLink {
                             productDetail(product)
                         } label: {
-                            ProductRow(
-                                product: product,
-                                riskLevel: agingViewModel.productRiskLevels[product.id],
-                                showsMargin: authManager.canViewCosts
-                            )
+                            boardRow(product)
                         }
+                        .listRowInsets(EdgeInsets())
                     }
                 }
+            } header: {
+                CapLabel("Recientes")
             }
+
+            categoriesSection
+            verTodoRow
         }
         .listStyle(.insetGrouped)
         .listSectionSpacing(.compact)
+        .scrollContentBackground(.hidden)
+        .background(Color.ds.paper)
         // Coming back from a product: it's now the most recent.
         .onAppear { viewModel.refreshRecents() }
+        .task(id: authManager.currentLocation?.id) {
+            await startFacets.load(locationId: authManager.currentLocation?.id, search: "", filter: nil, selection: FacetSelection())
+        }
+    }
+
+    // MARK: - Board header: search, filters, active pills
+
+    private var activeStateFilter: ProductFilter? {
+        activeFilter.flatMap { $0 == .all ? nil : $0 }
+    }
+
+    private var activeFilterCount: Int {
+        (activeStateFilter == nil ? 0 : 1) + (facets.categoryId == nil ? 0 : 1) + (facets.supplierId == nil ? 0 : 1)
+    }
+
+    private var headerSection: some View {
+        Section {
+            VStack(alignment: .leading, spacing: DS.Space.s5) {
+                ProductsSearchBar(text: $searchText, activeFilters: activeFilterCount) { showFilters = true }
+                if activeFilter != nil || !facets.isEmpty {
+                    activePills
+                }
+                if let summary = viewModel.syncSummary {
+                    statsRow(summary)
+                }
+                if viewModel.counts.local > 0 {
+                    localSyncRow
+                }
+            }
+        }
+        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+        .listRowBackground(Color.clear)
+    }
+
+    private var activePills: some View {
+        FlowLayout(spacing: DS.Space.s3) {
+            if let state = activeStateFilter {
+                ActiveFilterPill(title: state.boardTitle) { activeFilter = nil }
+            } else if activeFilter == .all {
+                ActiveFilterPill(title: "Todo el catálogo", showsDot: false) { activeFilter = nil }
+            }
+            if let id = facets.categoryId {
+                ActiveFilterPill(title: startFacets.facets?.categories.first { $0.id == id }?.name ?? "Categoría",
+                                 showsDot: false) { facets = FacetSelection(supplierId: facets.supplierId) }
+            }
+            if facets.supplierId != nil {
+                ActiveFilterPill(title: "Proveedor", showsDot: false) { facets.supplierId = nil }
+            }
+        }
+    }
+
+    private var categoriesSection: some View {
+        Section {
+            if let categories = startFacets.facets?.categories, !categories.isEmpty {
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: DS.Space.s4), GridItem(.flexible())], spacing: DS.Space.s4) {
+                    ForEach(categories) { category in
+                        Button {
+                            facets.selectCategory(category.id)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(category.name).font(.headline.weight(.medium)).foregroundStyle(Color.ds.ink)
+                                Text("\(category.count) producto\(category.count == 1 ? "" : "s")")
+                                    .font(.subheadline).foregroundStyle(Color.ds.muted)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+                            .padding(.horizontal, DS.Space.s5)
+                            .dsCardBackground()
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .listRowInsets(EdgeInsets(top: DS.Space.s3, leading: 16, bottom: DS.Space.s3, trailing: 16))
+                .listRowBackground(Color.clear)
+            }
+        } header: {
+            if startFacets.facets?.categories.isEmpty == false { CapLabel("Explorar por categoría") }
+        }
+    }
+
+    private var verTodoRow: some View {
+        Section {
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) { activeFilter = .all }
+            } label: {
+                let total = viewModel.counts.total
+                HStack(spacing: DS.Space.s3) {
+                    Text(total > 0 ? "Ver todo el catálogo · \(total.formatted())" : "Ver todo el catálogo")
+                    Image(systemName: "chevron.right").font(.caption.weight(.semibold))
+                }
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.ds.ink)
+                .frame(maxWidth: .infinity, minHeight: DS.minTapSize)
+            }
+            .listRowBackground(Color.clear)
+        }
+    }
+
+    /// A product as the board draws it. The headline and context lines show only once a state is chosen.
+    private func boardRow(_ product: Product) -> some View {
+        ProductBoardRow(
+            product: product,
+            storeName: StoreShortName.of(authManager.currentLocation?.name ?? ""),
+            canViewCosts: authManager.canViewCosts,
+            lines: rowLines(for: product),
+            showsStateLines: activeStateFilter != nil)
     }
 
     private func productDetail(_ product: Product) -> some View {
@@ -536,7 +645,7 @@ struct ProductsView: View {
     /// catalog (and the phone's cache) with the next sync.
     private func archivedRow(_ product: Product) -> some View {
         HStack {
-            ProductRow(product: product, showsMargin: authManager.canViewCosts)
+            boardRow(product)
             Button("Desarchivar") {
                 Task { await viewModel.unarchive(product) }
             }
@@ -568,108 +677,6 @@ struct ProductsView: View {
     // Compact single-row chips — this is the only "attention" surface left in
     // the list body (each chip's badge count/color mirrors what a separate
     // attention banner used to spell out). Dashboard owns cross-tab alerting.
-
-    /// Chips, stats, the local-sync row and Ver todo share one Section —
-    /// insetGrouped List style adds its own gap *between* Sections, so
-    /// splitting these into separate Sections was stacking that gap.
-    private func chipsSection(showsLayout: Bool) -> some View {
-        Section {
-            VStack(alignment: .leading, spacing: 0) {
-                if showsLayout {
-                    Picker("Vista", selection: $layout) {
-                        ForEach(ProductsLayout.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    .padding(.bottom, DS.Spacing.m)
-                }
-
-                filterChips
-                    .padding(.bottom, DS.Spacing.s)
-
-                verTodoButton
-                    .padding(.bottom, DS.Spacing.xs)
-
-                if let summary = viewModel.syncSummary {
-                    statsRow(summary)
-                }
-
-                if viewModel.counts.local > 0 {
-                    localSyncRow
-                        .padding(.top, 6)
-                }
-            }
-        }
-        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
-        .listRowBackground(Color.clear)
-    }
-
-    /// Opens the full catalog (rare: shelf counts); tapping again goes back to the start screen.
-    private var verTodoButton: some View {
-        let showsAll = activeFilter == .all
-        let total = viewModel.counts.total
-        return Button {
-            withAnimation(.easeInOut(duration: 0.2)) {
-                activeFilter = showsAll ? nil : .all
-            }
-        } label: {
-            Label(showsAll ? "Ocultar lista completa" : (total > 0 ? "Ver todo (\(total))" : "Ver todo"),
-                  systemImage: showsAll ? "chevron.up" : "list.bullet")
-                .font(.subheadline)
-                .frame(minHeight: DS.minTapSize)
-        }
-        .buttonStyle(.borderless)
-    }
-
-    private var filterChips: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                ForEach(ProductFilter.chips(canViewCosts: authManager.canViewCosts,
-                                            showsPaused: viewModel.counts.paused != nil,
-                                            showsArchived: authManager.isOwner), id: \.self) { filter in
-                    filterChip(filter)
-                }
-            }
-            .padding(.vertical, DS.Spacing.xxs)
-        }
-    }
-
-    private func filterChip(_ filter: ProductFilter) -> some View {
-        let isActive = activeFilter == filter
-        let count = filterCount(for: filter)
-
-        return Button {
-            // Tapping the open chip again goes back to the start screen.
-            withAnimation(.easeInOut(duration: 0.2)) {
-                activeFilter = isActive ? nil : filter
-            }
-        } label: {
-            HStack(spacing: DS.Spacing.xs) {
-                Image(systemName: filter.icon)
-                Text(filter.rawValue)
-                    .fontWeight(.medium)
-
-                if filter.showsCount {
-                    Text(count.map(String.init) ?? "—")
-                        .fontWeight(.bold)
-                        .padding(.horizontal, DS.Spacing.xs)
-                        .padding(.vertical, 1)
-                        .background(
-                            isActive ? Color.white.opacity(0.3) : filter.tone.color.opacity(0.15),
-                            in: .rect(cornerRadius: DS.Radius.s)
-                        )
-                }
-            }
-            .font(.caption2)
-            .padding(.horizontal, 9)
-            .padding(.vertical, 5)
-            .background(isActive ? filter.tone.color : Color(.systemGray6), in: .capsule)
-            .foregroundStyle(isActive ? Color.white : Color.primary)
-            // Looks compact; still a full-size tap target.
-            .frame(minHeight: DS.minTapSize)
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-    }
 
     /// nil while the chip's ids or counts are loading or failed to load (shown as "—").
     private func filterCount(for filter: ProductFilter) -> Int? {

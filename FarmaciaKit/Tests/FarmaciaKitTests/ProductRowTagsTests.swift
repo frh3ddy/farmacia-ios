@@ -44,3 +44,20 @@ struct BarcodeTailTests {
         #expect(BarcodeTail.split("1234") == BarcodeTail(head: "", tail: "1234"))
     }
 }
+
+struct StoreShortNameTests {
+    @Test func dropsTheLeadingFarmacia() {
+        #expect(StoreShortName.of("Farmacia Lolita") == "Lolita")
+        #expect(StoreShortName.of("farmacia dev ops") == "dev ops")
+    }
+
+    @Test func otherNamesStayAsTheyAre() {
+        #expect(StoreShortName.of("Oriente") == "Oriente")
+        #expect(StoreShortName.of("Oriente local") == "Oriente local")
+    }
+
+    @Test func aNameThatIsOnlyFarmaciaIsKept() {
+        #expect(StoreShortName.of("Farmacia") == "Farmacia")
+        #expect(StoreShortName.of("  ") == "")
+    }
+}

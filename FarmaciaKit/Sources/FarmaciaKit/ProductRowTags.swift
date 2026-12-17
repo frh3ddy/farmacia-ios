@@ -66,3 +66,14 @@ public struct BarcodeTail: Equatable, Sendable {
         BarcodeTail(head: String(code.dropLast(tailLength)), tail: String(code.suffix(tailLength)))
     }
 }
+
+/// The store's name as a row's code line shows it: "Farmacia Lolita" → "Lolita", "Oriente" stays.
+public enum StoreShortName {
+    public static func of(_ name: String) -> String {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let prefix = "farmacia "
+        guard trimmed.lowercased().hasPrefix(prefix) else { return trimmed }
+        let rest = trimmed.dropFirst(prefix.count).trimmingCharacters(in: .whitespaces)
+        return rest.isEmpty ? trimmed : rest
+    }
+}
