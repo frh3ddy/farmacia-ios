@@ -12,6 +12,8 @@ struct ProductCard: View {
     var riskLevel: InventoryRiskLevel? = nil
     /// Pass `authManager.canViewCosts`. Off unless asked, like `ProductRow.showsMargin`.
     var canViewCosts = false
+    /// The board's row lines when the product is in a state (see `ProductRow.lines`); nil keeps the plain card.
+    var lines: RowLines? = nil
 
     private static let imageSize: CGFloat = 64
 
@@ -32,13 +34,31 @@ struct ProductCard: View {
                         .font(.headline)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
+                    if let lines { stateLine(lines) }
                 }
             }
             Divider()
             ProductCardFigures(figures: figureList(figures))
         }
         .padding(.vertical, DS.Spacing.xs)
+        .overlay(alignment: .leading) {
+            if let rail = lines?.rail {
+                Rectangle().fill(rail.color).frame(width: 3)
+                    .padding(.leading, -DS.Spacing.l)
+            }
+        }
         .accessibilityElement(children: .combine)
+    }
+
+    /// "11 d en cero · Venta perdida $42.17 · ≈3 uds", the headline first, in the state's tone.
+    private func stateLine(_ lines: RowLines) -> some View {
+        let headline = [lines.headline.big, lines.headline.unit].filter { !$0.isEmpty }.joined(separator: " ")
+        let text = [lines.headline.tone == .neutral ? nil : headline, lines.context?.text]
+            .compactMap { $0 }.joined(separator: " · ")
+        return Text(text)
+            .font(.caption.weight(.medium))
+            .foregroundStyle((lines.context?.tone ?? lines.headline.tone) == .neutral
+                             ? Color.secondary : (lines.context?.tone ?? lines.headline.tone).color)
     }
 
     // MARK: Header

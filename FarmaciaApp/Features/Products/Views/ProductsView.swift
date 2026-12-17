@@ -414,7 +414,8 @@ struct ProductsView: View {
                                         ProductCard(
                                             product: product,
                                             riskLevel: agingViewModel.productRiskLevels[product.id],
-                                            canViewCosts: authManager.canViewCosts
+                                            canViewCosts: authManager.canViewCosts,
+                                            lines: rowLines(for: product)
                                         )
                                     case .list:
                                         ProductRow(

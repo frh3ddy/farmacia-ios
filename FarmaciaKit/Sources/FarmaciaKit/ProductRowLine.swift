@@ -114,7 +114,7 @@ public enum ProductRowLine {
             }
             return .init(text: "No vendibles · regístralos como merma", tone: .critical)
         case .porVencer:
-            return .init(text: "\(units(f.soonUnits)) vencen en \(f.soonDays ?? 0) d", tone: .caution)
+            return .init(text: "\(units(f.soonUnits)) \(f.soonUnits == 1 ? "vence" : "vencen") en \(f.soonDays ?? 0) d", tone: .caution)
         case .sinExistencia:
             guard f.alertsWhenOut, let lost = f.lostSales else {
                 return .init(text: "Se vende poco · no alerta", tone: .neutral)

@@ -126,3 +126,10 @@ extension ProductRowLineTests {
         #expect(ProductRowLine.lines(.sinExistencia, alerting, canViewCosts: false)?.rail == .critical)
     }
 }
+
+extension ProductRowLineTests {
+    @Test func oneSoonUnitExpiresInTheSingular() {
+        let f = ProductRowFacts(stock: 1, price: 150, cost: 76, soonDays: 15, soonUnits: 1)
+        #expect(ProductRowLine.context(.porVencer, f, canViewCosts: true)?.text == "1 ud vence en 15 d")
+    }
+}
