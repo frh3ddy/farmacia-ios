@@ -404,6 +404,7 @@ struct ReceiveInventoryFormView: View {
                     ProductActivityLoader(product: product, locationId: locationId)
                 } label: {
                     Text("Ver").font(.subheadline.weight(.semibold)).foregroundStyle(Color.blue)
+                        .frame(minWidth: 44, minHeight: 44).contentShape(.rect)
                 }
             }
         }
@@ -965,8 +966,6 @@ struct ReceiveInventoryFormView: View {
     }
 }
 
-/// GET /inventory/receive/product/:id, newest first (every store for the owner):
-/// whether each had an expiry, and when, where and how many for the repeat warning.
 /// The product's activity screen, loaded on demand (the form only keeps the few receiving fields it needs).
 private struct ProductActivityLoader: View {
     let product: Product
@@ -979,6 +978,8 @@ private struct ProductActivityLoader: View {
     }
 }
 
+/// GET /inventory/receive/product/:id, newest first (every store for the owner):
+/// whether each had an expiry, and when, where and how many for the repeat warning.
 private struct ReceivingHistoryResponse: Decodable {
     /// Only what's used: one row that fails to decode drops the whole history.
     struct Row: Decodable {

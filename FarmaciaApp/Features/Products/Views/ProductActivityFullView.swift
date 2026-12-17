@@ -81,7 +81,7 @@ struct ProductActivityFullView: View {
                 }
             }
         }
-        .navigationTitle("\(product.displayName) Activity")
+        .navigationTitle("Actividad de \(product.displayName)")
         .navigationBarTitleDisplayMode(.inline)
         .alert("Square", isPresented: $showSyncRetryMessage) {
             Button("OK", role: .cancel) {}
