@@ -112,6 +112,18 @@ Red first for each; first test named.
 - Chip names on the board differ from the app: "Sin existencia" (app: Sin Stock), "Sin venta en 90 días" (En Riesgo),
   and a separate **Vencidos** chip the app doesn't have. Cashier rows show "Venta perdida $" (no cost) on Sin existencia.
 
+## Ops contract (agreed 2026-12-17, farmacia-ops builds it; not in prod yet)
+
+- `GET /products` + optional `categoryId` (includes subcategories), `subcategoryId`, `supplierId` (owner / manager /
+  accountant; cashier 403 `SUPPLIER_FORBIDDEN`), repeatable `attr=Key:Value` (same key ORed, different keys ANDed).
+  All ANDed with search / filter / location. Unknown ids → empty list.
+- `GET /products/facets?locationId&search&filter&…` → `{ data: { categories: [{id,name,count,subcategories}],
+  suppliers: [{id,name,count}], attributes: [{key, values: [{value,count}]}] } }`. Counts honor the *other* active
+  facets, only count > 0; `suppliers` omitted for cashier. Matches the board's own counting.
+- `StockAlert.typicalOnHand: number | null` → "Quedan N · normalmente tienes M".
+- No `filter=expired`: Vencidos / Por vencer stay app-side.
+- Kit side (step 6) starts when ops says it's testable locally.
+
 ## Gaps list
 
 Filled by step 0c.
