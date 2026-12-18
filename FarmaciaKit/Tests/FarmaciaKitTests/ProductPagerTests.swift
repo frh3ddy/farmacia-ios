@@ -50,3 +50,20 @@ struct OutsideChipNoteTests {
         #expect(OutsideChipNote.make(search: "suero", chipLabel: nil, matchesWithoutChip: 9, matchesWithChip: 2) == nil)
     }
 }
+
+struct StorePaceTests {
+    @Test func usualAndMonthlyForTheCurrentStore() {
+        #expect(StorePace.text(typical: 20, perDay: 0.57) == "normalmente 20 · 17/mes")
+    }
+
+    @Test func onlyWhatIsKnown() {
+        #expect(StorePace.text(typical: 20, perDay: nil) == "normalmente 20")
+        #expect(StorePace.text(typical: nil, perDay: 0.57) == "17/mes")
+    }
+
+    @Test func nothingKnownOrNoSales() {
+        #expect(StorePace.text(typical: nil, perDay: nil) == nil)
+        #expect(StorePace.text(typical: nil, perDay: 0) == nil)
+        #expect(StorePace.text(typical: 0, perDay: 0.01) == nil)
+    }
+}

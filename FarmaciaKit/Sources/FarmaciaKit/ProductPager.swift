@@ -42,3 +42,13 @@ public enum OutsideChipNote {
         return hidden > 0 ? "\(hidden) más fuera de \(chipLabel)" : nil
     }
 }
+
+/// The quick sheet's pace line under a store: "normalmente 20 · 17/mes". Only what the server knows.
+public enum StorePace {
+    public static func text(typical: Int?, perDay: Double?) -> String? {
+        var parts: [String] = []
+        if let typical, typical > 0 { parts.append("normalmente \(typical)") }
+        if let perDay, Int((perDay * 30).rounded()) > 0 { parts.append("\(Int((perDay * 30).rounded()))/mes") }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+}

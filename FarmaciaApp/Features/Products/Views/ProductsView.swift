@@ -71,6 +71,12 @@ struct ProductsView: View {
     @State private var sortOption: ProductSortOption = .name
     @State private var facets = FacetSelection()
     @State private var showFilters = false
+    // The quick sheet: the list it pages through (frozen when opened), the product on it, its detent,
+    // and the product to push once it has closed ("Abrir producto completo").
+    @State private var quickList: [Product] = []
+    @State private var quickId: String?
+    @State private var quickDetent: PresentationDetent = .medium
+    @State private var fullProduct: Product?
     @StateObject private var startFacets = ProductFacetsModel()
 
     // A scanned product opens here (the scan flow closes its sheet first)
@@ -277,6 +283,23 @@ struct ProductsView: View {
                     )
                 }
             }
+            .sheet(isPresented: Binding(get: { quickId != nil }, set: { if !$0 { quickId = nil } })) {
+                ProductQuickSheet(
+                    products: quickList,
+                    selection: $quickId,
+                    detent: $quickDetent,
+                    storeName: StoreShortName.of(authManager.currentLocation?.name ?? ""),
+                    currentLocationId: authManager.currentLocation?.id,
+                    canViewCosts: authManager.canViewCosts,
+                    onOpenFull: { product in
+                        quickId = nil
+                        Task { try? await Task.sleep(for: .milliseconds(350)); fullProduct = product }
+                    })
+                .presentationDetents([.medium, .large], selection: $quickDetent)
+                .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+                .presentationDragIndicator(.visible)
+            }
+            .navigationDestination(item: $fullProduct) { productDetail($0) }
             .sheet(isPresented: $showFilters) {
                 ProductFiltersSheet(
                     storeName: StoreShortName.of(authManager.currentLocation?.name ?? "la sucursal"),
@@ -422,11 +445,10 @@ struct ProductsView: View {
                             if activeFilter == .archived {
                                 archivedRow(product)
                             } else {
-                                NavigationLink {
-                                    productDetail(product)
-                                } label: {
+                                Button { openQuick(product, in: viewModel.filteredProducts) } label: {
                                     boardRow(product)
                                 }
+                                .buttonStyle(.plain)
                                 .listRowInsets(EdgeInsets())
                             }
                         }
@@ -501,11 +523,10 @@ struct ProductsView: View {
                         .foregroundStyle(Color.ds.muted)
                 } else {
                     ForEach(viewModel.recents) { product in
-                        NavigationLink {
-                            productDetail(product)
-                        } label: {
+                        Button { openQuick(product, in: viewModel.recents) } label: {
                             boardRow(product)
                         }
+                        .buttonStyle(.plain)
                         .listRowInsets(EdgeInsets())
                     }
                 }
@@ -628,6 +649,12 @@ struct ProductsView: View {
             canViewCosts: authManager.canViewCosts,
             lines: rowLines(for: product),
             showsStateLines: activeStateFilter != nil)
+    }
+
+    private func openQuick(_ product: Product, in list: [Product]) {
+        quickList = list
+        quickDetent = .medium
+        quickId = product.id
     }
 
     private func productDetail(_ product: Product) -> some View {

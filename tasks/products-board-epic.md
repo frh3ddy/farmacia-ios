@@ -78,7 +78,7 @@ Red first for each; first test named.
 
 8. [ ] `ProductRow` / `ProductCard`: headline right, context line, rail, branch line from steps 1–3. Dynamic Type
    (headline wraps below the name at accessibility sizes). Smoke: each chip as owner and cashier vs its PNG.
-9. [ ] `ProductQuickSheet`: `.sheet` with `.presentationDetents([.medium, .large])` + `presentationBackgroundInteraction`
+9. [~] `ProductQuickSheet` (slice 1 done: pager, stock per store, Precio/Costo/Margen, Ver todo, Abrir producto completo; Lotes, Actividad, Ajustar/Recibir open): `.sheet` with `.presentationDetents([.medium, .large])` + `presentationBackgroundInteraction`
    so the list stays usable at medium; ‹ › paging (step 4); "Ver todo" / scrolling goes large; the full detail is one
    tap away. **Needs decision D1.** Mind the stacked-presentation memory: the sheet hosts Ajustar/Recibir, so those
    must open from the detail's single `DetailSheet` enum, not chained modifiers.
@@ -105,6 +105,11 @@ Red first for each; first test named.
   categories grid, Ver todo), `ProductBoardRow` (photo, tags, bold barcode tail, branch stock, price/costo, rail), Filtros sheet
   (state list with counts, category, subcategory, supplier). Seen on screen as owner: start screen, categories grid, Filtros sheet.
   Open: attributes (needs repeated `attr` in APIClient), Vencidos state, "N más fuera de", quick sheet, cashier/Noche/SE checks.
+- Quick sheet slice 1: rows open `ProductQuickSheet` (medium/large, list stays live at medium): ‹ n de N › over the list on screen, stock per
+  store (this store first, total), Precio / Costo / Margen (cost from `GET /products/:id`, owners/managers only; the list rows carry no cost),
+  "Abrir producto completo" pushes the detail. `StorePace` (kit). Seen on screen as owner. Open: Lotes, Actividad reciente, Ajustar / Recibir en
+  <tienda> + the bottom note (must open from one enum, not chained sheets), the "/mes" and "normalmente" lines only show where the server has them.
+  Seen: a row said "Lolita 8 uds" while the sheet said Farmacia Lolita 18 (Tesalon) — check which one is stale.
 
 ## Correction (2026-12-17, after Fredy's board screenshots)
 
