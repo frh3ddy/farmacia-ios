@@ -203,3 +203,5 @@ Filled by step 0c.
 - ~~D3~~ Done: design synced everything (0a).
 - **D4 — Costo pencil (Fredy decided 2026-12-17): owner and manager** (the roles that see cost); it opens Movimientos. Cashier: no pencil.
   Confirm Costo is editable from the detail for owner only, or still only through receiving / "Corregir costo".
+
+- **Vencidos (2026-12-18, app-side as ops advised):** `ProductFilter.expired` ("Vencidos", first in Filtros, critical dot) loads the server's `filter=expiring` list and keeps the products with an expired lot (`ExpiredProducts`, lots from /inventory/aging/expiring); the view pages through the whole list because it narrows on the phone. Kit tests green. Simulator: the Vencidos row (count 0 locally, no expired lots in the dev data), the pill and the empty state work; rows with a real expired lot not seen on screen. Ops only adds `filter=expired` if Fredy asks.

@@ -13,6 +13,7 @@ extension ProductFilter {
         case .inStock: return "checkmark.circle"
         case .atRisk: return "exclamationmark.octagon"
         case .expiringSoon: return "clock.badge.exclamationmark"
+        case .expired: return "exclamationmark.triangle"
         case .lowMargin: return "percent"
         case .paused: return "pause.circle"
         case .archived: return "archivebox"
@@ -141,6 +142,7 @@ struct ProductsView: View {
         switch filter {
         case .atRisk: return agingViewModel.atRisk
         case .expiringSoon: return expiringViewModel.expiring
+        case .expired: return expiringViewModel.expiring
         default: return .loading
         }
     }
@@ -418,17 +420,24 @@ struct ProductsView: View {
     
     // MARK: - Products List
     
+    /// The rows on screen: Vencidos is the server's expiring list narrowed to products with an expired lot.
+    private var listProducts: [Product] {
+        guard activeFilter == .expired else { return viewModel.filteredProducts }
+        let expired = ExpiredProducts.ids(lots: expiringViewModel.lots)
+        return viewModel.filteredProducts.filter { expired.contains($0.id) }
+    }
+
     private var productsList: some View {
         List {
             headerSection
 
             // Products Section
             Section {
-                if viewModel.filteredProducts.isEmpty && viewModel.isLoading {
+                if listProducts.isEmpty && viewModel.isLoading {
                     ProgressView("Cargando productos...")
                         .frame(maxWidth: .infinity, minHeight: 240)
                         .listRowBackground(Color.clear)
-                } else if viewModel.filteredProducts.isEmpty && viewModel.loadFailed {
+                } else if listProducts.isEmpty && viewModel.loadFailed {
                     // Not "no matches": this list didn't load.
                     AppEmptyStateView(
                         title: "No Disponible",
@@ -438,7 +447,7 @@ struct ProductsView: View {
                     .frame(minHeight: 240)
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
-                } else if viewModel.filteredProducts.isEmpty {
+                } else if listProducts.isEmpty {
                     // Distinct from the catalog-wide empty state above this
                     // Group's other branch — this is "no results for the
                     // current search/filter", not "no products at all".
@@ -451,12 +460,12 @@ struct ProductsView: View {
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                 } else {
-                    ForEach(viewModel.filteredProducts) { product in
+                    ForEach(listProducts) { product in
                         Group {
                             if activeFilter == .archived {
                                 archivedRow(product)
                             } else {
-                                Button { openQuick(product, in: viewModel.filteredProducts) } label: {
+                                Button { openQuick(product, in: listProducts) } label: {
                                     boardRow(product)
                                 }
                                 .buttonStyle(.plain)
@@ -465,7 +474,7 @@ struct ProductsView: View {
                         }
                         .onAppear {
                             // Infinite scroll: trigger load-more when near the end
-                            if product.id == viewModel.filteredProducts.last?.id && viewModel.hasMore {
+                            if product.id == listProducts.last?.id && viewModel.hasMore {
                                 Task {
                                     await viewModel.loadMoreProducts()
                                 }
@@ -491,9 +500,9 @@ struct ProductsView: View {
                 if (activeFilter != nil && activeFilter != .all) || !searchText.isEmpty || sortOption != .name {
                     HStack {
                         if let activeFilter, activeFilter != .all {
-                            Text("\(viewModel.filteredProducts.count) \(activeFilter.rawValue)")
+                            Text("\(listProducts.count) \(activeFilter.rawValue)")
                         } else if !searchText.isEmpty {
-                            Text("\(viewModel.filteredProducts.count) resultados")
+                            Text("\(listProducts.count) resultados")
                         }
 
                         Spacer()
@@ -529,6 +538,10 @@ struct ProductsView: View {
             }
         }
         .listStyle(.insetGrouped)
+        // Vencidos narrows the server's expiring list on the phone, so it needs every page, not just the visible ones.
+        .task(id: viewModel.filteredProducts.count) {
+            if activeFilter == .expired, viewModel.hasMore { await viewModel.loadMoreProducts() }
+        }
         .listSectionSpacing(.compact)
         .scrollContentBackground(.hidden)
         .background(Color.ds.paper)
@@ -584,7 +597,7 @@ struct ProductsView: View {
     private var outsideNote: String? {
         guard let state = activeStateFilter, let without = outside.matchesWithoutChip else { return nil }
         return OutsideChipNote.make(search: searchText, chipLabel: state.boardTitle,
-                                    matchesWithoutChip: without, matchesWithChip: viewModel.filteredProducts.count)
+                                    matchesWithoutChip: without, matchesWithChip: listProducts.count)
     }
 
     private struct OutsideKey: Hashable { let search: String; let hasChip: Bool; let locationId: String?; let facets: FacetSelection }
@@ -742,13 +755,14 @@ struct ProductsView: View {
 
     /// nil while the chip's ids or counts are loading or failed to load (shown as "—").
     private func filterCount(for filter: ProductFilter) -> Int? {
-        if filter != .atRisk && filter != .expiringSoon && !viewModel.countsKnown { return nil }
+        if filter != .atRisk && filter != .expiringSoon && filter != .expired && !viewModel.countsKnown { return nil }
         switch filter {
         case .all: return viewModel.totalCount
         case .lowStock: return viewModel.counts.lowStock
         case .outOfStock: return viewModel.counts.outOfStock
         case .inStock: return viewModel.counts.inStock
         case .atRisk, .expiringSoon: return riskSet(for: filter).count
+        case .expired: return riskSet(for: filter).count == nil ? nil : ExpiredProducts.ids(lots: expiringViewModel.lots).count
         case .lowMargin: return viewModel.counts.lowMargin
         case .paused: return viewModel.counts.paused
         case .archived: return nil

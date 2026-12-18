@@ -217,6 +217,7 @@ extension ProductRowState {
         case .lowMargin: .margenBajo
         case .paused: .pausados
         case .atRisk: .sinVenta
+        case .expired: .vencidos
         case .expiringSoon: active.contains(.vencidos) ? .vencidos : .porVencer
         case .all, .inStock, .archived, nil: nil
         }

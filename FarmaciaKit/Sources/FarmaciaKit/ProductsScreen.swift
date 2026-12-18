@@ -49,6 +49,7 @@ extension ProductFilter {
         case .outOfStock: "Sin existencia"
         case .lowStock: "Stock bajo"
         case .expiringSoon: "Por vencer"
+        case .expired: "Vencidos"
         case .atRisk: "Sin venta en 90 días"
         case .lowMargin: "Margen bajo"
         case .paused: "Pausados"
@@ -61,13 +62,13 @@ extension ProductFilter {
     /// "Estado en Oriente" in the order the board lists them (the urgent ones first), by role.
     public static func stateList(canViewCosts: Bool, showsPaused: Bool, showsArchived: Bool) -> [ProductFilter] {
         let visible = visible(canViewCosts: canViewCosts, showsPaused: showsPaused, showsArchived: showsArchived)
-        return [.expiringSoon, .outOfStock, .lowStock, .atRisk, .lowMargin, .paused, .archived].filter(visible.contains)
+        return [.expired, .expiringSoon, .outOfStock, .lowStock, .atRisk, .lowMargin, .paused, .archived].filter(visible.contains)
     }
 
     /// The dot beside the state: red / amber for urgent ones, grey for the quiet ones.
     public var dotTone: Tone {
         switch self {
-        case .outOfStock: .critical
+        case .outOfStock, .expired: .critical
         case .lowStock, .expiringSoon, .atRisk, .lowMargin: .caution
         case .paused, .archived, .all, .inStock: .neutral
         }

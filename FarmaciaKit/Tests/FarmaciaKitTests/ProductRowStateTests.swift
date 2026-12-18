@@ -97,9 +97,9 @@ struct FilterBoardTitleTests {
 
     @Test func theFiltrosListSkipsTodosAndInStockAndKeepsTheBoardsOrder() {
         let all = ProductFilter.stateList(canViewCosts: true, showsPaused: true, showsArchived: true)
-        #expect(all == [.expiringSoon, .outOfStock, .lowStock, .atRisk, .lowMargin, .paused, .archived])
+        #expect(all == [.expired, .expiringSoon, .outOfStock, .lowStock, .atRisk, .lowMargin, .paused, .archived])
         let cashier = ProductFilter.stateList(canViewCosts: false, showsPaused: true, showsArchived: false)
-        #expect(cashier == [.expiringSoon, .outOfStock, .lowStock, .paused])
+        #expect(cashier == [.expired, .expiringSoon, .outOfStock, .lowStock, .paused])
     }
 
     @Test func eachStateHasItsRowStateForTheLines() {
