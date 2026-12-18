@@ -20,6 +20,7 @@ struct ProductBoardRow: View {
     private var shownLines: RowLines? { showsStateLines ? lines : nil }
 
     private static let photoSize: CGFloat = 52
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var tags: ProductRowTags? {
         ProductRowTags.make(.init(
@@ -34,18 +35,25 @@ struct ProductBoardRow: View {
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: DS.Space.s5) {
-            photo
-            VStack(alignment: .leading, spacing: DS.Space.s2) {
-                Text(tags?.title ?? product.displayName)
-                    .font(.headline.weight(.medium))
-                    .foregroundStyle(Color.ds.ink)
-                    .lineLimit(2)
-                if let tags { tagChips(tags.tags) }
-                detailLine
+        // At accessibility sizes the price block goes under the name: side by side it left the name a few letters wide.
+        let stacked = typeSize.isAccessibilitySize
+        let layout = stacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Space.s3))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: DS.Space.s5))
+        return layout {
+            HStack(alignment: .top, spacing: DS.Space.s5) {
+                photo
+                VStack(alignment: .leading, spacing: DS.Space.s2) {
+                    Text(tags?.title ?? product.displayName)
+                        .font(.headline.weight(.medium))
+                        .foregroundStyle(Color.ds.ink)
+                        .lineLimit(stacked ? 4 : 2)
+                    if let tags { tagChips(tags.tags) }
+                    detailLine
+                }
+                if !stacked { Spacer(minLength: DS.Space.s3) }
             }
-            Spacer(minLength: DS.Space.s3)
-            trailing
+            trailing(alignment: stacked ? .leading : .trailing)
         }
         .padding(.vertical, DS.Space.s4)
         .padding(.horizontal, DS.Space.s5)
@@ -85,7 +93,7 @@ struct ProductBoardRow: View {
     }
 
     private func tagChips(_ tags: [String]) -> some View {
-        HStack(spacing: DS.Space.s1) {
+        FlowLayout(spacing: DS.Space.s1) {
             ForEach(tags, id: \.self) { tag in
                 Text(tag)
                     .font(.caption)
@@ -134,14 +142,14 @@ struct ProductBoardRow: View {
         .lineLimit(1)
     }
 
-    private var trailing: some View {
-        VStack(alignment: .trailing, spacing: DS.Space.s2) {
+    private func trailing(alignment: HorizontalAlignment) -> some View {
+        VStack(alignment: alignment, spacing: DS.Space.s2) {
             if let lines = shownLines {
                 HStack(alignment: .firstTextBaseline, spacing: 3) {
                     Text(lines.headline.big)
                         .font(.title3.monospacedDigit().weight(.medium))
                     if !lines.headline.unit.isEmpty {
-                        Text(lines.headline.unit).font(.caption).foregroundStyle(Color.ds.muted)
+                        Text(lines.headline.unit).font(.caption).foregroundStyle(Color.ds.muted).fixedSize()
                     }
                 }
                 .foregroundStyle(lines.headline.tone == .neutral ? Color.ds.ink : lines.headline.tone.color)

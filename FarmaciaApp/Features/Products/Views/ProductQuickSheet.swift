@@ -237,7 +237,7 @@ struct ProductQuickSheet: View {
                 }
             }
             if let tags, !tags.tags.isEmpty {
-                HStack(spacing: DS.Space.s1) {
+                FlowLayout(spacing: DS.Space.s1) {
                     ForEach(tags.tags, id: \.self) { tag in
                         Text(tag).font(.caption).foregroundStyle(Color.ds.muted).padding(.horizontal, 6)
                             .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(Color.ds.line, lineWidth: DS.hairline) }

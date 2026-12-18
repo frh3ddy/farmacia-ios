@@ -118,6 +118,11 @@ Red first for each; first test named.
   gives the total; the row under the list reads "497 más fuera de Stock bajo" and a tap clears the state. Seen on screen as owner (Stock bajo + "tab":
   3 in the state, 497 outside; tap → 8 Tabcin rows). Also seen: the Stock bajo list with headline, context line, amber rail and costo. The list footer
   "Mostrando N de M" now hides while a state is on (M was the unfiltered total). Open: Vencidos state, attribute filters, cashier/Noche/SE checks.
+- Role/theme/size pass (2026-12-18, simulator iPhone 17): **cashier (PIN 2528)** — no history or + buttons, no costo on rows, Filtros without Margen bajo / Sin venta /
+  Archivados / Proveedor, quick sheet with Precio only (no Costo, Margen, Lotes). **Noche** — list, pill and quick sheet fine. **Largest Dynamic Type** — the row
+  broke (name cut to a few letters, "días de venta" wrapping per letter); fixed: at accessibility sizes the price block stacks under the name and tag chips wrap
+  (`FlowLayout`). No iPhone SE simulator installed (only iPhone 17-class widths); Inicio also breaks at that size (not touched here). Not seen: the quick sheet and
+  Filtros at the largest size.
 
 ## Correction (2026-12-17, after Fredy's board screenshots)
 
