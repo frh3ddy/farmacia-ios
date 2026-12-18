@@ -22,8 +22,9 @@ final class ProductFacetsModel: ObservableObject {
         if !trimmed.isEmpty { params["search"] = trimmed }
         if let value = filter?.apiValue { params["filter"] = value }
         for item in selection.queryItems where item.name != "attr" { params[item.name] = item.value }
+        let attrs = selection.queryItems.filter { $0.name == "attr" }
         do {
-            let response: ProductFacetsResponse = try await APIClient.shared.request(endpoint: .productFacets, queryParams: params)
+            let response: ProductFacetsResponse = try await APIClient.shared.request(endpoint: .productFacets, queryParams: params, extraQueryItems: attrs)
             guard ticket == generation else { return }
             facets = response.data
             failed = false

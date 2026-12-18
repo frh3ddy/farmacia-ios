@@ -603,7 +603,7 @@ struct ProductsView: View {
     private struct OutsideKey: Hashable { let search: String; let hasChip: Bool; let locationId: String?; let facets: FacetSelection }
 
     private var activeFilterCount: Int {
-        (activeStateFilter == nil ? 0 : 1) + (facets.categoryId == nil ? 0 : 1) + (facets.supplierId == nil ? 0 : 1)
+        (activeStateFilter == nil ? 0 : 1) + (facets.categoryId == nil ? 0 : 1) + (facets.supplierId == nil ? 0 : 1) + facets.attributes.count
     }
 
     private var headerSection: some View {
@@ -638,6 +638,11 @@ struct ProductsView: View {
             }
             if facets.supplierId != nil {
                 ActiveFilterPill(title: "Proveedor", showsDot: false) { facets.supplierId = nil }
+            }
+            ForEach(facets.attributes, id: \.self) { attribute in
+                ActiveFilterPill(title: attribute.value, showsDot: false) {
+                    facets.toggleAttribute(key: attribute.key, value: attribute.value)
+                }
             }
         }
     }

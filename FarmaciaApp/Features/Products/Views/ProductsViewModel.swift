@@ -152,7 +152,8 @@ class ProductsViewModel: ObservableObject {
             // Fetched alongside the page request rather than sequentially.
             async let pageFetch: ProductListResponse = apiClient.request(
                 endpoint: .listProducts,
-                queryParams: params
+                queryParams: params,
+                extraQueryItems: query.extraQueryItems
             )
             async let countsFetch: ProductCountsResponse? = try? apiClient.request(
                 endpoint: .productCounts,
@@ -233,7 +234,8 @@ class ProductsViewModel: ObservableObject {
 
             let response: ProductListResponse = try await apiClient.request(
                 endpoint: .listProducts,
-                queryParams: params
+                queryParams: params,
+                extraQueryItems: ticket.query.extraQueryItems
             )
             // A search or refresh started meanwhile: this page belongs to the old list.
             guard load.accept(ticket, hasMore: response.hasMore ?? false) else { return }

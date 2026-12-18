@@ -90,6 +90,21 @@ public struct FacetSelection: Sendable, Hashable {
         attributes = []
     }
 
+    public func hasAttribute(key: String, value: String) -> Bool { attributeIndex(key: key, value: value) != nil }
+
+    /// Picks the attribute value, or drops it if picked (the server ORs one key's values and ANDs the keys).
+    public mutating func toggleAttribute(key: String, value: String) {
+        if let index = attributeIndex(key: key, value: value) {
+            attributes.remove(at: index)
+        } else {
+            attributes.append(.init(key: key, value: value))
+        }
+    }
+
+    private func attributeIndex(key: String, value: String) -> Int? {
+        attributes.firstIndex { $0.key.caseInsensitiveCompare(key) == .orderedSame && $0.value.caseInsensitiveCompare(value) == .orderedSame }
+    }
+
     public var queryItems: [URLQueryItem] {
         var items: [URLQueryItem] = []
         if let categoryId { items.append(.init(name: "categoryId", value: categoryId)) }

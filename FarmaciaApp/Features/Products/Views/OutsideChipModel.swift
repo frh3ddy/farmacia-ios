@@ -17,7 +17,8 @@ final class OutsideChipModel: ObservableObject {
         guard let query else { matchesWithoutChip = nil; return }
         do {
             let response: ProductListResponse = try await APIClient.shared.request(
-                endpoint: .listProducts, queryParams: query.params(page: 1, limit: 1))
+                endpoint: .listProducts, queryParams: query.params(page: 1, limit: 1),
+                extraQueryItems: query.extraQueryItems)
             guard ticket == generation else { return }
             matchesWithoutChip = response.totalCount ?? response.count
         } catch {

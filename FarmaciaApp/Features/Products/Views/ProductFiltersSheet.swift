@@ -32,6 +32,7 @@ struct ProductFiltersSheet: View {
                 VStack(alignment: .leading, spacing: DS.Space.s6) {
                     stateSection
                     categorySection
+                    attributeSections
                     supplierSection
                 }
                 .padding(.horizontal, DS.Space.gutterList)
@@ -115,6 +116,33 @@ struct ProductFiltersSheet: View {
             Text("Elige una categoría para filtrar por sus atributos (forma, medida, color…).")
                 .font(.footnote)
                 .foregroundStyle(Color.ds.muted)
+        }
+    }
+
+    /// One chip row per attribute key (forma, medida…) the current list has, with the value's count.
+    @ViewBuilder
+    private var attributeSections: some View {
+        ForEach(model.facets?.attributes ?? [], id: \.key) { attribute in
+            VStack(alignment: .leading, spacing: DS.Space.s3) {
+                CapLabel(attribute.key)
+                FlowLayout(spacing: DS.Space.s3) {
+                    ForEach(attribute.values, id: \.value) { item in
+                        let on = draftFacets.hasAttribute(key: attribute.key, value: item.value)
+                        Button {
+                            draftFacets.toggleAttribute(key: attribute.key, value: item.value)
+                        } label: {
+                            Text("\(item.value) \(item.count)")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(on ? Color.ds.card : Color.ds.ink)
+                                .padding(.horizontal, DS.Space.s5)
+                                .frame(minHeight: DS.minTapSize)
+                                .background(on ? Color.ds.ink : Color.ds.card, in: .rect(cornerRadius: DS.Radius.chip))
+                                .overlay { RoundedRectangle(cornerRadius: DS.Radius.chip).strokeBorder(Color.ds.line, lineWidth: DS.hairline) }
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
         }
     }
 
