@@ -39,6 +39,18 @@ public struct ProductFacets: Decodable, Sendable, Equatable {
         public let values: [AttributeValue]
     }
 
+    /// What "Ver N productos" promises: the picked subcategory's count, else the picked category's, else all.
+    /// Category counts skip their own facet (so they can be listed side by side), so a pick can't be read off the sum.
+    public func resultCount(_ selection: FacetSelection) -> Int {
+        guard let id = selection.categoryId, let category = categories.first(where: { $0.id == id }) else {
+            return categories.reduce(0) { $0 + $1.count }
+        }
+        if let sub = selection.subcategoryId, let match = category.subcategories.first(where: { $0.id == sub }) {
+            return match.count
+        }
+        return category.count
+    }
+
     public let categories: [Category]
     public let suppliers: [Supplier]?
     public let attributes: [Attribute]

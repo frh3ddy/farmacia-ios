@@ -90,3 +90,29 @@ struct ProductsScreenFacetsTests {
         #expect(ProductsScreen.query(locationId: "L1", search: "", filter: nil, facets: FacetSelection()) == nil)
     }
 }
+
+struct FacetResultCountTests {
+    private func facets() throws -> ProductFacets {
+        let json = """
+        {"success":true,"data":{"categories":[
+          {"id":"a","name":"A","count":10,"subcategories":[{"id":"a1","name":"A1","count":4},{"id":"a2","name":"A2","count":6}]},
+          {"id":"b","name":"B","count":5,"subcategories":[]}],
+         "attributes":[]}}
+        """
+        return try JSONDecoder().decode(ProductFacetsResponse.self, from: Data(json.utf8)).data
+    }
+
+    @Test func noPickCountsEveryCategory() throws {
+        #expect(try facets().resultCount(FacetSelection()) == 15)
+    }
+
+    @Test func aCategoryCountsOnlyItself() throws {
+        var pick = FacetSelection(); pick.selectCategory("a")
+        #expect(try facets().resultCount(pick) == 10)
+    }
+
+    @Test func aSubcategoryCountsOnlyItself() throws {
+        var pick = FacetSelection(); pick.selectCategory("a"); pick.subcategoryId = "a2"
+        #expect(try facets().resultCount(pick) == 6)
+    }
+}

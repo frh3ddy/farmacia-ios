@@ -23,7 +23,7 @@ struct ProductFiltersSheet: View {
     @State private var draftFacets = FacetSelection()
 
     private var resultCount: Int? {
-        model.facets.map { $0.categories.reduce(0) { $0 + $1.count } }
+        model.facets.map { $0.resultCount(draftFacets) }
     }
 
     var body: some View {
