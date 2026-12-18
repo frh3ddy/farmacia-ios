@@ -78,6 +78,7 @@ struct ProductsView: View {
     @State private var quickDetent: PresentationDetent = .medium
     @State private var fullProduct: Product?
     @StateObject private var startFacets = ProductFacetsModel()
+    @StateObject private var outside = OutsideChipModel()
 
     // A scanned product opens here (the scan flow closes its sheet first)
     @State private var scannedProduct: Product? = nil
@@ -328,6 +329,14 @@ struct ProductsView: View {
                     )
                 }
             }
+            .task(id: OutsideKey(search: searchText.trimmingCharacters(in: .whitespaces), hasChip: activeStateFilter != nil,
+                                 locationId: authManager.currentLocation?.id, facets: facets)) {
+                let search = searchText.trimmingCharacters(in: .whitespaces)
+                guard activeStateFilter != nil, !search.isEmpty else { await outside.load(nil); return }
+                do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
+                await outside.load(ProductsScreen.query(locationId: authManager.currentLocation?.id, search: search,
+                                                        filter: nil, facets: facets))
+            }
             .task(id: listLoadKey) {
                 if listLoadKey.query?.search != nil {
                     // Debounce typing: the next keystroke cancels this task during the sleep.
@@ -497,10 +506,25 @@ struct ProductsView: View {
                     }
                 }
             } footer: {
-                if viewModel.totalCount > 0 {
+                // A state's list isn't the catalog: its own count is in the header, `totalCount` is the unfiltered one.
+                if viewModel.totalCount > 0, activeStateFilter == nil {
                     Text("Mostrando \(viewModel.products.count) de \(viewModel.totalCount) productos")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
+                }
+            }
+
+            if let note = outsideNote {
+                Section {
+                    Button { withAnimation { activeFilter = nil } } label: {
+                        HStack {
+                            Text(note).font(.subheadline.weight(.semibold))
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.caption.weight(.semibold))
+                        }
+                        .foregroundStyle(Color.ds.ink)
+                        .frame(minHeight: DS.minTapSize)
+                    }
                 }
             }
         }
@@ -555,6 +579,15 @@ struct ProductsView: View {
     private var activeStateFilter: ProductFilter? {
         activeFilter.flatMap { $0 == .all ? nil : $0 }
     }
+
+    /// With a search and a state on: how many matches the state hides (the second count comes from `outside`).
+    private var outsideNote: String? {
+        guard let state = activeStateFilter, let without = outside.matchesWithoutChip else { return nil }
+        return OutsideChipNote.make(search: searchText, chipLabel: state.boardTitle,
+                                    matchesWithoutChip: without, matchesWithChip: viewModel.filteredProducts.count)
+    }
+
+    private struct OutsideKey: Hashable { let search: String; let hasChip: Bool; let locationId: String?; let facets: FacetSelection }
 
     private var activeFilterCount: Int {
         (activeStateFilter == nil ? 0 : 1) + (facets.categoryId == nil ? 0 : 1) + (facets.supplierId == nil ? 0 : 1)

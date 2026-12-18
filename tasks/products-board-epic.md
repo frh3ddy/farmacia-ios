@@ -82,7 +82,7 @@ Red first for each; first test named.
    so the list stays usable at medium; ‹ › paging (step 4); "Ver todo" / scrolling goes large; the full detail is one
    tap away. **Needs decision D1.** Mind the stacked-presentation memory: the sheet hosts Ajustar/Recibir, so those
    must open from the detail's single `DetailSheet` enum, not chained modifiers.
-10. [ ] Filters sheet (after 6) + "N más fuera de …" row + sort menu on chips.
+10. [x] Filters sheet + "N más fuera de …" row (sort menu on chips dropped with the chips; revisit if the board brings it back).
 11. [ ] Detail gaps from step 7 and 0c, one small commit each, in the existing extracted views
     (`ProductEconomicsBox`, `ProductInventoryCard`, `ProductLotsSection`, `ProductDetailsCard`).
 12. [ ] Build, `swift test`, simulator pass on the critical flows (search → chip → sheet → receive from the sheet →
@@ -114,6 +114,10 @@ Red first for each; first test named.
   in the feed) at large; bottom bar with the store note, Ajustar (menu → adjustment sheet) and Recibir en <tienda> (full-screen cover), each presented
   from its own button so nothing stacks; after a write the sheet reloads and the list row follows. Seen on screen as owner: large layout, the Daño form and
   Recibir open from the sheet (no save made). Open: save a real adjustment/receiving from the sheet and check the row updates; cashier (no Lotes/costs).
+- "N más fuera de X" (`OutsideChipModel` + kit `OutsideChipNote`): with a search and a state on, a second request (same search, no state, limit 1)
+  gives the total; the row under the list reads "497 más fuera de Stock bajo" and a tap clears the state. Seen on screen as owner (Stock bajo + "tab":
+  3 in the state, 497 outside; tap → 8 Tabcin rows). Also seen: the Stock bajo list with headline, context line, amber rail and costo. The list footer
+  "Mostrando N de M" now hides while a state is on (M was the unfiltered total). Open: Vencidos state, attribute filters, cashier/Noche/SE checks.
 
 ## Correction (2026-12-17, after Fredy's board screenshots)
 
