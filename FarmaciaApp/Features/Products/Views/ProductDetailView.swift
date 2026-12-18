@@ -20,6 +20,7 @@ struct ProductDetailView: View {
     /// (with `.sheet(isPresented:)` the content was built before a Menu
     /// action's state landed — the adjustment sheet showed the wrong type).
     @State private var sheet: DetailSheet?
+    @State private var showMovements = false
     @State private var isRefreshing = false
     @State private var currentProduct: Product?
     
@@ -115,6 +116,7 @@ struct ProductDetailView: View {
         }
         .overlay(alignment: .bottom) { ToastBanner(text: mergeToast) { mergeToast = nil } }
         .animation(.easeInOut(duration: 0.25), value: mergeToast)
+        .navigationDestination(isPresented: $showMovements) { activityFullView }
         .navigationTitle("Producto")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -284,7 +286,9 @@ struct ProductDetailView: View {
                 isCostLoading: isCostLoading,
                 unitCost: unitCost,
                 supplierCount: costSupplierViewModel.suppliers.count,
-                onShowSuppliers: { sheet = .suppliers }
+                onShowSuppliers: { sheet = .suppliers },
+                onEditCost: CostPencil.isVisible(isManagerOrOwner: authManager.isManager, tracksInventory: displayProduct.tracksInventory)
+                    ? { showMovements = true } : nil
             )
         }
         .frame(maxWidth: .infinity, alignment: .leading)

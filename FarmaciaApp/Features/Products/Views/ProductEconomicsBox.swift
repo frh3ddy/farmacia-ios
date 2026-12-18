@@ -14,6 +14,8 @@ struct ProductEconomicsBox: View {
     let unitCost: UnitCost?
     let supplierCount: Int
     let onShowSuppliers: () -> Void
+    /// Set for owner / manager (`CostPencil`): the pencil beside Costo, leading to Movimientos.
+    var onEditCost: (() -> Void)?
 
     var body: some View {
         economicsBox
@@ -45,9 +47,21 @@ struct ProductEconomicsBox: View {
 
                 if canViewCosts {
                     VStack(alignment: .trailing, spacing: DS.Spacing.xxs) {
-                        Text("Costo")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                        HStack(spacing: DS.Spacing.xxs) {
+                            Text("Costo")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            if let onEditCost {
+                                Button(action: onEditCost) {
+                                    Image(systemName: "pencil")
+                                        .font(.caption)
+                                        .frame(minWidth: DS.minTapSize, minHeight: DS.minTapSize)
+                                        .contentShape(.rect)
+                                }
+                                .accessibilityLabel("Cambiar costo en Movimientos")
+                                .padding(.vertical, -DS.Spacing.s)
+                            }
+                        }
                         if isCostLoading {
                             MoneyText(amount: 0)
                                 .redacted(reason: .placeholder)
