@@ -6,7 +6,8 @@ import FarmaciaKit
 // A row opens this instead of the full detail: ‹ 3 de 12 › through the list on screen, the name and price, tags,
 // the code, stock per store, Precio / Costo / Margen. Medium shows the top; "Ver todo" goes large, where
 // "Abrir producto completo" hands over to the detail. Cost and margin only for `canViewCosts`.
-// Not here yet: Lotes, Actividad reciente, Ajustar / Recibir (they stay in the full detail).
+// Large adds Lotes (owner/manager) and Actividad reciente. The bottom bar has Ajustar and Recibir: each presents from its own
+// button (a sheet on one, a full-screen cover on the other), never both on the sheet itself. Pausar/Reanudar stay in the detail.
 
 struct ProductQuickSheet: View {
     let products: [Product]
@@ -15,13 +16,21 @@ struct ProductQuickSheet: View {
     let storeName: String
     let currentLocationId: String?
     var canViewCosts = false
+    var canSeeLots = false
     let onOpenFull: (Product) -> Void
+    /// The product after a write (Ajustar / Recibir), so the list row follows.
+    var onProductUpdated: ((Product) -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
 
     @State private var stores: [StoreStock] = []
     @State private var storesLoaded = false
     /// The list's product has no cost; this is `GET /products/:id`, fetched for roles that see costs.
     @State private var detail: Product?
+    @StateObject private var batches = ProductBatchViewModel()
+    @StateObject private var activity = ProductActivityViewModel()
+    @StateObject private var inventory = InventoryViewModel()
+    @State private var adjusting: AdjustmentType?
+    @State private var isReceiving = false
 
     private var product: Product? { products.first { $0.id == selection } }
     private var pager: ProductPager { ProductPager(ids: products.map(\.id), current: selection ?? "") }
@@ -36,6 +45,10 @@ struct ProductQuickSheet: View {
                         storesCard(product)
                         moneyCard(detail?.id == product.id ? detail ?? product : product)
                         if detent == .large {
+                            if canSeeLots { lotsCard }
+                            activityCard
+                        }
+                        if detent == .large {
                             Button { onOpenFull(product) } label: {
                                 Label("Abrir producto completo", systemImage: "chevron.right")
                                     .labelStyle(TrailingIconLabelStyle())
@@ -48,14 +61,8 @@ struct ProductQuickSheet: View {
                     .padding(.horizontal, DS.Space.gutterList)
                     .padding(.bottom, DS.Space.s7)
                 }
-                .task(id: product.id) {
-                    storesLoaded = false
-                    detail = nil
-                    async let fresh: Product? = canViewCosts ? loadDetail(product.id) : nil
-                    stores = await APIClient.shared.storeStock(productId: product.id)
-                    storesLoaded = true
-                    detail = await fresh
-                }
+                .task(id: product.id) { await load(product.id) }
+                .safeAreaInset(edge: .bottom) { actionBar(detail?.id == product.id ? detail ?? product : product) }
             } else {
                 Spacer()
             }
@@ -63,11 +70,111 @@ struct ProductQuickSheet: View {
         .background(Color.ds.paper)
     }
 
+    private func load(_ id: String) async {
+        storesLoaded = false
+        detail = nil
+        async let fresh = loadDetail(id)
+        async let lots: Void = canSeeLots ? batches.loadBatches(productId: id, locationId: currentLocationId ?? "") : ()
+        async let history: Void = activity.loadActivity(productId: id, locationId: currentLocationId ?? "")
+        stores = await APIClient.shared.storeStock(productId: id)
+        storesLoaded = true
+        detail = await fresh
+        _ = await (lots, history)
+    }
+
+    /// After Ajustar / Recibir: fresh stock and product, and the list row follows.
+    private func refreshAfterWrite() async {
+        guard let id = selection else { return }
+        await load(id)
+        if let detail { onProductUpdated?(detail) }
+    }
+
     private func loadDetail(_ id: String) async -> Product? {
         guard let locationId = currentLocationId else { return nil }
         let response: ProductDetailResponse? = try? await APIClient.shared.request(
             endpoint: .getProduct(id: id), queryParams: ["locationId": locationId])
         return response?.data
+    }
+
+    // MARK: Lotes, Actividad, actions
+
+    private var lotsCard: some View {
+        VStack(alignment: .leading, spacing: DS.Space.s3) {
+            CapLabel("Lotes")
+            if batches.batches.isEmpty {
+                Text(batches.isLoading ? "Cargando…" : "Sin lotes").font(.subheadline).foregroundStyle(Color.ds.muted)
+            }
+            ForEach(batches.batches.prefix(3)) { lot in
+                Text(QuickLotLine.text(batchNumber: lot.batchNumber, quantity: lot.quantity, expiry: lot.expiryDate,
+                                       unitCost: lot.unitCost, canViewCosts: canViewCosts))
+                    .font(.subheadline.monospacedDigit()).foregroundStyle(Color.ds.ink2)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(DS.Space.s5)
+        .dsCardBackground()
+    }
+
+    private var activityCard: some View {
+        VStack(alignment: .leading, spacing: DS.Space.s3) {
+            CapLabel("Actividad reciente")
+            let items = activity.combinedActivity
+            if items.isEmpty {
+                Text(activity.isLoading ? "Cargando…" : "Sin movimientos aún").font(.subheadline).foregroundStyle(Color.ds.muted)
+            }
+            ForEach(items.prefix(3)) { item in
+                Text("\(item.title) · \(item.subtitle)")
+                    .font(.subheadline.monospacedDigit()).foregroundStyle(Color.ds.ink2).lineLimit(1)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(DS.Space.s5)
+        .dsCardBackground()
+    }
+
+    private func actionBar(_ product: Product) -> some View {
+        let canAdd = StockEntry.canAdd(soldOnlyAtLocationId: product.soldOnlyAtLocationId, currentLocationId: currentLocationId)
+        return VStack(spacing: DS.Space.s4) {
+            Text("Los movimientos se registran en \(storeName). Para otra sucursal, cambia de tienda arriba.")
+                .font(.footnote).foregroundStyle(Color.ds.muted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: DS.Space.s4) {
+                Menu {
+                    Button { adjusting = .damage } label: { Label("Daño", systemImage: "exclamationmark.triangle") }
+                    Button { adjusting = .expired } label: { Label("Vencido", systemImage: "calendar.badge.exclamationmark") }
+                    if canAdd {
+                        Button { adjusting = .found } label: { Label("Encontrado", systemImage: "magnifyingglass") }
+                        Button { adjusting = .returnType } label: { Label("Devolución", systemImage: "arrow.uturn.backward") }
+                    }
+                    Button { adjusting = .countCorrection } label: { Label("Corrección de Conteo", systemImage: "number") }
+                    Button { adjusting = .theft } label: { Label("Robo", systemImage: "lock.slash") }
+                    Button { adjusting = .writeOff } label: { Label("Baja", systemImage: "xmark.circle") }
+                } label: {
+                    Text("Ajustar").font(.headline).foregroundStyle(Color.ds.ink)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .background(Color.ds.line2, in: .rect(cornerRadius: DS.Radius.card))
+                }
+                .sheet(item: $adjusting) { type in
+                    AdjustmentFormView(adjustmentType: type, viewModel: inventory, product: product,
+                                       onComplete: { Task { await refreshAfterWrite() } })
+                }
+                if canAdd {
+                    Button { isReceiving = true } label: {
+                        Text("Recibir en \(storeName)").font(.headline).foregroundStyle(Color.ds.card)
+                            .frame(maxWidth: .infinity, minHeight: 50)
+                            .background(Color.ds.ink, in: .rect(cornerRadius: DS.Radius.card))
+                    }
+                    .fullScreenCover(isPresented: $isReceiving) {
+                        ReceiveInventoryFormView(viewModel: inventory, product: product,
+                                                 onComplete: { _ in Task { await refreshAfterWrite() } })
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, DS.Space.gutterList)
+        .padding(.vertical, DS.Space.s4)
+        .background(Color.ds.paper)
+        .task { await inventory.loadSuppliers() }
     }
 
     // MARK: Pieces

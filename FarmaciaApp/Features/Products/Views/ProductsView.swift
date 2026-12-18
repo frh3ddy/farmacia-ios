@@ -291,10 +291,12 @@ struct ProductsView: View {
                     storeName: StoreShortName.of(authManager.currentLocation?.name ?? ""),
                     currentLocationId: authManager.currentLocation?.id,
                     canViewCosts: authManager.canViewCosts,
+                    canSeeLots: authManager.isOwner || authManager.isManager,
                     onOpenFull: { product in
                         quickId = nil
                         Task { try? await Task.sleep(for: .milliseconds(350)); fullProduct = product }
-                    })
+                    },
+                    onProductUpdated: { viewModel.updateProduct($0) })
                 .presentationDetents([.medium, .large], selection: $quickDetent)
                 .presentationBackgroundInteraction(.enabled(upThrough: .medium))
                 .presentationDragIndicator(.visible)
