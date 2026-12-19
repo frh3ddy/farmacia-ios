@@ -73,10 +73,15 @@ struct ProductDetailView: View {
     }
     
     var body: some View {
+        ScrollViewReader { proxy in
         ScrollView {
             VStack(spacing: DS.Spacing.m) {
                 // Identity + price, cost, margin and where the cost comes from
                 headerCard
+
+                if let notice = ExpiryNotice.make(lots: batchViewModel.batches, canViewCosts: authManager.canViewCosts) {
+                    expiryBanner(notice) { withAnimation { proxy.scrollTo("lotes", anchor: .top) } }
+                }
 
                 if displayProduct.tracksInventory != false {
                     ProductInventoryCard(
@@ -99,6 +104,7 @@ struct ProductDetailView: View {
                         stockHere: displayProduct.totalInventory ?? 0,
                         onSelectBatch: { sheet = .batch($0) }
                     )
+                    .id("lotes")
                 }
 
                 // Recent Activity (product-scoped)
@@ -110,6 +116,7 @@ struct ProductDetailView: View {
                 ProductDetailsCard(product: displayProduct)
             }
             .padding()
+        }
         }
         .safeAreaInset(edge: .bottom) {
             actionBar
@@ -436,6 +443,23 @@ struct ProductDetailView: View {
     /// cost (preferred, else first), or the average cost without a supplier.
     /// "El costo subió con la compra del 16 dic · margen bajo (menos de 20%)": the shown supplier's last purchase cost more
     /// than the one before, and the margin is under the threshold (`CostRiseWarning`).
+    private func expiryBanner(_ notice: ExpiryNotice, showLots: @escaping () -> Void) -> some View {
+        HStack(spacing: DS.Spacing.s) {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(notice.tone.color)
+            VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                Text(notice.title).font(.subheadline.weight(.semibold))
+                Text(notice.subtitle).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+            }
+            Spacer(minLength: 0)
+            Button("Ver lotes", action: showLots)
+                .font(.subheadline.weight(.semibold))
+                .frame(minHeight: DS.minTapSize)
+        }
+        .padding(.horizontal, DS.Spacing.m)
+        .background(notice.tone.color.opacity(0.1), in: .rect(cornerRadius: DS.Radius.l))
+        .accessibilityElement(children: .combine)
+    }
+
     private var costRiseWarning: String? {
         guard authManager.canViewCosts, let unitCost, case .supplier(let name, let last) = unitCost.source,
               let history = costSupplierViewModel.costHistory.first(where: { $0.supplierName == name }),
