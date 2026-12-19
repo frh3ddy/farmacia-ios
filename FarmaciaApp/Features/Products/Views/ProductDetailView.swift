@@ -270,11 +270,18 @@ struct ProductDetailView: View {
                 VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                     // Never truncated: pharmacy names run long (strength, form, count);
                     // the card grows instead.
-                    Text(displayProduct.displayName)
+                    let tags = displayProduct.rowTags
+                    Text(tags?.title ?? displayProduct.displayName)
                         .font(.title3)
                         .fontWeight(.bold)
                         .fixedSize(horizontal: false, vertical: true)
+                    if let tags, !tags.tags.isEmpty { ProductTagChips(tags: tags.tags) }
                     codesLine
+                    if let pace = StockPace.text(stock: displayProduct.totalInventory ?? 0, perDay: displayProduct.stockAlert?.rate) {
+                        Text(pace)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
 
                 Spacer(minLength: 0)

@@ -22,17 +22,7 @@ struct ProductBoardRow: View {
     private static let photoSize: CGFloat = 52
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    private var tags: ProductRowTags? {
-        ProductRowTags.make(.init(
-            baseName: product.baseName,
-            strength: product.medicationDefinition?.strength,
-            form: product.medicationDefinition?.form,
-            size: product.size,
-            isSterile: product.isSterile,
-            pieces: product.pieces,
-            presentation: product.presentation,
-            laboratory: product.laboratory?.name))
-    }
+    private var tags: ProductRowTags? { product.rowTags }
 
     var body: some View {
         // At accessibility sizes the price block goes under the name: side by side it left the name a few letters wide.
@@ -48,7 +38,7 @@ struct ProductBoardRow: View {
                         .font(.headline.weight(.medium))
                         .foregroundStyle(Color.ds.ink)
                         .lineLimit(stacked ? 4 : 2)
-                    if let tags { tagChips(tags.tags) }
+                    if let tags { ProductTagChips(tags: tags.tags) }
                     detailLine
                 }
                 if !stacked { Spacer(minLength: DS.Space.s3) }
@@ -89,22 +79,6 @@ struct ProductBoardRow: View {
             Text(String((tags?.title ?? product.displayName).prefix(1)).uppercased())
                 .font(.headline)
                 .foregroundStyle(Color.ds.muted)
-        }
-    }
-
-    private func tagChips(_ tags: [String]) -> some View {
-        FlowLayout(spacing: DS.Space.s1) {
-            ForEach(tags, id: \.self) { tag in
-                Text(tag)
-                    .font(.caption)
-                    .foregroundStyle(Color.ds.muted)
-                    .lineLimit(1)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 1)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 5).strokeBorder(Color.ds.line, lineWidth: DS.hairline)
-                    }
-            }
         }
     }
 

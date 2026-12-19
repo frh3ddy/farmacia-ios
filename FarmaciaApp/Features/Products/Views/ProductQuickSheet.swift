@@ -212,20 +212,8 @@ struct ProductQuickSheet: View {
         .padding(.bottom, DS.Space.s4)
     }
 
-    private func tags(_ product: Product) -> ProductRowTags? {
-        ProductRowTags.make(.init(
-            baseName: product.baseName,
-            strength: product.medicationDefinition?.strength,
-            form: product.medicationDefinition?.form,
-            size: product.size,
-            isSterile: product.isSterile,
-            pieces: product.pieces,
-            presentation: product.presentation,
-            laboratory: product.laboratory?.name))
-    }
-
     private func titleBlock(_ product: Product) -> some View {
-        let tags = tags(product)
+        let tags = product.rowTags
         return VStack(alignment: .leading, spacing: DS.Space.s3) {
             HStack(alignment: .firstTextBaseline) {
                 Text(tags?.title ?? product.displayName)
@@ -237,12 +225,7 @@ struct ProductQuickSheet: View {
                 }
             }
             if let tags, !tags.tags.isEmpty {
-                FlowLayout(spacing: DS.Space.s1) {
-                    ForEach(tags.tags, id: \.self) { tag in
-                        Text(tag).font(.caption).foregroundStyle(Color.ds.muted).padding(.horizontal, 6)
-                            .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(Color.ds.line, lineWidth: DS.hairline) }
-                    }
-                }
+                ProductTagChips(tags: tags.tags)
             }
             codeLine(product)
         }
