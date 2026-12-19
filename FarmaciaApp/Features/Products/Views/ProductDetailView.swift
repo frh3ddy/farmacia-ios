@@ -81,7 +81,7 @@ struct ProductDetailView: View {
 
                 if let notice = ExpiryNotice.make(lots: batchViewModel.batches, canViewCosts: authManager.canViewCosts) {
                     expiryBanner(notice, showLots: { withAnimation { proxy.scrollTo("lotes", anchor: .top) } },
-                                 promote: promotion(for: notice))
+                                 primary: bannerAction(for: notice))
                 }
 
                 if displayProduct.tracksInventory != false {
@@ -444,16 +444,21 @@ struct ProductDetailView: View {
     /// cost (preferred, else first), or the average cost without a supplier.
     /// "El costo subió con la compra del 16 dic · margen bajo (menos de 20%)": the shown supplier's last purchase cost more
     /// than the one before, and the margin is under the threshold (`CostRiseWarning`).
-    /// Promoción: only while the lot is still sellable (not expired), for who may edit the price, with a price to suggest.
-    private func promotion(for notice: ExpiryNotice) -> (() -> Void)? {
-        guard notice.tone == .caution, canEditPrice,
+    /// The banner's one action, as the board has it: Promoción while the lot is still sellable (for who may edit the
+    /// price, with a price to suggest), Registrar merma once it expired (the Vencido adjustment).
+    private func bannerAction(for notice: ExpiryNotice) -> (title: String, run: () -> Void)? {
+        if notice.tone == .critical {
+            return ("Registrar merma", { sheet = .adjust(.expired) })
+        }
+        guard canEditPrice,
               let price = PromotionPrice.suggested(price: displayProduct.sellingPrice,
                                                    cost: authManager.canViewCosts ? unitCost?.cost : nil)
         else { return nil }
-        return { sheet = .editPrice(suggested: price) }
+        return ("Promoción", { sheet = .editPrice(suggested: price) })
     }
 
-    private func expiryBanner(_ notice: ExpiryNotice, showLots: @escaping () -> Void, promote: (() -> Void)?) -> some View {
+    private func expiryBanner(_ notice: ExpiryNotice, showLots: @escaping () -> Void,
+                              primary: (title: String, run: () -> Void)?) -> some View {
         HStack(spacing: DS.Spacing.s) {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(notice.tone.color)
             VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
@@ -461,8 +466,8 @@ struct ProductDetailView: View {
                 Text(notice.subtitle).font(.caption).foregroundStyle(.secondary).monospacedDigit()
             }
             Spacer(minLength: 0)
-            if let promote {
-                Button("Promoción", action: promote)
+            if let primary {
+                Button(primary.title, action: primary.run)
                     .font(.subheadline.weight(.semibold))
                     .frame(minHeight: DS.minTapSize)
             }
