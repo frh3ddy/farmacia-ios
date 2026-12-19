@@ -72,7 +72,9 @@ struct ProductDetailView: View {
         currentProduct ?? product
     }
     
-    var body: some View {
+    var body: some View { mainContent.compactProductText() }
+
+    private var mainContent: some View {
         ScrollViewReader { proxy in
         ScrollView {
             VStack(spacing: DS.Spacing.m) {

@@ -76,7 +76,7 @@ struct ProductsView: View {
     // and the product to push once it has closed ("Abrir producto completo").
     @State private var quickList: [Product] = []
     @State private var quickId: String?
-    @State private var quickDetent: PresentationDetent = .medium
+    @State private var quickDetent: PresentationDetent = .quickOpen
     @State private var fullProduct: Product?
     @StateObject private var startFacets = ProductFacetsModel()
     @StateObject private var outside = OutsideChipModel()
@@ -286,6 +286,13 @@ struct ProductsView: View {
                     )
                 }
             }
+            // The list stays usable at the resting height, so the system adds no dim there: a light one that doesn't catch touches.
+            .overlay {
+                Color.black.opacity(quickId != nil && quickDetent != .large ? 0.14 : 0)
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+                    .animation(.easeInOut(duration: 0.2), value: quickId)
+            }
             .sheet(isPresented: Binding(get: { quickId != nil }, set: { if !$0 { quickId = nil } })) {
                 ProductQuickSheet(
                     products: quickList,
@@ -300,8 +307,9 @@ struct ProductsView: View {
                         Task { try? await Task.sleep(for: .milliseconds(350)); fullProduct = product }
                     },
                     onProductUpdated: { viewModel.updateProduct($0) })
-                .presentationDetents([.medium, .large], selection: $quickDetent)
-                .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+                .compactProductText()
+                .presentationDetents([.quickOpen, .large], selection: $quickDetent)
+                .presentationBackgroundInteraction(.enabled(upThrough: .quickOpen))
                 .presentationDragIndicator(.visible)
             }
             .navigationDestination(item: $fullProduct) { productDetail($0) }
@@ -705,7 +713,7 @@ struct ProductsView: View {
 
     private func openQuick(_ product: Product, in list: [Product]) {
         quickList = list
-        quickDetent = .medium
+        quickDetent = .quickOpen
         quickId = product.id
     }
 

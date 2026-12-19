@@ -192,7 +192,7 @@ struct ProductQuickSheet: View {
                 .accessibilityLabel("Producto siguiente")
             Spacer()
             Button(detent == .large ? "Ver menos" : "Ver todo") {
-                withAnimation { detent = detent == .large ? .medium : .large }
+                withAnimation { detent = detent == .large ? .quickOpen : .large }
             }
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(Color.ds.ink)
@@ -312,4 +312,9 @@ private struct TrailingIconLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: DS.Space.s3) { configuration.title; configuration.icon.font(.caption.weight(.semibold)) }
     }
+}
+
+extension PresentationDetent {
+    /// The quick sheet's resting height: taller than `.medium` so the stores, lots and activity show without a scroll; the list stays usable above it.
+    static let quickOpen = PresentationDetent.fraction(0.62)
 }

@@ -32,6 +32,22 @@ extension View {
     }
 }
 
+/// Settings → "Filas compactas": two Dynamic Type steps down (board scale) on the quick sheet and the detail; the user's own size still applies on top.
+struct CompactProductText: ViewModifier {
+    @AppStorage("compactProductRows") private var compact = false
+    @Environment(\.dynamicTypeSize) private var size
+
+    func body(content: Content) -> some View {
+        let all = DynamicTypeSize.allCases
+        let lowered = all.firstIndex(of: size).map { all[max(0, $0 - 2)] } ?? size
+        content.dynamicTypeSize(compact ? lowered : size)
+    }
+}
+
+extension View {
+    func compactProductText() -> some View { modifier(CompactProductText()) }
+}
+
 /// The boards' `.sechead`: an uppercase cap label in `muted`, then a hairline
 /// rule to the edge. 11 px / 600 / 0.06em on the boards: `.caption2` at the
 /// default size (the README notes this differs from `ios-cap` in tokens.json).
