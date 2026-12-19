@@ -288,7 +288,7 @@ struct ProductsView: View {
             }
             // The list stays usable at the resting height, so the system adds no dim there: a light one that doesn't catch touches.
             .overlay {
-                Color.black.opacity(quickId != nil && quickDetent != .large ? 0.14 : 0)
+                Color.black.opacity(quickId != nil && quickDetent != .large ? 0.22 : 0)
                     .ignoresSafeArea()
                     .allowsHitTesting(false)
                     .animation(.easeInOut(duration: 0.2), value: quickId)

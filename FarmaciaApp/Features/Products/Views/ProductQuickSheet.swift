@@ -33,9 +33,20 @@ struct ProductQuickSheet: View {
     @State private var isReceiving = false
 
     private var product: Product? { products.first { $0.id == selection } }
+    /// Pulling the sheet up to the large height goes straight to the full product.
+    private func openFullOnExpand(_ newDetent: PresentationDetent) {
+        guard newDetent == .large, let product else { return }
+        detent = .quickOpen
+        onOpenFull(product)
+    }
+
     private var pager: ProductPager { ProductPager(ids: products.map(\.id), current: selection ?? "") }
 
     var body: some View {
+        content.onChange(of: detent) { _, new in openFullOnExpand(new) }
+    }
+
+    private var content: some View {
         VStack(spacing: 0) {
             header
             if let product {
@@ -135,9 +146,6 @@ struct ProductQuickSheet: View {
     private func actionBar(_ product: Product) -> some View {
         let canAdd = StockEntry.canAdd(soldOnlyAtLocationId: product.soldOnlyAtLocationId, currentLocationId: currentLocationId)
         return VStack(spacing: DS.Space.s4) {
-            Text("Los movimientos se registran en \(storeName). Para otra sucursal, cambia de tienda arriba.")
-                .font(.footnote).foregroundStyle(Color.ds.muted)
-                .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: DS.Space.s4) {
                 Menu {
                     Button { adjusting = .damage } label: { Label("Daño", systemImage: "exclamationmark.triangle") }
@@ -191,9 +199,7 @@ struct ProductQuickSheet: View {
                 .disabled(pager.next == nil)
                 .accessibilityLabel("Producto siguiente")
             Spacer()
-            Button(detent == .large ? "Ver menos" : "Ver todo") {
-                withAnimation { detent = detent == .large ? .quickOpen : .large }
-            }
+            Button("Ver todo") { if let product { onOpenFull(product) } }
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(Color.ds.ink)
             Button { dismiss() } label: {
