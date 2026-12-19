@@ -295,7 +295,9 @@ struct ProductDetailView: View {
                 supplierCount: costSupplierViewModel.suppliers.count,
                 onShowSuppliers: { sheet = .suppliers },
                 onEditCost: CostPencil.isVisible(isManagerOrOwner: authManager.isManager, tracksInventory: displayProduct.tracksInventory)
-                    ? { showMovements = true } : nil
+                    ? { showMovements = true } : nil,
+                nextLotMargin: authManager.canViewCosts
+                    ? NextLotMargin.make(price: displayProduct.sellingPrice, shownCost: unitCost?.cost, lots: batchViewModel.batches) : nil
             )
         }
         .frame(maxWidth: .infinity, alignment: .leading)

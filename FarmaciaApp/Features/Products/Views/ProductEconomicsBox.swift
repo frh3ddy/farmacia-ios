@@ -16,6 +16,8 @@ struct ProductEconomicsBox: View {
     let onShowSuppliers: () -> Void
     /// Set for owner / manager (`CostPencil`): the pencil beside Costo, leading to Movimientos.
     var onEditCost: (() -> Void)?
+    /// Margin at the lot that leaves next, when its cost differs from `unitCost` (`NextLotMargin`).
+    var nextLotMargin: PriceMargin?
 
     var body: some View {
         economicsBox
@@ -80,6 +82,12 @@ struct ProductEconomicsBox: View {
             if let price = product.sellingPrice, let cost, let margin = PriceMargin(price: price, cost: cost) {
                 Divider()
                 marginLine(margin)
+                if let next = nextLotMargin {
+                    Text("Con el lote que sale ahora: \(String(format: "%.1f%%", next.percent)) · \(ReportFormat.currency(next.perUnit)) por unidad")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
             }
         }
         .padding(DS.Spacing.m)
