@@ -297,7 +297,8 @@ struct ProductDetailView: View {
                 onEditCost: CostPencil.isVisible(isManagerOrOwner: authManager.isManager, tracksInventory: displayProduct.tracksInventory)
                     ? { showMovements = true } : nil,
                 nextLotMargin: authManager.canViewCosts
-                    ? NextLotMargin.make(price: displayProduct.sellingPrice, shownCost: unitCost?.cost, lots: batchViewModel.batches) : nil
+                    ? NextLotMargin.make(price: displayProduct.sellingPrice, shownCost: unitCost?.cost, lots: batchViewModel.batches) : nil,
+                costWarning: costRiseWarning
             )
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -433,6 +434,18 @@ struct ProductDetailView: View {
 
     /// The one cost this screen shows, and its margin uses: the latest supplier
     /// cost (preferred, else first), or the average cost without a supplier.
+    /// "El costo subió con la compra del 16 dic · margen bajo (menos de 20%)": the shown supplier's last purchase cost more
+    /// than the one before, and the margin is under the threshold (`CostRiseWarning`).
+    private var costRiseWarning: String? {
+        guard authManager.canViewCosts, let unitCost, case .supplier(let name, let last) = unitCost.source,
+              let history = costSupplierViewModel.costHistory.first(where: { $0.supplierName == name }),
+              let previous = history.costHistory.dropFirst().first?.costDouble,
+              CostRiseWarning.isActive(price: displayProduct.sellingPrice, cost: unitCost.cost, previousCost: previous)
+        else { return nil }
+        let when = last.map { " con la compra del \(DisplayDate.shortDay($0))" } ?? ""
+        return "El costo subió\(when) · margen bajo (menos de \(Int(CostRiseWarning.defaultLowMarginPct))%)"
+    }
+
     private var unitCost: UnitCost? {
         let lastPurchase = Dictionary(
             costSupplierViewModel.costHistory.map { ($0.supplierId, $0.currentCost?.effectiveAt) },

@@ -18,6 +18,8 @@ struct ProductEconomicsBox: View {
     var onEditCost: (() -> Void)?
     /// Margin at the lot that leaves next, when its cost differs from `unitCost` (`NextLotMargin`).
     var nextLotMargin: PriceMargin?
+    /// `CostRiseWarning`, already worded.
+    var costWarning: String?
 
     var body: some View {
         economicsBox
@@ -87,6 +89,11 @@ struct ProductEconomicsBox: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
+                }
+                if let costWarning {
+                    Label(costWarning, systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption)
+                        .foregroundStyle(Tone.caution.color)
                 }
             }
         }
