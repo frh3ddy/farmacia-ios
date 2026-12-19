@@ -25,6 +25,18 @@ struct ProductDetailsCard: View {
                 detailRow(title: "Categoría", value: category.name)
             }
 
+            // The header shows the base name + chips; the whole name (what the ticket and Square print) lives here.
+            if product.rowTags != nil {
+                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                    Text("Nombre en ticket y Square")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    Text(product.displayName)
+                        .font(.subheadline)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
             if let createdAt = product.createdAt {
                 detailRow(title: "Creado", value: DisplayDate.day(createdAt))
             }
