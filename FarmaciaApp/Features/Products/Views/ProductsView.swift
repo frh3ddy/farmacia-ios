@@ -182,9 +182,12 @@ struct ProductsView: View {
                 }
             }
             .navigationTitle("Productos")
-            .onChange(of: searchText.isEmpty) {
-                // The first character (or clearing it) swaps the start screen for the results, which rebuilds the field.
-                Task { try? await Task.sleep(for: .milliseconds(60)); searchFocused = true }
+            // Pinned outside the home/results swap: the field is never rebuilt, so typing keeps the keyboard up.
+            .safeAreaInset(edge: .top, spacing: 0) {
+                ProductsSearchBar(text: $searchText, activeFilters: activeFilterCount, focus: $searchFocused) { showFilters = true }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, DS.Space.s3)
+                    .background(Color.ds.paper)
             }
             .storeSwitcherToolbar()
             .toolbar {
@@ -623,7 +626,6 @@ struct ProductsView: View {
     private var headerSection: some View {
         Section {
             VStack(alignment: .leading, spacing: DS.Space.s5) {
-                ProductsSearchBar(text: $searchText, activeFilters: activeFilterCount, focus: $searchFocused) { showFilters = true }
                 if activeFilter != nil || !facets.isEmpty {
                     activePills
                 }
