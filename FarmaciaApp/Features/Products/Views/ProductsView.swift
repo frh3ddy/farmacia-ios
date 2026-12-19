@@ -308,7 +308,7 @@ struct ProductsView: View {
                     },
                     onProductUpdated: { viewModel.updateProduct($0) })
                 .compactProductText()
-                .presentationDetents([.quickOpen, .large], selection: $quickDetent)
+                .presentationDetents([.quickOpen], selection: $quickDetent)
                 .presentationBackgroundInteraction(.enabled(upThrough: .quickOpen))
                 .presentationDragIndicator(.visible)
             }

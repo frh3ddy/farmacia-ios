@@ -33,17 +33,10 @@ struct ProductQuickSheet: View {
     @State private var isReceiving = false
 
     private var product: Product? { products.first { $0.id == selection } }
-    /// Pulling the sheet up to the large height goes straight to the full product.
-    private func openFullOnExpand(_ newDetent: PresentationDetent) {
-        guard newDetent == .large, let product else { return }
-        detent = .quickOpen
-        onOpenFull(product)
-    }
-
     private var pager: ProductPager { ProductPager(ids: products.map(\.id), current: selection ?? "") }
 
     var body: some View {
-        content.onChange(of: detent) { _, new in openFullOnExpand(new) }
+        content
     }
 
     private var content: some View {
