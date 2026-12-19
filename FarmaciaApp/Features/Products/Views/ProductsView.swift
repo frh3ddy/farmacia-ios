@@ -698,7 +698,6 @@ struct ProductsView: View {
     private func boardRow(_ product: Product) -> some View {
         ProductBoardRow(
             product: product,
-            storeName: StoreShortName.of(authManager.currentLocation?.name ?? ""),
             canViewCosts: authManager.canViewCosts,
             lines: rowLines(for: product),
             showsStateLines: activeStateFilter != nil)
