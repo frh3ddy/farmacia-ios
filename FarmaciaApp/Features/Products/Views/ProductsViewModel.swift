@@ -21,6 +21,7 @@ class ProductsViewModel: ObservableObject {
     @Published var filteredProducts: [Product] = []
     /// The start screen: products opened recently on this phone, from the cache.
     @Published private(set) var recents: [Product] = []
+    private var recentsWithCost: [String: Product] = [:]
     @Published var isLoading = false
     @Published var isLoadingMore = false
     @Published var showError = false
@@ -209,9 +210,10 @@ class ProductsViewModel: ObservableObject {
 
     /// The start screen (no search, no chip): recents from the cache, the chip counts,
     /// and the cache sync. No list request.
-    func loadHome(locationId: String) async {
+    func loadHome(locationId: String, withCosts: Bool = false) async {
         currentLocationId = locationId
         refreshRecents()
+        if withCosts { await addCosts(toRecentsAt: locationId) }
         syncCache(locationId: locationId)
         guard let serverCounts: ProductCountsResponse = try? await apiClient.request(
             endpoint: .productCounts,
@@ -220,8 +222,26 @@ class ProductsViewModel: ObservableObject {
         applyServerCounts(serverCounts)
     }
 
+    /// The cache keeps no cost (it depends on the role), so a role that sees costs fetches the few recents to show "costo $X".
+    private func addCosts(toRecentsAt locationId: String) async {
+        let fresh = await withTaskGroup(of: Product?.self) { group in
+            for product in recents where product.averageCost == nil {
+                group.addTask {
+                    let response: ProductDetailResponse? = try? await APIClient.shared.request(
+                        endpoint: .getProduct(id: product.id), queryParams: ["locationId": locationId])
+                    return response?.data
+                }
+            }
+            return await group.reduce(into: [String: Product]()) { if let p = $1 { $0[p.id] = p } }
+        }
+        guard !Task.isCancelled, !fresh.isEmpty else { return }
+        recentsWithCost.merge(fresh) { $1 }
+        refreshRecents()
+    }
+
     func refreshRecents() {
-        recents = cache.products(ids: RecentProductsStore.ids)
+        // The cache has no cost; a copy fetched with it (role sees costs) stands in for the cached one.
+        recents = cache.products(ids: RecentProductsStore.ids).map { recentsWithCost[$0.id] ?? $0 }
     }
 
     /// Load next page (appends to existing products). Called by infinite scroll.

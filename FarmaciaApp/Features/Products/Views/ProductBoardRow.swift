@@ -105,7 +105,7 @@ struct ProductBoardRow: View {
                 let parts = BarcodeTail.split(code)
                 (Text(parts.head).foregroundStyle(Color.ds.muted)
                  + Text(parts.tail).fontWeight(.bold).foregroundStyle(Color.ds.ink2))
-                    .font(.caption.monospacedDigit())
+                    .font(.caption.monospaced())
             }
             if let stock {
                 Text("\(code == nil ? "" : "· ")\(storeName) \(stock == 1 ? "1 ud" : "\(stock) uds")")
@@ -121,7 +121,7 @@ struct ProductBoardRow: View {
             if let lines = shownLines {
                 HStack(alignment: .firstTextBaseline, spacing: 3) {
                     Text(lines.headline.big)
-                        .font(.headline.monospacedDigit().weight(.medium))
+                        .font(.callout.monospaced().weight(.semibold))
                     if !lines.headline.unit.isEmpty {
                         Text(lines.headline.unit).font(.caption).foregroundStyle(Color.ds.muted).fixedSize()
                     }
@@ -134,14 +134,14 @@ struct ProductBoardRow: View {
                 self.price(ReportFormat.currency(price))
             }
             if canViewCosts, let cost = shownLines?.costNote ?? product.averageCost.map({ "costo \(ReportFormat.currency($0))" }) {
-                Text(cost).font(.caption.monospacedDigit()).foregroundStyle(Color.ds.muted)
+                Text(cost).font(.caption.monospaced()).foregroundStyle(Color.ds.muted)
             }
         }
     }
 
     private func price(_ text: String) -> some View {
         Text(text)
-            .font(.body.monospacedDigit().weight(.semibold))
+            .font(.callout.monospaced().weight(.semibold))
             .foregroundStyle(Color.ds.ink)
     }
 }

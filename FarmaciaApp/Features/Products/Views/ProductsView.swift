@@ -828,7 +828,7 @@ struct ProductsView: View {
         if let query = listLoadKey.query {
             await viewModel.loadProducts(query)
         } else if let locationId = listLoadKey.locationId {
-            await viewModel.loadHome(locationId: locationId)
+            await viewModel.loadHome(locationId: locationId, withCosts: authManager.canViewCosts)
         }
     }
     
