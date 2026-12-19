@@ -94,8 +94,6 @@ struct ProductBoardRow: View {
 
     private var codeLine: some View {
         let code = product.gtin ?? product.sku
-        let stock = product.tracksInventory == false ? nil : product.totalInventory
-        let tone = stock.map { StockLevel(quantity: $0, alert: product.stockAlert).tone } ?? .neutral
         return HStack(spacing: 4) {
             if let code {
                 if product.gtin != nil {
@@ -105,11 +103,6 @@ struct ProductBoardRow: View {
                 (Text(parts.head).foregroundStyle(Color.ds.muted)
                  + Text(parts.tail).fontWeight(.bold).foregroundStyle(Color.ds.ink2))
                     .font(.caption2.monospaced())
-            }
-            if let stock {
-                Text("\(code == nil ? "" : "· ")\(stock == 1 ? "1 ud" : "\(stock) uds")")
-                    .font(.caption2.weight(tone == .neutral ? .regular : .semibold))
-                    .foregroundStyle(tone == .neutral ? Color.ds.muted : tone.color)
             }
         }
         .lineLimit(1)
@@ -134,6 +127,12 @@ struct ProductBoardRow: View {
             }
             if canViewCosts, let cost = shownLines?.costNote ?? product.averageCost.map({ "costo \(ReportFormat.currency($0))" }) {
                 Text(cost).font(.caption2.monospaced()).foregroundStyle(Color.ds.muted)
+            }
+            if shownLines == nil, let stock = product.tracksInventory == false ? nil : product.totalInventory {
+                let tone = StockLevel(quantity: stock, alert: product.stockAlert).tone
+                Text(stock == 1 ? "1 ud" : "\(stock) uds")
+                    .font(.caption2.weight(tone == .neutral ? .regular : .semibold))
+                    .foregroundStyle(tone == .neutral ? Color.ds.muted : tone.color)
             }
         }
     }
