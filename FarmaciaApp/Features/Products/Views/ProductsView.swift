@@ -570,7 +570,7 @@ struct ProductsView: View {
                     }
                 }
             } header: {
-                CapLabel("Recientes")
+                SectionHeader("Recientes")
             }
 
             categoriesSection
@@ -672,7 +672,7 @@ struct ProductsView: View {
                 .listRowBackground(Color.clear)
             }
         } header: {
-            if startFacets.facets?.categories.isEmpty == false { CapLabel("Explorar por categoría") }
+            if startFacets.facets?.categories.isEmpty == false { SectionHeader("Explorar por categoría") }
         }
     }
 

@@ -35,7 +35,7 @@ struct ProductBoardRow: View {
                 photo
                 VStack(alignment: .leading, spacing: DS.Space.s2) {
                     Text(tags?.title ?? product.displayName)
-                        .font(.headline.weight(.medium))
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Color.ds.ink)
                         .lineLimit(stacked ? 4 : 2)
                     if let tags { ProductTagChips(tags: tags.tags) }
@@ -121,7 +121,7 @@ struct ProductBoardRow: View {
             if let lines = shownLines {
                 HStack(alignment: .firstTextBaseline, spacing: 3) {
                     Text(lines.headline.big)
-                        .font(.title3.monospacedDigit().weight(.medium))
+                        .font(.headline.monospacedDigit().weight(.medium))
                     if !lines.headline.unit.isEmpty {
                         Text(lines.headline.unit).font(.caption).foregroundStyle(Color.ds.muted).fixedSize()
                     }
