@@ -4,6 +4,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @EnvironmentObject var authManager: AuthManager
+    @AppStorage("compactProductRows") private var compactProductRows = false
     @State private var showLogoutAlert = false
     @State private var showDeactivateAlert = false
 
@@ -30,6 +31,12 @@ struct SettingsView: View {
                     }
                 }
                 .padding(.vertical, 8)
+            }
+
+            Section {
+                Toggle("Filas compactas en Productos", isOn: $compactProductRows)
+            } footer: {
+                Text("Texto más pequeño, como en el diseño.")
             }
 
             // Location Section

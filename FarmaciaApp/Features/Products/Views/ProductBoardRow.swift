@@ -10,6 +10,10 @@ import FarmaciaKit
 
 struct ProductBoardRow: View {
     let product: Product
+    /// Settings → "Filas compactas": the board's 11 / 13 pt scale instead of the system caption / callout.
+    @AppStorage("compactProductRows") private var compact = false
+    private var small: Font { compact ? .caption2 : .caption }
+    private var priceFont: Font { compact ? .footnote : .callout }
     var canViewCosts = false
     /// The state's lines; the rail always comes from them, the headline and context only when `showsStateLines`
     /// (a state is chosen), as on the board's start screen where rows carry just a rail.
@@ -85,7 +89,7 @@ struct ProductBoardRow: View {
     private var detailLine: some View {
         if let context = shownLines?.context {
             Text(context.text)
-                .font(.caption2)
+                .font(small)
                 .foregroundStyle(context.tone == .neutral ? Color.ds.muted : context.tone.color)
         } else {
             codeLine
@@ -97,12 +101,12 @@ struct ProductBoardRow: View {
         return HStack(spacing: 4) {
             if let code {
                 if product.gtin != nil {
-                    Image(systemName: "barcode").font(.caption2).foregroundStyle(Color.ds.muted)
+                    Image(systemName: "barcode").font(small).foregroundStyle(Color.ds.muted)
                 }
                 let parts = BarcodeTail.split(code)
                 (Text(parts.head).foregroundStyle(Color.ds.muted)
                  + Text(parts.tail).fontWeight(.bold).foregroundStyle(Color.ds.ink2))
-                    .font(.caption2.monospaced())
+                    .font(small.monospaced())
             }
         }
         .lineLimit(1)
@@ -113,9 +117,9 @@ struct ProductBoardRow: View {
             if let lines = shownLines {
                 HStack(alignment: .firstTextBaseline, spacing: 3) {
                     Text(lines.headline.big)
-                        .font(.footnote.monospaced().weight(.semibold))
+                        .font(priceFont.monospaced().weight(.semibold))
                     if !lines.headline.unit.isEmpty {
-                        Text(lines.headline.unit).font(.caption2).foregroundStyle(Color.ds.muted).fixedSize()
+                        Text(lines.headline.unit).font(small).foregroundStyle(Color.ds.muted).fixedSize()
                     }
                 }
                 .foregroundStyle(lines.headline.tone == .neutral ? Color.ds.ink : lines.headline.tone.color)
@@ -126,12 +130,12 @@ struct ProductBoardRow: View {
                 self.price(ReportFormat.currency(price))
             }
             if canViewCosts, let cost = shownLines?.costNote ?? product.averageCost.map({ "costo \(ReportFormat.currency($0))" }) {
-                Text(cost).font(.caption2.monospaced()).foregroundStyle(Color.ds.muted)
+                Text(cost).font(small.monospaced()).foregroundStyle(Color.ds.muted)
             }
             if shownLines == nil, let stock = product.tracksInventory == false ? nil : product.totalInventory {
                 let tone = StockLevel(quantity: stock, alert: product.stockAlert).tone
                 Text(stock == 1 ? "1 ud" : "\(stock) uds")
-                    .font(.caption2.weight(tone == .neutral ? .regular : .semibold))
+                    .font(small.weight(tone == .neutral ? .regular : .semibold))
                     .foregroundStyle(tone == .neutral ? Color.ds.muted : tone.color)
             }
         }
@@ -139,7 +143,7 @@ struct ProductBoardRow: View {
 
     private func price(_ text: String) -> some View {
         Text(text)
-            .font(.footnote.monospaced().weight(.semibold))
+            .font(priceFont.monospaced().weight(.semibold))
             .foregroundStyle(Color.ds.ink)
     }
 }
