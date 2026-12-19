@@ -80,7 +80,8 @@ struct ProductDetailView: View {
                 headerCard
 
                 if let notice = ExpiryNotice.make(lots: batchViewModel.batches, canViewCosts: authManager.canViewCosts) {
-                    expiryBanner(notice) { withAnimation { proxy.scrollTo("lotes", anchor: .top) } }
+                    expiryBanner(notice, showLots: { withAnimation { proxy.scrollTo("lotes", anchor: .top) } },
+                                 promote: promotion(for: notice))
                 }
 
                 if displayProduct.tracksInventory != false {
@@ -139,7 +140,7 @@ struct ProductDetailView: View {
             } else if canEditPrice {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Editar precio", systemImage: "pencil") {
-                        sheet = .editPrice
+                        sheet = .editPrice(suggested: nil)
                     }
                 }
             }
@@ -179,8 +180,8 @@ struct ProductDetailView: View {
         }
         .sheet(item: $sheet, onDismiss: afterPresentation) { sheet in
             switch sheet {
-            case .editPrice:
-                EditPriceView(product: displayProduct) { updatedProduct in
+            case .editPrice(let suggested):
+                EditPriceView(product: displayProduct, onUpdate: { updatedProduct in
                     currentProduct = updatedProduct
                     // Propagate the new price to the products list + SwiftData cache
                     onProductUpdated?(updatedProduct)
@@ -189,7 +190,7 @@ struct ProductDetailView: View {
                     Task {
                         await refreshProduct()
                     }
-                }
+                }, suggestedPrice: suggested)
             case .adjust(let type):
                 AdjustmentFormView(
                     adjustmentType: type,
@@ -443,7 +444,16 @@ struct ProductDetailView: View {
     /// cost (preferred, else first), or the average cost without a supplier.
     /// "El costo subió con la compra del 16 dic · margen bajo (menos de 20%)": the shown supplier's last purchase cost more
     /// than the one before, and the margin is under the threshold (`CostRiseWarning`).
-    private func expiryBanner(_ notice: ExpiryNotice, showLots: @escaping () -> Void) -> some View {
+    /// Promoción: only while the lot is still sellable (not expired), for who may edit the price, with a price to suggest.
+    private func promotion(for notice: ExpiryNotice) -> (() -> Void)? {
+        guard notice.tone == .caution, canEditPrice,
+              let price = PromotionPrice.suggested(price: displayProduct.sellingPrice,
+                                                   cost: authManager.canViewCosts ? unitCost?.cost : nil)
+        else { return nil }
+        return { sheet = .editPrice(suggested: price) }
+    }
+
+    private func expiryBanner(_ notice: ExpiryNotice, showLots: @escaping () -> Void, promote: (() -> Void)?) -> some View {
         HStack(spacing: DS.Spacing.s) {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(notice.tone.color)
             VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
@@ -451,6 +461,11 @@ struct ProductDetailView: View {
                 Text(notice.subtitle).font(.caption).foregroundStyle(.secondary).monospacedDigit()
             }
             Spacer(minLength: 0)
+            if let promote {
+                Button("Promoción", action: promote)
+                    .font(.subheadline.weight(.semibold))
+                    .frame(minHeight: DS.minTapSize)
+            }
             Button("Ver lotes", action: showLots)
                 .font(.subheadline.weight(.semibold))
                 .frame(minHeight: DS.minTapSize)
@@ -829,7 +844,8 @@ struct ProductDetailResponse: Decodable {
 
 /// What `ProductDetailView`'s single sheet shows.
 private enum DetailSheet: Identifiable {
-    case editPrice
+    /// `suggested`: Promoción starts the price field on it.
+    case editPrice(suggested: Double?)
     case adjust(AdjustmentType)
     case batch(String)
     case suppliers

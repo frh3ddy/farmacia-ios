@@ -11,7 +11,10 @@ struct EditPriceView: View {
     @Environment(\.dismiss) var dismiss
     let product: Product
     var onUpdate: ((Product) -> Void)?
+    /// Promoción: the price the field starts on (`PromotionPrice`); nil starts it empty.
+    var suggestedPrice: Double?
 
+    // Starts on the suggested price (Promoción): the amount field reads its text once, from the starting value.
     @State private var newPrice: Double?
     @State private var syncToSquare = true
     /// The owner's "every store" switch: on unless turned off (tasks/price-all-locations-epic.md).
@@ -19,6 +22,13 @@ struct EditPriceView: View {
     @State private var isSubmitting = false
     @State private var showError = false
     @State private var errorMessage = ""
+
+    init(product: Product, onUpdate: ((Product) -> Void)? = nil, suggestedPrice: Double? = nil) {
+        self.product = product
+        self.onUpdate = onUpdate
+        self.suggestedPrice = suggestedPrice
+        _newPrice = State(initialValue: suggestedPrice)
+    }
 
     private enum Field: Hashable { case price }
     @FocusState private var focusedField: Field?
