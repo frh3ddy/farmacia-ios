@@ -67,6 +67,8 @@ struct ProductsView: View {
     @State private var sheet: ProductsSheet?
     @State private var offlineQueue = OfflineQueueManager.shared
     @State private var searchText = ""
+    /// The search field lives in two different lists (start screen / results); a swap rebuilds it and drops the keyboard, so focus is restored.
+    @FocusState private var searchFocused: Bool
     /// nil: the start screen. `.all` is Ver todo (the full catalog).
     @State private var activeFilter: ProductFilter?
     @State private var sortOption: ProductSortOption = .name
@@ -180,6 +182,10 @@ struct ProductsView: View {
                 }
             }
             .navigationTitle("Productos")
+            .onChange(of: searchText.isEmpty) {
+                // The first character (or clearing it) swaps the start screen for the results, which rebuilds the field.
+                Task { try? await Task.sleep(for: .milliseconds(60)); searchFocused = true }
+            }
             .storeSwitcherToolbar()
             .toolbar {
                 // Activity history (left)
@@ -617,7 +623,7 @@ struct ProductsView: View {
     private var headerSection: some View {
         Section {
             VStack(alignment: .leading, spacing: DS.Space.s5) {
-                ProductsSearchBar(text: $searchText, activeFilters: activeFilterCount) { showFilters = true }
+                ProductsSearchBar(text: $searchText, activeFilters: activeFilterCount, focus: $searchFocused) { showFilters = true }
                 if activeFilter != nil || !facets.isEmpty {
                     activePills
                 }
@@ -712,6 +718,7 @@ struct ProductsView: View {
     }
 
     private func openQuick(_ product: Product, in list: [Product]) {
+        searchFocused = false // the keyboard would cover the sheet
         quickList = list
         quickDetent = .quickOpen
         quickId = product.id

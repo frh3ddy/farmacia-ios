@@ -153,7 +153,7 @@ struct ProductQuickSheet: View {
                 } label: {
                     Text("Ajustar").font(.headline).foregroundStyle(Color.ds.ink)
                         .frame(maxWidth: .infinity, minHeight: 50)
-                        .background(Color.ds.line2, in: .rect(cornerRadius: DS.Radius.card))
+                        .dsCardBackground(radius: DS.Radius.card)
                 }
                 .sheet(item: $adjusting) { type in
                     AdjustmentFormView(adjustmentType: type, viewModel: inventory, product: product,

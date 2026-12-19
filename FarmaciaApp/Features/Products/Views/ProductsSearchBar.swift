@@ -9,6 +9,7 @@ import FarmaciaKit
 struct ProductsSearchBar: View {
     @Binding var text: String
     let activeFilters: Int
+    var focus: FocusState<Bool>.Binding
     let onFilters: () -> Void
 
     var body: some View {
@@ -18,6 +19,7 @@ struct ProductsSearchBar: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .submitLabel(.search)
+                .focused(focus)
             if !text.isEmpty {
                 Button { text = "" } label: {
                     Image(systemName: "xmark.circle.fill").foregroundStyle(Color.ds.faint)
