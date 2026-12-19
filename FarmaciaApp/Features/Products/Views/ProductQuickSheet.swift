@@ -214,15 +214,11 @@ struct ProductQuickSheet: View {
     private func titleBlock(_ product: Product) -> some View {
         let tags = product.rowTags
         return VStack(alignment: .leading, spacing: DS.Space.s3) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(tags?.title ?? product.displayName)
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(Color.ds.ink)
-                Spacer()
-                if let price = product.sellingPrice {
-                    Text(ReportFormat.currency(price)).font(.title2.monospacedDigit().weight(.semibold))
-                }
-            }
+            // The price is in the row you tapped and in the money card below: the name takes the full width.
+            Text(tags?.title ?? product.displayName)
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(Color.ds.ink)
+                .frame(maxWidth: .infinity, alignment: .leading)
             if let tags, !tags.tags.isEmpty {
                 ProductTagChips(tags: tags.tags)
             }
