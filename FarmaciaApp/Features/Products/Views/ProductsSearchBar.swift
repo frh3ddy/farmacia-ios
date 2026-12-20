@@ -24,6 +24,7 @@ struct ProductsSearchBar: View {
                 Button { text = "" } label: {
                     Image(systemName: "xmark.circle.fill").foregroundStyle(Color.ds.faint)
                 }
+                .buttonStyle(.plain) // in a List row, an unstyled Button fires with its neighbours
                 .accessibilityLabel("Borrar búsqueda")
             }
             Rectangle().fill(Color.ds.line).frame(width: DS.hairline, height: 22)
@@ -41,6 +42,7 @@ struct ProductsSearchBar: View {
                     }
                     .frame(minWidth: DS.minTapSize, minHeight: DS.minTapSize)
             }
+            .buttonStyle(.plain)
             .accessibilityLabel(activeFilters > 0 ? "Filtros, \(activeFilters) activos" : "Filtros")
         }
         .padding(.leading, DS.Space.s5)
