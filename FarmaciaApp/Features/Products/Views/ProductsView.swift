@@ -171,24 +171,19 @@ struct ProductsView: View {
             Group {
                 // Whole-screen states are for the plain catalog; a search or chip
                 // with no matches keeps the list (and its chips) on screen.
-                if listLoadKey.query == nil {
-                    homeList
-                } else if viewModel.isCatalog && viewModel.isLoading && viewModel.products.isEmpty {
+                // Whole-screen states are only for "Ver todo" (the catalog). The first character of a search used to
+                // hit the loading branch (the view model still held the start screen's empty catalog), which tore the
+                // List down, search field and keyboard with it, until the results arrived.
+                // `mainList` sits in the last branch for both the start screen and the results, one identity.
+                if listLoadKey.query?.isCatalog == true && viewModel.isCatalog && viewModel.isLoading && viewModel.products.isEmpty {
                     loadingView
-                } else if viewModel.isCatalog && viewModel.products.isEmpty && !viewModel.loadFailed {
+                } else if listLoadKey.query?.isCatalog == true && viewModel.isCatalog && viewModel.products.isEmpty && !viewModel.loadFailed {
                     emptyStateView
                 } else {
-                    productsList
+                    mainList
                 }
             }
             .navigationTitle("Productos")
-            // Pinned outside the home/results swap: the field is never rebuilt, so typing keeps the keyboard up.
-            .safeAreaInset(edge: .top, spacing: 0) {
-                ProductsSearchBar(text: $searchText, activeFilters: activeFilterCount, focus: $searchFocused) { showFilters = true }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, DS.Space.s3)
-                    .background(Color.ds.paper)
-            }
             .storeSwitcherToolbar()
             .toolbar {
                 // Activity history (left)
@@ -444,10 +439,7 @@ struct ProductsView: View {
         return viewModel.filteredProducts.filter { expired.contains($0.id) }
     }
 
-    private var productsList: some View {
-        List {
-            headerSection
-
+    @ViewBuilder private var productsSections: some View {
             // Products Section
             Section {
                 if listProducts.isEmpty && viewModel.isLoading {
@@ -553,25 +545,13 @@ struct ProductsView: View {
                     }
                 }
             }
-        }
-        .listStyle(.insetGrouped)
-        // Vencidos narrows the server's expiring list on the phone, so it needs every page, not just the visible ones.
-        .task(id: viewModel.filteredProducts.count) {
-            if activeFilter == .expired, viewModel.hasMore { await viewModel.loadMoreProducts() }
-        }
-        .listSectionSpacing(.compact)
-        .scrollContentBackground(.hidden)
-        .background(Color.ds.paper)
     }
 
     // MARK: - Start Screen
     // No search, no state: the products opened recently on this phone (from the cache, so it works
     // offline), the categories to explore, and Ver todo. No list request.
 
-    private var homeList: some View {
-        List {
-            headerSection
-
+    @ViewBuilder private var homeSections: some View {
             Section {
                 if viewModel.recents.isEmpty {
                     Text("Busca o escanea un producto. Los que abras aparecerán aquí.")
@@ -592,11 +572,25 @@ struct ProductsView: View {
 
             categoriesSection
             verTodoRow
+    }
+
+    private var isHome: Bool { listLoadKey.query == nil }
+
+    /// One List for the start screen and the results. Swapping two Lists tore down the scroll view and dropped the
+    /// keyboard on the first character, so the sections change inside a single List instead.
+    private var mainList: some View {
+        List {
+            headerSection
+            if isHome { homeSections } else { productsSections }
         }
         .listStyle(.insetGrouped)
         .listSectionSpacing(.compact)
         .scrollContentBackground(.hidden)
         .background(Color.ds.paper)
+        // Vencidos narrows the server's expiring list on the phone, so it needs every page, not just the visible ones.
+        .task(id: viewModel.filteredProducts.count) {
+            if activeFilter == .expired, viewModel.hasMore { await viewModel.loadMoreProducts() }
+        }
         // Coming back from a product: it's now the most recent.
         .onAppear { viewModel.refreshRecents() }
         .task(id: authManager.currentLocation?.id) {
@@ -626,6 +620,7 @@ struct ProductsView: View {
     private var headerSection: some View {
         Section {
             VStack(alignment: .leading, spacing: DS.Space.s5) {
+                ProductsSearchBar(text: $searchText, activeFilters: activeFilterCount, focus: $searchFocused) { showFilters = true }
                 if activeFilter != nil || !facets.isEmpty {
                     activePills
                 }
