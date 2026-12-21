@@ -640,7 +640,7 @@ struct ReceiveInventoryFormView: View {
                                 .font(.footnote.monospacedDigit())
                                 .foregroundStyle(Color.ds.muted)
                         }
-                        Button { withAnimation { updateSellingPrice = false; newSellingPrice = nil } } label: {
+                        Button { withAnimation { updateSellingPrice = false; newSellingPrice = nil; marginPick.selected = nil } } label: {
                             Text("Deshacer")
                                 .font(.footnote.weight(.semibold))
                                 // The whole row, not just the word.
@@ -712,12 +712,6 @@ struct ReceiveInventoryFormView: View {
             .padding(DS.Space.s5)
             .frame(maxWidth: .infinity, alignment: .leading)
             .dsCardBackground()
-            .onChange(of: updateSellingPrice) { _, on in
-                // Keeping the margin is the usual reaction to a cost increase: one tap.
-                guard on, newSellingPrice == nil, let currentMargin else { return }
-                marginPick.selected = currentMargin
-                newSellingPrice = marginPick.price(forCost: receivingCost.value)
-            }
             .onChange(of: newSellingPrice) { _, price in
                 marginPick.priceTyped(price, cost: receivingCost.value)
             }
@@ -779,19 +773,7 @@ struct ReceiveInventoryFormView: View {
     }
 
     private func supplierChanged(to supplier: Supplier?) {
-        offerSupplierCost(supplierCost.select(supplier?.id))
-    }
-
-    /// The selected supplier's last cost into the field when it's empty. Runs after a
-    /// selection and after the product's supplier costs load, since either can come
-    /// first (a run supplier is picked before the costs arrive).
-    private func offerSupplierCost(_ last: Double?) {
-        guard let last else { return }
-        // Auto-fill unit cost if empty
-        if receivingCost.offerSupplierCost(last, forProductId: product.id) {
-            // Filled in by the form, not the user: not an unsaved change.
-            start?.unitCost = receivingCost.value
-        }
+        _ = supplierCost.select(supplier?.id) // drives the chip; the cost field stays empty
     }
 
     // MARK: - Load Product Suppliers
@@ -806,7 +788,7 @@ struct ReceiveInventoryFormView: View {
             )
             productSuppliers = response.suppliers
             // A supplier already picked (the run's, or a tap while loading) gets its cost now.
-            offerSupplierCost(supplierCost.costsLoaded(response.suppliers.map { ($0.id, $0.costDouble) }))
+            _ = supplierCost.costsLoaded(response.suppliers.map { ($0.id, $0.costDouble) })
             applyPreferredSupplier()
         } catch is CancellationError {
             // The form closed: nothing to show.
