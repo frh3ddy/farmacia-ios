@@ -124,7 +124,7 @@ struct ProductLotsSection: View {
                 ForEach(aging.bucketDistribution) { bucket in
                     HStack(spacing: 3) {
                         Text("\(bucket.unitCount)")
-                            .fontWeight(.bold)
+                            .bold()
                             .foregroundStyle(.primary)
                         Text(bucket.bucket.label)
                     }

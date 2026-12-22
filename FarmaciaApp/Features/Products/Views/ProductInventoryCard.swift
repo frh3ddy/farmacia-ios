@@ -47,7 +47,7 @@ struct ProductInventoryCard<Activity: View>: View {
             HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xs) {
                 Text("\(here)")
                     .font(.largeTitle)
-                    .fontWeight(.bold)
+                    .bold()
                     .monospacedDigit()
                 Text("uds en esta tienda")
                     .font(.subheadline)

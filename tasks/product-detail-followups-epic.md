@@ -60,8 +60,16 @@ in `551ebcc`, pushed 2026-11-13). What shipped, from the server's `stockAlert` o
 - Alertas ranks Sin Stock / Stock Bajo by sales lost a day, with the reason ("Vende ~3 al día · alcanza para ~4 días").
 - For later (ops O7–O9): pause suggestions, equivalents, the medication report.
 
-5. [ ] App build, specialist reviews (`swiftui-pro` for the split; `swift-concurrency-pro` unchanged), `/tdd-review`,
+5. [x] App build, specialist reviews (`swiftui-pro` for the split; `swift-concurrency-pro` unchanged), `/tdd-review`,
     README, mark the two follow-ups ✅ in `inventory-review-followups-epic.md`, `graphify update .`.
+    Closed 2026-12-21 on `feature/products-board`: the split was already on `main` (`0c02e29`) and both follow-ups already ✅.
+    Review of the seven detail files (mechanical `swiftui-pro` checks): three `fontWeight(.bold)` → `bold()`; icon-only
+    and image buttons have accessibility labels. `BarSegments` / `SupplierNote` tests (9) and the app build pass. No README
+    change (no behaviour change).
+
+**Left, not part of a step:** `ProductDetailView` is back up to 870 lines (target ~600) after the Productos board work;
+the header + photo block (~240 lines) is the next thing to move out if it grows again. iPhone SE width and the largest
+Dynamic Type were never checked (no SE simulator installed).
 
 ## Migrate-as-touched
 

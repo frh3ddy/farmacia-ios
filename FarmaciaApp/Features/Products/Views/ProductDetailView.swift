@@ -283,7 +283,7 @@ struct ProductDetailView: View {
                     let tags = displayProduct.rowTags
                     Text(tags?.title ?? displayProduct.displayName)
                         .font(.title3)
-                        .fontWeight(.bold)
+                        .bold()
                         .fixedSize(horizontal: false, vertical: true)
                     if let tags, !tags.tags.isEmpty { ProductTagChips(tags: tags.tags) }
                     codesLine
