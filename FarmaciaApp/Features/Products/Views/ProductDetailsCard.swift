@@ -18,13 +18,14 @@ struct ProductDetailsCard: View {
             if let description = product.squareDescription, !description.isEmpty,
                description != product.displayName {
                 detailRow(title: "Descripción", value: description)
+                Divider()
             }
 
             if let category = product.category {
                 detailRow(title: "Categoría", value: category.name)
+                Divider()
             }
 
-            // The header shows the base name + chips; the whole name (what the ticket and Square print) lives here.
             if product.rowTags != nil {
                 VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                     Text("Nombre en ticket y Square")
@@ -34,10 +35,12 @@ struct ProductDetailsCard: View {
                         .font(.subheadline)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                Divider()
             }
 
             if let createdAt = product.createdAt {
                 detailRow(title: "Creado", value: DisplayDate.day(createdAt))
+                Divider()
             }
 
             squareSyncLine
@@ -47,9 +50,12 @@ struct ProductDetailsCard: View {
     }
 
     private func detailRow(title: String, value: String) -> some View {
-        LabeledContent(title) {
+        LabeledContent {
             Text(value)
                 .multilineTextAlignment(.trailing)
+        } label: {
+            Text(title)
+                .foregroundStyle(Color.ds.muted)
         }
         .font(.subheadline)
     }
@@ -59,14 +65,18 @@ struct ProductDetailsCard: View {
         let synced = product.hasSquareSync == true
         let tone: Tone = synced ? .positive : .caution
         let detail = synced
-            ? product.squareDataSyncedAt.map { "sincronizado \(DisplayDate.relative($0))" } ?? "sincronizado"
-            : "solo local, no visible en Square"
-        return HStack(spacing: DS.Spacing.xs) {
-            Image(systemName: synced ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                .foregroundStyle(tone.color)
-            Text("Square POS")
-                .fontWeight(.medium)
-            Text(detail)
+            ? product.squareDataSyncedAt.map { "Sincronizado · \(DisplayDate.relative($0))" } ?? "Sincronizado"
+            : "Solo local, no visible"
+        return LabeledContent {
+            HStack(spacing: DS.Spacing.xs) {
+                Image(systemName: synced ? "circle.fill" : "exclamationmark.triangle.fill")
+                    .font(.caption2)
+                    .foregroundStyle(tone.color)
+                Text(detail)
+                    .foregroundStyle(Color.ds.ink)
+            }
+        } label: {
+            Text("Square")
                 .foregroundStyle(Color.ds.muted)
         }
         .font(.subheadline)

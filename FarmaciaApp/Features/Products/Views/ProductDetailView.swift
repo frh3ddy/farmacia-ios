@@ -94,7 +94,7 @@ struct ProductDetailView: View {
                         storeStock: storeStock,
                         storeStockLoaded: storeStockLoaded,
                         knownLocations: authManager.availableLocations.count
-                    ) { activityFullView }
+                    )
                 }
 
                 // Price, cost, margin and where the cost comes from
@@ -107,27 +107,17 @@ struct ProductDetailView: View {
                     onShowSuppliers: { sheet = .suppliers },
                     onEditCost: CostPencil.isVisible(isManagerOrOwner: authManager.isManager, tracksInventory: displayProduct.tracksInventory)
                         ? { showMovements = true } : nil,
+                    onEditPrice: canEditPrice ? { sheet = .editPrice(suggested: nil) } : nil,
                     nextLotMargin: authManager.canViewCosts
                         ? NextLotMargin.make(price: displayProduct.sellingPrice, shownCost: unitCost?.cost, lots: batchViewModel.batches) : nil,
                     costWarning: costRiseWarning
                 )
 
                 // FIFO lots
-                if authManager.isOwner || authManager.isManager {
-                    ProductLotsSection(
-                        batches: batchViewModel.batches,
-                        isLoading: batchViewModel.isLoading,
-                        productAging: batchViewModel.productAging,
-                        cashAtRisk: batchViewModel.cashAtRisk,
-                        stockHere: displayProduct.totalInventory ?? 0,
-                        onSelectBatch: { sheet = .batch($0) },
-                        onEditExpiry: { sheet = .expiry($0) }
-                    )
-                    .id("lotes")
-                }
+                lotsSection
 
-                // Recent Activity (product-scoped)
                 ProductRecentActivitySection(
+                    locationName: authManager.currentLocation?.name,
                     items: activityViewModel.combinedActivity,
                     isLoading: activityViewModel.isLoading
                 ) { activityFullView }
@@ -418,17 +408,16 @@ struct ProductDetailView: View {
         let gtin = displayProduct.gtin.flatMap { $0.isEmpty ? nil : $0 }
         if sku != nil || gtin != nil {
             HStack(spacing: DS.Spacing.xs) {
-                if let sku {
-                    Text(sku)
-                        .accessibilityLabel("SKU \(sku)")
+                if let gtin {
+                    Text(gtin)
+                        .accessibilityLabel("Código de barras \(gtin)")
                 }
                 if sku != nil, gtin != nil {
                     Text("·")
                         .accessibilityHidden(true)
                 }
-                if let gtin {
-                    Label(gtin, systemImage: "barcode")
-                        .accessibilityLabel("Código de barras \(gtin)")
+                if let sku {
+                    Text("SKU \(sku)")
                 }
             }
             .font(.caption.monospaced())
@@ -544,7 +533,19 @@ struct ProductDetailView: View {
     @ViewBuilder
     private var actionBar: some View {
         if authManager.canManageInventory {
-            VStack(spacing: DS.Spacing.xs) {
+            VStack(spacing: DS.Spacing.s) {
+                if let name = authManager.currentLocation?.name {
+                    HStack(spacing: DS.Spacing.xs) {
+                        Image(systemName: "mappin.and.ellipse")
+                        Text("En \(Text(name).bold())")
+                        Spacer(minLength: 0)
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(Color.ds.muted)
+                    .padding(DS.Spacing.s)
+                    .background(Color.ds.paper, in: .rect(cornerRadius: DS.Radius.card))
+                    .accessibilityElement(children: .combine)
+                }
                 if !canAddStock {
                     Label("Este producto se vende solo en otra tienda", systemImage: "info.circle")
                         .font(.caption)
@@ -592,6 +593,7 @@ struct ProductDetailView: View {
                     }
                 }
                 .controlSize(.large)
+                .buttonBorderShape(.roundedRectangle(radius: DS.Radius.card))
                 .fontWeight(.semibold)
             }
             .padding(.horizontal)
@@ -601,6 +603,31 @@ struct ProductDetailView: View {
     }
     
     
+    @ViewBuilder
+    private var lotsSection: some View {
+        if authManager.isOwner || authManager.isManager {
+            ProductLotsSection(
+                batches: batchViewModel.batches,
+                isLoading: batchViewModel.isLoading,
+                onSelectBatch: { sheet = .batch($0) },
+                onEditExpiry: { sheet = .expiry($0) },
+                onCorrectCost: { showMovements = true },
+                onShrinkage: shrinkageAction
+            )
+            .id("lotes")
+        }
+
+        // Recent Activity (product-scoped)
+    }
+
+    private var shrinkageAction: ((BatchValuation) -> Void)? {
+        guard authManager.canManageInventory else { return nil }
+        return { batch in
+            let expired = batch.expiryDate.map { Expiry.daysUntil($0) < 0 } ?? false
+            selectAdjustment(expired ? .expired : .damage)
+        }
+    }
+
     private func selectAdjustment(_ type: AdjustmentType) {
         sheet = .adjust(type)
     }

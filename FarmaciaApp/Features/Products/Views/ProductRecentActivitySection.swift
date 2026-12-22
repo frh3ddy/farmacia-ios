@@ -4,6 +4,7 @@ import FarmaciaKit
 // MARK: - Product Recent Activity Section
 
 struct ProductRecentActivitySection<Activity: View>: View {
+    let locationName: String?
     let items: [ProductActivityItem]
     let isLoading: Bool
     /// Where "Ver toda la actividad" leads.
@@ -14,83 +15,59 @@ struct ProductRecentActivitySection<Activity: View>: View {
     }
 
     /// Nothing happened yet → one 44pt row; otherwise the last 5 and "Ver toda la actividad".
-    @ViewBuilder
     private var recentActivitySection: some View {
-        let items = items
-        switch ListPreview(count: items.count, limit: 5) {
-        case .collapsed:
-            EmptyRow(text: isLoading ? "Cargando movimientos…" : "Sin movimientos aún",
-                     systemImage: "clock.arrow.circlepath")
-        case .list(let shown, let hasMore):
-            let visible = Array(items.prefix(shown))
-            VStack(alignment: .leading, spacing: DS.Spacing.m) {
-                CardHeader(title: "Actividad reciente") {
-                    if isLoading {
-                        ProgressView()
-                            .controlSize(.small)
+        let visible = Array(items.prefix(3))
+        return VStack(alignment: .leading, spacing: DS.Spacing.m) {
+            CardHeader(title: locationName.map { "Actividad · \($0)" } ?? "Actividad") {
+                NavigationLink {
+                    activity()
+                } label: {
+                    HStack(spacing: DS.Spacing.xxs) {
+                        Text("Ver todo")
+                        Image(systemName: "chevron.right")
+                            .font(.caption)
                     }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.ds.ink)
+                    .frame(minHeight: DS.minTapSize)
                 }
+                .frame(height: DS.Spacing.l)
+            }
 
-                ForEach(visible) { item in
-                    activityRow(item)
-                    if item.id != visible.last?.id {
-                        Divider()
-                    }
-                }
+            if visible.isEmpty {
+                Text(isLoading ? "Cargando movimientos…" : "Sin movimientos aún")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.ds.muted)
+            }
 
-                if hasMore {
-                    NavigationLink {
-                        activity()
-                    } label: {
-                        HStack {
-                            Text("Ver toda la actividad")
-                            Spacer()
-                            Text("\(items.count) en total")
-                                .font(.caption)
-                                .foregroundStyle(Color.ds.muted)
-                            Image(systemName: "chevron.right")
-                                .font(.caption)
-                                .foregroundStyle(Color.ds.muted)
-                        }
-                        .font(.subheadline)
-                        .frame(minHeight: DS.minTapSize)
-                    }
+            ForEach(visible) { item in
+                activityRow(item)
+                if item.id != visible.last?.id {
+                    Divider()
                 }
             }
-            .card()
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
     }
-    
-    @ViewBuilder
+
     private func activityRow(_ item: ProductActivityItem) -> some View {
-        HStack(spacing: 10) {
-            // Icon
-            Image(systemName: item.icon)
-                .font(.subheadline)
-                .foregroundStyle(item.iconColor)
-                .frame(width: 28, height: 28)
-                .background(item.iconColor.opacity(0.12))
-                .clipShape(.rect(cornerRadius: 6))
-            
-            // Description
+        HStack(spacing: DS.Spacing.s) {
             VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                 Text(item.title)
-                    .font(.subheadline)
-                    .fontWeight(.medium)
-                
-                Text(item.subtitle)
+                    .font(.subheadline.weight(.medium))
+                Text([item.subtitle, DisplayDate.shortDay(item.date)].filter { !$0.isEmpty }.joined(separator: " · "))
                     .font(.caption)
                     .foregroundStyle(Color.ds.muted)
             }
-            
+
             Spacer()
-            
-            // Quantity change
+
             Text(item.quantityDisplay)
-                .font(.subheadline)
-                .fontWeight(.semibold)
+                .font(.subheadline.weight(.semibold))
+                .monospacedDigit()
                 .foregroundStyle(item.quantityColor)
         }
-        .padding(.vertical, DS.Spacing.xxs)
+        .accessibilityElement(children: .combine)
     }
 }

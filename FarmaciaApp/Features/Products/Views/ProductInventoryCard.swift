@@ -4,7 +4,7 @@ import FarmaciaKit
 // MARK: - Product Inventory Card
 // Stock here, its alert or pause, and the other stores' stock.
 
-struct ProductInventoryCard<Activity: View>: View {
+struct ProductInventoryCard: View {
     let product: Product
     let locationName: String?
     let currentLocationId: String?
@@ -13,7 +13,6 @@ struct ProductInventoryCard<Activity: View>: View {
     /// Stores this employee can see: how many placeholder rows to show while loading.
     let knownLocations: Int
     /// Where "Movimientos" leads.
-    @ViewBuilder let activity: () -> Activity
 
     private var expectsStoreStock: Bool {
         StoreStock.isExpected(tracksInventory: product.tracksInventory,
@@ -27,36 +26,27 @@ struct ProductInventoryCard<Activity: View>: View {
     private var inventoryCard: some View {
         let here = product.totalInventory ?? 0
         return VStack(alignment: .leading, spacing: DS.Spacing.s) {
-            CardHeader(title: "Inventario") {
-                NavigationLink {
-                    activity()
-                } label: {
-                    HStack(spacing: DS.Spacing.xxs) {
-                        Text("Movimientos")
-                        Image(systemName: "chevron.right")
-                            .font(.caption)
-                    }
-                    .font(.subheadline)
-                    .frame(minHeight: DS.minTapSize)
-                }
-                // Keeps the 44 pt tap area without making the caption row taller.
-                .frame(height: DS.Spacing.l)
+            CardHeader(title: locationName.map { "Inventario · \($0)" } ?? "Inventario") {
+                Text("AQUÍ")
+                    .font(.caption2.bold())
+                    .padding(.horizontal, DS.Spacing.s)
+                    .padding(.vertical, DS.Spacing.xxs)
+                    .background(Color.ds.paper, in: .rect(cornerRadius: DS.Radius.m))
+                    .accessibilityLabel("Sucursal actual")
             }
 
-            HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xs) {
-                Text("\(here)")
-                    .font(.largeTitle)
-                    .bold()
-                    .monospacedDigit()
-                Text("uds en esta tienda")
-                    .font(.subheadline)
-                    .foregroundStyle(Color.ds.muted)
-                Spacer(minLength: 0)
-                if let name = locationName {
-                    Text(name)
-                        .font(.subheadline)
-                        .foregroundStyle(Color.ds.muted)
+            let pace = product.stockAlert?.salesLine()
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.s) {
+                    stockNumber(here)
+                    Spacer(minLength: DS.Spacing.m)
+                    if let pace { paceText(pace).fixedSize() }
                 }
+                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                    stockNumber(here)
+                    if let pace { paceText(pace) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             let level = StockLevel(quantity: here, alert: product.stockAlert)
@@ -73,12 +63,6 @@ struct ProductInventoryCard<Activity: View>: View {
             }
 
             // The alerts' own rate (StockAlert.salesLine), so it matches Alertas' reason.
-            if let sales = product.stockAlert?.salesLine() {
-                Label(sales, systemImage: "chart.line.uptrend.xyaxis")
-                    .font(.subheadline)
-                    .foregroundStyle(Color.ds.muted)
-            }
-
             otherStoresRows
         }
         .card()
@@ -87,6 +71,24 @@ struct ProductInventoryCard<Activity: View>: View {
     /// The other stores' stock (tasks/other-stores-stock-epic.md). Hidden when
     /// there's none to show: offline, failed fetch, untracked, or sold only here.
     /// A store without it is a neutral "0 uds", not an alarm.
+    private func stockNumber(_ quantity: Int) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xs) {
+            Text("\(quantity)")
+                .font(.largeTitle)
+                .bold()
+                .monospacedDigit()
+            Text(quantity == 1 ? "ud" : "uds")
+                .font(.subheadline)
+                .foregroundStyle(Color.ds.muted)
+        }
+    }
+
+    private func paceText(_ text: String) -> some View {
+        Text(text)
+            .font(.subheadline)
+            .foregroundStyle(Color.ds.muted)
+    }
+
     @ViewBuilder
     private var otherStoresRows: some View {
         let stores = StoreStock.others(storeStock, currentLocationId: currentLocationId)
@@ -111,8 +113,7 @@ struct ProductInventoryCard<Activity: View>: View {
                         .fontWeight(standsOut ? .bold : .regular)
                         .foregroundStyle(standsOut ? Tone.positive.color : (store.quantity > 0 ? .primary : .secondary))
                 } label: {
-                    Label(store.locationName, systemImage: "building.2")
-                        .foregroundStyle(Color.ds.muted)
+                    Text(store.locationName)
                 }
                 .font(.subheadline)
             }

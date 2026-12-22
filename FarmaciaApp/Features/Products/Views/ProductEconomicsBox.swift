@@ -16,6 +16,7 @@ struct ProductEconomicsBox: View {
     let onShowSuppliers: () -> Void
     /// Set for owner / manager (`CostPencil`): the pencil beside Costo, leading to Movimientos.
     var onEditCost: (() -> Void)?
+    var onEditPrice: (() -> Void)?
     /// Margin at the lot that leaves next, when its cost differs from `unitCost` (`NextLotMargin`).
     var nextLotMargin: PriceMargin?
     /// `CostRiseWarning`, already worded.
@@ -26,6 +27,7 @@ struct ProductEconomicsBox: View {
             economicsBox
 
             if canViewCosts, !isCostLoading, let unitCost {
+                Divider()
                 provenanceRow(unitCost)
             }
         }
@@ -38,8 +40,7 @@ struct ProductEconomicsBox: View {
         return VStack(alignment: .leading, spacing: DS.Spacing.s) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                    CapLabel("Precio de venta")
-                        .frame(height: DS.Spacing.l)
+                    capHeader("Precio · \(product.currency ?? "MXN")", editLabel: "Editar precio", edit: onEditPrice)
                     if let price = product.sellingPrice {
                         MoneyText(amount: price)
                             .fontDesign(.monospaced)
@@ -49,25 +50,11 @@ struct ProductEconomicsBox: View {
                             .foregroundStyle(Color.ds.muted)
                     }
                 }
-
-                Spacer()
+                .frame(maxWidth: .infinity, alignment: .leading)
 
                 if canViewCosts {
-                    VStack(alignment: .trailing, spacing: DS.Spacing.xxs) {
-                        HStack(spacing: DS.Spacing.xxs) {
-                            CapLabel("Costo")
-                            if let onEditCost {
-                                Button(action: onEditCost) {
-                                    Image(systemName: "pencil")
-                                        .font(.caption)
-                                        .frame(minWidth: DS.minTapSize, minHeight: DS.minTapSize)
-                                        .contentShape(.rect)
-                                }
-                                .accessibilityLabel("Cambiar costo en Movimientos")
-                            }
-                        }
-                        // The pencil keeps its 44 pt tap area without pushing "Costo" down.
-                        .frame(height: DS.Spacing.l)
+                    VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                        capHeader(costTitle, editLabel: "Cambiar costo en Movimientos", edit: onEditCost)
                         if isCostLoading {
                             MoneyText(amount: 0)
                                 .fontDesign(.monospaced)
@@ -82,11 +69,11 @@ struct ProductEconomicsBox: View {
                                 .foregroundStyle(Color.ds.muted)
                         }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
 
             if let price = product.sellingPrice, let cost, let margin = PriceMargin(price: price, cost: cost) {
-                Divider()
                 marginLine(margin)
                 if let next = nextLotMargin {
                     Text("Con el lote que sale ahora: \(String(format: "%.1f%%", next.percent)) · \(ReportFormat.currency(next.perUnit)) por unidad")
@@ -104,39 +91,55 @@ struct ProductEconomicsBox: View {
     }
 
     /// "Margen 55.5% · $122.00 por unidad", currency stated once. One Text, so it wraps.
+    private var costTitle: String {
+        if !isCostLoading, case .supplier(_, let last?) = unitCost?.source {
+            return "Costo · compra \(DisplayDate.shortDay(last))"
+        }
+        return "Costo"
+    }
+
+    private func capHeader(_ title: String, editLabel: String, edit: (() -> Void)?) -> some View {
+        HStack(spacing: 0) {
+            CapLabel(title)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            if let edit {
+                Button(action: edit) {
+                    Image(systemName: "pencil")
+                        .font(.caption)
+                        .foregroundStyle(Color.ds.muted)
+                        .frame(minWidth: DS.minTapSize, minHeight: DS.minTapSize)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(editLabel)
+            }
+        }
+        .frame(height: DS.Spacing.l)
+    }
+
     private func marginLine(_ margin: PriceMargin) -> some View {
         let glyph = margin.tone == .positive
             ? Text("")
             : Text("\(Image(systemName: "exclamationmark.triangle.fill")) ").foregroundStyle(margin.tone.color)
         let percent = Text(String(format: "%.1f%%", margin.percent))
-            .fontWeight(.semibold)
-            .foregroundStyle(margin.tone.color)
-        let perUnit = Text(ReportFormat.currency(margin.perUnit))
-            .fontWeight(.semibold)
-            .foregroundStyle(.primary)
-        return HStack(alignment: .firstTextBaseline) {
-            Text("Margen \(glyph)\(percent) · \(perUnit) por unidad")
-                .font(.subheadline)
-                .foregroundStyle(Color.ds.muted)
+            .foregroundStyle(margin.tone == .positive ? Color.ds.ink : margin.tone.color)
+        return HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.s) {
+            CapLabel("Margen")
+            Text("\(glyph)\(percent) · \(ReportFormat.currency(margin.perUnit)) por unidad")
+                .font(.subheadline.weight(.medium))
                 .monospacedDigit()
-            Spacer(minLength: 0)
-            Text(product.currency ?? "MXN")
-                .font(.caption2)
-                .foregroundStyle(Color.ds.muted)
         }
+        .accessibilityElement(children: .combine)
     }
 
-    /// Where the cost comes from ("Simi · Mejor precio · compra 1 nov"); opens costs and suppliers.
-    /// The cost itself is printed once, above.
     private func provenanceRow(_ unitCost: UnitCost) -> some View {
         Button {
             onShowSuppliers()
         } label: {
             HStack(spacing: DS.Spacing.s) {
                 switch unitCost.source {
-                case .supplier(let name, let lastPurchase):
-                    Image(systemName: "building.2")
-                        .foregroundStyle(Color.ds.muted)
+                case .supplier(let name, _):
                     VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                         HStack(spacing: DS.Spacing.xs) {
                             Text(name)
@@ -146,14 +149,12 @@ struct ProductEconomicsBox: View {
                             }
                         }
                         let detail = [
-                            lastPurchase.map { "compra \(DisplayDate.shortDay($0))" },
-                            unitCost.showsAllSuppliers ? "\(supplierCount) proveedores" : nil,
+                                                        unitCost.showsAllSuppliers ? "\(supplierCount) proveedores" : nil,
+                            "ver precios",
                         ].compactMap { $0 }
-                        if !detail.isEmpty {
-                            Text(detail.joined(separator: " · "))
-                                .font(.caption)
-                                .foregroundStyle(Color.ds.muted)
-                        }
+                        Text(detail.joined(separator: " · "))
+                            .font(.caption)
+                            .foregroundStyle(Color.ds.muted)
                     }
                 case .average:
                     Image(systemName: "function")
