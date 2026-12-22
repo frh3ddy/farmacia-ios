@@ -21,26 +21,21 @@ struct ProductLotsSection: View {
     private var fifoBatchSection: some View {
         let batches = batches
         return VStack(alignment: .leading, spacing: DS.Spacing.m) {
-            HStack {
-                Label("Lotes (FIFO)", systemImage: "square.stack.3d.up")
-                    .font(.headline)
-
-                Spacer()
-
+            CardHeader(title: "Lotes · FIFO") {
                 if isLoading {
                     ProgressView()
                         .controlSize(.small)
                 } else if !batches.isEmpty {
                     Text("\(batches.count) lote\(batches.count == 1 ? "" : "s")")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.ds.muted)
                 }
             }
 
             if batches.isEmpty && !isLoading {
                 Text("Sin lotes de inventario")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.ds.muted)
             } else if !batches.isEmpty {
                 // One chip, neutral unless something needs attention; shelf age in words.
                 let alert = ProductAlert.worst(
@@ -53,7 +48,7 @@ struct ProductLotsSection: View {
                     if let sentence = AgingSentence.text(lots: batches) {
                         Text(sentence)
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.ds.muted)
                     }
                 }
 
@@ -133,7 +128,7 @@ struct ProductLotsSection: View {
             }
             .font(.caption2)
             .monospacedDigit()
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.ds.muted)
         }
     }
 
@@ -156,13 +151,13 @@ struct ProductLotsSection: View {
                         .monospacedDigit()
                     Text("valor del lote")
                         .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.ds.muted)
                 }
             }
 
             Text(receivedLine(batch))
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.ds.muted)
 
             let pills = batchMetadataPills(batch)
             if !pills.isEmpty {
@@ -212,7 +207,7 @@ struct ProductLotsSection: View {
         } else {
             Label("Sin caducidad registrada", systemImage: "calendar")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.ds.muted)
         }
     }
 

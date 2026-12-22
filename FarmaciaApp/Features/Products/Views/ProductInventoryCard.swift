@@ -27,10 +27,7 @@ struct ProductInventoryCard<Activity: View>: View {
     private var inventoryCard: some View {
         let here = product.totalInventory ?? 0
         return VStack(alignment: .leading, spacing: DS.Spacing.s) {
-            HStack {
-                Label("Inventario", systemImage: "shippingbox")
-                    .font(.headline)
-                Spacer()
+            CardHeader(title: "Inventario") {
                 NavigationLink {
                     activity()
                 } label: {
@@ -42,6 +39,8 @@ struct ProductInventoryCard<Activity: View>: View {
                     .font(.subheadline)
                     .frame(minHeight: DS.minTapSize)
                 }
+                // Keeps the 44 pt tap area without making the caption row taller.
+                .frame(height: DS.Spacing.l)
             }
 
             HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xs) {
@@ -51,12 +50,12 @@ struct ProductInventoryCard<Activity: View>: View {
                     .monospacedDigit()
                 Text("uds en esta tienda")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.ds.muted)
                 Spacer(minLength: 0)
                 if let name = locationName {
                     Text(name)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.ds.muted)
                 }
             }
 
@@ -69,7 +68,7 @@ struct ProductInventoryCard<Activity: View>: View {
                 if isPaused {
                     Text("Se reanuda solo cuando recibas inventario.")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.ds.muted)
                 }
             }
 
@@ -77,7 +76,7 @@ struct ProductInventoryCard<Activity: View>: View {
             if let sales = product.stockAlert?.salesLine() {
                 Label(sales, systemImage: "chart.line.uptrend.xyaxis")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.ds.muted)
             }
 
             otherStoresRows
@@ -113,7 +112,7 @@ struct ProductInventoryCard<Activity: View>: View {
                         .foregroundStyle(standsOut ? Tone.positive.color : (store.quantity > 0 ? .primary : .secondary))
                 } label: {
                     Label(store.locationName, systemImage: "building.2")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.ds.muted)
                 }
                 .font(.subheadline)
             }

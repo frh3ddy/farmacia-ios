@@ -12,8 +12,7 @@ struct ProductDetailsCard: View {
 
     private var detailsCard: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.s) {
-            Text("Detalles")
-                .font(.headline)
+            CardHeader(title: "Detalles") { EmptyView() }
 
             // The Square description only when it says something the name doesn't.
             if let description = product.squareDescription, !description.isEmpty,
@@ -30,7 +29,7 @@ struct ProductDetailsCard: View {
                 VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                     Text("Nombre en ticket y Square")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.ds.muted)
                     Text(product.displayName)
                         .font(.subheadline)
                         .fixedSize(horizontal: false, vertical: true)
@@ -68,7 +67,7 @@ struct ProductDetailsCard: View {
             Text("Square POS")
                 .fontWeight(.medium)
             Text(detail)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.ds.muted)
         }
         .font(.subheadline)
         .accessibilityElement(children: .combine)

@@ -24,10 +24,7 @@ struct ProductRecentActivitySection<Activity: View>: View {
         case .list(let shown, let hasMore):
             let visible = Array(items.prefix(shown))
             VStack(alignment: .leading, spacing: DS.Spacing.m) {
-                HStack {
-                    Label("Actividad reciente", systemImage: "clock.arrow.circlepath")
-                        .font(.headline)
-                    Spacer()
+                CardHeader(title: "Actividad reciente") {
                     if isLoading {
                         ProgressView()
                             .controlSize(.small)
@@ -50,10 +47,10 @@ struct ProductRecentActivitySection<Activity: View>: View {
                             Spacer()
                             Text("\(items.count) en total")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.ds.muted)
                             Image(systemName: "chevron.right")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.ds.muted)
                         }
                         .font(.subheadline)
                         .frame(minHeight: DS.minTapSize)
@@ -83,7 +80,7 @@ struct ProductRecentActivitySection<Activity: View>: View {
                 
                 Text(item.subtitle)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.ds.muted)
             }
             
             Spacer()

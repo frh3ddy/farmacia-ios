@@ -34,6 +34,7 @@ struct BatchDetailView: View {
                         }
                         .padding()
                     }
+                    .background(Color.ds.paper)
                 } else if let error = viewModel.errorMessage {
                     ContentUnavailableView {
                         Label("No se pudo cargar el lote", systemImage: "exclamationmark.triangle")

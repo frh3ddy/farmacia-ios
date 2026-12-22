@@ -78,7 +78,7 @@ struct ProductDetailView: View {
         ScrollViewReader { proxy in
         ScrollView {
             VStack(spacing: DS.Spacing.m) {
-                // Identity + price, cost, margin and where the cost comes from
+                // Identity
                 headerCard
 
                 if let notice = ExpiryNotice.make(lots: batchViewModel.batches, canViewCosts: authManager.canViewCosts) {
@@ -96,6 +96,21 @@ struct ProductDetailView: View {
                         knownLocations: authManager.availableLocations.count
                     ) { activityFullView }
                 }
+
+                // Price, cost, margin and where the cost comes from
+                ProductEconomicsBox(
+                    product: displayProduct,
+                    canViewCosts: authManager.canViewCosts,
+                    isCostLoading: isCostLoading,
+                    unitCost: unitCost,
+                    supplierCount: costSupplierViewModel.suppliers.count,
+                    onShowSuppliers: { sheet = .suppliers },
+                    onEditCost: CostPencil.isVisible(isManagerOrOwner: authManager.isManager, tracksInventory: displayProduct.tracksInventory)
+                        ? { showMovements = true } : nil,
+                    nextLotMargin: authManager.canViewCosts
+                        ? NextLotMargin.make(price: displayProduct.sellingPrice, shownCost: unitCost?.cost, lots: batchViewModel.batches) : nil,
+                    costWarning: costRiseWarning
+                )
 
                 // FIFO lots
                 if authManager.isOwner || authManager.isManager {
@@ -118,9 +133,11 @@ struct ProductDetailView: View {
 
                 ProductDetailsCard(product: displayProduct)
             }
-            .padding()
+            .padding(.horizontal, DS.Space.gutterDetail)
+            .padding(.vertical, DS.Spacing.m)
         }
         }
+        .background(Color.ds.paper)
         .safeAreaInset(edge: .bottom) {
             actionBar
         }
@@ -290,26 +307,12 @@ struct ProductDetailView: View {
                     if let pace = StockPace.text(stock: displayProduct.totalInventory ?? 0, perDay: displayProduct.stockAlert?.rate) {
                         Text(pace)
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.ds.muted)
                     }
                 }
 
                 Spacer(minLength: 0)
             }
-
-            ProductEconomicsBox(
-                product: displayProduct,
-                canViewCosts: authManager.canViewCosts,
-                isCostLoading: isCostLoading,
-                unitCost: unitCost,
-                supplierCount: costSupplierViewModel.suppliers.count,
-                onShowSuppliers: { sheet = .suppliers },
-                onEditCost: CostPencil.isVisible(isManagerOrOwner: authManager.isManager, tracksInventory: displayProduct.tracksInventory)
-                    ? { showMovements = true } : nil,
-                nextLotMargin: authManager.canViewCosts
-                    ? NextLotMargin.make(price: displayProduct.sellingPrice, shownCost: unitCost?.cost, lots: batchViewModel.batches) : nil,
-                costWarning: costRiseWarning
-            )
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .card()
@@ -424,7 +427,7 @@ struct ProductDetailView: View {
                 }
             }
             .font(.caption.monospaced())
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.ds.muted)
         }
     }
 
@@ -436,7 +439,7 @@ struct ProductDetailView: View {
 
             Image(systemName: "shippingbox.fill")
                 .font(.title2)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.ds.muted)
         }
     }
 
@@ -465,7 +468,7 @@ struct ProductDetailView: View {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(notice.tone.color)
             VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                 Text(notice.title).font(.subheadline.weight(.semibold))
-                Text(notice.subtitle).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                Text(notice.subtitle).font(.caption).foregroundStyle(Color.ds.muted).monospacedDigit()
             }
             Spacer(minLength: 0)
             if let primary {
@@ -540,7 +543,7 @@ struct ProductDetailView: View {
                 if !canAddStock {
                     Label("Este producto se vende solo en otra tienda", systemImage: "info.circle")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.ds.muted)
                 }
                 HStack(spacing: DS.Spacing.m) {
                     Menu {
@@ -569,6 +572,7 @@ struct ProductDetailView: View {
                         Label("Ajustar", systemImage: "slider.horizontal.3")
                     }
                     .buttonStyle(.bordered)
+                    .tint(Color.ds.ink)
 
                     if canAddStock {
                         Button {
@@ -578,6 +582,8 @@ struct ProductDetailView: View {
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.borderedProminent)
+                        .tint(Color.ds.ink)
+                        .foregroundStyle(Color.ds.card)
                     }
                 }
                 .controlSize(.large)
@@ -585,7 +591,7 @@ struct ProductDetailView: View {
             }
             .padding(.horizontal)
             .padding(.vertical, DS.Spacing.s)
-            .background(.bar)
+            .background(Color.ds.card)
         }
     }
     

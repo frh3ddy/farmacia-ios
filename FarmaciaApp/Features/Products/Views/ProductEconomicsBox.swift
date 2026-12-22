@@ -22,11 +22,14 @@ struct ProductEconomicsBox: View {
     var costWarning: String?
 
     var body: some View {
-        economicsBox
+        VStack(alignment: .leading, spacing: DS.Spacing.m) {
+            economicsBox
 
-        if canViewCosts, !isCostLoading, let unitCost {
-            provenanceRow(unitCost)
+            if canViewCosts, !isCostLoading, let unitCost {
+                provenanceRow(unitCost)
+            }
         }
+        .card()
     }
 
     private var economicsBox: some View {
@@ -35,15 +38,15 @@ struct ProductEconomicsBox: View {
         return VStack(alignment: .leading, spacing: DS.Spacing.s) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                    Text("Precio de venta")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    CapLabel("Precio de venta")
+                        .frame(height: DS.Spacing.l)
                     if let price = product.sellingPrice {
                         MoneyText(amount: price)
+                            .fontDesign(.monospaced)
                     } else {
                         Text("No definido")
                             .font(.title3)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.ds.muted)
                     }
                 }
 
@@ -52,9 +55,7 @@ struct ProductEconomicsBox: View {
                 if canViewCosts {
                     VStack(alignment: .trailing, spacing: DS.Spacing.xxs) {
                         HStack(spacing: DS.Spacing.xxs) {
-                            Text("Costo")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                            CapLabel("Costo")
                             if let onEditCost {
                                 Button(action: onEditCost) {
                                     Image(systemName: "pencil")
@@ -63,19 +64,22 @@ struct ProductEconomicsBox: View {
                                         .contentShape(.rect)
                                 }
                                 .accessibilityLabel("Cambiar costo en Movimientos")
-                                .padding(.vertical, -DS.Spacing.s)
                             }
                         }
+                        // The pencil keeps its 44 pt tap area without pushing "Costo" down.
+                        .frame(height: DS.Spacing.l)
                         if isCostLoading {
                             MoneyText(amount: 0)
+                                .fontDesign(.monospaced)
                                 .redacted(reason: .placeholder)
                                 .accessibilityLabel("Cargando costo")
                         } else if let cost {
                             MoneyText(amount: cost)
+                                .fontDesign(.monospaced)
                         } else {
                             Text("—")
                                 .font(.title3)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.ds.muted)
                         }
                     }
                 }
@@ -87,7 +91,7 @@ struct ProductEconomicsBox: View {
                 if let next = nextLotMargin {
                     Text("Con el lote que sale ahora: \(String(format: "%.1f%%", next.percent)) · \(ReportFormat.currency(next.perUnit)) por unidad")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.ds.muted)
                         .monospacedDigit()
                 }
                 if let costWarning {
@@ -97,8 +101,6 @@ struct ProductEconomicsBox: View {
                 }
             }
         }
-        .padding(DS.Spacing.m)
-        .background(Color(.systemBackground), in: .rect(cornerRadius: DS.Radius.l))
     }
 
     /// "Margen 55.5% · $122.00 por unidad", currency stated once. One Text, so it wraps.
@@ -115,12 +117,12 @@ struct ProductEconomicsBox: View {
         return HStack(alignment: .firstTextBaseline) {
             Text("Margen \(glyph)\(percent) · \(perUnit) por unidad")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.ds.muted)
                 .monospacedDigit()
             Spacer(minLength: 0)
             Text(product.currency ?? "MXN")
                 .font(.caption2)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.ds.muted)
         }
     }
 
@@ -134,7 +136,7 @@ struct ProductEconomicsBox: View {
                 switch unitCost.source {
                 case .supplier(let name, let lastPurchase):
                     Image(systemName: "building.2")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.ds.muted)
                     VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                         HStack(spacing: DS.Spacing.xs) {
                             Text(name)
@@ -150,14 +152,14 @@ struct ProductEconomicsBox: View {
                         if !detail.isEmpty {
                             Text(detail.joined(separator: " · "))
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.ds.muted)
                         }
                     }
                 case .average:
                     Image(systemName: "function")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.ds.muted)
                     Text("Costo promedio del inventario")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.ds.muted)
                 }
 
                 Spacer(minLength: 0)

@@ -42,7 +42,27 @@ struct ToneBadge: View {
 extension View {
     /// The product screens' card: padded, on the grouped gray, large radius.
     func card() -> some View {
-        padding()
-            .background(Color(.systemGray6), in: .rect(cornerRadius: DS.Radius.xl))
+        padding(DS.Space.s5)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .dsCardBackground()
+    }
+}
+
+/// A card's caption with the boards' hairline rule; `trailing` sits after the rule.
+struct CardHeader<Trailing: View>: View {
+    let title: String
+    @ViewBuilder var trailing: Trailing
+
+    var body: some View {
+        HStack(spacing: DS.Spacing.s) {
+            CapLabel(title)
+                .layoutPriority(1)
+                .accessibilityAddTraits(.isHeader)
+            Rectangle()
+                .fill(Color.ds.line)
+                .frame(height: DS.hairline)
+                .accessibilityHidden(true)
+            trailing
+        }
     }
 }
