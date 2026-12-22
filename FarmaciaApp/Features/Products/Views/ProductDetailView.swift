@@ -120,7 +120,8 @@ struct ProductDetailView: View {
                         productAging: batchViewModel.productAging,
                         cashAtRisk: batchViewModel.cashAtRisk,
                         stockHere: displayProduct.totalInventory ?? 0,
-                        onSelectBatch: { sheet = .batch($0) }
+                        onSelectBatch: { sheet = .batch($0) },
+                        onEditExpiry: { sheet = .expiry($0) }
                     )
                     .id("lotes")
                 }
@@ -221,6 +222,10 @@ struct ProductDetailView: View {
                 )
             case .pause:
                 PauseProductView(product: displayProduct) { applyPauseChange($0) }
+            case .expiry(let batch):
+                LotExpirySheet(batch: batch) {
+                    Task { await refreshDependentData() }
+                }
             case .batch(let batchId):
                 BatchDetailView(batchId: batchId, productName: displayProduct.displayName)
             case .suppliers:
@@ -861,6 +866,7 @@ private enum DetailSheet: Identifiable {
     case editPrice(suggested: Double?)
     case adjust(AdjustmentType)
     case batch(String)
+    case expiry(BatchValuation)
     case suppliers
     case pause
 
@@ -869,6 +875,7 @@ private enum DetailSheet: Identifiable {
         case .editPrice: "editPrice"
         case .adjust(let type): "adjust-\(type.id)"
         case .batch(let batchId): "batch-\(batchId)"
+        case .expiry(let batch): "expiry-\(batch.batchId)"
         case .suppliers: "suppliers"
         case .pause: "pause"
         }

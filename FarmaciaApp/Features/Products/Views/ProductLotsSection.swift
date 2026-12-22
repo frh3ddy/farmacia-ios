@@ -11,6 +11,7 @@ struct ProductLotsSection: View {
     let cashAtRisk: Double
     let stockHere: Int
     let onSelectBatch: (String) -> Void
+    let onEditExpiry: (BatchValuation) -> Void
 
     @State private var showAllBatches = false
 
@@ -77,6 +78,13 @@ struct ProductLotsSection: View {
                             batchRow(batch, isNextOut: batch.id == nextOutId)
                         }
                         .buttonStyle(.plain)
+
+                        Button(batch.expiryDate == nil ? "Agregar caducidad" : "Editar caducidad") {
+                            onEditExpiry(batch)
+                        }
+                        .font(.caption.weight(.semibold))
+                        .buttonStyle(.borderless)
+                        .frame(minHeight: DS.minTapSize)
                     }
 
                     if hasMore {

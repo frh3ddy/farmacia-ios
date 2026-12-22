@@ -118,6 +118,7 @@ enum APIEndpoint {
     case saleItemConsumption(saleItemId: String)
     case verifyFIFO(saleId: String)
     case batchDetail(batchId: String)
+    case setLotExpiry(batchId: String)
     
     // MARK: - Location Endpoints
     case listLocations
@@ -295,6 +296,7 @@ enum APIEndpoint {
         case .consumptionSummary(let productId): return "/inventory/reconciliation/consumption/\(productId)"
         case .saleItemConsumption(let saleItemId): return "/inventory/reconciliation/sale-item/\(saleItemId)"
         case .batchDetail(let batchId): return "/inventory/reports/batch/\(batchId)"
+        case .setLotExpiry(let batchId): return "/inventory/lots/\(batchId)"
         case .verifyFIFO(let saleId): return "/inventory/reconciliation/verify-fifo/\(saleId)"
             
         // Locations
@@ -443,7 +445,7 @@ enum APIEndpoint {
             return .put
         case .createProduct, .syncProductsToSquare, .createSupplier:
             return .post
-        case .updateProductPrice, .setLooseLink, .updateProduct, .setSearchAliases:
+        case .updateProductPrice, .setLooseLink, .updateProduct, .setSearchAliases, .setLotExpiry:
             return .patch
         case .pauseProduct:
             return .post
