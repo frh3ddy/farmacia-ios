@@ -184,6 +184,14 @@ final class ProductCacheManager {
         return storedValue(Self.cursorKey)
     }
 
+    /// When the last full sync of this store finished; nil if it never did.
+    func lastSynced(for scope: ProductCacheScope) -> Date? {
+        guard storedValue(Self.scopeKey) == scope.key else { return nil }
+        let key = Self.cursorKey
+        let descriptor = FetchDescriptor<SyncMetadata>(predicate: #Predicate { $0.key == key })
+        return (try? modelContext?.fetch(descriptor).first)?.updatedAt
+    }
+
     /// Writes a finished sync and its cursor in one save, so a cursor never points past
     /// rows the cache doesn't hold. Dropped if the cache now belongs to another store.
     func applySync(_ result: ProductSyncResult<Product>, for scope: ProductCacheScope) {

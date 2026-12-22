@@ -266,6 +266,7 @@ struct ProductsView: View {
                     Task { await loadProducts() }
                 }
             }
+            .scrollDismissesKeyboard(.immediately)
             .refreshable {
                 async let products: () = loadProducts()
                 async let aging: () = loadAgingData()
@@ -373,12 +374,15 @@ struct ProductsView: View {
             // below it and producing a visible jump each time cache warm-up
             // toggled on/off, e.g. right after popping back from ProductDetailView.
             .safeAreaInset(edge: .bottom) {
-                if showSyncBanner {
-                    syncBanner
+                if let dockStatus {
+                    CatalogSyncDock(status: dockStatus, onRetry: viewModel.retrySync)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
-            .animation(.easeInOut(duration: 0.25), value: showSyncBanner)
+            .animation(.easeInOut(duration: 0.25), value: dockStatus)
+            .onChange(of: NetworkMonitor.shared.isConnected) { _, isConnected in
+                if isConnected, viewModel.syncFailed { viewModel.retrySync() }
+            }
             .overlay(alignment: .bottom) { ToastBanner(text: viewModel.toast, dismiss: viewModel.dismissToast) }
             .animation(.easeInOut(duration: 0.25), value: viewModel.toast)
             .alert("Sincronización Square", isPresented: $showSyncResult) {
@@ -624,9 +628,6 @@ struct ProductsView: View {
                 if activeFilter != nil || !facets.isEmpty {
                     activePills
                 }
-                if let summary = viewModel.syncSummary {
-                    statsRow(summary)
-                }
                 if viewModel.counts.local > 0 {
                     localSyncRow
                 }
@@ -747,21 +748,11 @@ struct ProductsView: View {
 
     // MARK: - Catalog Warm-Up Banner
 
-    /// Non-blocking background sync indicator. The scanner's level-2 server
-    /// exact search covers products not yet cached, so the user can keep
-    /// working normally while this runs.
-    private var syncBanner: some View {
-        HStack(spacing: 6) {
-            ProgressView()
-                .scaleEffect(0.7)
-            Text("Sincronizando catálogo... (\(viewModel.warmUpProgress) de \(viewModel.totalCount))")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-            Spacer()
-        }
-        .padding(.horizontal)
-        .padding(.vertical, DS.Spacing.s)
-        .background(.bar)
+    /// Non-blocking: scanning still finds uncached products through the server's exact search.
+    /// The download shows only after 1 s, so a quick one doesn't flash.
+    private var dockStatus: CatalogSyncStatus? {
+        let status = viewModel.syncStatus(isConnected: NetworkMonitor.shared.isConnected)
+        return status?.kind == .syncing && !showSyncBanner ? nil : status
     }
 
     // MARK: - Filter Chips
@@ -789,13 +780,6 @@ struct ProductsView: View {
     // Replaces the old 3-column summary card. Sits right below the filter
     // chips (not the footer) so it's visible without scrolling past the
     // whole product list.
-
-    private func statsRow(_ summary: String) -> some View {
-        Text(summary)
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
 
     // MARK: - Local Sync Row
     // Only appears when there's actually something unsynced to act on.

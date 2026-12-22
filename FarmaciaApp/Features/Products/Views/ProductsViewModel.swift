@@ -41,12 +41,12 @@ class ProductsViewModel: ObservableObject {
     /// False until counts arrive: the chips show "—", not a 0 that reads as "none"
     /// (the start screen has no page to estimate from when GET /products/counts fails).
     @Published private(set) var countsKnown = false
-    /// The stats row, from the server's counts only (ProductCountsResponse.syncSummary).
-    @Published private(set) var syncSummary: String?
     
     // Background catalog warm-up state (for non-blocking progress indicator)
     @Published var isWarmingCache = false
     @Published var warmUpProgress: Int = 0
+    /// The last catalog sync failed; the dock offers Reintentar.
+    @Published private(set) var syncFailed = false
     
     // Pagination state: which query and page the list shows, and which load may land
     private var load = ProductListLoad()
@@ -211,10 +211,12 @@ class ProductsViewModel: ObservableObject {
     /// The start screen (no search, no chip): recents from the cache, the chip counts,
     /// and the cache sync. No list request.
     func loadHome(locationId: String, withCosts: Bool = false) async {
+        // Fetched rows carry one store's stock and cost.
+        if locationId != currentLocationId { recentsWithCost = [:] }
         currentLocationId = locationId
         refreshRecents()
-        if withCosts { await addCosts(toRecentsAt: locationId) }
         syncCache(locationId: locationId)
+        await fillRecents(at: locationId, withCosts: withCosts)
         guard let serverCounts: ProductCountsResponse = try? await apiClient.request(
             endpoint: .productCounts,
             queryParams: ["locationId": locationId]
@@ -223,12 +225,13 @@ class ProductsViewModel: ObservableObject {
     }
 
     /// The cache keeps no cost (it depends on the role), so a role that sees costs fetches the few recents to show "costo $X".
-    private func addCosts(toRecentsAt locationId: String) async {
+    private func fillRecents(at locationId: String, withCosts: Bool) async {
         let fresh = await withTaskGroup(of: Product?.self) { group in
-            for product in recents where product.averageCost == nil {
+            let hasCost = Dictionary(recents.map { ($0.id, $0.averageCost != nil) }) { a, _ in a }
+            for id in RecentFill.idsToFetch(recent: RecentProductsStore.ids, hasCost: hasCost, withCosts: withCosts) {
                 group.addTask {
                     let response: ProductDetailResponse? = try? await APIClient.shared.request(
-                        endpoint: .getProduct(id: product.id), queryParams: ["locationId": locationId])
+                        endpoint: .getProduct(id: id), queryParams: ["locationId": locationId])
                     return response?.data
                 }
             }
@@ -241,7 +244,9 @@ class ProductsViewModel: ObservableObject {
 
     func refreshRecents() {
         // The cache has no cost; a copy fetched with it (role sees costs) stands in for the cached one.
-        recents = cache.products(ids: RecentProductsStore.ids).map { recentsWithCost[$0.id] ?? $0 }
+        let ids = RecentProductsStore.ids
+        let cached = Dictionary(cache.products(ids: ids).map { ($0.id, $0) }) { a, _ in a }
+        recents = ids.compactMap { recentsWithCost[$0] ?? cached[$0] }
     }
 
     /// Load next page (appends to existing products). Called by infinite scroll.
@@ -299,6 +304,7 @@ class ProductsViewModel: ObservableObject {
         let scope = ProductCacheScope(locationId: locationId)
         let storedCursor = cache.syncCursor(for: scope)
         isWarmingCache = storedCursor == nil
+        syncFailed = false
         warmUpProgress = 0
         let id = UUID()
         let task = Task(priority: .utility) { [weak self] in
@@ -323,6 +329,7 @@ class ProductsViewModel: ObservableObject {
             } catch {
                 // Best effort: the stored cursor stays and the next sync resumes from it;
                 // the scanner's level-2 server search covers gaps meanwhile.
+                if !Task.isCancelled, !NetworkError.isCancellation(error) { self.syncFailed = true }
             }
             if self.syncTask?.id == id {
                 self.syncTask = nil
@@ -330,6 +337,19 @@ class ProductsViewModel: ObservableObject {
             }
         }
         syncTask = (id, locationId, task)
+    }
+
+    func retrySync() {
+        guard let currentLocationId else { return }
+        syncCache(locationId: currentLocationId)
+    }
+
+    func syncStatus(isConnected: Bool) -> CatalogSyncStatus? {
+        CatalogSyncStatus.current(
+            isConnected: isConnected, failed: syncFailed, isDownloading: isWarmingCache,
+            done: warmUpProgress, total: counts.total,
+            lastSynced: currentLocationId.flatMap { cache.lastSynced(for: ProductCacheScope(locationId: $0)) },
+            now: Date())
     }
     
     /// Search products on server with exact=true for barcode scanner.
@@ -403,6 +423,7 @@ class ProductsViewModel: ObservableObject {
         }
         // Write-through to cache
         cache.saveProduct(product)
+        if recentsWithCost[product.id] != nil { recentsWithCost[product.id] = product }
         refreshRecents()
         refreshServerCounts()
     }
@@ -429,6 +450,7 @@ class ProductsViewModel: ObservableObject {
         products.removeAll { $0.id == id }
         recomputeFilteredProducts()
         cache.deleteProduct(id: id)
+        recentsWithCost[id] = nil
         refreshRecents()
         refreshServerCounts()
     }
@@ -495,7 +517,6 @@ class ProductsViewModel: ObservableObject {
         c.paused = response.paused
         counts = c
         countsKnown = true
-        syncSummary = ProductCountsResponse.syncSummary(response)
     }
     
     /// Single-pass count calculation over a given product list. Only used as
@@ -520,7 +541,6 @@ class ProductsViewModel: ObservableObject {
     private func recalculateCounts() {
         counts = computeCounts(from: products)
         countsKnown = true
-        syncSummary = nil
     }
 }
 
