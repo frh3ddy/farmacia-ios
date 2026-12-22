@@ -53,8 +53,8 @@ struct ProductEconomicsBox: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
                 if canViewCosts {
-                    VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                        capHeader("Costo", editLabel: "Cambiar costo en Movimientos", edit: onEditCost)
+                    VStack(alignment: .trailing, spacing: DS.Spacing.xxs) {
+                        capHeader("Costo", editLabel: "Cambiar costo en Movimientos", edit: onEditCost, trailing: true)
                         if isCostLoading {
                             MoneyText(amount: 0)
                                 .fontDesign(.monospaced)
@@ -69,7 +69,7 @@ struct ProductEconomicsBox: View {
                                 .foregroundStyle(Color.ds.muted)
                         }
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
                 }
             }
 
@@ -91,8 +91,8 @@ struct ProductEconomicsBox: View {
     }
 
     /// "Margen 55.5% · $122.00 por unidad", currency stated once. One Text, so it wraps.
-    private func capHeader(_ title: String, editLabel: String, edit: (() -> Void)?) -> some View {
-        HStack(spacing: 0) {
+    private func capHeader(_ title: String, editLabel: String, edit: (() -> Void)?, trailing: Bool = false) -> some View {
+        HStack(spacing: trailing ? DS.Spacing.xs : 0) {
             CapLabel(title)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -101,7 +101,7 @@ struct ProductEconomicsBox: View {
                     Image(systemName: "pencil")
                         .font(.caption)
                         .foregroundStyle(Color.ds.muted)
-                        .frame(minWidth: DS.minTapSize, minHeight: DS.minTapSize)
+                        .frame(minWidth: DS.minTapSize, minHeight: DS.minTapSize, alignment: trailing ? .trailing : .center)
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
