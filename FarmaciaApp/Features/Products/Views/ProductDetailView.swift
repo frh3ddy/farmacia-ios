@@ -299,11 +299,6 @@ struct ProductDetailView: View {
                         .fixedSize(horizontal: false, vertical: true)
                     if let tags, !tags.tags.isEmpty { ProductTagChips(tags: tags.tags) }
                     codesLine
-                    if let pace = StockPace.text(stock: displayProduct.totalInventory ?? 0, perDay: displayProduct.stockAlert?.rate) {
-                        Text(pace)
-                            .font(.caption)
-                            .foregroundStyle(Color.ds.muted)
-                    }
                 }
 
                 Spacer(minLength: 0)

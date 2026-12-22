@@ -54,7 +54,7 @@ struct ProductEconomicsBox: View {
 
                 if canViewCosts {
                     VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                        capHeader(costTitle, editLabel: "Cambiar costo en Movimientos", edit: onEditCost)
+                        capHeader("Costo", editLabel: "Cambiar costo en Movimientos", edit: onEditCost)
                         if isCostLoading {
                             MoneyText(amount: 0)
                                 .fontDesign(.monospaced)
@@ -91,13 +91,6 @@ struct ProductEconomicsBox: View {
     }
 
     /// "Margen 55.5% · $122.00 por unidad", currency stated once. One Text, so it wraps.
-    private var costTitle: String {
-        if !isCostLoading, case .supplier(_, let last?) = unitCost?.source {
-            return "Costo · compra \(DisplayDate.shortDay(last))"
-        }
-        return "Costo"
-    }
-
     private func capHeader(_ title: String, editLabel: String, edit: (() -> Void)?) -> some View {
         HStack(spacing: 0) {
             CapLabel(title)

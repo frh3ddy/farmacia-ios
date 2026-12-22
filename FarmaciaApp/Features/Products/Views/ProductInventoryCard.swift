@@ -35,7 +35,8 @@ struct ProductInventoryCard: View {
                     .accessibilityLabel("Sucursal actual")
             }
 
-            let pace = product.stockAlert?.salesLine()
+            // Short rate and days of cover beside the number; without a rate, the alerts' sales line.
+            let pace = StockPace.text(stock: here, perDay: product.stockAlert?.rate) ?? product.stockAlert?.salesLine()
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.s) {
                     stockNumber(here)
