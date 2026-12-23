@@ -12,6 +12,8 @@ struct ProductInventoryCard: View {
     let storeStockLoaded: Bool
     /// Stores this employee can see: how many placeholder rows to show while loading.
     let knownLocations: Int
+    /// Units past their date here; 0 when unknown.
+    var expiredUnits = 0
     /// Where "Movimientos" leads.
 
     private var expectsStoreStock: Bool {
@@ -36,7 +38,7 @@ struct ProductInventoryCard: View {
             }
 
             // Rate and days of cover beside the number (under it only when they don't fit).
-            let pace = StockPace.text(stock: here, perDay: product.stockAlert?.rate)
+            let pace = StockPace.text(stock: here, perDay: product.stockAlert?.rate, expired: expiredUnits)
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.s) {
                     stockNumber(here)
@@ -116,6 +118,8 @@ struct ProductInventoryCard: View {
             ForEach(stores) { store in
                 let standsOut = store.standsOut(hereQuantity: here)
                 LabeledContent {
+                    // Sold everywhere and none there: say so. A one-store product's zeros aren't news.
+                    if store.quantity <= 0 && expectsStoreStock { ToneBadge("Agotado", tone: .critical) }
                     Text("\(store.quantity) uds")
                         .monospacedDigit()
                         .fontWeight(standsOut ? .bold : .regular)

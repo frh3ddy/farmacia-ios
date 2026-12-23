@@ -93,7 +93,8 @@ struct ProductDetailView: View {
                         currentLocationId: authManager.currentLocation?.id,
                         storeStock: storeStock,
                         storeStockLoaded: storeStockLoaded,
-                        knownLocations: authManager.availableLocations.count
+                        knownLocations: authManager.availableLocations.count,
+                        expiredUnits: expiredUnits ?? 0
                     )
                 }
 
@@ -303,6 +304,9 @@ struct ProductDetailView: View {
                         .fixedSize(horizontal: false, vertical: true)
                     if let tags, !tags.tags.isEmpty { ProductTagChips(tags: tags.tags) }
                     codesLine
+                    if let here = displayProduct.totalInventory, here <= 0, displayProduct.tracksInventory != false {
+                        ToneBadge("Agotado", tone: .critical)
+                    }
                 }
 
                 Spacer(minLength: 0)

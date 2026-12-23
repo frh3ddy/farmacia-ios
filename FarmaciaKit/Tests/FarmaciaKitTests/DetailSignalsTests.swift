@@ -19,3 +19,12 @@ struct DetailSignalsTests {
         #expect(!StaleStock.isStale(quantity: 3, lastSoldAt: nil, now: now))
     }
 }
+
+struct SellablePaceTests {
+    @Test func expiredUnitsReplaceTheDaysOfCoverWithWhatCanBeSold() {
+        #expect(StockPace.text(stock: 18, perDay: 1, expired: 6) == "~1/día · 12 vendibles")
+        #expect(StockPace.text(stock: 18, perDay: 1, expired: 0) == "~1/día · cubre 18 d")
+        #expect(StockPace.text(stock: 18, perDay: nil, expired: 6) == "12 vendibles")
+        #expect(StockPace.text(stock: 4, perDay: 1, expired: 9) == "~1/día · 0 vendibles")
+    }
+}
