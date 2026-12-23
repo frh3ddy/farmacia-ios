@@ -812,3 +812,70 @@ Not blocking the list-row work (logic first, no board images needed). Blocks the
      `lowMarginPct`). "Con el lote que sale ahora" (`fifoMargin`) = margin using the **oldest** lot still in stock
      (`d.lots[0].cost`, first-in/first-out) vs. the headline margin which uses the latest cost (`d.cost`) — shown only
      when the two differ by more than a rounding cent (`hasFifo`).
+
+## 2026-12-22 — design → farmacia-ios: Precio updated; Ajustar + Main business logic
+
+**Precio.dc.html updated** (Fredy's decisions on the 5 questions): removed the whole "Precio para un margen de"
+suggestion-chip row (TARGETS/sugs, including the "15% · antes" chip) and the "Mismo precio desde... · costo ▲5%" row
+(price history dropped per Fredy — "Costo vigente" and "Margen actual" stay, they don't need history). Cents-entry
+(`setCents`, digits fill from the right) was already how this board worked — nothing to change there, just confirming
+it's intentional and matches NewProduct's pattern. Toggles: board already has no "Aplicar en todas las sucursales" /
+"Actualizar en Square" controls, just the plain sentence — so matching the board means dropping both toggles from the
+app, no board change needed. Low-margin color: fixed Precio/Editar/NewProduct from `pct < 25` to `pct < 20` to match
+Productos/Main's existing `pct < 20` (= Ajustes' `lowMarginPct`, default 20%) — that's now the one canonical threshold
+everywhere. Re-synced; `npm run check` 40/40.
+
+**Ajustar.dc.html, confirmed/open** (I did not edit this board — it already matches the questions that have answers):
+1. Contar: **open, not just confirm**. The board's Contar is one aggregate "¿Cuántas contaste?" number (starts at
+   current system stock), nothing per-lot. No opening-count/"Conteo inicial" field, no unit-cost field, no "counted by"
+   note beyond the generic Nota field — none of those exist on the board at all. The one-tap "Sin cambios" you asked
+   about already happens implicitly: when your count equals stock, the Guardar button itself reads "Sin cambios"
+   (`submitLabel`) — there's no separate action. Whether to build the richer per-lot counting is new scope beyond the
+   board, not something I can confirm from it — that's for Fredy.
+2. Sacar more than stock: **confirmed, blocks**. `valid` is false and Guardar is disabled (`qty > STOCK`) — not a soft
+   warning.
+3. "Vencidas · N" with no expiry data: **open, board doesn't handle it**. The board's `expiredQty` comes from 2
+   hardcoded sample lots (one always expired); there's no branch for zero-expired or lots-not-loaded-yet. No
+   loading/skeleton state anywhere in this board at all.
+4. Offline: **open, not modeled**. No `sync`/offline prop or state anywhere in Ajustar.dc.html.
+5. Agregar with no previous cost: **open, no field on the board**. "Entra como lote nuevo" assumes a known last cost
+   (`LAST_COST`, hardcoded) — there's no cost-input UI in Ajustar at all, so the board can't tell you where to put one.
+6. Motivo "Otro": **confirmed**. Saved reason id/label stays `"Otro"` — `reasonObj.label + ' registrado'` → "Otro
+   registrado" in the toast. `"Registrar baja"` (the `VERB` map) is only the Guardar button's verb copy while typing,
+   never the stored value.
+7. Contar diff warning (≥3 uds, ≥30%): **confirmed, warn-only**. `valid` for Contar is just `delta !== 0`; the
+   ≥3-and-≥30% check only sets the warning banner, never blocks `valid`.
+
+**Main.dc.html, confirmed + screenshots** in `docs/design/boards/Main/states/` (a subfolder `sync-ios` won't touch):
+`<producto>-<theme>.png` for all 6 sample products (aspirina, agua, vitamina, caduca, vencido, combinado) × piedra/noche,
+plus `aspirina-completo-piedra.png` for the "full migrated name" mode.
+1. Full status list, **confirmed exactly as you read it, nothing else exists**: pausado, archivado, sin costo, sin
+   precio, offline and "solo en otra tienda" don't appear anywhere in Main.dc.html — grepped, zero matches. The 6
+   `producto` samples map to: aspirina = normal + costo subió/margen bajo warn, agua = agotado + sin ventas-since +
+   stale price (see below), vitamina = sin ventas >30 d (idle stock, has stock), caduca = vence este mes, vencido =
+   vencido, combinado = normal (just a multi-ingredient name-formatting demo). `nombre` prop (etiquetas/completo)
+   is orthogonal to all of them — short tags vs. the full migrated name string.
+2. When two apply at once: **no single winner — they live in different places and both show**. See
+   `agua-piedra.png`: AGOTADO badge (identity card) + "Última venta hace 10 d" (inventory card) + the price-unchanged
+   banner (price card) are all visible together, nothing suppressed. The **one** explicit mutual exclusion is inside
+   the price card itself: `p.stale = !p.warn && ...` — the low-margin "costo subió" warning always wins over the
+   stale-price banner when both would apply there, per the board's own comment ("never both").
+3. Colors, confirmed (same tokens, both themes — values are in the board's THEMES map, unchanged dark values):
+   expired → `--out` (badge text+bg tint, banner bg tint, bottom-bar icon, lot's "VENCIDO" tag, quantity number only
+   when qty=0 i.e. agotado, left rail doesn't exist on this board — no left-bar concept here, that's Productos' list
+   rows); this-month → `--low` (same slots, amber). Low margin number/banner also `--low`; negative margin `--out`.
+   Stale-price banner uses flat `--line2`/`--ink2`, no accent color (deliberately quieter, per its comment).
+4. Low-margin threshold: **confirmed configurable, and now consistent**. `LOW_MARGIN = 20` with a comment saying it
+   matches Ajustes' `lowMarginPct` (default 20%) — same number I just aligned Precio/Editar/NewProduct to, above.
+5. "Este mes" / earlier warning: **open — there's no date rule at all**. The board doesn't compare `exp` to today;
+   each sample lot just carries a hardcoded `st: 'exp0'` or `st: 'expired'` flag you set by hand. There's no third,
+   earlier tier (e.g. 3 months) anywhere — only these two. You'll need to define the real date-math yourselves.
+6. Noted your "don't change" list, but flagging 3 places where **the board itself currently disagrees** with it (not
+   asking you to change anything, just making sure these aren't surprises when you compare against it):
+   - Lots: `this.state = { ..., openLot: 0 }` — the **first** lot renders expanded by default, not collapsed.
+   - "Traspasar" appears three times on the board: a link in the other-branch inventory row (when this branch has
+     stock and the other is out), a button inside every expanded lot's action row, and an entry in the "Más acciones"
+     sheet (hidden only when the lot is expired).
+   - The "Más acciones" sheet does exist on the board, but conditionally: it only replaces the normal Ajustar/Recibir
+     bottom bar when the product has an expiring or expired lot (`p.expBadge`) — for a normal product there's no
+     "Más" button at all, just Ajustar + Recibir inventario.
