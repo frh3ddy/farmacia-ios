@@ -200,7 +200,7 @@ struct ProductDetailView: View {
                     Task {
                         await refreshProduct()
                     }
-                }, suggestedPrice: suggested)
+                }, suggestedPrice: suggested, cost: unitCost?.cost, costDate: unitCostDate)
             case .adjust(let type):
                 AdjustmentFormView(
                     adjustmentType: type,
@@ -613,6 +613,11 @@ struct ProductDetailView: View {
         }
 
         // Recent Activity (product-scoped)
+    }
+
+    private var unitCostDate: Date? {
+        if case .supplier(_, let last) = unitCost?.source { return last }
+        return nil
     }
 
     private var shrinkageAction: ((BatchValuation) -> Void)? {
