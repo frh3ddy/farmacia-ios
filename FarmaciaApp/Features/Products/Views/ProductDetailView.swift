@@ -123,6 +123,8 @@ struct ProductDetailView: View {
                 ) { activityFullView }
 
                 ProductDetailsCard(product: displayProduct)
+
+                pauseRow
             }
             .padding(.horizontal, DS.Space.gutterDetail)
             .padding(.vertical, DS.Spacing.m)
@@ -208,7 +210,9 @@ struct ProductDetailView: View {
                     product: displayProduct,
                     onComplete: {
                         Task { await refreshDependentData() }
-                    }
+                    },
+                    expiredUnits: expiredUnits,
+                    canAddStock: canAddStock
                 )
             case .pause:
                 PauseProductView(product: displayProduct) { applyPauseChange($0) }
@@ -547,29 +551,7 @@ struct ProductDetailView: View {
                         .foregroundStyle(Color.ds.muted)
                 }
                 HStack(spacing: DS.Spacing.m) {
-                    Menu {
-                        // Static buttons — avoids SwiftUI Menu+ForEach first-item bug (FB13164795)
-                        Button { selectAdjustment(.damage) } label: { Label("Daño", systemImage: "exclamationmark.triangle") }
-                        Button { selectAdjustment(.expired) } label: { Label("Vencido", systemImage: "calendar.badge.exclamationmark") }
-                        // Adding stock only where the product is sold; removals stay available
-                        if canAddStock {
-                            Button { selectAdjustment(.found) } label: { Label("Encontrado", systemImage: "magnifyingglass") }
-                            Button { selectAdjustment(.returnType) } label: { Label("Devolución", systemImage: "arrow.uturn.backward") }
-                        }
-                        Button { selectAdjustment(.countCorrection) } label: { Label("Corrección de Conteo", systemImage: "number") }
-                        Button { selectAdjustment(.theft) } label: { Label("Robo", systemImage: "lock.slash") }
-                        Button { selectAdjustment(.writeOff) } label: { Label("Baja", systemImage: "xmark.circle") }
-                        switch pauseAction {
-                        case .pause:
-                            Divider()
-                            Button { sheet = .pause } label: { Label("Pausar", systemImage: "pause.circle") }
-                        case .resume:
-                            Divider()
-                            Button { Task { await resume() } } label: { Label("Reanudar", systemImage: "play.circle") }
-                        case nil:
-                            EmptyView()
-                        }
-                    } label: {
+                    Button { selectAdjustment(.expired) } label: {
                         Label("Ajustar", systemImage: "slider.horizontal.3")
                     }
                     .buttonStyle(.bordered)
@@ -625,6 +607,27 @@ struct ProductDetailView: View {
         return { batch in
             let expired = batch.expiryDate.map { Expiry.daysUntil($0) < 0 } ?? false
             selectAdjustment(expired ? .expired : .damage)
+        }
+    }
+
+    /// Units in lots past their date; nil when no lot has one, so Ajustar doesn't claim "0 vencidas".
+    private var expiredUnits: Int? {
+        let dated = batchViewModel.batches.filter { $0.expiryDate != nil }
+        guard !dated.isEmpty else { return nil }
+        return dated.filter { Expiry.daysUntil($0.expiryDate!) < 0 }.reduce(0) { $0 + $1.quantity }
+    }
+
+    /// Pausar / Reanudar: was in the Ajustar menu, which is now the sheet.
+    @ViewBuilder private var pauseRow: some View {
+        switch pauseAction {
+        case .pause:
+            Button("Pausar producto", systemImage: "pause.circle") { sheet = .pause }
+                .frame(minHeight: DS.minTapSize)
+        case .resume:
+            Button("Reanudar producto", systemImage: "play.circle") { Task { await resume() } }
+                .frame(minHeight: DS.minTapSize)
+        case nil:
+            EmptyView()
         }
     }
 

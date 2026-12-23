@@ -140,24 +140,15 @@ struct ProductQuickSheet: View {
         let canAdd = StockEntry.canAdd(soldOnlyAtLocationId: product.soldOnlyAtLocationId, currentLocationId: currentLocationId)
         return VStack(spacing: DS.Space.s4) {
             HStack(spacing: DS.Space.s4) {
-                Menu {
-                    Button { adjusting = .damage } label: { Label("Daño", systemImage: "exclamationmark.triangle") }
-                    Button { adjusting = .expired } label: { Label("Vencido", systemImage: "calendar.badge.exclamationmark") }
-                    if canAdd {
-                        Button { adjusting = .found } label: { Label("Encontrado", systemImage: "magnifyingglass") }
-                        Button { adjusting = .returnType } label: { Label("Devolución", systemImage: "arrow.uturn.backward") }
-                    }
-                    Button { adjusting = .countCorrection } label: { Label("Corrección de Conteo", systemImage: "number") }
-                    Button { adjusting = .theft } label: { Label("Robo", systemImage: "lock.slash") }
-                    Button { adjusting = .writeOff } label: { Label("Baja", systemImage: "xmark.circle") }
-                } label: {
+                Button { adjusting = .expired } label: {
                     Text("Ajustar").font(.headline).foregroundStyle(Color.ds.ink)
                         .frame(maxWidth: .infinity, minHeight: 50)
                         .dsCardBackground(radius: DS.Radius.card)
                 }
+                .buttonStyle(.plain)
                 .sheet(item: $adjusting) { type in
                     AdjustmentFormView(adjustmentType: type, viewModel: inventory, product: product,
-                                       onComplete: { Task { await refreshAfterWrite() } })
+                                       onComplete: { Task { await refreshAfterWrite() } }, canAddStock: canAdd)
                 }
                 if canAdd {
                     Button { isReceiving = true } label: {
