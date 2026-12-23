@@ -19,9 +19,7 @@ struct EditPriceView: View {
 
     // Starts on the suggested price (Promoción): the amount field reads its text once, from the starting value.
     @State private var newPrice: Double?
-    @State private var syncToSquare = true
     /// The owner's "every store" switch: on unless turned off (tasks/price-all-locations-epic.md).
-    @State private var everyStore = true
     @State private var isSubmitting = false
     @State private var showError = false
     @State private var errorMessage = ""
@@ -40,12 +38,11 @@ struct EditPriceView: View {
     @FocusState private var focusedField: Field?
 
     /// Owner, and a product sold at more than one store: the switch shows, starting on.
-    private var canChooseStores: Bool {
+    /// Every store, always, for whoever may (the API refuses it from a manager).
+    private var applyToAllLocations: Bool {
         PriceEditing.appliesToAllLocations(isOwner: authManager.isOwner,
                                            soldOnlyAtLocationId: product.soldOnlyAtLocationId)
     }
-
-    private var applyToAllLocations: Bool { canChooseStores && everyStore }
 
     private var canSave: Bool {
         PriceEditing.canSave(newPrice: newPrice, currentPrice: product.sellingPrice)
@@ -69,10 +66,7 @@ struct EditPriceView: View {
                     if canSave, let newPrice {
                         resultCard(newPrice)
                     }
-                    if canChooseStores || product.hasSquareSync == true {
-                        scopeCard
-                    }
-                    Text(PriceEditing.scopeNote(allLocations: applyToAllLocations, syncToSquare: syncToSquare,
+                    Text(PriceEditing.scopeNote(allLocations: applyToAllLocations, syncToSquare: true,
                                                 inSquare: product.hasSquareSync == true,
                                                 storeName: authManager.currentLocation?.name ?? "esta sucursal",
                                                 isOwner: authManager.isOwner))
@@ -143,7 +137,7 @@ struct EditPriceView: View {
             let request = UpdatePriceRequest(
                 sellingPrice: price,
                 locationId: locationId,
-                syncToSquare: syncToSquare,
+                syncToSquare: true,
                 applyToAllLocations: applyToAllLocations
             )
             
@@ -239,19 +233,6 @@ struct EditPriceView: View {
             let change = price - (product.sellingPrice ?? 0)
             row("Cambio", (change >= 0 ? "+" : "−") + ReportFormat.currency(abs(change)))
         }
-        .card()
-    }
-
-    private var scopeCard: some View {
-        VStack(spacing: DS.Spacing.s) {
-            if canChooseStores {
-                Toggle("Aplicar en todas las sucursales", isOn: $everyStore)
-            }
-            if product.hasSquareSync == true {
-                Toggle("Actualizar en Square", isOn: $syncToSquare)
-            }
-        }
-        .font(.subheadline)
         .card()
     }
 
