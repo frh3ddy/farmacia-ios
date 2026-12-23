@@ -308,7 +308,8 @@ struct AdjustmentFormView: View {
             }
             Divider()
             HStack {
-                Label(authManager.currentLocation?.name ?? "Sucursal", systemImage: "mappin")
+                // The store is named once, in the chip above the button.
+                Text("Existencias").foregroundStyle(Color.ds.muted)
                 Spacer()
                 stockLine
             }
