@@ -51,7 +51,9 @@ struct ProductInventoryCard: View {
             }
 
             if let sales = product.stockAlert?.salesLine() {
-                paceText(sales)
+                // Amber when there is stock and nothing has sold in over 30 days.
+                paceText(sales, tone: StaleStock.isStale(quantity: here, lastSoldAt: product.stockAlert?.lastSoldAt)
+                         ? .caution : .neutral)
             }
 
             let level = StockLevel(quantity: here, alert: product.stockAlert)
@@ -82,16 +84,17 @@ struct ProductInventoryCard: View {
                 .font(.largeTitle)
                 .bold()
                 .monospacedDigit()
+                .foregroundStyle(quantity <= 0 ? Tone.critical.color : Color.ds.ink)
             Text(quantity == 1 ? "ud" : "uds")
                 .font(.subheadline)
                 .foregroundStyle(Color.ds.muted)
         }
     }
 
-    private func paceText(_ text: String) -> some View {
+    private func paceText(_ text: String, tone: Tone = .neutral) -> some View {
         Text(text)
             .font(.subheadline)
-            .foregroundStyle(Color.ds.muted)
+            .foregroundStyle(tone == .neutral ? Color.ds.muted : tone.color)
     }
 
     @ViewBuilder

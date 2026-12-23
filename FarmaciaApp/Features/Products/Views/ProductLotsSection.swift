@@ -57,7 +57,8 @@ struct ProductLotsSection: View {
                         Button {
                             openedLot = isOpen ? nil : batch.id
                         } label: {
-                            batchRow(batch, isNextOut: batch.id == nextOutId, isOpen: isOpen)
+                            batchRow(batch, isNextOut: batch.id == nextOutId, isOpen: isOpen,
+                                         delta: costDelta(of: batch, in: sortedBatches))
                         }
                         .buttonStyle(.plain)
 
@@ -97,12 +98,19 @@ struct ProductLotsSection: View {
     }
 
     /// The aging service's buckets as a bar, with text labels so it isn't color alone.
-    private func batchRow(_ batch: BatchValuation, isNextOut: Bool, isOpen: Bool) -> some View {
+    private func batchRow(_ batch: BatchValuation, isNextOut: Bool, isOpen: Bool,
+                          delta: LotCostDelta?) -> some View {
         VStack(alignment: .leading, spacing: DS.Spacing.xs) {
             HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xs) {
                 Text("\(batch.quantity) \(batch.quantity == 1 ? "ud" : "uds") × \(ReportFormat.currency(batch.unitCost))")
                     .font(.subheadline.weight(.medium))
                     .monospaced()
+                if let delta {
+                    Text(delta.text)
+                        .font(.caption.weight(.medium))
+                        .monospaced()
+                        .foregroundStyle(delta.tone.color)
+                }
                 if isNextOut {
                     Text("SALE SIGUIENTE")
                         .font(.caption2.bold())
@@ -133,6 +141,12 @@ struct ProductLotsSection: View {
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
         .accessibilityHint(isOpen ? "Contraer" : "Mostrar movimientos y acciones")
+    }
+
+    /// Against the lot that leaves just before this one.
+    private func costDelta(of batch: BatchValuation, in ordered: [BatchValuation]) -> LotCostDelta? {
+        guard let index = ordered.firstIndex(where: { $0.id == batch.id }), index > 0 else { return nil }
+        return LotCostDelta.between(previous: ordered[index - 1].unitCost, cost: batch.unitCost)
     }
 
     private func receivedLine(_ batch: BatchValuation) -> String {
