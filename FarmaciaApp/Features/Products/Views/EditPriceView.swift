@@ -65,7 +65,6 @@ struct EditPriceView: View {
                     }
                     if currentCost != nil {
                         costCard
-                        suggestions
                     }
                     if canSave, let newPrice {
                         resultCard(newPrice)
@@ -188,17 +187,7 @@ struct EditPriceView: View {
 
             VStack(alignment: .leading, spacing: DS.Spacing.s) {
                 CapLabel("Nuevo precio · \(product.currency ?? "MXN")")
-                HStack(spacing: 2) {
-                    Text("$")
-                        .foregroundStyle(Color.ds.muted)
-                    TextField("0.00", value: $newPrice, format: .number.precision(.fractionLength(0...2)))
-                        .keyboardType(.decimalPad)
-                        .focused($focusedField, equals: .price)
-                        .accessibilityLabel("Nuevo precio")
-                }
-                .font(.title3.weight(.medium))
-                .monospaced()
-                .frame(minHeight: DS.minTapSize)
+                BoardMoneyField(title: "Precio", value: $newPrice, focus: $focusedField, field: Field.price)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -239,40 +228,6 @@ struct EditPriceView: View {
             }
         }
         .card()
-    }
-
-    private var suggestions: some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.s) {
-            CardHeader(title: "Precio para un margen de") { EmptyView() }
-            HStack(spacing: DS.Spacing.s) {
-                ForEach([25.0, 30, 35], id: \.self) { percent in
-                    if let cost = currentCost, let price = PriceSuggestion.price(cost: cost, marginPercent: percent) {
-                        let isOn = newPrice == price
-                        Button {
-                            newPrice = price
-                        } label: {
-                            VStack(spacing: DS.Spacing.xxs) {
-                                Text("$\(price.formatted(.number.grouping(.never)))")
-                                    .font(.body.weight(.medium))
-                                    .monospaced()
-                                Text("\(Int(percent))%")
-                                    .font(.caption.weight(.semibold))
-                                    .opacity(0.72)
-                            }
-                            .frame(maxWidth: .infinity, minHeight: 56)
-                            .foregroundStyle(isOn ? Color.ds.card : Color.ds.ink)
-                            .background(isOn ? Color.ds.ink : Color.ds.card, in: .rect(cornerRadius: DS.Radius.card))
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(isOn ? .isSelected : [])
-                    }
-                }
-            }
-            Text("Redondeado al peso siguiente sobre el costo vigente")
-                .font(.caption2)
-                .foregroundStyle(Color.ds.muted)
-        }
-        .padding(.top, DS.Spacing.s)
     }
 
     private func resultCard(_ price: Double) -> some View {
