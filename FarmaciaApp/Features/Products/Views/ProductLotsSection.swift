@@ -14,7 +14,7 @@ struct ProductLotsSection: View {
     var onShrinkage: ((BatchValuation) -> Void)?
 
     @State private var showAllBatches = false
-    /// nil until tapped: the lot that leaves next starts open. "" = all closed.
+    /// The lot the user tapped open; every lot starts collapsed.
     @State private var openedLot: String?
 
     var body: some View {
@@ -53,9 +53,9 @@ struct ProductLotsSection: View {
                     let batchesToShow = showAllBatches ? sortedBatches : Array(sortedBatches.prefix(shown))
                     ForEach(batchesToShow) { batch in
                         Divider()
-                        let isOpen = (openedLot ?? nextOutId) == batch.id
+                        let isOpen = openedLot == batch.id
                         Button {
-                            openedLot = isOpen ? "" : batch.id
+                            openedLot = isOpen ? nil : batch.id
                         } label: {
                             batchRow(batch, isNextOut: batch.id == nextOutId, isOpen: isOpen)
                         }

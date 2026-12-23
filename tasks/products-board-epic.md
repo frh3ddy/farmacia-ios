@@ -235,3 +235,4 @@ Filled by step 0c.
 - **Editar precio to the board (2026-12-22):** board `Precio` layout; `PriceGuard` (kit: below cost, or ≥3× / ≤⅓ of the current price; warns only), margin chips 25/30/35, costo vigente with its date. Kept until design answers: the store / Square toggles and decimal typing. Left out (no price history): the "antes" chip and "Mismo precio desde". Sent design five questions; no answer yet.
 - **Editar precio, Fredy (2026-12-22):** margin chips removed; the new price uses `BoardMoneyField` (cents from the right, as Nuevo producto). This settles design question 5; question 2 no longer applies here.
 - **00 key (2026-12-22):** money fields show a **00** button in the keyboard bar (`CentsEntry.doubleZero`, tested). Not seen on screen: the simulator keyboard did not appear and simulated typing did not register; check on device.
+- **Lots collapsed (2026-12-22, Fredy):** every lot starts closed, including SALE SIGUIENTE (the board opens it).
