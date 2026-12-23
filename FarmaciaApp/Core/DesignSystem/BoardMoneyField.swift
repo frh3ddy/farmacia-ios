@@ -53,10 +53,24 @@ struct BoardMoneyField<Field: Hashable>: View {
         .onChange(of: entry.digits) {
             value = entry.value.map { NSDecimalNumber(decimal: $0).doubleValue }
         }
+        .preference(key: MoneyFieldFocused.self, value: isFocused)
+        .onReceive(NotificationCenter.default.publisher(for: .appendDoubleZero)) { _ in
+            if isFocused { entry.doubleZero() }
+        }
         // A value set from elsewhere (a margin chip's price, a cleared form) shows up in the field.
         .onChange(of: value, initial: true) { _, newValue in
             let incoming = CentsEntry(value: newValue)
             if incoming.digits != entry.digits { entry = incoming }
         }
     }
+}
+
+/// True while a money field is being typed in, so the keyboard bar offers "00" (the number pad has no spare key).
+struct MoneyFieldFocused: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
+}
+
+extension Notification.Name {
+    static let appendDoubleZero = Notification.Name("appendDoubleZero")
 }

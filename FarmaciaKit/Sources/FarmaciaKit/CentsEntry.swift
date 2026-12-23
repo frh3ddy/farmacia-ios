@@ -38,6 +38,12 @@ public struct CentsEntry: Equatable, Sendable {
     public mutating func clear() { digits = ""; isFresh = false }
 
     /// The field's text after an edit.
+    /// The keyboard bar's "00": the two cents of a whole-peso amount in one tap.
+    public mutating func doubleZero() {
+        guard !isFresh, !digits.isEmpty, digits != "0", digits.count + 2 <= Self.maxDigits else { return }
+        digits += "00"
+    }
+
     public mutating func type(_ text: String) {
         defer { isFresh = false }
         if isFresh {

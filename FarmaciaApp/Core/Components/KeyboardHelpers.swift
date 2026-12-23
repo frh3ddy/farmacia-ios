@@ -63,6 +63,7 @@ private struct FormKeyboardModifier<Field: Hashable>: ViewModifier {
 
     /// Between the keyboard's will-show and will-hide.
     @State private var keyboardUp = false
+    @State private var isMoneyField = false
 
     private var previous: Field? { focus.wrappedValue.flatMap(order.previous(before:)) }
     private var next: Field? { focus.wrappedValue.flatMap(order.next(after:)) }
@@ -102,6 +103,7 @@ private struct FormKeyboardModifier<Field: Hashable>: ViewModifier {
                     }
                 }
                 .scrollDismissesKeyboard(.interactively)
+                .onPreferenceChange(MoneyFieldFocused.self) { isMoneyField = $0 }
         }
     }
 
@@ -118,6 +120,16 @@ private struct FormKeyboardModifier<Field: Hashable>: ViewModifier {
             .disabled(next == nil)
 
             Spacer()
+
+            if isMoneyField {
+                Button("00") { NotificationCenter.default.post(name: .appendDoubleZero, object: nil) }
+                    .font(.body.weight(.semibold).monospaced())
+                    .frame(minWidth: DS.minTapSize * 1.5, minHeight: DS.minTapSize)
+                    .contentShape(.rect)
+                    .accessibilityLabel("Agregar dos ceros")
+
+                Spacer()
+            }
 
             Button("Listo") { focus.wrappedValue = nil }
                 .bold()
