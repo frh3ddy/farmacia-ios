@@ -16,7 +16,6 @@ struct ProductInventoryCard: View {
     var expiredUnits = 0
 
     @EnvironmentObject private var authManager: AuthManager
-    /// Where "Movimientos" leads.
 
     private var expectsStoreStock: Bool {
         StoreStock.isExpected(tracksInventory: product.tracksInventory,

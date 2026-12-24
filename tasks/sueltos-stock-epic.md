@@ -19,5 +19,7 @@ Sueltos always come from a box; they're never bought.
 4. [ ] Show Fredy which boxes start alerting before it goes live. Local data (stats from 2026-12-07), all at 0 boxes:
    Lolita: Dramamine 50 mg 24 tab, Gentilito 10 tab; Oriente: Flanax 550 mg 12 tab.
 Opening by hand on the server can still take an expired box; the app already refuses.
+5. [ ] The detail's rows for the other stores still say "Agotado" for a suelto at 0 whose store has boxes: needs
+   `boxesAvailable` on the store stock rows (asked ops, 2026-12-24).
 
 Local data: 48 links in Lolita, 47 in Oriente, one box per suelto; 8 alerts would go away.
