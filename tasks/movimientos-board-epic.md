@@ -38,6 +38,8 @@ missing states and the `MovTienda` board; steps marked (design) wait for that an
    difference, value, margin, a warning past 30%, then Revisar cambios. A refusal (409) shows its message on top.
 5. [ ] Revisar cambios' other figures (sales made, traspasos, supplier cost, margin before and after) need a server
    preview. Today the review shows the receiving's own numbers and says in words what else is recalculated.
+   Asked OPS on 2026-12-24 (Fredy's OK) for a read-only preview: sales, adjustments, supplier cost, product cost, and
+   whether it would be refused. Waiting for the route and its shape.
 6. [x] The store's Movimientos (`MovTienda`, `StoreMovements` + `GlobalActivityHistoryView`): search, kinds, Hoy / 7 / 30
    días, days with sums, 30-minute groups, traspasos as one row. Opens from the Inventario tab and Productos' clock.
    It reads every page of the last 30 days. Not built: EN CAMINO / RECIBIDO and "Traspaso de X", because the received
