@@ -49,8 +49,8 @@ public enum TransferError {
             guard let available else { return "\(name): no hay suficientes en esta tienda" }
             return "\(name): solo hay \(available) en esta tienda"
         case "PRODUCT_NOT_SOLD_AT_LOCATION": return "\(name) no se vende en \(destination)"
-        case "LOCATION_NOT_CUT_OVER": return "Esta tienda aún no ha hecho su conteo general"
-        case "DESTINATION_NOT_CUT_OVER": return "\(destination) aún no ha hecho su conteo general"
+        case "LOCATION_NOT_CUT_OVER": return "Esta tienda aún no ha hecho su corte"
+        case "DESTINATION_NOT_CUT_OVER": return "\(destination) aún no ha hecho su corte"
         case "CLIENT_REQUEST_ID_REUSED": return "No se pudo enviar. Toca Enviar de nuevo."
         case "RECEIVE_ON_SEND_NOT_ALLOWED": return "No tienes acceso a \(destination): envía con «Confirmar al llegar»"
         default: return fallback
