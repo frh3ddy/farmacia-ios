@@ -34,7 +34,9 @@ struct FixReceivingCostView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: DS.Spacing.m) {
                     if let errorMessage { errorCard("No se guardó el costo", errorMessage) }
-                    if isReviewing, let change, let newCost {
+                    if isReviewing, let refusal = preview?.refusal {
+                        errorCard("No se puede corregir", refusal)
+                    } else if isReviewing, let change, let newCost {
                         review(change, newCost: newCost)
                     } else {
                         edit
@@ -171,11 +173,7 @@ struct FixReceivingCostView: View {
         }
         .card()
 
-        if let refusal = preview?.refusal {
-            errorCard("No se puede corregir", refusal)
-        } else {
-            saveButton
-        }
+        saveButton
     }
 
     private func impact(_ title: String, _ detail: String, _ value: String) -> some View {
@@ -241,7 +239,16 @@ struct FixReceivingCostView: View {
     private func loadPreview() async {
         preview = nil
         guard isReviewing, let newCost else { return }
-        let response: PreviewResponse? = try? await APIClient.shared.request(endpoint: .receivingCostPreview(receivingId: receiving.id), queryParams: ["unitCost": "\(newCost)"])
+        let request = Task { () -> PreviewResponse in
+            try await APIClient.shared.request(endpoint: .receivingCostPreview(receivingId: receiving.id), queryParams: ["unitCost": "\(newCost)"])
+        }
+        // The button waits for this: on a bad connection, 5 s and then the words.
+        let limit = Task {
+            try await Task.sleep(for: .seconds(5))
+            request.cancel()
+        }
+        let response = try? await request.value
+        limit.cancel()
         guard !Task.isCancelled else { return } // back to editing: this was another cost
         preview = response?.data
         isLoadingPreview = false
