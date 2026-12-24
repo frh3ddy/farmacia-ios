@@ -60,3 +60,85 @@ struct TransferSuggestionTests {
         #expect(try !row().isBlocked)
     }
 }
+
+@Suite("Para traspasar: lo elegido")
+struct TransferPicksTests {
+    private func row(_ id: String, _ suggested: Int, after: Int = 10, _ extra: String = "", destExpired: Int = 0) throws -> TransferSuggestion {
+        let json = #"{"product":{"id":"\#(id)","name":"Producto \#(id)"},"toLocationId":"l","suggested":\#(suggested),"destSellable":1,"destExpired":\#(destExpired),"destRatePerWeek":3,"originSellable":\#(after + suggested),"originAfter":\#(after)\#(extra)}"#
+        return try JSONDecoder().decode(TransferSuggestion.self, from: Data(json.utf8))
+    }
+    private let expired = #","firstLotDaysToExpiry":-3,"blocked":{"reason":"EXPIRED_FIRST","expiredUnits":3}"#
+    private func skip(_ name: String, _ reason: String) throws -> TransferSkip {
+        try JSONDecoder().decode(TransferSkip.self, from: Data(#"{"product":{"id":"\#(name)","name":"\#(name)"},"toLocationId":null,"reason":"\#(reason)"}"#.utf8))
+    }
+
+    @Test("given suggestions, should start with all that can be sent chosen")
+    func start() throws {
+        let picks = TransferPicks(rows: [try row("a", 8), try row("b", 3), try row("c", 2, expired)])
+        #expect(picks.picked.map(\.product.id) == ["a", "b"])
+        #expect(picks.countText == "2 de 3")
+        #expect(picks.totalText == "11 uds · 2 productos")
+        #expect(picks.buttonTitle == "Agregar 2 al traspaso")
+    }
+
+    @Test("given an unchecked or a zero, should leave it out; quantities stay within what's here")
+    func edit() throws {
+        let a = try row("a", 8), b = try row("b", 3), stuck = try row("c", 2, expired)
+        var picks = TransferPicks(rows: [a, b, stuck])
+        picks.toggle(a)
+        #expect(picks.totalText == "3 uds · 1 producto")
+        picks.setQuantity(0, of: b)
+        #expect(picks.picked.isEmpty && picks.totalText == "Nada elegido" && picks.buttonTitle == "Elige qué enviar")
+        picks.setQuantity(99, of: b)
+        #expect(picks.quantity(b) == 13 && picks.isOn(b))
+        picks.setQuantity(-1, of: b)
+        #expect(picks.quantity(b) == 0)
+        picks.toggle(stuck)
+        #expect(!picks.isOn(stuck))
+    }
+
+    @Test("given a zero checked again, should go back to the suggestion")
+    func checkZero() throws {
+        let a = try row("a", 8)
+        var picks = TransferPicks(rows: [a])
+        picks.setQuantity(0, of: a)
+        picks.toggle(a)
+        #expect(picks.isOn(a) && picks.quantity(a) == 8)
+    }
+
+    @Test("given a reload, should keep what was edited, within the new stock")
+    func reload() throws {
+        let a = try row("a", 8)
+        var picks = TransferPicks(rows: [a, try row("b", 3)])
+        picks.setQuantity(12, of: a)
+        picks.rows = [try row("a", 4, after: 5)]
+        #expect(picks.totalText == "9 uds · 1 producto")
+    }
+
+    @Test("should say what to check before sending")
+    func warning() throws {
+        let picks = TransferPicks(rows: [try row("a", 8), try row("b", 3, #","firstLotDaysToExpiry":20"#), try row("c", 2, expired), try row("d", 1, destExpired: 4)])
+        #expect(picks.warning(store: "Lolita") == "1 producto tiene vencidas que saldrían primero · 1 sale de un lote por vencer · Lolita tiene vencidas en 1 producto.")
+        #expect(TransferPicks(rows: [try row("a", 8)]).warning(store: "Lolita") == nil)
+    }
+
+    @Test("given products not suggested, should name a few per reason and count the rest")
+    func skipped() throws {
+        let few = TransferPicks(skipped: [try skip("Esponja", "PAUSED_AT_DESTINATION"), try skip("Suero", "NO_STATS_AT_DESTINATION"), try skip("Agua", "SOLD_AT_ONE_STORE"), try skip("X", "NEW_REASON")])
+        #expect(few.skippedText(store: "Lolita") == "Pausados en Lolita: Esponja.\nSin historial de ventas en Lolita todavía: Suero.\nSolo se venden en una sucursal: Agua.\nPor otra razón: X.")
+        let many = TransferPicks(skipped: try ["A", "B", "C", "D", "E"].map { try skip($0, "DISCONTINUED") })
+        #expect(many.skippedText(store: "Lolita") == "Descontinuados: A, B, C y 2 más.")
+        #expect(TransferPicks().skippedText(store: "Lolita") == nil)
+    }
+
+    @Test("given a saved list, should put what's chosen on top without doubling a product")
+    func add() throws {
+        var draft = TransferDraft()
+        draft.set(productId: "z", name: "Z", available: 5, quantity: 1)
+        draft.set(productId: "b", name: "B", available: 13, quantity: 9)
+        TransferPicks(rows: [try row("a", 8), try row("b", 3), try row("c", 2, expired)]).add(to: &draft)
+        #expect(draft.lines.map(\.productId) == ["a", "b", "z"])
+        #expect(draft.lines.map(\.quantity) == [8, 3, 1])
+        #expect(draft.lines[0].available == 18)
+    }
+}

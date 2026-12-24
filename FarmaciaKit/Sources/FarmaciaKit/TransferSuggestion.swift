@@ -63,3 +63,89 @@ public struct TransferSuggestion: Decodable, Equatable, Identifiable, Sendable {
 
     private var rateText: String { destRatePerWeek >= 1 ? "~\(Int(destRatePerWeek.rounded()))/sem" : "<1/sem" }
 }
+
+/// GET /transfers/suggestions: a product with stock here that isn't suggested, and why.
+public struct TransferSkip: Decodable, Equatable, Sendable {
+    let product: TransferSuggestion.Item
+    let reason: String
+}
+
+public struct TransferSuggestionsResponse: Decodable, Sendable {
+    public struct Lists: Decodable, Sendable { public let suggestions: [TransferSuggestion], skipped: [TransferSkip] }
+    public let data: Lists
+}
+
+/// What's chosen on the screen: every suggestion that can be sent, until it's unchecked or edited.
+public struct TransferPicks: Sendable {
+    /// Replaced when the list loads again; what was edited stays.
+    public var rows: [TransferSuggestion] = []
+    public var skipped: [TransferSkip] = []
+    private var quantities: [String: Int] = [:]
+    private var off: Set<String> = []
+
+    public init(rows: [TransferSuggestion] = [], skipped: [TransferSkip] = []) {
+        self.rows = rows
+        self.skipped = skipped
+    }
+
+    public func quantity(_ row: TransferSuggestion) -> Int { min(quantities[row.id] ?? row.suggested, row.maxQuantity) }
+
+    public func isOn(_ row: TransferSuggestion) -> Bool { !row.isBlocked && !off.contains(row.id) && quantity(row) > 0 }
+
+    public mutating func toggle(_ row: TransferSuggestion) {
+        if isOn(row) {
+            off.insert(row.id)
+        } else {
+            off.remove(row.id)
+            if quantity(row) == 0 { quantities[row.id] = nil }
+        }
+    }
+
+    public mutating func setQuantity(_ quantity: Int, of row: TransferSuggestion) {
+        quantities[row.id] = min(max(quantity, 0), row.maxQuantity)
+    }
+
+    public var picked: [TransferSuggestion] { rows.filter(isOn) }
+
+    public var countText: String { "\(picked.count) de \(rows.count)" }
+
+    public var totalText: String {
+        let units = picked.reduce(0) { $0 + quantity($1) }
+        return picked.isEmpty ? "Nada elegido" : "\(units) \(units == 1 ? "ud" : "uds") · \(picked.count) \(picked.count == 1 ? "producto" : "productos")"
+    }
+
+    public var buttonTitle: String { picked.isEmpty ? "Elige qué enviar" : "Agregar \(picked.count) al traspaso" }
+
+    /// Over the list, before anything else.
+    public func warning(store: String) -> String? {
+        let blocked = rows.count(where: \.isBlocked), soon = rows.count { !$0.isBlocked && $0.firstLotDaysToExpiry != nil }
+        let there = rows.count { !$0.isBlocked && $0.destExpired > 0 }
+        let parts = [
+            blocked == 0 ? nil : blocked == 1 ? "1 producto tiene vencidas que saldrían primero" : "\(blocked) productos tienen vencidas que saldrían primero",
+            soon == 0 ? nil : soon == 1 ? "1 sale de un lote por vencer" : "\(soon) salen de lotes por vencer",
+            there == 0 ? nil : "\(store) tiene vencidas en \(there) \(there == 1 ? "producto" : "productos")",
+        ].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ") + "."
+    }
+
+    /// One line per reason: it can be most of the catalog, so three names and how many more.
+    public func skippedText(store: String) -> String? {
+        let titles = [
+            ("PAUSED_AT_DESTINATION", "Pausados en \(store)"), ("NO_STATS_AT_DESTINATION", "Sin historial de ventas en \(store) todavía"),
+            ("SOLD_AT_ONE_STORE", "Solo se venden en una sucursal"), ("DISCONTINUED", "Descontinuados"), ("NOT_TRACKED", "Sin control de existencias"),
+        ]
+        let known = Set(titles.map(\.0))
+        let groups = titles.map { reason, title in (title, skipped.filter { $0.reason == reason }) } + [("Por otra razón", skipped.filter { !known.contains($0.reason) })]
+        let lines = groups.filter { !$0.1.isEmpty }.map { title, items in
+            "\(title): \(items.prefix(3).map(\.product.name).joined(separator: ", "))\(items.count > 3 ? " y \(items.count - 3) más" : "")."
+        }
+        return lines.isEmpty ? nil : lines.joined(separator: "\n")
+    }
+
+    /// On top of the saved list, in this order. A product already there takes this quantity.
+    public func add(to draft: inout TransferDraft) {
+        for row in picked.reversed() {
+            draft.set(productId: row.product.id, name: row.product.name, available: row.maxQuantity, quantity: quantity(row))
+        }
+    }
+}

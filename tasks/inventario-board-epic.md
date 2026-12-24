@@ -17,7 +17,7 @@ The API already serves everything the boards need, as far as read (2026-12-24, o
 
 ## Steps
 1. [x] Rules for suggestions (`TransferSuggestion`): facts, expiry notes, edited quantity, totals.
-2. [ ] Para traspasar: choose, edit, add to the saved list.
+2. [x] Para traspasar (`TransferPicks`, `TransferSuggestionsView`): choose, edit, add to the saved list. Opens from Transferencias. The list has no photos: the suggestions don't bring them.
 3. [ ] Traspasar to the board, keeping `TransferDraft`'s rules.
 4. [ ] En camino: count what arrived, missing units, Square failures.
 5. [ ] Abrir caja and Sueltos to their boards.
@@ -27,6 +27,19 @@ The API already serves everything the boards need, as far as read (2026-12-24, o
 ## Kept over the boards (Fredy)
 - The app's text sizes. The store shows once per screen. Owner and manager only.
 
-## Asked design (2026-12-24, waiting)
-Where Contar goes, what Ajustar o merma opens without a product, what Hoy counts, empty and failed states, more than two
-stores, several shipments on the way, automatic openings, and which parts are shared components.
+## Design's answers (2026-12-24)
+- Ajustar o merma has no product step on the board: scan or search first.
+- Counting is inside Ajustar and in the scanner, with no tile of its own. Conteo inicial opens the scanner.
+- Hoy: only receivings and write-offs are defined. A day with nothing isn't drawn.
+- Movimientos recientes: 3 rows, all open the store's Movimientos.
+- Boxes opened by sales go in Abrir caja ("Abiertas por ventas · últimos 7 días"). Sueltos opens only from there.
+- Not drawn: empty Pendiente, more than two stores, several shipments, loading and failures, half-counted shipments.
+  Ours: a row shows only with something to do, one row per store or shipment, and the app's usual loading and failure.
+- Square failure in En camino says "Reintenta en la web"; the app can retry for the owner, as in Movimientos.
+
+## For Fredy
+- [ ] Keep the Contar button (the board drops it)?
+- [ ] Sueltos moves under Abrir caja?
+- [ ] Does a manager see Conteo inicial while it's in progress?
+- [ ] Retry Square in the app for the owner, instead of "en la web"?
+- [ ] What Hoy counts as "Entraron" (receivings only, or also received transfers).

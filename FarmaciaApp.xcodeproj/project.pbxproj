@@ -89,6 +89,7 @@
 		DD000001000000F2 /* MarginChips.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD000002000000F2 /* MarginChips.swift */; };
 		DD000001000000F5 /* MonthYearPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD000002000000F5 /* MonthYearPicker.swift */; };
 		DD000001000000F1 /* QuantityStepper.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD000002000000F1 /* QuantityStepper.swift */; };
+		995316A229248BBFBACF016C /* RowStepper.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4F7478B68157A9491B5DCE8 /* RowStepper.swift */; };
 		DD000001000000F0 /* FieldError.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD000002000000F0 /* FieldError.swift */; };
 		DD0000010000000A /* StatusLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD0000020000000A /* StatusLabel.swift */; };
 		DD000001000000F7 /* StoreStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD000002000000F7 /* StoreStrip.swift */; };
@@ -143,6 +144,7 @@
 		F000000100000040 /* InventoryViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000040 /* InventoryViewModel.swift */; };
 		F000000100000042 /* ReceiveInventoryFormView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000042 /* ReceiveInventoryFormView.swift */; };
 		A7C3E1F2B4D5469788990006 /* TransfersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C3E1F2B4D5469788990005 /* TransfersView.swift */; };
+		D0B0192B93547EA0446A6534 /* TransferSuggestionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC45DD09785013900B92F706 /* TransferSuggestionsView.swift */; };
 		A7C3E1F2B4D5469788990008 /* TransferProductSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C3E1F2B4D5469788990007 /* TransferProductSheet.swift */; };
 		DD000001000000F6 /* LotScannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD000002000000F6 /* LotScannerView.swift */; };
 		DD00000100000AB1 /* LotLabScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD00000200000AB1 /* LotLabScanner.swift */; };
@@ -263,6 +265,7 @@
 		DD000002000000F2 /* MarginChips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarginChips.swift; sourceTree = "<group>"; };
 		DD000002000000F5 /* MonthYearPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonthYearPicker.swift; sourceTree = "<group>"; };
 		DD000002000000F1 /* QuantityStepper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuantityStepper.swift; sourceTree = "<group>"; };
+		A4F7478B68157A9491B5DCE8 /* RowStepper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RowStepper.swift; sourceTree = "<group>"; };
 		DD000002000000F0 /* FieldError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldError.swift; sourceTree = "<group>"; };
 		DD0000020000000A /* StatusLabel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusLabel.swift; sourceTree = "<group>"; };
 		DD000002000000F7 /* StoreStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreStrip.swift; sourceTree = "<group>"; };
@@ -319,6 +322,7 @@
 		F100000100000040 /* InventoryViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InventoryViewModel.swift; sourceTree = "<group>"; };
 		F100000100000042 /* ReceiveInventoryFormView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiveInventoryFormView.swift; sourceTree = "<group>"; };
 		A7C3E1F2B4D5469788990005 /* TransfersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransfersView.swift; sourceTree = "<group>"; };
+		CC45DD09785013900B92F706 /* TransferSuggestionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferSuggestionsView.swift; sourceTree = "<group>"; };
 		A7C3E1F2B4D5469788990007 /* TransferProductSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferProductSheet.swift; sourceTree = "<group>"; };
 		DD000002000000F6 /* LotScannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LotScannerView.swift; sourceTree = "<group>"; };
 		DD00000200000AB1 /* LotLabScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LotLabScanner.swift; sourceTree = "<group>"; };
@@ -531,6 +535,7 @@
 				DD000002000000F2 /* MarginChips.swift */,
 				DD000002000000F5 /* MonthYearPicker.swift */,
 				DD000002000000F1 /* QuantityStepper.swift */,
+				A4F7478B68157A9491B5DCE8 /* RowStepper.swift */,
 				DD000002000000F0 /* FieldError.swift */,
 				DD0000020000000A /* StatusLabel.swift */,
 				DD000002000000F7 /* StoreStrip.swift */,
@@ -697,6 +702,7 @@
 				F100000100000040 /* InventoryViewModel.swift */,
 				F100000100000042 /* ReceiveInventoryFormView.swift */,
 				A7C3E1F2B4D5469788990005 /* TransfersView.swift */,
+				CC45DD09785013900B92F706 /* TransferSuggestionsView.swift */,
 				A7C3E1F2B4D5469788990007 /* TransferProductSheet.swift */,
 				DD000002000000F6 /* LotScannerView.swift */,
 				DD00000200000AB1 /* LotLabScanner.swift */,
@@ -923,6 +929,7 @@
 				F000000100000040 /* InventoryViewModel.swift in Sources */,
 				F000000100000042 /* ReceiveInventoryFormView.swift in Sources */,
 				A7C3E1F2B4D5469788990006 /* TransfersView.swift in Sources */,
+				D0B0192B93547EA0446A6534 /* TransferSuggestionsView.swift in Sources */,
 				A7C3E1F2B4D5469788990008 /* TransferProductSheet.swift in Sources */,
 				DD000001000000F6 /* LotScannerView.swift in Sources */,
 				DD00000100000AB1 /* LotLabScanner.swift in Sources */,
@@ -981,6 +988,7 @@
 				DD000001000000F2 /* MarginChips.swift in Sources */,
 				DD000001000000F5 /* MonthYearPicker.swift in Sources */,
 				DD000001000000F1 /* QuantityStepper.swift in Sources */,
+				995316A229248BBFBACF016C /* RowStepper.swift in Sources */,
 				DD000001000000F0 /* FieldError.swift in Sources */,
 				DD0000010000000A /* StatusLabel.swift in Sources */,
 				DD000001000000F7 /* StoreStrip.swift in Sources */,

@@ -100,6 +100,19 @@ struct TransfersView: View {
             }
 
             destinationSection
+            if let destination {
+                Section {
+                    NavigationLink {
+                        TransferSuggestionsView(destination: destination) { picks in
+                            picks.add(to: &draft)
+                            sentMessage = nil
+                            errorMessage = nil
+                        }
+                    } label: {
+                        Label("Para traspasar a \(PayrollEntry.shortStore(destination.name))", systemImage: "sparkles")
+                    }
+                }
+            }
             productsSection
             optionsSection
             toReceiveSection
