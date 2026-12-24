@@ -77,7 +77,7 @@ struct InventoryTodayTests {
 
     @Test("Conteo general: the owner always, a manager only while it's open")
     func count() {
-        #expect(PendingInventory.countText(counted: nil, isOwner: true) == "Corrige existencias sin afectar la utilidad")
+        #expect(PendingInventory.countText(counted: nil, isOwner: true) == "Cuenta y corrige toda la sucursal")
         #expect(PendingInventory.countText(counted: nil, isOwner: false) == nil)
         #expect(PendingInventory.countText(counted: 120, isOwner: false) == "120 productos contados")
         #expect(PendingInventory.countText(counted: 1, isOwner: true) == "1 producto contado")

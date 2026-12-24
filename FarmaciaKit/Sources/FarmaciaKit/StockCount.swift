@@ -82,7 +82,7 @@ public struct ZeroAll: Equatable, Sendable {
         let zeroed = rows.filter { $0.receivedAt == nil }
         let kept = rows.count - zeroed.count
         productIds = zeroed.map(\.productId)
-        var message = "\(UncountedSummary(zeroed).text). Quedarán en 0 como Conteo general; no cuenta como merma."
+        var message = "\(UncountedSummary(zeroed).text). Quedarán en 0 como Conteo general."
         if kept > 0 {
             message += kept == 1
                 ? "\n1 producto con entradas durante el conteo no se pondrá en 0: cuéntalo."

@@ -207,6 +207,9 @@ enum APIEndpoint {
     case stockCountProductEntry(id: String)
     case stockCountUncounted(id: String)
     case stockCountZero(id: String)
+    case stockCountList
+    case stockCountReport(id: String)
+    case stockCountProfitChoice(id: String)
     /// The product's lots at the store (remaining units by caducidad + lote), to pre-fill a count.
     case inventoryLots
     
@@ -364,7 +367,9 @@ enum APIEndpoint {
         case .listSuppliers, .createSupplier: return "/admin/inventory/cutover/suppliers"
 
         // Conteo general
-        case .stockCountStart: return "/inventory/stock-counts"
+        case .stockCountStart, .stockCountList: return "/inventory/stock-counts"
+        case .stockCountReport(let id): return "/inventory/stock-counts/\(id)/report"
+        case .stockCountProfitChoice(let id): return "/inventory/stock-counts/\(id)/profit-choice"
         case .stockCountActive: return "/inventory/stock-counts/active"
         case .stockCountEnd(let id): return "/inventory/stock-counts/\(id)/end"
         case .stockCountEntry(let id), .stockCountProductEntry(let id): return "/inventory/stock-counts/\(id)/entries"
@@ -482,9 +487,9 @@ enum APIEndpoint {
             return .get
 
         // Conteo general
-        case .stockCountActive, .stockCountUncounted, .inventoryLots, .stockCountProductEntry:
+        case .stockCountActive, .stockCountList, .stockCountReport, .stockCountUncounted, .inventoryLots, .stockCountProductEntry:
             return .get
-        case .stockCountStart, .stockCountEnd, .stockCountEntry, .stockCountZero:
+        case .stockCountStart, .stockCountEnd, .stockCountProfitChoice, .stockCountEntry, .stockCountZero:
             return .post
         }
     }
