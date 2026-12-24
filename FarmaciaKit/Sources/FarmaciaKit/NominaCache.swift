@@ -88,12 +88,15 @@ public struct NominaCache: Sendable {
         self = NominaCache(session: session)
     }
 
-    public mutating func storeTeam(members: [TeamMemberRecord], config: [PayrollConfigRow], at: Date) {
+    /// `session` is the one the call was made in: an answer that lands after a lock or a store switch is dropped.
+    public mutating func storeTeam(members: [TeamMemberRecord], config: [PayrollConfigRow], at: Date, session: String) {
+        guard session == self.session else { return }
         team = Team(members: members, config: config, savedAt: at)
     }
 
     public mutating func store(_ record: PayrollSummaryRecord, member: String, scope: String?,
-                               period: ClosedRange<StoreDay>, at: Date) {
+                               period: ClosedRange<StoreDay>, at: Date, session: String) {
+        guard session == self.session else { return }
         summaries[Key(member: member, scope: scope, start: period.lowerBound, end: period.upperBound)] =
             Saved(value: record, savedAt: at)
     }

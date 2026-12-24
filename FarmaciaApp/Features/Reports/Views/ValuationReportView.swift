@@ -76,7 +76,7 @@ struct ValuationReportView: View {
         .navigationTitle("Valuación de Inventario")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { loadReport() }
-        .refreshable { await refreshReport() }
+        .pullToRefresh { await refreshReport() }
         .alert("Error", isPresented: $viewModel.showError) {
             Button("OK") {}
         } message: {

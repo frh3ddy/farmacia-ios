@@ -35,7 +35,7 @@ struct NominaView: View {
         .sheet(isPresented: Binding(get: { model.edit != nil }, set: { if !$0 { model.closeSheet() } })) {
             ShiftSheet(model: model, offline: offline)
         }
-        .refreshable { await model.refresh() }
+        .pullToRefresh { await model.refresh() }
         .task(id: authManager.currentLocation?.id) {
             model.configure(role: authManager.currentEmployee?.role, employeeId: authManager.currentEmployee?.id,
                             sessionStartedAt: authManager.sessionStartedAt, store: authManager.currentLocation,

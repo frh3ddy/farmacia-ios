@@ -62,7 +62,7 @@ struct StockAlertProductsView: View {
                 }
             }
             .listStyle(.insetGrouped)
-            .refreshable {
+            .pullToRefresh {
                 guard let locationId else { return }
                 await viewModel.show(selected, locationId: locationId, force: true)
             }

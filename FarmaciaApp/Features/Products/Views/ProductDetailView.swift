@@ -251,10 +251,8 @@ struct ProductDetailView: View {
             // Lazy: load activity history after main data
             await loadActivity()
         }
-        .refreshable {
-            // Its own task: the new product re-renders this screen, which cancels the pull's task halfway
-            // (the other stores' stock went blank and the spinner's gap could stay).
-            await Task { await refreshDependentData() }.value
+        .pullToRefresh {
+            await refreshDependentData()
         }
         .onChange(of: offlineQueue.pendingCount) { oldValue, newValue in
             // A queued write for this product may have just synced (or been

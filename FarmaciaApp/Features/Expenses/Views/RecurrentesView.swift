@@ -39,7 +39,7 @@ struct RecurrentesView: View {
         .sheet(item: $model.editor) { editor in
             RecurrenteEditorSheet(model: editor, storeName: model.storeName) { model.finished($0) }
         }
-        .refreshable { await model.reload() }
+        .pullToRefresh { await model.reload() }
         .task(id: authManager.currentLocation?.id) {
             model.configure(role: authManager.currentEmployee?.role, store: authManager.currentLocation,
                             locations: authManager.availableLocations)

@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import FarmaciaKit
 
@@ -58,6 +59,24 @@ struct ProductRowTagsTests {
         #expect(ProductRowTags.make(.init(baseName: nil, size: "10x10 cm")) == nil)
         #expect(ProductRowTags.make(.init(baseName: "  ", pieces: 10)) == nil)
         #expect(ProductRowTags.make(.init(baseName: "Gasa")) == nil)   // a base with nothing to tag
+    }
+}
+
+// The saved catalog keeps what the chips need, so a row reads the same offline.
+struct ProductRowTagsCacheTests {
+    @Test func theFieldsComeBackAsSaved() {
+        let name = "Paracetamol 500mg Tableta"
+        let input = ProductRowTags.Input(
+            baseName: nil, presentation: "Tableta 500mg — Caja c/10 tabletas", name: name, generatedName: name,
+            medication: MedicationDefinitionSummary(id: "m", name: "", form: "TABLET", route: "ORAL", strength: "500mg",
+                ingredients: [.init(name: "Paracetamol", concentrationValue: 500, concentrationUnit: "mg")]))
+        #expect(ProductRowTags.Input(cacheData: input.cacheData) == input)
+    }
+
+    @Test func aNameThatStaysWholeSavesNothing() {
+        #expect(ProductRowTags.Input(baseName: nil, size: "10x10 cm", name: "Gasa 10x10").cacheData == nil)
+        #expect(ProductRowTags.Input(cacheData: nil) == nil)
+        #expect(ProductRowTags.Input(cacheData: Data("{".utf8)) == nil)
     }
 }
 

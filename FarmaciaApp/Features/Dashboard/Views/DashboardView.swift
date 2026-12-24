@@ -65,7 +65,7 @@ struct DashboardView: View {
                 .padding()
                 .containerRelativeFrame(.horizontal)
             }
-            .refreshable {
+            .pullToRefresh {
                 async let dashboard: () = viewModel.loadDashboard()
                 if showsBusyHours {
                     await busyHours.load(locationId: authManager.currentLocation?.id, days: 90)
