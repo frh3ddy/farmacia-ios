@@ -36,6 +36,25 @@ struct MovementListTests {
         #expect(Movement(id: "z", kind: .adjustment(.countCorrection), quantity: 0, date: .now).quantityText == "0")
     }
 
+    @Test("given a note the server wrote, should hide its codes; what a person wrote stays", arguments: [
+        (AdjustmentType.transferIn, "Transfer b7502af9-e493-4983-b386-01d39bb43cbf receive", nil, nil),
+        (.transferOut, "Transfer to Farmacia Lolita", nil, "A Farmacia Lolita"),
+        (.transferOut, "Transfer b7502af9-e493-4983-b386-01d39bb43cbf", "Va en la caja azul", "Va en la caja azul"),
+        (.autoSaleCover, "Auto-covered to fulfill a Square sale that exceeded recorded stock", "squareId=Cm1VeC0o2q2F", nil),
+        (.returnType, "devolución", "saleId=b7502af9", nil),
+        (.countCorrection, nil, "Uso personal ", "Uso personal"),
+        (.damage, "Se cayó", "Frasco roto", "Se cayó"),
+        (.damage, "  ", nil, nil),
+    ] as [(AdjustmentType, String?, String?, String?)])
+    func note(type: AdjustmentType, reason: String?, notes: String?, shown: String?) {
+        #expect(type.note(reason: reason, notes: notes) == shown)
+    }
+
+    @Test("given units lost in a transfer, should name it")
+    func transitLoss() {
+        #expect(AdjustmentType.label("TRANSIT_LOSS") == "Faltante en traspaso")
+    }
+
     @Test("given both lists, should mix them newest first under each month")
     func months() {
         let months = list.months(.all, timeZone: mexico)

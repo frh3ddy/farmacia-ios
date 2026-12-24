@@ -48,6 +48,22 @@ public struct Movement: Identifiable, Equatable, Sendable {
     }
 }
 
+extension AdjustmentType {
+    /// What a person wrote about the adjustment (reason, else note), without the codes the server writes there.
+    public func note(reason: String?, notes: String?) -> String? {
+        [reason, notes].lazy.compactMap { clean($0) }.first
+    }
+
+    private func clean(_ text: String?) -> String? {
+        let text = text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if self == .transferOut, text.hasPrefix("Transfer to ") { return "A " + text.dropFirst("Transfer to ".count) }
+        // ponytail: the server's texts by prefix; drop this if it ever sends them apart from people's notes.
+        let written = ["Transfer ", "Auto-covered ", "squareId=", "saleId="].contains { text.hasPrefix($0) }
+        let repeatsTitle = text.caseInsensitiveCompare(displayName) == .orderedSame
+        return text.isEmpty || written || repeatsTitle ? nil : text
+    }
+}
+
 public struct MovementList: Equatable, Sendable {
     public enum Tab: String, CaseIterable, Identifiable, Sendable {
         case all = "Todos", receivings = "Recepciones", adjustments = "Ajustes"

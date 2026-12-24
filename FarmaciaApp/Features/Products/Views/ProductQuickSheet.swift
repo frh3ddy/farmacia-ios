@@ -123,8 +123,8 @@ struct ProductQuickSheet: View {
         VStack(alignment: .leading, spacing: DS.Space.s3) {
             CapLabel("Actividad reciente")
             let items = activity.combinedActivity
-            if items.isEmpty {
-                Text(activity.isLoading ? "Cargando…" : "Sin movimientos aún").font(.subheadline).foregroundStyle(Color.ds.muted)
+            if let text = activity.isLoading && items.isEmpty ? "Cargando…" : activity.movements.message(.all) {
+                Text(text).font(.subheadline).foregroundStyle(Color.ds.muted)
             }
             ForEach(items.prefix(3)) { item in
                 Text("\(item.title) · \(item.subtitle)")

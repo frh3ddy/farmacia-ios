@@ -21,6 +21,8 @@ public enum AdjustmentType: String, Codable, Identifiable, Sendable {
     case breakBulkIn = "BREAK_BULK_IN"
     case autoSaleCover = "AUTO_SALE_COVER"
     /// A type this build doesn't know (from a newer server).
+    /// Sent in a transfer and not received.
+    case transitLoss = "TRANSIT_LOSS"
     case unknown = "UNKNOWN"
 
     /// A type this build doesn't know decodes as `.unknown` instead of failing the whole list.
@@ -45,6 +47,7 @@ public enum AdjustmentType: String, Codable, Identifiable, Sendable {
         case .breakBulkOut: "Desglose (Caja)"
         case .breakBulkIn: "Desglose (Piezas Sueltas)"
         case .autoSaleCover: "Cobertura Automática de Venta"
+        case .transitLoss: "Faltante en traspaso"
         case .unknown: "Ajuste"
         }
     }
@@ -56,7 +59,7 @@ public enum AdjustmentType: String, Codable, Identifiable, Sendable {
 
     public var isNegative: Bool {
         switch self {
-        case .damage, .theft, .expired, .transferOut, .writeOff, .breakBulkOut: true
+        case .damage, .theft, .expired, .transferOut, .writeOff, .breakBulkOut, .transitLoss: true
         default: false
         }
     }

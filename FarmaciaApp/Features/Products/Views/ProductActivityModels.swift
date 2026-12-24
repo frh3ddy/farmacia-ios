@@ -37,6 +37,22 @@ class ProductActivityViewModel: ObservableObject {
     @Published var receivings: [InventoryReceiving] = []
     @Published var adjustments: [InventoryAdjustment] = []
     @Published var isLoading = false
+    /// The last load of each list failed. What loaded before stays on screen.
+    @Published private(set) var receivingsFailed = false
+    @Published private(set) var adjustmentsFailed = false
+
+    /// What Movimientos shows: a list that never loaded is nil, so it's never "Sin movimientos".
+    var movements: MovementList {
+        MovementList(
+            receivings: receivingsFailed && receivings.isEmpty ? nil : receivings.map {
+                Movement(id: $0.id, kind: .receiving, quantity: $0.quantity, date: $0.receivedAt,
+                         supplier: $0.supplier?.name, unitCost: $0.unitCost, totalCost: $0.totalCost)
+            },
+            adjustments: adjustmentsFailed && adjustments.isEmpty ? nil : adjustments.map {
+                Movement(id: $0.id, kind: .adjustment($0.type), quantity: $0.quantity, date: $0.adjustedAt)
+            }
+        )
+    }
 
     private let apiClient = APIClient.shared
 
@@ -64,7 +80,7 @@ class ProductActivityViewModel: ObservableObject {
                 id: "adj-\(a.id)",
                 kind: .adjustment(a.type),
                 title: "\(a.type.displayName)",
-                subtitle: a.reason ?? a.notes ?? DisplayDate.timestamp(a.adjustedAt),
+                subtitle: a.type.note(reason: a.reason, notes: a.notes) ?? DisplayDate.timestamp(a.adjustedAt),
                 date: a.adjustedAt,
                 quantity: a.quantity,
                 icon: a.type.icon,
@@ -97,8 +113,9 @@ class ProductActivityViewModel: ObservableObject {
                 queryParams: ["locationId": locationId]
             )
             receivings = response.data
+            receivingsFailed = false
         } catch {
-            // Silent fail — receivings are supplementary
+            receivingsFailed = !Task.isCancelled
             print("Failed to load product receivings: \(error)")
         }
     }
@@ -110,8 +127,9 @@ class ProductActivityViewModel: ObservableObject {
                 queryParams: ["locationId": locationId]
             )
             adjustments = response.data
+            adjustmentsFailed = false
         } catch {
-            // Silent fail — adjustments are supplementary
+            adjustmentsFailed = !Task.isCancelled
             print("Failed to load product adjustments: \(error)")
         }
     }

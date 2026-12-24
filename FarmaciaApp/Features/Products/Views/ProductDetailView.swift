@@ -119,7 +119,8 @@ struct ProductDetailView: View {
                 ProductRecentActivitySection(
                     locationName: authManager.currentLocation?.name,
                     items: activityViewModel.combinedActivity,
-                    isLoading: activityViewModel.isLoading
+                    isLoading: activityViewModel.isLoading,
+                    message: activityViewModel.movements.message(.all)
                 ) { activityFullView }
 
                 ProductDetailsCard(product: displayProduct)
@@ -509,8 +510,10 @@ struct ProductDetailView: View {
     private var activityFullView: some View {
         ProductActivityFullView(
             product: displayProduct,
-            receivings: activityViewModel.receivings,
-            adjustments: activityViewModel.adjustments,
+            activity: activityViewModel,
+            storeName: authManager.currentLocation.map { StoreShortName.of($0.name) },
+            canViewCosts: authManager.canViewCosts,
+            reload: { await loadActivity() },
             retryReceiving: canRetrySync ? { receiving in
                 await retrySync(.retrySquareSync(receivingId: receiving.id))
             } : nil,

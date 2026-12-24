@@ -88,7 +88,7 @@ struct GlobalActivityHistoryView: View {
             Section {
                 emptyState(
                     icon: "clock.arrow.circlepath",
-                    message: "No activity recorded for this location"
+                    message: "Sin movimientos aún"
                 )
             }
         } else {
@@ -125,7 +125,7 @@ struct GlobalActivityHistoryView: View {
                 )
             }
         } else {
-            Section("Recent Receivings (\(viewModel.receivings.count))") {
+            Section("Recepciones recientes (\(viewModel.receivings.count))") {
                 ForEach(viewModel.receivings) { receiving in
                     ReceivingRow(
                         receiving: receiving,
@@ -157,7 +157,7 @@ struct GlobalActivityHistoryView: View {
                 )
             }
         } else {
-            Section("Recent Adjustments (\(viewModel.adjustments.count))") {
+            Section("Ajustes recientes (\(viewModel.adjustments.count))") {
                 ForEach(viewModel.adjustments) { adjustment in
                     AdjustmentRow(
                         adjustment: adjustment,
@@ -324,7 +324,7 @@ class GlobalActivityViewModel: ObservableObject {
         for r in receivings {
             items.append(GlobalActivityItem(
                 id: "recv-\(r.id)",
-                productName: r.product?.displayName ?? "Unknown Product",
+                productName: r.product?.displayName ?? "Producto desconocido",
                 title: "Recibido \(r.quantity) uds",
                 subtitle: r.supplier?.name ?? r.invoiceNumber ?? "",
                 date: r.receivedAt,
@@ -337,9 +337,9 @@ class GlobalActivityViewModel: ObservableObject {
         for a in adjustments {
             items.append(GlobalActivityItem(
                 id: "adj-\(a.id)",
-                productName: a.product?.displayName ?? "Unknown Product",
+                productName: a.product?.displayName ?? "Producto desconocido",
                 title: a.type.displayName,
-                subtitle: a.reason ?? a.notes ?? "",
+                subtitle: a.type.note(reason: a.reason, notes: a.notes) ?? "",
                 date: a.adjustedAt,
                 quantity: a.quantity,
                 icon: a.type.icon,
@@ -377,7 +377,7 @@ class GlobalActivityViewModel: ObservableObject {
             }
         } catch {
             if !error.localizedDescription.lowercased().contains("cancel") {
-                errorMessage = "Failed to load receivings"
+                errorMessage = "No se pudieron cargar las recepciones."
                 showError = true
             }
         }
@@ -401,7 +401,7 @@ class GlobalActivityViewModel: ObservableObject {
             }
         } catch {
             if !error.localizedDescription.lowercased().contains("cancel") {
-                errorMessage = "Failed to load adjustments"
+                errorMessage = "No se pudieron cargar los ajustes."
                 showError = true
             }
         }

@@ -24,12 +24,14 @@ missing states and the `MovTienda` board; steps marked (design) wait for that an
 ## Problems found
 - A failed load is only printed: the screen then says there are no movements.
 - "Todos" has no cost and no Corregir costo; "Recepciones" says "Producto Desconocido" (that list has no `product`).
-- The store's list has English text ("No activity recorded…", "Recent Receivings", "Unknown Product").
+- (fixed in step 2) The store's list had English text ("No activity recorded…", "Recent Receivings", "Unknown Product").
 - `TRANSIT_LOSS` isn't in `AdjustmentType`: it shows as "Ajuste".
 
 ## Steps (tests first)
 1. [x] Rules in FarmaciaKit (`MovementList`): tabs with counts, months, title, meta, quantity, cost line, failed loads.
-2. [ ] The product's Movimientos to the board; loading, empty and failed states.
+2. [x] The product's Movimientos to the board; loading, empty and failed states. The adjustment's note, the invoice and the
+   Square retry aren't on the board: kept until design answers. Codes the server writes in notes are hidden
+   (`AdjustmentType.note`), and `TRANSIT_LOSS` reads "Faltante en traspaso".
 3. [ ] Every entry point opens it on the right tab (design).
 4. [ ] Corregir costo to the board: cents field, impact, big-jump warning; the 409 shown in place (design).
 5. [ ] Revisar cambios: sales, traspasos and supplier cost need a server preview (design, then ops if Fredy agrees).

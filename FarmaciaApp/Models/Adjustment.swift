@@ -21,6 +21,7 @@ extension AdjustmentType {
         case .breakBulkOut: "shippingbox"
         case .breakBulkIn: "shippingbox.fill"
         case .autoSaleCover: "wand.and.stars"
+        case .transitLoss: "shippingbox.and.arrow.backward"
         }
     }
 }
