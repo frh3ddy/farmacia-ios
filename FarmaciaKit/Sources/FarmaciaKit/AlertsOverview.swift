@@ -32,15 +32,17 @@ extension AlertLoad: Equatable where Value: Equatable {}
 public enum AlertsOverview {
     /// The lists pushed from the root.
     public enum List: Hashable, Sendable {
-        case missing, expiry, lowMargin, stalled, paused
+        case missing, order, expiry, lowMargin, stalled, paused, suggestions
 
         public var title: String {
             switch self {
             case .missing: "Faltan"
+            case .order: "Por pedir"
             case .expiry: "Vencidos y por vencer"
             case .lowMargin: "Margen bajo"
             case .stalled: "Dinero detenido"
             case .paused: "Pausados"
+            case .suggestions: "Sugerencias para pausar"
             }
         }
     }
@@ -58,8 +60,10 @@ public enum AlertsOverview {
 
     public static let failureText = "No se pudo cargar. Desliza hacia abajo para reintentar."
 
+    /// `ordersStock` (owner, manager): Por pedir takes the place of Faltan.
     /// Rows at 0 are left out, and so is a section still loading.
-    public static func rows(counts: AlertLoad<ProductCountsResponse>, expiry: AlertLoad<ExpiryAlerts>, canViewCosts: Bool) -> [Row] {
+    public static func rows(counts: AlertLoad<ProductCountsResponse>, expiry: AlertLoad<ExpiryAlerts>, canViewCosts: Bool, ordersStock: Bool = false) -> [Row] {
+        let missing: List = ordersStock ? .order : .missing
         var rows: [Row] = []
         func failed(_ list: List) -> Row { Row(list: list, detail: failureText, figure: nil, tone: .neutral) }
 
@@ -67,10 +71,10 @@ public enum AlertsOverview {
             let out = AlertList.out.count(counts) ?? 0, low = AlertList.low.count(counts) ?? 0
             if out + low > 0 {
                 let detail = [out > 0 ? "\(out) sin stock" : nil, low > 0 ? "\(low) con poco" : nil].compactMap { $0 }
-                rows.append(Row(list: .missing, detail: detail.joined(separator: " · "), figure: "\(out + low)", tone: .critical))
+                rows.append(Row(list: missing, detail: detail.joined(separator: " · "), figure: "\(out + low)", tone: .critical))
             }
         } else if counts.hasFailed {
-            rows.append(failed(.missing))
+            rows.append(failed(missing))
         }
 
         if let expiry = expiry.value {

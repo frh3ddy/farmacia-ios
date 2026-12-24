@@ -17,6 +17,7 @@ struct AlertsView: View {
                         .font(.caption)
                         .foregroundStyle(Color.ds.muted)
                     attention
+                    if authManager.isManager { suggestions }
                     if canViewCosts { stalledMoney }
                     paused
                 }
@@ -32,6 +33,8 @@ struct AlertsView: View {
                 case .missing: AlertProductsView(title: list.title, intro: "Se venden seguido y se acabaron o están por acabarse. Primero los que más ventas pierden.", lists: [.out, .low])
                 case .lowMargin: AlertProductsView(title: list.title, intro: "Ganan menos de lo que pide la sucursal, con el costo promedio de lo que tienes. Cambia el precio desde el producto.", lists: [.lowMargin])
                 case .paused: AlertProductsView(title: list.title, intro: "No alertan en esta sucursal. Se reanudan solos al recibir mercancía, o desde el producto con Reanudar.", lists: [.paused])
+                case .order: PurchaseNeedsView()
+                case .suggestions: PauseSuggestionsView()
                 case .expiry: ExpiryAlertsView(viewModel: viewModel, reload: load)
                 case .stalled: StalledMoneyView(viewModel: viewModel, reload: load)
                 }
@@ -42,14 +45,14 @@ struct AlertsView: View {
 
     private func load() async {
         guard let locationId else { return }
-        await viewModel.load(locationId: locationId, canViewCosts: canViewCosts)
+        await viewModel.load(locationId: locationId, canViewCosts: canViewCosts, isManager: authManager.isManager)
     }
 
     // MARK: - Por atender
 
     @ViewBuilder
     private var attention: some View {
-        let rows = AlertsOverview.rows(counts: viewModel.counts, expiry: viewModel.expiry, canViewCosts: canViewCosts)
+        let rows = AlertsOverview.rows(counts: viewModel.counts, expiry: viewModel.expiry, canViewCosts: canViewCosts, ordersStock: authManager.isManager)
         if AlertsOverview.isAllClear(counts: viewModel.counts, expiry: viewModel.expiry, stalled: viewModel.stalled, canViewCosts: canViewCosts) {
             ContentUnavailableView("Todo en orden", systemImage: "checkmark.circle", description: Text("No hay alertas de inventario en este momento."))
                 .padding(.vertical, DS.Space.s7)
@@ -76,7 +79,32 @@ struct AlertsView: View {
 
     private func overviewRow(_ row: AlertsOverview.Row) -> some View {
         AlertOverviewRow(title: row.list.title, detail: row.detail, figure: row.figure, dot: row.tone.color,
-                         figureColor: row.list == .missing ? row.tone.color : Color.ds.ink)
+                         figureColor: row.list == .missing || row.list == .order ? row.tone.color : Color.ds.ink)
+    }
+
+    // MARK: - Para revisar
+
+    @ViewBuilder
+    private var suggestions: some View {
+        if let count = viewModel.suggestions, count > 0 {
+            SectionHeader("Para revisar")
+            NavigationLink(value: AlertsOverview.List.suggestions) {
+                VStack(alignment: .leading, spacing: 0) {
+                    AlertOverviewRow(title: AlertsOverview.List.suggestions.title, detail: "Productos que podrías dejar de vigilar aquí",
+                                     figure: count.formatted(), dot: Color.ds.faint, figureColor: Color.ds.ink)
+                    Text("Van en orden: primero los que tienen un equivalente que sí se vende, luego los que nadie compra, al final los que se venden poco. Revisa de 50 en 50.")
+                        .font(.caption)
+                        .foregroundStyle(Color.ds.ink2)
+                        .multilineTextAlignment(.leading)
+                        .padding(DS.Space.s4)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color.ds.line2, in: .rect(cornerRadius: DS.Radius.m))
+                        .padding([.horizontal, .bottom], DS.Space.s5)
+                }
+            }
+            .buttonStyle(.plain)
+            .dsCardBackground()
+        }
     }
 
     // MARK: - Dinero detenido

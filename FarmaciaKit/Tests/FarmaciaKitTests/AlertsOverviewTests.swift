@@ -72,4 +72,13 @@ struct AlertsOverviewTests {
         #expect(!AlertList.paused.keeps(StockAlert(level: .out)))
         #expect(AlertList.paused.count(counts(paused: 721)) == 721)
     }
+
+    @Test("given someone who orders, should show Por pedir instead of Faltan, also when it fails")
+    func ordering() {
+        let rows = AlertsOverview.rows(counts: .loaded(counts(out: 3, low: 1)), expiry: .loaded(noExpiry), canViewCosts: true, ordersStock: true)
+        #expect(rows.map(\.list) == [.order])
+        #expect(rows.first?.list.title == "Por pedir")
+        #expect(rows.first?.figure == "4")
+        #expect(AlertsOverview.rows(counts: .failed, expiry: .loaded(noExpiry), canViewCosts: false, ordersStock: true).map(\.list) == [.order])
+    }
 }

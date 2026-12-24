@@ -1,25 +1,29 @@
 import Foundation
 import FarmaciaKit
 
-/// Alertas' root: three independent loads, so one failing doesn't hide the others.
+/// Alertas' root: independent loads, so one failing doesn't hide the others.
 @MainActor
 final class AlertsViewModel: ObservableObject {
     @Published private(set) var counts: AlertLoad<ProductCountsResponse> = .loading
     @Published private(set) var expiry: AlertLoad<ExpiryAlerts> = .loading
     @Published private(set) var stalled: AlertLoad<StalledMoney> = .loading
+    /// How many products could be paused; nil until it loads, or if it failed: the card is optional.
+    @Published private(set) var suggestions: Int?
     private var locationId: String?
 
-    func load(locationId: String, canViewCosts: Bool) async {
+    func load(locationId: String, canViewCosts: Bool, isManager: Bool) async {
         if self.locationId != locationId {
             self.locationId = locationId
             counts = .loading
             expiry = .loading
             stalled = .loading
+            suggestions = nil
         }
         async let counts: () = loadCounts(locationId)
         async let expiry: () = loadExpiry(locationId)
         async let stalled: () = canViewCosts ? loadStalled(locationId) : ()
-        _ = await (counts, expiry, stalled)
+        async let suggestions: () = isManager ? loadSuggestions(locationId) : ()
+        _ = await (counts, expiry, stalled, suggestions)
     }
 
     // An answer for the store just left is dropped.
@@ -42,6 +46,11 @@ final class AlertsViewModel: ObservableObject {
         } catch {
             if store == locationId { expiry = expiry.after(failure: error) }
         }
+    }
+
+    private func loadSuggestions(_ store: String) async {
+        let answer: PauseSuggestionPage? = try? await APIClient.shared.request(endpoint: .pauseSuggestions, queryParams: ["locationId": store, "limit": "1"])
+        if store == locationId, let answer { suggestions = answer.totalCount }
     }
 
     private func loadStalled(_ store: String) async {

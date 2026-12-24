@@ -62,11 +62,14 @@ public struct ProductRowFacts: Sendable, Equatable {
 }
 
 public struct RowHeadline: Sendable, Equatable {
+    /// "pedir" before the figure.
+    public let pre: String
     public let big: String
     public let unit: String
     public let tone: Tone
 
-    public init(big: String, unit: String, tone: Tone) {
+    public init(pre: String = "", big: String, unit: String, tone: Tone) {
+        self.pre = pre
         self.big = big
         self.unit = unit
         self.tone = tone
@@ -235,6 +238,14 @@ public struct RowLines: Sendable, Equatable {
     public let price: String
     /// "costo $41.00", only for roles that see cost.
     public let costNote: String?
+
+    public init(headline: RowHeadline, context: RowContext?, rail: Tone?, price: String, costNote: String?) {
+        self.headline = headline
+        self.context = context
+        self.rail = rail
+        self.price = price
+        self.costNote = costNote
+    }
 }
 
 extension ProductRowLine {
