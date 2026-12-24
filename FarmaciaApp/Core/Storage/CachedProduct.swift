@@ -97,7 +97,10 @@ final class CachedProduct {
         hasSquareSync = product.hasSquareSync ?? false
         tracksInventory = product.tracksInventory
         stockAlertData = product.stockAlert?.cacheData
-        rowTagsData = product.rowTagsInput.cacheData
+        // A price edit's reply names the medicine but doesn't describe it: keep what the list or sync saved.
+        if product.medicationDefinitionId == nil || product.medicationDefinition != nil {
+            rowTagsData = product.rowTagsInput.cacheData
+        }
         supplierCount = product.supplierCount
         lastFetchedAt = Date()
         serverCreatedAt = product.createdAt
