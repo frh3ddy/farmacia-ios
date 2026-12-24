@@ -16,6 +16,12 @@ struct OpenBoxView: View {
     /// A box with no suelto at this store.
     @State private var unlinked: Product?
     @State private var isLinking = false
+    /// The box just opened, until another one is.
+    @State private var done: BoxOpened?
+    /// The box's and the pieces' adjustments that Square didn't take.
+    @State private var squareFailures: [String] = []
+    @State private var isRetrying = false
+    @State private var retryMessage: String?
     @FocusState private var focused: Bool?
 
     private var locationId: String { authManager.currentLocation?.id ?? "" }
@@ -28,12 +34,23 @@ struct OpenBoxView: View {
 
     var body: some View {
         AlertListScreen(title: "Abrir caja", intro: "Las piezas quedan como sueltos en \(storeName).", reload: load) {
+            if let done {
+                ResultCard(title: done.title, detail: done.detail, tone: .positive) {
+                    NavigationLink("Ver en Movimientos") { GlobalActivityHistoryView() }
+                }
+                .padding(.top, DS.Space.s4)
+                if !squareFailures.isEmpty { StackCard { squareNotice } }
+            }
             VStack(alignment: .leading, spacing: DS.Space.s4) {
                 ProductSearchPicker(selected: $found, placeholder: "Busca o escanea la caja", field: true, focus: $focused, scanLabel: "Escanear caja",
-                                    subtitle: { LooseLinkForm.pickerSubtitle(sku: $0.sku, quantity: $0.quantity, linked: $0.looseProductId != nil) })
+                                    subtitle: { LooseLinkForm.pickerSubtitle(sku: $0.sku, quantity: $0.quantity, linked: $0.looseProductId != nil) },
+                                    action: { product in
+                                        guard links.value != nil else { return nil }
+                                        guard let pair = pair(product) else { return "Vincular" }
+                                        if pending.contains(pair.box.id) { return "Revisar" }
+                                        return (pair.box.totalInventory ?? 0) > 0 ? "Abrir" : nil
+                                    })
             }
-            .padding(DS.Space.s5)
-            .dsCardBackground()
             .padding(.top, DS.Space.s4)
             // Until the links are here, a linked box would look unlinked.
             .disabled(links.value == nil)
@@ -84,10 +101,10 @@ struct OpenBoxView: View {
             guard let product else { return }
             found = nil
             focused = nil
-            opening = links.value?.first { $0.box.id == product.id || $0.loose.id == product.id }
+            opening = pair(product)
             unlinked = opening == nil ? product : nil
         }
-        .onChange(of: locationId) { (links, automatic, unlinked, pending) = (.loading, [], nil, []) }
+        .onChange(of: locationId) { (links, automatic, unlinked, pending, done, squareFailures) = (.loading, [], nil, [], nil, []) }
         // Back from a box: it may have been answered, or left without an answer.
         .onChange(of: opening) { readPending() }
         .sheet(isPresented: $isLinking) {
@@ -96,7 +113,43 @@ struct OpenBoxView: View {
                 Task { await load() }
             }
         }
-        .navigationDestination(item: $opening) { BoxOpeningView(pair: $0) { Task { await load() } } }
+        .navigationDestination(item: $opening) { pair in
+            BoxOpeningView(pair: pair) { done, failures in
+                // Settling or linking has no result: the last one stays.
+                if let done { (self.done, squareFailures) = (done, failures) }
+                Task { await load() }
+            }
+        }
+        .alert("Square", isPresented: Binding(get: { retryMessage != nil }, set: { if !$0 { retryMessage = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(retryMessage ?? "")
+        }
+    }
+
+    private func pair(_ product: Product) -> LooseLinkPair? {
+        links.value?.first { $0.box.id == product.id || $0.loose.id == product.id }
+    }
+
+    @ViewBuilder
+    private var squareNotice: some View {
+        StatusLabel("Square no se actualizó. La app ya cambió las cajas y los sueltos\(authManager.isOwner ? "." : ": avisa al dueño para que lo reintente.")", tone: .caution)
+        if authManager.isOwner {
+            Button("Reintentar") { Task { await retry() } }
+                .font(.subheadline.weight(.semibold))
+                .frame(minHeight: DS.minTapSize)
+                .disabled(isRetrying)
+        }
+    }
+
+    private func retry() async {
+        isRetrying = true
+        defer { isRetrying = false }
+        for id in squareFailures {
+            let result = await SquareSyncRetry.run(.retryAdjustmentSquareSync(adjustmentId: id))
+            retryMessage = result.message
+            if result.synced { squareFailures.removeAll { $0 == id } } else { return }
+        }
     }
 
     private func row(_ pair: LooseLinkPair, isPending: Bool) -> some View {
@@ -188,7 +241,8 @@ struct StackCard<Content: View>: View {
 /// How many boxes to open, and what changes.
 private struct BoxOpeningView: View {
     let pair: LooseLinkPair
-    let onOpened: () -> Void
+    /// The result, and the adjustments Square didn't take; nil when there's nothing to show.
+    let onOpened: (BoxOpened?, [String]) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var authManager: AuthManager
@@ -197,11 +251,6 @@ private struct BoxOpeningView: View {
     @State private var isOpening = false
     @State private var isLinking = false
     @State private var errorMessage: String?
-    @State private var doneText: String?
-    /// The box's and the pieces' adjustments that Square didn't take.
-    @State private var squareFailures: [String] = []
-    @State private var isRetrying = false
-    @State private var retryMessage: String?
 
     private var storeName: String { authManager.currentLocation?.name ?? "esta tienda" }
 
@@ -212,12 +261,7 @@ private struct BoxOpeningView: View {
                 CardRule()
                 product("Se vuelve", pair.loose, "Hay \(pair.loose.totalInventory ?? 0) sueltas ahora")
             }
-            if let doneText {
-                StackCard {
-                    StatusLabel(doneText, tone: .positive)
-                    if !squareFailures.isEmpty { squareNotice }
-                }
-            } else if let opening {
+            if let opening {
                 content(opening)
             } else if loadFailed {
                 AlertFailure()
@@ -227,7 +271,7 @@ private struct BoxOpeningView: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
-            if let opening, opening.canOpen, doneText == nil {
+            if let opening, opening.canOpen {
                 PrimaryActionBar(title: opening.title, doneTitle: "Abierta", isSubmitting: isOpening, isDone: false, ink: true) {
                     Task { await open() }
                 }
@@ -236,12 +280,7 @@ private struct BoxOpeningView: View {
         .task { await load() }
         .sheet(isPresented: $isLinking) {
             // The list has the new pieces: choose the box again from there.
-            LooseLinkSheet(box: pair.box, links: [pair]) { _ in onOpened(); dismiss() }
-        }
-        .alert("Square", isPresented: Binding(get: { retryMessage != nil }, set: { if !$0 { retryMessage = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(retryMessage ?? "")
+            LooseLinkSheet(box: pair.box, links: [pair]) { _ in onOpened(nil, []); dismiss() }
         }
     }
 
@@ -285,7 +324,7 @@ private struct BoxOpeningView: View {
                 .padding(.top, DS.Space.s4)
         } else if opening.isBlocked {
             StackCard {
-                RowNote(text: "La caja que sale primero está vencida: sus piezas saldrían vencidas. Regístrala como merma y después abre la siguiente.", tone: .critical)
+                RowNote(text: opening.blockedText ?? "", tone: .critical)
                 // Its detail has the lots and Registrar merma.
                 NavigationLink("Registrar merma de \(BoxOpening.boxes(opening.expiredBoxes))") { ProductDetailView(product: pair.box) }
                     .font(.subheadline.weight(.semibold))
@@ -305,7 +344,7 @@ private struct BoxOpeningView: View {
             VStack(alignment: .leading, spacing: DS.Space.s1) {
                 CapLabel(cap)
                 Text(product.displayName).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ds.ink)
-                if doneText == nil { Text(facts).font(.caption).monospacedDigit().foregroundStyle(Color.ds.muted) }
+                Text(facts).font(.caption).monospacedDigit().foregroundStyle(Color.ds.muted)
             }
         }
         .accessibilityElement(children: .combine)
@@ -317,21 +356,10 @@ private struct BoxOpeningView: View {
             .foregroundStyle(Color.ds.muted)
     }
 
-    @ViewBuilder
-    private var squareNotice: some View {
-        StatusLabel("Square no se actualizó. La app ya cambió las cajas y los sueltos\(authManager.isOwner ? "." : ": avisa al dueño para que lo reintente.")", tone: .caution)
-        if authManager.isOwner {
-            Button("Reintentar") { Task { await retry() } }
-                .font(.subheadline.weight(.semibold))
-                .frame(minHeight: DS.minTapSize)
-                .disabled(isRetrying)
-        }
-    }
-
     // MARK: - Actions
 
-    /// An opening on its way, done or without an answer stays as it is: its repeat must be the same.
-    private var canReload: Bool { !isOpening && doneText == nil && opening?.mayHaveOpened != true }
+    /// An opening on its way or without an answer stays as it is: its repeat must be the same.
+    private var canReload: Bool { !isOpening && opening?.mayHaveOpened != true }
 
     private func load() async {
         guard let locationId = authManager.currentLocation?.id, canReload else { return }
@@ -360,13 +388,13 @@ private struct BoxOpeningView: View {
         errorMessage = nil
         do {
             let answer: APIResponse<BreakBulkResult> = try await APIClient.shared.request(endpoint: .breakBulk, body: opening.request)
-            squareFailures = [answer.data?.boxAdjustment, answer.data?.looseAdjustment].compactMap { $0 }
+            let failures = [answer.data?.boxAdjustment, answer.data?.looseAdjustment].compactMap { $0 }
                 .filter { $0.squareSync?.isSuccess == false }.map(\.adjustment.id)
             PendingBoxOpening.clear(.standard, locationId: locationId, boxId: pair.box.id)
             let boxes = answer.data?.boxAdjustment.adjustment.quantity.map(abs) ?? opening.count
-            doneText = BoxOpening.doneText(boxes: boxes, pieces: answer.data?.looseUnitsCreated ?? boxes * (pair.box.quantity ?? 0),
-                                           loose: pair.loose.displayName, store: storeName)
-            onOpened()
+            onOpened(BoxOpened(boxes: boxes, pieces: answer.data?.looseUnitsCreated ?? boxes * (pair.box.quantity ?? 0), box: pair.box.displayName,
+                               loose: pair.loose.displayName, looseTotal: answer.data?.looseAdjustment.inventoryImpact?.newTotal, store: storeName), failures)
+            dismiss()
         } catch {
             if NetworkError.mayHaveCommitted(error) {
                 self.opening?.markMayHaveOpened(sentAt: sentAt)
@@ -374,8 +402,8 @@ private struct BoxOpeningView: View {
             }
             if let text = BoxOpening.alreadyOpenedText(error) {
                 PendingBoxOpening.clear(.standard, locationId: locationId, boxId: pair.box.id)
-                doneText = text
-                onOpened()
+                onOpened(BoxOpened(title: text), [])
+                dismiss()
                 return
             }
             errorMessage = (error as? NetworkError)?.errorDescription ?? error.localizedDescription
@@ -392,18 +420,8 @@ private struct BoxOpeningView: View {
     private func settle() {
         guard let locationId = authManager.currentLocation?.id else { return }
         PendingBoxOpening.clear(.standard, locationId: locationId, boxId: pair.box.id)
-        onOpened()
+        onOpened(nil, [])
         dismiss()
-    }
-
-    private func retry() async {
-        isRetrying = true
-        defer { isRetrying = false }
-        for id in squareFailures {
-            let result = await SquareSyncRetry.run(.retryAdjustmentSquareSync(adjustmentId: id))
-            retryMessage = result.message
-            if result.synced { squareFailures.removeAll { $0 == id } } else { return }
-        }
     }
 }
 
@@ -418,7 +436,9 @@ private struct BreakBulkResult: Decodable {
         let adjustment: Adjustment
         /// Missing when a repeat answers with the first opening.
         let squareSync: SquareSyncResult?
+        let inventoryImpact: Impact?
     }
+    struct Impact: Decodable { let newTotal: Int }
 
     let looseUnitsCreated: Int?
     let boxAdjustment: Leg

@@ -111,7 +111,19 @@ struct BoxOpeningTests {
 
     @Test("should say what the server opened, not what this screen shows")
     func done() {
-        #expect(BoxOpening.doneText(boxes: 1, pieces: 20, loose: "Agin suelto", store: "Lolita") == "Abriste 1 caja: +20 piezas de Agin suelto en Lolita.")
+        let done = BoxOpened(boxes: 1, pieces: 20, box: "Agin C / 20 Tab", loose: "Agin tab", looseTotal: 32, store: "Oriente")
+        #expect(done.title == "Abriste 1 caja de Agin C / 20 Tab")
+        #expect(done.detail == "+20 piezas de Agin tab en Oriente. Ahora hay 32 sueltas.")
+        let unknown = BoxOpened(boxes: 1, pieces: 1, box: "A", loose: "B", looseTotal: nil, store: "Oriente")
+        #expect(unknown.detail == "+1 pieza de B en Oriente.")
+        #expect(BoxOpened(boxes: 1, pieces: 1, box: "A", loose: "B", looseTotal: 1, store: "Oriente").detail == "+1 pieza de B en Oriente. Ahora hay 1 suelta.")
+    }
+
+    @Test("given an expired first box, should say when it expired")
+    func blockedText() {
+        #expect(opening([lot(1, received: 1, expires: -12)]).blockedText
+            == "La caja que sale primero venció el \(Expiry.display(now.addingTimeInterval(-12 * 86_400))): sus piezas saldrían vencidas. Regístrala como merma y después abre la siguiente.")
+        #expect(opening([lot(1, received: 1, expires: 90)]).blockedText == nil)
     }
 
     @Test("given a write that failed, should tell a refusal from one that may be saved")

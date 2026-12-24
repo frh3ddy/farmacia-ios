@@ -99,7 +99,17 @@ public struct TransferDraft: Equatable, Sendable, Codable {
         if quantity < 1 { remove(productId: productId) } else { setQuantity(quantity, for: productId) }
     }
 
-    public func sendTitle(store: String?) -> String {
+    /// The same shipment without those products: they stay in the list.
+    public func without(_ productIds: Set<String>) -> TransferDraft {
+        var copy = self
+        copy.lines.removeAll { productIds.contains($0.productId) }
+        return copy
+    }
+
+    /// `without`: the products that can't go now.
+    public func sendTitle(store: String?, without: Set<String> = []) -> String {
+        let lines = self.without(without).lines
+        if lines.isEmpty, !self.lines.isEmpty { return "Nada que enviar" }
         let units = lines.reduce(0) { $0 + $1.quantity }
         guard units > 0 else { return "Enviar" }
         return "Enviar \(units) \(units == 1 ? "ud" : "uds")" + (store.map { " a \($0)" } ?? "")
@@ -115,7 +125,7 @@ public struct TransferDraft: Equatable, Sendable, Codable {
     /// Shown while the list changed after a send that may have gone through.
     public var sendWarning: String? {
         mayHaveSent && editedSinceMayHaveSent
-            ? "Puede que el envío anterior sí haya llegado. Si llegó, este se enviará además. Revisa Recientes."
+            ? "Puede que el envío anterior sí haya llegado. Si llegó, los cambios de cantidad no se enviarán. Revisa Recientes."
             : nil
     }
 
@@ -194,24 +204,29 @@ public struct TransferDraft: Equatable, Sendable, Codable {
 
     /// The line under each product in the picker.
     public static func pickerSubtitle(sku: String?, available: Int?) -> String {
-        guard let available, available > 0 else { return "Sin existencias aquí" }
-        let stock = "hay \(available) aquí"
+        let stock = (available ?? 0) > 0 ? "hay \(available ?? 0) aquí" : "sin existencias aquí"
         guard let sku, !sku.isEmpty else { return stock.prefix(1).uppercased() + stock.dropFirst() }
         return "SKU \(sku) · \(stock)"
+    }
+
+    /// At the end of a search result; nil: there's none here, so it can't be sent.
+    public func searchAction(productId: String, available: Int?) -> String? {
+        guard (available ?? 0) > 0 else { return nil }
+        return lines.first { $0.productId == productId }.map { "En la lista · \($0.quantity)" } ?? "+ Agregar"
+    }
+
+    /// Under the results: `stock` is each one's here.
+    public static func searchNote(stock: [Int?]) -> String {
+        let none = stock.count { ($0 ?? 0) <= 0 }
+        return [
+            none == 0 ? nil : "\(none) sin existencias aquí: no se \(none == 1 ? "puede" : "pueden") enviar.",
+            none == stock.count ? nil : "Toca uno para elegir cuántas.",
+        ].compactMap { $0 }.joined(separator: " ")
     }
 
     /// The action bar's line while the list is on its way to the server.
     public static func sendingText(destination: String, products: Int, pieces: Int) -> String {
         "Enviando \(summary(products: products, pieces: pieces)) a \(destination)…"
-    }
-
-    /// After a send, from the shipment the server returned (not the draft: a replayed
-    /// request returns the first shipment, as it is now).
-    public static func sentText(destination: String, inTransit: Bool, products: Int, pieces: Int) -> String {
-        let what = summary(products: products, pieces: pieces)
-        return inTransit
-            ? "En camino a \(destination): \(what). \(destination) lo confirmará al recibir."
-            : "Enviado a \(destination): \(what). Ya están en su inventario."
     }
 
     /// A shipment's row in Recientes, seen from this store.
@@ -240,6 +255,14 @@ public struct TransferDraft: Equatable, Sendable, Codable {
         self = TransferDraft(clientRequestId: clientRequestId)
     }
 
+    /// After a successful send, with the products in the server's shipment (a replayed request
+    /// returns the first one): the rest stay, as a new shipment.
+    public mutating func markSent(_ productIds: Set<String>) {
+        let kept = lines.filter { !productIds.contains($0.productId) }
+        reset()
+        lines = kept
+    }
+
     /// The API lets the OWNER, or a manager at both stores, receive on send; anyone else
     /// sends "Confirmar al llegar", so the other store counts it.
     /// Whether this send lands at once: only when "Confirmar al llegar" is off and allowed off.
@@ -249,5 +272,18 @@ public struct TransferDraft: Equatable, Sendable, Codable {
 
     public static func receiveOnSendAllowed(isOwner: Bool, accessibleStoreIds: Set<String>, destinationId: String) -> Bool {
         isOwner || accessibleStoreIds.contains(destinationId)
+    }
+}
+
+/// The card over the list after a send, from the shipment the server returned (not the
+/// draft: a replayed request returns the first shipment, as it is now).
+public struct TransferSent: Equatable, Sendable {
+    public let title: String, detail: String
+
+    public init(destination: String, inTransit: Bool, products: Int, pieces: Int, left: Int, leftExpired: Int) {
+        title = "\(inTransit ? "En camino" : "Enviado") a \(destination)"
+        detail = "\(TransferDraft.summary(products: products, pieces: pieces)). "
+            + (inTransit ? "\(destination) lo confirmará al recibir." : "Ya están en su inventario.")
+            + (left == 0 ? "" : left == leftExpired ? " Lo que tenía vencidas sigue en la lista." : " Lo que no se envió sigue en la lista.")
     }
 }

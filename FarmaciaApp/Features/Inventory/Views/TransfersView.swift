@@ -31,7 +31,7 @@ struct TransfersView: View {
     @State private var isSending = false
     @State private var confirmSend = false
     @State private var errorMessage: String?
-    @State private var sentMessage: String?
+    @State private var sent: TransferSent?
     @State private var squareNotes: [String] = []
     /// Shipments to or from this store; nil until the first load.
     @State private var shipments: [Shipment]?
@@ -50,6 +50,8 @@ struct TransfersView: View {
     @State private var loadedKey: String?
     /// What this store could send there; nil until it loads (or if it fails: the link still opens).
     @State private var suggestions: TransferPicks?
+    /// From and to: the stores of `suggestions`.
+    @State private var suggestionsPair: [String] = []
 
     @FocusState private var focusedField: TransferField?
 
@@ -92,24 +94,8 @@ struct TransfersView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                // The only place that says which store the stock leaves.
-                if let store = authManager.currentLocation {
-                    Text("Sale de \(store.name)")
-                        .font(.caption)
-                        .foregroundStyle(Color.ds.muted)
-                        .padding(.bottom, DS.Space.s4)
-                }
-                if errorMessage != nil || sentMessage != nil {
-                    VStack(alignment: .leading, spacing: DS.Space.s3) {
-                        if let errorMessage { StatusLabel(errorMessage, tone: .critical) }
-                        if let sentMessage {
-                            StatusLabel(sentMessage, tone: .positive)
-                            ForEach(squareNotes, id: \.self) { StatusLabel($0, tone: .caution) }
-                        }
-                    }
-                    .transferCard()
-                    .padding(.bottom, DS.Space.s4)
-                }
+                heading
+                resultSection
                 destinationSection
                 productsSection
                 optionsSection
@@ -123,12 +109,12 @@ struct TransfersView: View {
         .background(Color.ds.paper)
         .scrollDismissesKeyboard(.immediately)
         .primaryActionBar(PrimaryActionBar(
-            title: draft.sendTitle(store: storeName),
+            title: draft.sendTitle(store: storeName, without: blockedIds),
             doneTitle: "Enviado",
             summary: draft.lines.isEmpty ? nil : barSummary,
             isSubmitting: isSending,
             isDone: false,
-            isReady: !draft.lines.isEmpty,
+            isReady: !sendable.lines.isEmpty,
             ink: true
         ) { tappedSend() })
         .formKeyboard(focus: $focusedField,
@@ -153,7 +139,7 @@ struct TransfersView: View {
             destinationId = nil
             shipments = nil
             errorMessage = nil
-            sentMessage = nil
+            sent = nil
             Task {
                 await loadStores()
                 await loadShipments()
@@ -168,14 +154,14 @@ struct TransfersView: View {
             await loadShipments()
             await loadSuggestions()
         }
-        .confirmationDialog(confirmTitle, isPresented: $confirmSend, titleVisibility: .visible) {
-            Button("Enviar") { Task { await send() } }
-        } message: {
-            Text([draft.sendWarning,
-                  receiveOnSend
-                  ? "Las existencias pasan a \(destination?.name ?? "la otra sucursal") al enviar."
-                  : "\(destination?.name ?? "La otra sucursal") las confirmará al recibir."]
-                .compactMap { $0 }.joined(separator: "\n\n"))
+        .sheet(isPresented: $confirmSend) {
+            TransferConfirmSheet(destination: destination?.name ?? "la otra sucursal", lines: sendable.lines,
+                                 notes: (suggestions ?? TransferPicks()).sendNotes(
+                                    in: draft, from: PayrollEntry.shortStore(authManager.currentLocation?.name ?? "esta sucursal"),
+                                    to: destination?.name ?? "la otra sucursal", receiveOnSend: receiveOnSend),
+                                 warning: draft.sendWarning, sendTitle: draft.sendTitle(store: storeName, without: blockedIds)) {
+                Task { await send() }
+            }
         }
         .sheet(item: $sheetProduct) { product in
             TransferProductSheet(
@@ -185,7 +171,7 @@ struct TransfersView: View {
             ) { quantity in
                 draft.set(productId: product.id, name: product.displayName, available: product.totalInventory,
                           quantity: quantity, imageUrl: product.squareImageUrl)
-                sentMessage = nil
+                sent = nil
                 errorMessage = nil
             }
         }
@@ -194,11 +180,51 @@ struct TransfersView: View {
         }
     }
 
-    private var confirmTitle: String {
-        "¿Enviar \(draft.summary) a \(destination?.name ?? "la otra sucursal")?"
-    }
+    /// They stay in the list: their first lot out is expired.
+    private var blockedIds: Set<String> { suggestions?.blockedIds(in: draft) ?? [] }
+    private var sendable: TransferDraft { draft.without(blockedIds) }
 
     // MARK: Sections
+
+    /// The only place that names both stores.
+    private var heading: some View {
+        VStack(alignment: .leading, spacing: DS.Space.s1) {
+            Text(destination.map { "Traspaso a \($0.name)" } ?? "Traspaso")
+                .font(.title2.weight(.bold))
+                .foregroundStyle(Color.ds.ink)
+                .accessibilityAddTraits(.isHeader)
+            if let store = authManager.currentLocation {
+                HStack(spacing: DS.Space.s3) {
+                    Text("Sale de \(PayrollEntry.shortStore(store.name))")
+                    if let destination {
+                        Image(systemName: "arrow.right").font(.caption).foregroundStyle(Color.ds.muted).accessibilityLabel("a")
+                        Text(destination.name).foregroundStyle(Color.ds.ink)
+                    }
+                }
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Color.ds.ink2)
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .padding(.bottom, DS.Space.s5)
+    }
+
+    /// How the last send went; a failure takes the same place.
+    @ViewBuilder
+    private var resultSection: some View {
+        Group {
+            if let errorMessage {
+                let noAnswer = errorMessage == TransferError.mayHaveSentText
+                ResultCard(title: noAnswer ? "No hubo respuesta" : "No se envió", detail: errorMessage, tone: noAnswer ? .caution : .critical)
+            } else if let sent {
+                ResultCard(title: sent.title, detail: sent.detail, tone: .positive) {
+                    NavigationLink("Ver en Movimientos") { GlobalActivityHistoryView() }
+                }
+                ForEach(squareNotes, id: \.self) { RowNote(text: $0, tone: .caution).padding(.top, DS.Space.s3) }
+            }
+        }
+        .padding(.bottom, DS.Space.s4)
+    }
 
     private var storeName: String? { destination.map { PayrollEntry.shortStore($0.name) } }
 
@@ -223,7 +249,7 @@ struct TransfersView: View {
             NavigationLink {
                 TransferSuggestionsView(destination: destination, draft: draft) { picks in
                     picks.add(to: &draft)
-                    sentMessage = nil
+                    sent = nil
                     errorMessage = nil
                 }
             } label: {
@@ -263,9 +289,10 @@ struct TransfersView: View {
         VStack(alignment: .leading, spacing: DS.Space.s4) {
             ProductSearchPicker(selected: $picked, placeholder: "Agregar: nombre, SKU o escanea",
                                 field: .search, focus: $focusedField, scanLabel: "Escanear producto",
-                                subtitle: { TransferDraft.pickerSubtitle(sku: $0.sku, available: $0.totalInventory) })
+                                subtitle: { TransferDraft.pickerSubtitle(sku: $0.sku, available: $0.totalInventory) },
+                                action: { draft.searchAction(productId: $0.id, available: $0.totalInventory) },
+                                note: { TransferDraft.searchNote(stock: $0.map(\.totalInventory)) })
         }
-        .transferCard()
         .padding(.top, DS.Space.s4)
 
         HStack {
@@ -281,11 +308,14 @@ struct TransfersView: View {
                     }
             }
         }
+        if let warning = suggestions?.expiryWarning(in: draft) {
+            ResultCard(title: "Revisa caducidades antes de enviar", detail: warning, tone: .caution).padding(.bottom, DS.Space.s4)
+        }
         listNotes
         if draft.lines.isEmpty {
             VStack(spacing: DS.Space.s2) {
                 Text("La lista está vacía").font(.subheadline.weight(.semibold)).foregroundStyle(Color.ds.ink)
-                Text("Busca o escanea arriba para agregar productos.").font(.caption).foregroundStyle(Color.ds.muted)
+                Text("Busca o escanea arriba para agregar productos. Solo se envían los que hay aquí.").font(.caption).foregroundStyle(Color.ds.muted)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, DS.Space.s5)
@@ -294,7 +324,8 @@ struct TransfersView: View {
             VStack(spacing: 0) {
                 ForEach(draft.lines) { line in
                     if line.id != draft.lines.first?.id { CardRule() }
-                    TransferLineRow(line: line, note: suggestions?.note(for: line, store: storeName ?? "")) {
+                    TransferLineRow(line: line, note: suggestions?.note(for: line, store: storeName ?? ""),
+                                    expiredUnits: suggestions?.expiredUnits(productId: line.productId) ?? 0) {
                         draft.step(to: $0, for: line.productId)
                         errorMessage = nil
                     }
@@ -303,7 +334,7 @@ struct TransfersView: View {
             .disabled(isSending)
             .dsCardBackground()
         }
-        Text("La lista se guarda en este teléfono. Las unidades salen de los lotes que vencen primero.")
+        Text("La lista se guarda en este teléfono. Salen primero las unidades que llegaron antes.")
             .font(.caption)
             .foregroundStyle(Color.ds.muted)
             .padding(.top, DS.Space.s3)
@@ -388,8 +419,12 @@ struct TransfersView: View {
     // MARK: Actions
 
     private func tappedSend() {
-        sentMessage = nil
-        if let issue = draft.sendIssue(destinationId: destinationId, refreshingStock: refreshingStock) {
+        sent = nil
+        if sendable.lines.isEmpty, !draft.lines.isEmpty {
+            errorMessage = "Todo lo de la lista tiene vencidas que saldrían primero. Registra la merma para poder enviarlo."
+            return
+        }
+        if let issue = sendable.sendIssue(destinationId: destinationId, refreshingStock: refreshingStock) {
             errorMessage = issue
             return
         }
@@ -400,15 +435,16 @@ struct TransfersView: View {
 
     /// While sending, what is going and where, so the wait reads as progress.
     private var barSummary: String {
-        guard isSending, let destination else { return draft.summary }
-        return TransferDraft.sendingText(destination: destination.name, products: draft.lines.count,
-                                         pieces: draft.lines.reduce(0) { $0 + $1.quantity })
+        let sendable = sendable
+        guard isSending, let destination else { return sendable.summary }
+        return TransferDraft.sendingText(destination: destination.name, products: sendable.lines.count,
+                                         pieces: sendable.lines.reduce(0) { $0 + $1.quantity })
     }
 
     private func send() async {
-        guard let destination else { return }
+        guard let destination, !isSending else { return }
         // The list being sent: a store switch while waiting swaps in another store's.
-        let sentKey = draftKey
+        let sentKey = draftKey, kept = blockedIds, listed = Set(draft.lines.map(\.productId))
         isSending = true
         defer { isSending = false }
         errorMessage = nil
@@ -416,20 +452,22 @@ struct TransfersView: View {
         do {
             let response: ShipmentResponse = try await APIClient.shared.request(
                 endpoint: .sendTransfers,
-                body: draft.request(destinationId: destination.id, receiveOnSend: receiveOnSend)
+                body: draft.without(kept).request(destinationId: destination.id, receiveOnSend: receiveOnSend)
             )
             // From what the server returned: a replayed request returns the first shipment.
-            let shipment = response.data
-            sentMessage = TransferDraft.sentText(
+            let shipment = response.data, sentIds = Set(shipment.transfers.map(\.product.id))
+            sent = TransferSent(
                 destination: shipment.toLocation.name,
                 inTransit: shipment.isInTransit,
                 products: shipment.transfers.count,
-                pieces: shipment.transfers.reduce(0) { $0 + $1.quantity }
+                pieces: shipment.transfers.reduce(0) { $0 + $1.quantity },
+                left: listed.subtracting(sentIds).count,
+                leftExpired: kept.subtracting(sentIds).count
             )
             squareNotes = shipment.transfers
                 .filter { $0.squareSyncError != nil }
                 .map { TransferError.squareFailed(product: $0.product.name) }
-            updateSentList(sentKey) { $0.reset() }
+            updateSentList(sentKey) { $0.markSent(sentIds) }
             if sentKey == draftKey {
                 stockNotice = nil
                 stockStale = false
@@ -442,16 +480,20 @@ struct TransfersView: View {
             let name = refusal.productId.flatMap { id in draft.lines.first { $0.productId == id }?.name }
             errorMessage = TransferError.message(code: refusal.code, productName: name, available: refusal.available,
                                                  destination: destination.name, fallback: refusal.message)
-        } catch let error as NetworkError where TransferError.mayHaveSent(error) {
-            // No answer: it may have gone through. Resending as is can't ship twice
+            // The stock changed: each row says what can still go.
+            isSending = false
+            await refreshStock()
+        } catch where NetworkError.isCancellation(error) {
+            updateSentList(sentKey) { $0.markMayHaveSent() }
+        } catch where NetworkError.mayHaveCommitted(error) {
+            // No clear answer: it may have gone through. Resending as is can't ship twice
             // (same clientRequestId), so the list stays; Recientes shows whether it went.
-            // Changing the list after this warns: it would go as a new shipment.
+            // Changing the list after this warns: if it went, a changed quantity isn't sent.
             updateSentList(sentKey) { $0.markMayHaveSent() }
             errorMessage = TransferError.mayHaveSentText
             isSending = false
             await loadShipments()
         } catch {
-            guard !NetworkError.isCancellation(error) else { return }
             errorMessage = (error as? NetworkError)?.errorDescription ?? error.localizedDescription
         }
     }
@@ -511,8 +553,9 @@ struct TransfersView: View {
     }
 
     private func loadSuggestions() async {
-        suggestions = nil
-        guard let currentId, let destinationId else { return }
+        guard let currentId, let destinationId else { suggestions = nil; return }
+        // The same pair keeps its own while it reloads: a product that can't go stays marked.
+        if suggestionsPair != [currentId, destinationId] { (suggestions, suggestionsPair) = (nil, [currentId, destinationId]) }
         let answer: TransferSuggestionsResponse? = try? await APIClient.shared.request(
             endpoint: .transferSuggestions, queryParams: ["fromLocationId": currentId, "toLocationId": destinationId])
         guard !Task.isCancelled, self.currentId == currentId, self.destinationId == destinationId, let answer else { return }
@@ -553,6 +596,8 @@ struct TransfersView: View {
 private struct TransferLineRow: View {
     let line: TransferDraft.Line
     let note: TransferSuggestion.Note?
+    /// Over 0: it can't go until they're written off.
+    let expiredUnits: Int
     let set: (Int) -> Void
 
     var body: some View {
@@ -565,13 +610,25 @@ private struct TransferLineRow: View {
                 }
                 Spacer(minLength: 0)
                 // Typing a big number: pick it again (the sheet).
-                RowStepper(value: line.quantity, range: 0...max(line.available, line.quantity), caption: "enviar",
-                           name: line.name, removes: true, set: set)
+                if expiredUnits == 0 { RowStepper(value: line.quantity, range: 0...max(line.available, line.quantity), caption: "enviar",
+                           name: line.name, removes: true, set: set) }
             }
             if let issue = TransferDraft.lineIssue(quantity: line.quantity, available: line.available) {
                 StatusLabel(issue, tone: .critical)
             } else if let note {
                 RowNote(text: note.text, tone: note.tone)
+            }
+            if expiredUnits > 0 {
+                HStack(spacing: DS.Space.s6) {
+                    // Its detail has the lots and Registrar merma.
+                    NavigationLink("Registrar merma de \(expiredUnits) \(expiredUnits == 1 ? "ud" : "uds")") {
+                        AlertProductDestination(productId: line.productId, name: line.name)
+                    }
+                    Button("Quitar") { set(0) }.foregroundStyle(Tone.critical.color)
+                }
+                .font(.footnote.weight(.semibold))
+                .buttonStyle(.borderless)
+                .frame(minHeight: DS.minTapSize)
             }
         }
         .padding(.leading, DS.Space.s5)

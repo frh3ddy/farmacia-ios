@@ -59,15 +59,6 @@ public enum TransferError {
 }
 
 extension TransferError {
-    /// A send that failed before any answer: it may have committed. A retry as is
-    /// can't duplicate it (same clientRequestId), but an edited list wouldn't be sent.
-    public static func mayHaveSent(_ error: NetworkError) -> Bool {
-        switch error {
-        case .timeout, .networkUnavailable, .unknown: true
-        default: false
-        }
-    }
-
     /// The id was used by another store's send: a client bug, so the list gets a new id.
     public static func needsNewRequestId(code: String) -> Bool {
         code == "CLIENT_REQUEST_ID_REUSED"

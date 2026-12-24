@@ -177,22 +177,10 @@ struct TransferTextTests {
         #expect(TransferDraft.pickerSubtitle(sku: "", available: 0) == "Sin existencias aquí")
     }
 
-    @Test("given a shipment received on send, should say it was sent and is already there")
-    func sentReceived() {
-        #expect(TransferDraft.sentText(destination: "Oriente", inTransit: false, products: 3, pieces: 24)
-            == "Enviado a Oriente: 3 productos · 24 unidades. Ya están en su inventario.")
-    }
-
     @Test("given a list being sent, should say what is going and where, so the wait reads as progress")
     func sending() {
         #expect(TransferDraft.sendingText(destination: "Oriente", products: 3, pieces: 24)
             == "Enviando 3 productos · 24 unidades a Oriente…")
-    }
-
-    @Test("given a shipment in transit, should say the destination confirms it")
-    func sentInTransit() {
-        #expect(TransferDraft.sentText(destination: "Oriente", inTransit: true, products: 1, pieces: 1)
-            == "En camino a Oriente: 1 producto · 1 unidad. Oriente lo confirmará al recibir.")
     }
 
     @Test("given a transfer whose Square update failed, should name the product and the fix")
@@ -241,21 +229,6 @@ struct ShipmentListTests {
 }
 
 struct SendUncertainTests {
-    @Test("given a timeout or lost connection, should say it may have gone through")
-    func uncertain() {
-        for error in [NetworkError.timeout, .networkUnavailable, .unknown(URLError(.badServerResponse))] {
-            #expect(TransferError.mayHaveSent(error), "\(error)")
-        }
-    }
-
-    @Test("given a refusal or a server answer, should not")
-    func certain() {
-        let refusal = NetworkError.Refusal(code: "INSUFFICIENT_STOCK", message: "x", productId: nil, available: nil)
-        for error in [NetworkError.refused(refusal), .httpError(statusCode: 400, message: "x"), .unauthorized(message: nil)] {
-            #expect(!TransferError.mayHaveSent(error), "\(error)")
-        }
-    }
-
     @Test("given an uncertain send, should tell them to check Recientes before changing the list")
     func text() {
         #expect(TransferError.mayHaveSentText

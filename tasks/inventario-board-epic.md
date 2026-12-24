@@ -55,3 +55,16 @@ The API already serves everything the boards need, as far as read (2026-12-24, o
 - What's left until OPS deploys the replay: answering "No se abrió" when it did opens another box, and another phone doesn't know about the first try.
 - Para traspasar starts from the quantities already in the list. En camino says when a receipt may be saved. −/+ can be held.
 - After the approval of d83a4f8: the unanswered box goes first in the list, even with none left, and the question says when it was sent; a refresh in flight can't replace an opening being sent; the boxes opened come from the server's adjustment.
+
+## States of Traspasar and Abrir caja (2026-12-24)
+- [x] Traspasar: "Traspaso a X" heading, result card (sent, on its way, refused, no answer), search results with what a tap does,
+  "Revisa caducidades", lines that can't go, confirmation sheet.
+- [x] Abrir caja: result card on the list, Square failure under it, and the expired box's date.
+- What stays after a send is what the server's shipment doesn't have: a retry returns the first shipment.
+- Not as the board: a result opens the quantity sheet (the board adds 1); the notes go above the products in the confirmation.
+- Design: the boards have no loading, failure, no answer, or third store; those are ours.
+- [ ] Expiry is known only for suggested products. OPS proposed `POST /transfers/positions` (any product, up to 100).
+- [ ] The server sends expired lots. OPS proposed refusing them (409 `EXPIRED_STOCK`): Fredy decides.
+- Not tested: a real transfer or opening, the failures on screen, and a product that can't go (none in the local data).
+- After the review of 40d1f5e: a server error or unreadable answer also reads "No hubo respuesta" (it may have been sent); the loose total
+  comes from the server; one send at a time; the result says when something wasn't sent; the notes say how lots really leave (oldest received first).

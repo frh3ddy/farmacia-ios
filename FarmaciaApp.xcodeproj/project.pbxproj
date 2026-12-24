@@ -85,6 +85,7 @@
 		EE00000100000005 /* KeyboardHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE00000200000005 /* KeyboardHelpers.swift */; };
 		EE00000100000006 /* StateViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE00000200000006 /* StateViews.swift */; };
 		DD00000100000003 /* PrimaryActionBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD00000200000003 /* PrimaryActionBar.swift */; };
+		FD9854DBDAE42DAEEE923552 /* ResultCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A1458C288D2C7CE88B4165D /* ResultCard.swift */; };
 		DD000001000000F3 /* OptionalHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD000002000000F3 /* OptionalHeader.swift */; };
 		DD000001000000F2 /* MarginChips.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD000002000000F2 /* MarginChips.swift */; };
 		DD000001000000F5 /* MonthYearPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD000002000000F5 /* MonthYearPicker.swift */; };
@@ -148,6 +149,7 @@
 		339ECDC0BA23325B8C8861D8 /* ShipmentReceiveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D02C59E093AFEF1B6971DFB /* ShipmentReceiveView.swift */; };
 		D0B0192B93547EA0446A6534 /* TransferSuggestionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC45DD09785013900B92F706 /* TransferSuggestionsView.swift */; };
 		A7C3E1F2B4D5469788990008 /* TransferProductSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C3E1F2B4D5469788990007 /* TransferProductSheet.swift */; };
+		10B874567ADEC34AD64D32C4 /* TransferConfirmSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97A4C9C6115522A788EBE6D4 /* TransferConfirmSheet.swift */; };
 		DD000001000000F6 /* LotScannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD000002000000F6 /* LotScannerView.swift */; };
 		DD00000100000AB1 /* LotLabScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD00000200000AB1 /* LotLabScanner.swift */; };
 		F000000100000044 /* SupplierPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000044 /* SupplierPickerView.swift */; };
@@ -263,6 +265,7 @@
 		EE00000200000005 /* KeyboardHelpers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardHelpers.swift; sourceTree = "<group>"; };
 		EE00000200000006 /* StateViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StateViews.swift; sourceTree = "<group>"; };
 		DD00000200000003 /* PrimaryActionBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrimaryActionBar.swift; sourceTree = "<group>"; };
+		8A1458C288D2C7CE88B4165D /* ResultCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultCard.swift; sourceTree = "<group>"; };
 		DD000002000000F3 /* OptionalHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OptionalHeader.swift; sourceTree = "<group>"; };
 		DD000002000000F2 /* MarginChips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarginChips.swift; sourceTree = "<group>"; };
 		DD000002000000F5 /* MonthYearPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonthYearPicker.swift; sourceTree = "<group>"; };
@@ -328,6 +331,7 @@
 		5D02C59E093AFEF1B6971DFB /* ShipmentReceiveView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShipmentReceiveView.swift; sourceTree = "<group>"; };
 		CC45DD09785013900B92F706 /* TransferSuggestionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferSuggestionsView.swift; sourceTree = "<group>"; };
 		A7C3E1F2B4D5469788990007 /* TransferProductSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferProductSheet.swift; sourceTree = "<group>"; };
+		97A4C9C6115522A788EBE6D4 /* TransferConfirmSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferConfirmSheet.swift; sourceTree = "<group>"; };
 		DD000002000000F6 /* LotScannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LotScannerView.swift; sourceTree = "<group>"; };
 		DD00000200000AB1 /* LotLabScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LotLabScanner.swift; sourceTree = "<group>"; };
 		F100000100000044 /* SupplierPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupplierPickerView.swift; sourceTree = "<group>"; };
@@ -535,6 +539,7 @@
 			isa = PBXGroup;
 			children = (
 				DD00000200000003 /* PrimaryActionBar.swift */,
+				8A1458C288D2C7CE88B4165D /* ResultCard.swift */,
 				DD000002000000F3 /* OptionalHeader.swift */,
 				DD000002000000F2 /* MarginChips.swift */,
 				DD000002000000F5 /* MonthYearPicker.swift */,
@@ -710,6 +715,7 @@
 				5D02C59E093AFEF1B6971DFB /* ShipmentReceiveView.swift */,
 				CC45DD09785013900B92F706 /* TransferSuggestionsView.swift */,
 				A7C3E1F2B4D5469788990007 /* TransferProductSheet.swift */,
+				97A4C9C6115522A788EBE6D4 /* TransferConfirmSheet.swift */,
 				DD000002000000F6 /* LotScannerView.swift */,
 				DD00000200000AB1 /* LotLabScanner.swift */,
 				F100000100000044 /* SupplierPickerView.swift */,
@@ -939,6 +945,7 @@
 				339ECDC0BA23325B8C8861D8 /* ShipmentReceiveView.swift in Sources */,
 				D0B0192B93547EA0446A6534 /* TransferSuggestionsView.swift in Sources */,
 				A7C3E1F2B4D5469788990008 /* TransferProductSheet.swift in Sources */,
+				10B874567ADEC34AD64D32C4 /* TransferConfirmSheet.swift in Sources */,
 				DD000001000000F6 /* LotScannerView.swift in Sources */,
 				DD00000100000AB1 /* LotLabScanner.swift in Sources */,
 				F000000100000044 /* SupplierPickerView.swift in Sources */,
@@ -992,6 +999,7 @@
 				EE00000100000005 /* KeyboardHelpers.swift in Sources */,
 				EE00000100000006 /* StateViews.swift in Sources */,
 				DD00000100000003 /* PrimaryActionBar.swift in Sources */,
+				FD9854DBDAE42DAEEE923552 /* ResultCard.swift in Sources */,
 				DD000001000000F3 /* OptionalHeader.swift in Sources */,
 				DD000001000000F2 /* MarginChips.swift in Sources */,
 				DD000001000000F5 /* MonthYearPicker.swift in Sources */,
