@@ -11,7 +11,7 @@ missing states and the `MovTienda` board; steps marked (design) wait for that an
 | Product detail, a lot → Corregir costo | same, on Todos | shown to the manager too, who can't correct |
 | Recibir | same, through `ProductActivityLoader` | no retry, no Corregir costo |
 | Quick sheet, Actividad reciente | nothing, 3 lines | |
-| Productos toolbar (clock) | `GlobalActivityHistoryView` | the store's own list |
+| Productos toolbar (clock; removed, now Inventario → Movimientos) | `GlobalActivityHistoryView` | the store's own list |
 
 ## What the server gives (read 2026-12-24)
 - Receivings and adjustments, by product and by store: owner and manager only.
@@ -41,7 +41,8 @@ missing states and the `MovTienda` board; steps marked (design) wait for that an
    server would refuse, with no save button then. Without the route (production until OPS deploys it) it says the rest in
    words. The board's Traspasos line isn't there: the server refuses once units were transferred.
 6. [x] The store's Movimientos (`MovTienda`, `StoreMovements` + `GlobalActivityHistoryView`): search, kinds, Hoy / 7 / 30
-   días, days with sums, 30-minute groups, traspasos as one row. Opens from the Inventario tab and Productos' clock.
+   días, days with sums, 30-minute groups, traspasos as one row. Opens from the Inventario tab only: Fredy had Productos' clock
+   removed (2026-12-24), since the same roles have both.
    It reads every page of the last 30 days. Not built: EN CAMINO / RECIBIDO and "Traspaso de X", because the received
    adjustment doesn't say which shipment or store it came from; two arrivals by one person within 30 min are one row.
 7. [x] Square failure and retry: `MovTienda` has them, `Movimientos` doesn't; kept in both.
