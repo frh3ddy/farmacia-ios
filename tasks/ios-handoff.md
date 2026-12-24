@@ -931,3 +931,142 @@ Read `boards/Productos.dc.html` only, no edits. Screenshots added under `docs/de
    empty-state card is plain ink/muted text with no icon, and the fallback banner is neutral (`--line2`/`--ink2`,
    chevron icon), not colored by the active chip's tone (`out`/`low`/`mute` tones only apply to the chip pills
    themselves, not to search-result states).
+
+## 2026-12-24 — design → farmacia-ios: Alertas business logic, flow, design system
+
+Read `boards/Alertas.dc.html`, `boards/PorPedir.dc.html`, `boards/Sugerencias.dc.html`, `design-system/README.md` in
+full. One small fix made: `Sugerencias.dc.html`'s stale `(O7, not built yet)` comment → `(O7, live)` (this is the
+exact stale comment `CLAUDE.md` already flags — fixed it since I was reading the line closely for your Q6, not a new
+finding). `PorPedir`/`Sugerencias` are now in `scripts/sync-ios.json` and synced (10 files added: both boards' source
++ PNGs — PorPedir gets dueño/encargado/cajero × piedra/noche since it declares `rol`; Sugerencias has no `rol` prop,
+just piedra/noche). Pushed-list and state screenshots added under `docs/design/boards/Alertas/states/` (12 files) and
+`docs/design/boards/Sugerencias/states/` (6 files) — see the list at the end. Everything below is **confirmed from
+the board's own code**, not my proposal, except where marked open.
+
+1. **Where it's used**: only the bottom tab bar, everywhere (`Inicio`, `Productos`, `Inventario`, `Main`, `Mas`,
+   `Alertas` itself, `Sugerencias`, `PorPedir` all carry the same bare `href="Alertas.dc.html"` tab link). No board
+   has a separate "Alertas" home-screen card, shortcut, or entry point anywhere else — I grepped every board that
+   references `Alertas.dc.html`/`PorPedir.dc.html`/`Sugerencias.dc.html` and the only non-tab-bar links are internal
+   to Alertas' own flow (its "Por pedir"/"Sugerencias" rows, and the back-links from PorPedir/Sugerencias to Alertas).
+   Every tab link **lands on the root**, never deep-links into a specific pushed list. **No tab badge anywhere** — I
+   checked the tab markup on every board that renders it (including Alertas' own) and `Mas.dc.html`'s own badge
+   concept (`item()`'s `badge`/`badgeStyle`, used for things like Gastos' "1 vencido · 5 por pagar") is never applied
+   to the tab bar, only to rows inside the Más screen. So: no badge, no count, nothing to carry over — the board
+   doesn't model this at all.
+2. **Flow per row** (`P.faltan`/`P.vencidos`/`P.margen`/`P.detenido`/`P.pausados` in `pushVals()`):
+   - **Por pedir** (manager): plain link to `PorPedir.dc.html` (its own screen, not a push). **Faltan** (cajero): a
+     push inside Alertas — same products, no costs, no ordering actions, footer text "Tú no tienes que pedir nada."
+   - **Vencidos y por vencer**: pushes inside Alertas. Two sections, "Vencidos" and "Por vencer · 60 días" (hardcoded
+     window, matches Productos' `porvencer` chip). **Row = one per product**, not per lot — a row's `fig` is a single
+     aggregated units figure (e.g. "3 uds") even though the comment only shows one lot per sample row; the board
+     doesn't show per-lot sub-rows inside this list (that only happens in Main's own lot list). Cajero sees `uds`
+     only; manager also sees `$ a costo`.
+   - **Margen bajo** (manager-only row): pushes inside Alertas. One section, same 20% threshold as Productos/Main
+     (now consistent, see the Precio/Editar/NewProduct fix in the 2026-12-23 entry above).
+   - **Dinero detenido** (manager-only section, wrapped by `isManager`): the card shows the first 2 aging signals;
+     "Ver todas · N" pushes the full list inside Alertas. Rows there and in the push both link straight to
+     `Main.dc.html` (**full detail**, not a quick sheet).
+   - **Pausados**: **not** manager-gated — cajero sees this too (only `isManager` wraps "Dinero detenido"; the
+     "Pausados" row is a sibling, unconditional). Pushes inside Alertas; two sections, "Pausado a mano" and "Limpieza
+     del 21 nov" (the latter paged 50-at-a-time per its `more` text).
+   - **Sugerencias para pausar**: its own card (not a Alertas-push), hidden entirely at `sugN === 0`, links to
+     `Sugerencias.dc.html` (its own screen). Gated by `isManager` (`sugN` is forced to 0 for cajero regardless of the
+     `sugerencias` prop) — cajero never sees this section, confirmed.
+   - **Every product row across Alertas' own pushed lists opens full detail** (`Main.dc.html`), never a quick sheet.
+     **PorPedir is the opposite**: its rows open a quick sheet (medium → large, "Abrir producto completo" only at
+     the large detent links to `Main.dc.html`). **Sugerencias** rows also open `Main.dc.html` directly (tap the name;
+     the row's own actions — checkbox select, "Pausar…" — don't navigate). **No swipe actions anywhere** on any of
+     the three boards — I grepped for it, nothing.
+   - What you can do per row, beyond opening it: Sugerencias rows are either multi-selectable (checkbox, batch
+     "Pausar N"/"Descartar" bar at the bottom) or, for the `eq` kind (replaced-by-equivalent), a one-by-one
+     "Pausar…" button that opens a reason sheet — these can't be batch-selected because pausing one needs its
+     specific replacement note. PorPedir's quick-sheet footer has **context-dependent actions**: "Registrar merma"
+     (→ `Ajustar.dc.html`) when the active chip is `vencidos`, "Editar precio" (→ `Precio.dc.html`, manager-only) when
+     the chip is `margen`, else "Recibir en `<branch>`" (→ `Recibir.dc.html`) — plus a generic "Ajustar" button always.
+3. **Roles**: **confirmed, encargado = dueño everywhere on this board** — `isManager = rol !== 'cajero'` is the only
+   check in all of `Alertas.dc.html`'s logic; there is no `isOwner`/dueño-only branch anywhere in this file. **Cajero
+   confirmed**: Faltan (no costs, no ordering) + Vencidos y por vencer (no costs) + Pausados, exactly as you said —
+   and I confirmed Pausados isn't manager-gated at all, so that one was already correct in your read. **Contador**:
+   the board treats contador as `isManager` for *content* (same Por pedir link, costs, Margen bajo, Sugerencias,
+   Dinero detenido as dueño/encargado) but **not** for the tab bar — `tabVals()` has a separate check
+   (`noInv = rol === 'cajero' || rol === 'contador' || rol === 'empleado'`) that drops the Inventario tab for
+   contador specifically. So: full manager view of Alertas' content, minus the Inventario tab. (Side note: PorPedir's
+   own prop schema includes a `cajero` option and has `isManager` checks of its own guarding its cost card and action
+   buttons — but Alertas never actually links a cajero into PorPedir, so that path is dead code reachable only by
+   opening PorPedir directly with `?rol=cajero`, not through any real navigation. Not a conflict, just noting it in
+   case you were wondering why PorPedir's schema offers a role it's never driven into.)
+4. **States** — the Alertas **root** itself models **none of these**: no loading, no offline, no "Todo en orden", no
+   per-section failure. Every list's count is hardcoded `>0` in sample data except **Sugerencias**, which is the one
+   row the root can actually show at zero (`sugerencias=0` prop → the whole card disappears, not shown as "0" — see
+   `root-sugerencias0-*.png`). But **PorPedir and Sugerencias, as their own screens, do model some of these** — worth
+   knowing since they're part of the same feature:
+   - **PorPedir** has the same `sync` prop as Productos (`sincronizando`/`aldia`/`sinconexion`/`error`), same banner
+     pattern — "Sincronizando catálogo · N de M" with a progress bar, "Sin conexión · catálogo de hace 2 h", "No se
+     pudo sincronizar con Square" with Reintentar. Like Productos, this is a banner only; the sample list doesn't
+     actually shrink mid-sync.
+   - **Sugerencias** models **both** an explicit offline state (own `conexion` prop, not shared with the others) —
+     "Sin conexión · lista de hoy 3:00 a.m. Pausar y descartar necesitan conexión." (dims every checkbox/action, see
+     `sugerencias-offline-*.png`) — **and** a genuine empty state — "Nada por revisar en `<store>`" / "Las sugerencias
+     se calculan cada noche con las ventas y existencias de 90 días." (reached by pausing/dismissing everything in the
+     sample list; see `sugerencias-empty-*.png`, produced via the real UI flow, not faked).
+   - None of the three boards model "one section failing while the others load" — there's no per-section
+     loading/error flag anywhere, only the single top-level `sync`/`conexion` prop each of PorPedir/Sugerencias has.
+     Alertas' root has neither prop at all. This is open — you'll need to design it, the board gives no guidance.
+5. **Rules**:
+   - "Vencidos y por vencer" counts **products**, not lots (see point 2 above) — confirmed, not lots.
+   - Window is **always 60 days**, hardcoded in the section label itself ("Por vencer · 60 días"), same number used
+     in Productos' `porvencer` chip comment.
+   - **Red vs. amber dot is not computed from severity — it's hardcoded per row in the `lists` array**: Por
+     pedir/Faltan and Vencidos y por vencer both get `dot: var(--out)` (red); Margen bajo gets `dot: var(--low)`
+     (amber). There's no threshold logic deciding this dynamically from the row's own count or content.
+   - **Open — "when is the Por pedir figure red?"**: as written, the Por pedir/Faltan row's `figStyle` is
+     unconditionally `color: var(--out)`, regardless of count (even hypothetically at 0, which the sample data never
+     tests). The board doesn't make it conditional on anything — that's a real gap for you to decide, not something
+     I can confirm one way or the other.
+   - **"Dinero detenido" tags**: the board only has **two** tags, `EN RIESGO` (red/`--out`) and `LENTO` (amber/
+     `--low`) — both are literal per-row data (`tag`/`tagStyle` baked into each sample entry), not computed from a
+     visible threshold function. **No "Sobrestock" tag exists anywhere on this board** — that's entirely an app-side
+     concept today; the board doesn't tell you whether/how it should map onto `EN RIESGO`/`LENTO` or be a third tag.
+     Open, yours to decide.
+   - **Action text mapping (English→Spanish)**: the board only has **5 sample phrasings** across 6 rows — "Baja el
+     precio", "Baja el precio y deja de pedirlo", "Deja de pedirlo", "Baja el precio o traspásalo a Farmacia Lolita",
+     "Revisa el precio" (used twice). The comment above them says "the API sends English messages and actions
+     today; the app shows them in Spanish" but the board doesn't enumerate the full English vocabulary or a
+     mapping table — only these 5 Spanish outputs as samples. I can't give you a complete EN→ES action dictionary
+     from the board; that mapping has to come from the real API responses (or ops), not from here.
+6. **PorPedir and Sugerencias: yes, final** — both are in `boards/canvas.json`'s 40 frozen boards (`"Por pedir ·
+   Alertas · iOS"` and `"Sugerencias para pausar · iOS"`), same as every other board you've been building from. Now
+   synced into `docs/design/boards/` with snapshots per role (PorPedir) and theme (both).
+7. **Design system, nothing new versus Productos/Main**:
+   - **Status dot**: 8×8px, `border-radius: 999px` → `r-pill`. Color is a flat `var(--out)`/`var(--low)` background,
+     no tint/mix — this is simpler than the tinted-surface pattern used elsewhere, since it's a solid dot, not a
+     label.
+   - **EN RIESGO / LENTO tags**: `border-radius: 4px` → `r-tag`, tinted surface
+     `color-mix(in oklab, var(--out|low) 11-12%, var(--card))` with matching text color. One thing worth flagging:
+     `design-system/README.md` states tinted surfaces should be "5–9%" mix, but every board I've actually read
+     (Alertas, Productos, Main) consistently uses 11–12% for these tag/badge tints — the README and the boards
+     already disagree with each other, pre-existing, not something new from Alertas. Worth reconciling at some point,
+     not blocking you.
+   - **The 20pt figure**: this is `ios-big` ("the single figure that leads a block") per the README — same style as
+     Productos' list-row figures and Main's detail figures, nothing new.
+   - **Section header with a trailing total** (`.sechead` + a `cap` label + hairline + a right-aligned number): this
+     exact pattern already exists in `Ajustar`, `Inventario`, `Mas`, `Inicio`, `Editar`, `NewProduct`, `Recibir` — not
+     new to Alertas, a well-established repo-wide pattern.
+   - Text sizes in the sheets/pushed views I read (18px sheet product name, 20px sheet figure, 11-14px metadata/
+     labels) line up with the `ios-name`/`ios-big`/`ios-cap`/body sizes the README already defines — I didn't find
+     anything that invents a new size. If your app's existing sizes differ from these pixel values, that's expected
+     (the rule you quoted — keep the app's own consistent sizes — stands; the board is reference content/layout, not
+     a literal px spec to copy over an established scale).
+8. **Location appears only once per screen — confirmed, no conflict.** I checked specifically: Alertas' root shows
+   `storeName` once (next to the "Alertas" title, as the store-switcher button); its pushed-list overlay is a fully
+   opaque absolute overlay replacing the root (shows `storeName` once, under `push.title`) — the two are never both
+   visible at once, it's not a double-display. Same pattern in PorPedir: the large-title header shows `scopeName`
+   once; the `compact` bar (which only appears once the large title has scrolled away, mutually exclusive with it)
+   shows it again — that's the standard iOS large-title-collapses-to-compact-bar pattern, not two simultaneous
+   copies. I didn't find anywhere any of the three boards show the location twice on one visible screen.
+
+Screenshots added:
+- `docs/design/boards/Alertas/states/`: `push-vencidos-dueno-*`, `push-margen-dueno-*`, `push-detenido-dueno-*`,
+  `push-pausados-dueno-*`, `push-faltan-cajero-*`, `root-sugerencias0-dueno-*` (piedra + noche each).
+- `docs/design/boards/Sugerencias/states/`: `sugerencias-normal-*`, `sugerencias-offline-*`, `sugerencias-empty-*`
+  (piedra + noche each).
