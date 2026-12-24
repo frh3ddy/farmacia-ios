@@ -25,6 +25,15 @@ public enum DisplayDate {
         "\(format(date, "d MMM", timeZone)) · \(time(date, timeZone: timeZone))"
     }
 
+    /// "Noviembre 2026", over a month's rows.
+    public static func month(_ date: Date, timeZone: TimeZone = .current) -> String {
+        let text = format(date, "LLLL yyyy", timeZone)
+        return text.prefix(1).uppercased() + text.dropFirst()
+    }
+
+    /// "lun 23 nov"
+    public static func weekday(_ date: Date, timeZone: TimeZone = .current) -> String { format(date, "EEE d MMM", timeZone) }
+
     /// "2:57 a.m.".
     public static func time(_ date: Date, timeZone: TimeZone = .current) -> String {
         format(date, "h:mm a", timeZone)

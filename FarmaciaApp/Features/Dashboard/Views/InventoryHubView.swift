@@ -31,6 +31,12 @@ struct InventoryHubView: View {
                     }
 
                     NavigationLink {
+                        GlobalActivityHistoryView()
+                    } label: {
+                        Label("Movimientos", systemImage: "clock.arrow.circlepath")
+                    }
+
+                    NavigationLink {
                         SueltosView()
                     } label: {
                         Label("Sueltos", systemImage: "shippingbox.and.arrow.backward")

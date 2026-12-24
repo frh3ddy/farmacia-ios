@@ -188,18 +188,6 @@ struct ProductsView: View {
             .navigationTitle("Productos")
             .storeSwitcherToolbar()
             .toolbar {
-                // Activity history (left)
-                ToolbarItem(placement: .topBarLeading) {
-                    if authManager.canManageInventory {
-                        NavigationLink {
-                            GlobalActivityHistoryView()
-                        } label: {
-                            Image(systemName: "clock.arrow.circlepath")
-                        }
-                        .accessibilityLabel("Historial de Actividad")
-                    }
-                }
-
                 // Sort + Purchase Order + Add (right)
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     // Barcode scanner

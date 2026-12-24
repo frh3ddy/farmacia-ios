@@ -1070,3 +1070,173 @@ Screenshots added:
   `push-pausados-dueno-*`, `push-faltan-cajero-*`, `root-sugerencias0-dueno-*` (piedra + noche each).
 - `docs/design/boards/Sugerencias/states/`: `sugerencias-normal-*`, `sugerencias-offline-*`, `sugerencias-empty-*`
   (piedra + noche each).
+
+## 2026-12-25 — design → farmacia-ios: Movimientos business logic, flow, design system
+
+Read `boards/Movimientos.dc.html` and `boards/MovTienda.dc.html` in full, plus every board that links into either
+(`Main`, `Lotes`, `Editar`, `Recibir`, `Inventario`, `EnCamino`, `AbrirCaja`, `Traspasar`, `ResultadosDetalle`). One
+fix made while reading: `Movimientos.dc.html` had the same stale `pct < 25` low-margin threshold I already fixed in
+Precio/Editar/NewProduct (2026-12-23 entry) — two occurrences (the edit-step margin figure and the "Costo vigente
+del producto" impact row) — both now `pct < 20`, matching Productos/Main/Ajustes everywhere else. `MovTienda` is now
+in `scripts/sync-ios.json` and synced (source + 4 PNGs, dueño/encargado × piedra/noche). 30 state screenshots added:
+`docs/design/boards/Movimientos/states/` (20) and `docs/design/boards/MovTienda/states/` (10) — list at the end.
+Everything below is confirmed from the board's own code unless marked open/proposal.
+
+### Movimientos (per-product)
+
+**A. Entry points** — I grepped every board for links to `Movimientos.dc.html`: `Main.dc.html` (×3: the Costo tile/
+pencil, aria-label *"Corregir el costo de la última recepción"*; a "Corregir costo" button per expanded lot, gated
+only by `l.fromRecv`; "Ver todo" in Actividad), `Lotes.dc.html` (×2, "Corregir costo" per lot), `Editar.dc.html` (×1,
+a hint link "Costo también se corrige desde su recepción"), `Recibir.dc.html` (×1, "Ver" after receiving). **Every
+single one of these is a bare `href="Movimientos.dc.html"` with no query string at all.** So: it **always opens on
+Todos** — `tab: 'todos'` is the hardcoded constructor default, nothing overrides it — and **nothing scrolls to a
+specific receiving or opens Corregir costo directly**, from any entry point, including the ones whose aria-label/
+copy implies it should (Main's pencil literally says "Corregir el costo de la **última** recepción" but the link
+doesn't encode which one). This is a real gap for you to design, not something I can resolve from the board.
+**Role-gating note**: `Lotes.dc.html` hides its "Corregir costo" link for non-dueño (`canFixCost` check, same as
+Movimientos' own), but **`Main.dc.html`'s Costo tile and per-lot button are not role-gated at all** — because Main
+has no `rol` prop whatsoever (confirmed in the 2026-12-22 entry above too). Functionally this still ends up correct
+end-to-end (an encargado landing on Movimientos from Main just won't see the edit button there, per Movimientos' own
+`canFixCost`), but Main itself can't pre-filter the affordance the way Lotes does — if "Costo pencil is for owner and
+manager" means encargado should see a *disabled/hidden* pencil rather than a working link to a screen where the real
+action is hidden, that's on you; the board doesn't model it.
+
+**B. Roles** — `Movimientos.dc.html`'s prop schema only offers `dueño`/`encargado`, no cajero/contador option at all
+(same for `MovTienda.dc.html`). `canFixCost = (rol || 'dueño') === 'dueño'` is the only role check in the whole file:
+encargado sees everything a dueño sees (full cost lines, amounts) **except** the "Corregir costo" button on each
+recv row, which is wrapped in its own `sc-if`. I can't show you what cajero/contador would see because the board
+offers no way to render that state — but given there's no entry point into this screen for them anywhere in the app
+(every linking board only shows its own link to managers), "no entry" reads as the intended answer, not just an
+board omission. Screenshot: `role-encargado-*.png`.
+
+**C. List scope and fields** — confirmed **only recepciones and ajustes** exist as row types; **no sales, no
+traspasos, no box-openings as their own rows** on this board. Sales are explicitly excluded (they only ever appear
+indirectly, as the "Ventas ya hechas" line *inside* the Corregir-costo impact preview, never as a standalone row).
+**Whether traspasos/box-openings should show here is open** — worth noting: `MovTienda` (the store-wide board) *does*
+model traspasos as a first-class kind, and `AbrirCaja.dc.html` ("Abrir caja" — breaking a sealed case into loose
+units, not a cash drawer) explicitly links to **MovTienda** ("Ver en Movimientos") after a box-opening — but
+`MovTienda`'s own kind list (`Todo/Recepciones/Mermas/Ajustes/Conteos/Traspasos`) and sample data have **no
+box-opening kind at all**, so that promised link doesn't actually correspond to a modeled row anywhere. That's an
+unresolved gap between two boards, not a decision either way — flagging it so you don't have to guess whether it was
+intentional. **Exact labels**: this board's own samples only show `Conteo · diferencia` and `Encontrado` as `kind`
+text (free strings, not an enum visible here) — `MovTienda`'s `OTHER` sample data has a richer, more specific set:
+`Merma · Vencido`, `Merma · Dañado`, `Conteo · diferencia`, `Devolución de cliente`, `Traspaso a <sucursal>`/
+`Traspaso de <sucursal>`. These two boards' adjustment taxonomies don't match each other (Movimientos lumps
+everything non-recv into one `adj` type/tab; MovTienda splits into `merma`/`conteo`/`ajuste`/`traspaso` as separate
+filter chips) — worth reconciling since you're building both from the same data. **Reason/note/who/lot/caducidad**:
+on *this* board (Movimientos), adjustment rows show only `kind` + a date (no time-of-day, no who) + qty — **no note,
+no "who did it", no lot/caducidad field anywhere in the row.** `MovTienda`'s own adjustment rows *do* show `who` and
+`note` (e.g. "Fredy · 9:05 a.m. · salió de L-2308") — so if you want those fields in the per-product view too, that's
+new work, not something this board already does and I missed; it genuinely isn't there.
+
+**D. Row tap and color** — **no row-level tap action** anywhere on this board; the only tappable thing inside a row
+is the "Corregir costo" button (recv rows, dueño only). **Quantities are always `ink`** — the `qty` span has no
+color override at all, just `+N`/`−N` text, confirmed never green/red (unlike `MovTienda`, where `qtyStyle` is
+explicitly `var(--ok)` for positive and `var(--out)` for negative — a real difference between the two boards, not
+an oversight on either one, as far as I can tell from the code — just flagging since you asked specifically "never
+green or red" for this one and it's true here but not on MovTienda).
+
+**E. Square sync / retry** — confirmed: **this board only has "Pendiente · se sincroniza al reconectar"**, a plain
+muted line with a clock glyph, no retry anywhere attached to a row's own sync state. The error/retry and conflict/
+resolve UI that *does* exist on this board (`No se pudo guardar` + Reintentar; `Este costo cambió mientras editabas`
++ Mantener/Usar el mío) is scoped **only to the Corregir-costo sheet's own save attempt** — it's not about a
+historical movement's Square sync failing, it's about *this edit* failing/conflicting right now. **`MovTienda` is
+where a per-row Square failure + owner retry actually lives**: `{{l.retry}}` on each expanded line, shown only when
+`isOwner` (encargado instead sees "No se envió a Square · avisa al dueño", no button) — confirmed via its own
+`square` prop (`todo enviado`/`uno sin enviar`). So: a row's own Square failure+retry has no Movimientos-side
+equivalent today; whether it needs one, or whether MovTienda's version is meant to cover it, is open — the two
+boards don't agree on where this lives.
+
+**F. Months as groups / "ver más"** — **not modeled at all.** `MOVES` is a fixed 4-item sample; there's no
+`hasMore`/paging affordance anywhere in the markup, unlike `Sugerencias` (which has a real "Ver los siguientes 50")
+or Pausados in Alertas (paged 50-at-a-time). Open — you'll need to design a long-history behavior yourselves.
+
+### Corregir costo
+
+**G. Revisar cambios' numbers — this is a precise, non-fabricated spec, not a vague "preview."** The `impacts` array
+only ever contains lines the board can justify from fields it already has on the receiving record:
+- **"Esta recepción"** (always): `was × qty → new × qty`.
+- **"Ventas ya hechas"** (only if `em.sold > 0`): units already sold from *this specific lot*, and the COGS delta
+  those units represent (`(newCost − oldCost) × unitsSold`), phrased as "la ganancia de nov sube/baja $X".
+- **"Traspasos"** (only if `em.moved > 0`): `was × unitsTransferred → new × unitsTransferred`, i.e. the same
+  per-unit delta applied to whatever was sent to the other branch.
+- **Either** "Costo actual de `<supplier>`" + "Costo vigente del producto" (only if this receiving is the supplier's
+  **most recent** one — `em.latest`) showing the before/after margin at the sale price, **or** a single muted
+  "no cambia · hay una recepción más reciente" row when it isn't.
+  So the minimum data your server needs to make this honest (not fabricated) is exactly: **units already sold from
+  this lot, units transferred out of this lot, and whether this receiving is the supplier's most recent** (plus the
+  product's current sale price, to compute the margin shift). If there's truly no server preview for these yet, the
+  smallest honest version is **"Esta recepción" alone** (just the direct cost×qty delta, which you already have from
+  the correction request itself) — drop the other three sections rather than estimate them, per the design system's
+  "a screen never calculates" rule.
+
+**H. 409 refusal — the board does not model a refusal at all, and what it does show would need to change.** As
+written, a receiving with units already transferred (`em.moved > 0`) is treated as **correctable**, with the
+transferred units' value simply restated in the impacts list — there's no blocking state, no "this can't be
+corrected" message anywhere in the sheet. If the server actually refuses with 409 for transferred/opened/sold-
+and-returned units, that's a real conflict with what the board assumes, not a style question. I don't have a
+board-sanctioned answer for what the refusal should look like — my own suggestion, clearly marked as mine and not
+Fredy's: replace the "Revisar"/impacts step with a non-dismissable explanation card (what's blocking it and why,
+in the same `role="alert"` pattern the error/conflict banners already use) instead of ever reaching Guardar — but
+this needs your/Fredy's product call, not an inference from the board.
+
+**I. Request scope vs. the board's richer sheet** — confirmed from the code, not inferred: **Motivo is genuinely
+optional** — `save()` only checks `ready` (a valid new value), never `reason`, so the three chips never block
+Guardar; the "· opcional" label is accurate. **Deshacer is purely client-side and local-only as written** — `undo()`
+just reverts the in-memory `costs`/`corrected` state, it never calls any endpoint; if your server has no "undo a
+cost correction" capability, this only makes sense as long as the toast is showing and nothing has round-tripped to
+the server yet (a true post-sync undo would need its own request). **The conflict card's content is a canned demo**
+— "$153.00 · desde Farmacia Lolita hace 2 min" is hardcoded, not derived from any real concurrent-edit detection on
+the board; it only demonstrates the *shape* of the UI, not real data. **The offline "Pendiente" flag is driven
+entirely by the `resultado` prop**, i.e. it's a demo toggle, not a real network-state hookup — the board doesn't
+distinguish "actually offline" from "the request happened to come back marked pending." Given your note that a money
+correction isn't queued offline today: the board shows what pending/error/conflict *should* look like if/when you
+build them, but doesn't tell you which to build first — that's a product sequencing call, not something the board
+decides. Screenshots: `edit-bigjump-*`, `review-impacts-*`, `error-*`, `conflicto-*`, `pendiente-row-*`,
+`saved-corregido-toast-*` (note in that last one: the row shows **both** `CORREGIDO` and `Pendiente` at once in my
+pendiente-flow screenshot — `corrected[id]` is set unconditionally by `apply()` regardless of the `pending` flag, so
+those two states are not mutually exclusive on this board; confirm that's what you want).
+
+### MovTienda (store-wide)
+
+**J. Entry point — confirmed, matches your plan.** The board's own comment says "pushed inside the Inventario tab";
+`Inventario.dc.html` has a "Movimientos recientes" section with a "Ver todos" link plus row links, all going to
+`MovTienda.dc.html`. Four *other* boards also link in — `EnCamino`, `AbrirCaja`, `Traspasar` ("Ver en Movimientos"),
+and `ResultadosDetalle` (pérdidas detail rows) — **all bare hrefs, no query params**, same as Movimientos' entry
+points: none of them deep-link to a specific day/group/filter.
+
+**K. Grouping rule — confirmed exactly as you described, plus the precise code**: `g.d === r.d && g.who === r.who
+&& g.sup === r.sup && r.t - g.end < 30` — same day, same person, same supplier, **and** less than 30 minutes since
+the group's last item (not from the first — it's a rolling window, so a slow trickle of receipts each <30 min apart
+can chain into one long group even if the whole span exceeds 30 min). Note it's scoped **within a single day** (`g.d
+=== r.d`) — a grouping can't span midnight even if two receipts are otherwise <30 min apart. The row shows: an
+icon, "Recepción · `<proveedor>`", a line that's either the one product's name (single-item group) or "N productos"
+(multi-item group) + total cost, and "`<persona>` · `<time or time range>`". Tapping it **expands in place** (not a
+push/sheet) into a sub-list of its individual receiving lines, each linking to `Main.dc.html`, plus the exact
+caption text you quoted ("Una recepción: misma persona, proveedor y sucursal, con menos de 30 min entre productos.")
+confirmed verbatim on the board.
+
+**L. Filters** — search matches producto/proveedor/persona (`hay` field concatenates name + supplier + person +
+note, accent-insensitive via the same `norm()` pattern as Productos, no minimum length). Kind chips: `Todo`,
+`Recepciones`, `Mermas`, `Ajustes`, `Conteos`, `Traspasos` — **traspasos do appear**, confirmed, as their own kind
+with `⇄` glyph and an `EN CAMINO`/`RECIBIDO` status tag. Period is a 3-way segmented control — `Hoy`/`7 días`/
+`30 días` — **no custom date range** anywhere. Groups are by **day**, not month (unlike Movimientos' own month
+groups) — confirmed a real taxonomy difference between the two boards, not a typo on my part.
+
+Fredy's standing decisions — checked, no conflicts found: text sizes in both boards (16–20px headers/figures,
+11–14px metadata) line up with the `ios-cap`/`ios-big`/body sizes already in `design-system/README.md`, nothing
+board-specific invents a new size. Store name appears once per visible screen on both boards (Movimientos' nav
+title has it once; MovTienda's nav title has it once — no duplicate anywhere else on either). Costo pencil →
+Movimientos is reachable by non-gated links from Main (see A above — open item, not a conflict, since Main can't
+test role at all). Corregir costo is owner-only — confirmed, `canFixCost` gates it in both Movimientos and Lotes.
+Money fields start empty and fill as cents (confirmed: `newCents` starts `''`, `setNew` strips non-digits and
+re-derives the shown value from raw digits — same pattern as NewProduct/Precio) — I didn't find a "00 key" on this
+board specifically (it's a plain numeric-keyboard input, not a custom keypad), so I can't confirm that detail one
+way or the other from here.
+
+Screenshots added:
+- `docs/design/boards/Movimientos/states/`: `tab-todos-*`, `tab-recepciones-*`, `tab-ajustes-*`,
+  `role-encargado-*`, `edit-bigjump-*`, `review-impacts-*`, `saved-corregido-toast-*`, `error-*`, `conflicto-*`,
+  `pendiente-row-*` (piedra + noche each).
+- `docs/design/boards/MovTienda/states/`: `default-dueno-*`, `default-encargado-*`, `square-ok-*`,
+  `kind-traspasos-*`, `empty-*` (piedra + noche each).

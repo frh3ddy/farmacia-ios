@@ -119,8 +119,9 @@ struct ProductDetailView: View {
                 ProductRecentActivitySection(
                     locationName: authManager.currentLocation?.name,
                     items: activityViewModel.combinedActivity,
-                    isLoading: activityViewModel.isLoading
-                ) { activityFullView }
+                    isLoading: activityViewModel.isLoading,
+                    message: activityViewModel.movements.message(.all)
+                ) { activityFullView(tab: .all) }
 
                 ProductDetailsCard(product: displayProduct)
 
@@ -136,7 +137,7 @@ struct ProductDetailView: View {
         }
         .overlay(alignment: .bottom) { ToastBanner(text: mergeToast) { mergeToast = nil } }
         .animation(.easeInOut(duration: 0.25), value: mergeToast)
-        .navigationDestination(isPresented: $showMovements) { activityFullView }
+        .navigationDestination(isPresented: $showMovements) { activityFullView(tab: .receivings) }
         .navigationTitle("Producto")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -222,6 +223,10 @@ struct ProductDetailView: View {
                 }
             case .batch(let batchId):
                 BatchDetailView(batchId: batchId, productName: displayProduct.displayName)
+            case .fixCost(let receiving):
+                FixReceivingCostView(receiving: receiving, price: displayProduct.sellingPrice) { cost in
+                    await fixReceivingCost(receiving, cost)
+                }
             case .suppliers:
                 CostSupplierSheet(
                     suppliers: costSupplierViewModel.suppliers,
@@ -506,11 +511,23 @@ struct ProductDetailView: View {
 
     // MARK: - Inventory
 
-    private var activityFullView: some View {
+    /// A lot's Corregir costo: its receiving's sheet, or Recepciones when the lot isn't in the loaded list
+    /// (a piece split from another lot, or older than the newest 100).
+    private func correctCost(of batch: BatchValuation) {
+        if let receiving = activityViewModel.receivings.first(where: { $0.inventoryBatchId == batch.batchId }) {
+            sheet = .fixCost(receiving)
+        } else {
+            showMovements = true
+        }
+    }
+
+    private func activityFullView(tab: MovementList.Tab) -> some View {
         ProductActivityFullView(
             product: displayProduct,
-            receivings: activityViewModel.receivings,
-            adjustments: activityViewModel.adjustments,
+            activity: activityViewModel,
+            storeName: authManager.currentLocation.map { StoreShortName.of($0.name) },
+            canViewCosts: authManager.canViewCosts,
+            reload: { await loadActivity() },
             retryReceiving: canRetrySync ? { receiving in
                 await retrySync(.retrySquareSync(receivingId: receiving.id))
             } : nil,
@@ -519,7 +536,8 @@ struct ProductDetailView: View {
             } : nil,
             fixReceivingCost: ReceivingCostFix.canFix(isOwner: authManager.isOwner) ? { receiving, cost in
                 await fixReceivingCost(receiving, cost)
-            } : nil
+            } : nil,
+            tab: tab
         )
     }
 
@@ -585,7 +603,7 @@ struct ProductDetailView: View {
                 isLoading: batchViewModel.isLoading,
                 onSelectBatch: { sheet = .batch($0) },
                 onEditExpiry: { sheet = .expiry($0) },
-                onCorrectCost: { showMovements = true },
+                onCorrectCost: ReceivingCostFix.canFix(isOwner: authManager.isOwner) ? { correctCost(of: $0) } : nil,
                 onShrinkage: shrinkageAction
             )
             .id("lotes")
@@ -895,6 +913,7 @@ private enum DetailSheet: Identifiable {
     case adjust(AdjustmentType)
     case batch(String)
     case expiry(BatchValuation)
+    case fixCost(InventoryReceiving)
     case suppliers
     case pause
 
@@ -904,6 +923,7 @@ private enum DetailSheet: Identifiable {
         case .adjust(let type): "adjust-\(type.id)"
         case .batch(let batchId): "batch-\(batchId)"
         case .expiry(let batch): "expiry-\(batch.batchId)"
+        case .fixCost(let receiving): "fixCost-\(receiving.id)"
         case .suppliers: "suppliers"
         case .pause: "pause"
         }

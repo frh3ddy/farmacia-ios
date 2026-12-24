@@ -298,7 +298,7 @@ class Component extends DCLogic {
         hasImpact: ready,
         diff: (diff > 0 ? '▲ ' : '▼ ') + money(Math.abs(diff)), diffStyle: diff > 0 ? 'color: var(--out)' : 'color: var(--ok)',
         total: money(was * em.qty) + ' → ' + money((newVal || 0) * em.qty),
-        margin: pct + '% · ' + money(unit) + ' por unidad', marginStyle: pct < 25 ? 'color: var(--low)' : 'color: var(--ink)',
+        margin: pct + '% · ' + money(unit) + ' por unidad', marginStyle: pct < 20 ? 'color: var(--low)' : 'color: var(--ink)',
         newMoney: money(newVal || 0),
         bigJump: ready && Math.abs(diff) / was > 0.3,
         jumpText: ready ? 'Es ' + Math.round(Math.abs(diff) / was * 100) + '% ' + (diff > 0 ? 'más' : 'menos') + ' que lo registrado' : ''
@@ -320,7 +320,7 @@ class Component extends DCLogic {
       if (em.latest) {
         var m0 = Math.round((PRICE - was) / PRICE * 100), m1 = Math.round((PRICE - newVal) / PRICE * 100);
         impacts.push({ title: 'Costo actual de ' + em.supplier, detail: 'es su recepción más reciente', value: money(was) + ' → ' + money(newVal) });
-        impacts.push({ title: 'Costo vigente del producto', detail: 'margen con el precio de $180.00', value: m0 + '% → ' + m1 + '%', valueStyle: m1 < 25 ? 'color: var(--low)' : 'color: var(--ink)' });
+        impacts.push({ title: 'Costo vigente del producto', detail: 'margen con el precio de $180.00', value: m0 + '% → ' + m1 + '%', valueStyle: m1 < 20 ? 'color: var(--low)' : 'color: var(--ink)' });
       } else {
         impacts.push({ title: 'Costo actual de ' + em.supplier, detail: 'no cambia · hay una recepción más reciente', value: '—', titleStyle: 'color: var(--muted)', valueStyle: 'color: var(--faint)' });
       }

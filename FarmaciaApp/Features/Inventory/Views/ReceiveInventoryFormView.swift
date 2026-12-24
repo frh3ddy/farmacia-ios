@@ -952,11 +952,18 @@ struct ReceiveInventoryFormView: View {
 private struct ProductActivityLoader: View {
     let product: Product
     let locationId: String
+    @EnvironmentObject private var authManager: AuthManager
     @StateObject private var activity = ProductActivityViewModel()
 
     var body: some View {
-        ProductActivityFullView(product: product, receivings: activity.receivings, adjustments: activity.adjustments)
-            .task { await activity.loadActivity(productId: product.id, locationId: locationId) }
+        ProductActivityFullView(product: product, activity: activity,
+                                storeName: authManager.currentLocation.map { StoreShortName.of($0.name) },
+                                canViewCosts: authManager.canViewCosts, reload: load)
+            .task { await load() }
+    }
+
+    private func load() async {
+        await activity.loadActivity(productId: product.id, locationId: locationId)
     }
 }
 

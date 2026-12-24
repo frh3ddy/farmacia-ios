@@ -1,414 +1,354 @@
 import SwiftUI
 import FarmaciaKit
 
-// MARK: - Global Activity History View
-// Accessible from the Products toolbar — shows combined receiving and adjustment
-// history across ALL products for the current location.
+// MARK: - The store's Movimientos (board `MovTienda`), owner and manager
 
 struct GlobalActivityHistoryView: View {
-    @EnvironmentObject var authManager: AuthManager
-    @StateObject private var viewModel = GlobalActivityViewModel()
-    @State private var selectedSegment: ActivitySegment = .all
-    
-    enum ActivitySegment: String, CaseIterable {
-        case all = "Todos"
-        case receivings = "Recepciones"
-        case adjustments = "Ajustes"
-    }
-    
+    @EnvironmentObject private var authManager: AuthManager
+    @StateObject private var viewModel = StoreMovementsViewModel()
+    @State private var kind = StoreMovements.Kind.all
+    @State private var period = StoreMovements.Period.week
+    @State private var search = ""
+    @State private var openRow: String?
+    @FocusState private var searchFocused: Bool
+
     var body: some View {
-        VStack(spacing: 0) {
-            // Segment picker
-            Picker("Actividad", selection: $selectedSegment) {
-                ForEach(ActivitySegment.allCases, id: \.self) { segment in
-                    Text(segment.rawValue).tag(segment)
+        let start = period.start()
+        let found = StoreMovements.search(viewModel.rows.filter { $0.entries[0].date >= start }, search)
+        let days = StoreMovements.days(found.filter { kind == .all || $0.kind == kind })
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                ProductsSearchBar(text: $search, prompt: "Producto, proveedor o persona", focus: $searchFocused)
+                chips(found)
+                Picker("Periodo", selection: $period) {
+                    ForEach(StoreMovements.Period.allCases) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+
+                if let failure = viewModel.failure {
+                    Text(failure)
+                        .font(.subheadline)
+                        .foregroundStyle(Color.ds.muted)
+                        .frame(maxWidth: .infinity, minHeight: DS.minTapSize, alignment: .leading)
+                        .padding(.horizontal, DS.Space.s5)
+                        .dsCardBackground()
+                        .padding(.top, DS.Space.s6)
+                }
+                if !days.isEmpty {
+                    ForEach(days) { day in
+                        header(day)
+                        VStack(spacing: 0) {
+                            ForEach(day.rows) { row in
+                                if row.id != day.rows.first?.id { CardRule() }
+                                movement(row)
+                            }
+                        }
+                        .dsCardBackground()
+                    }
+                } else if viewModel.isLoading {
+                    ProgressView()
+                        .frame(maxWidth: .infinity)
+                        .padding(DS.Space.s7)
+                } else if viewModel.failure == nil {
+                    empty
                 }
             }
-            .pickerStyle(.segmented)
-            .padding()
-            
-            // Content
-            List {
-                switch selectedSegment {
-                case .all:
-                    allActivitySection
-                case .receivings:
-                    receivingsSection
-                case .adjustments:
-                    adjustmentsSection
-                }
-            }
-            .listStyle(.insetGrouped)
-            .pullToRefresh {
-                if let locationId = authManager.currentLocation?.id {
-                    await viewModel.loadAll(locationId: locationId)
-                }
-            }
+            .padding(.horizontal, DS.Space.gutterList)
+            .padding(.bottom, DS.Space.s7)
         }
-        .navigationTitle("Historial de Actividad")
+        .scrollDismissesKeyboard(.immediately)
+        .background(Color.ds.paper)
+        .pullToRefresh { await load() }
+        .navigationTitle("Movimientos")
         .navigationBarTitleDisplayMode(.inline)
-        .task {
-            if let locationId = authManager.currentLocation?.id {
-                await viewModel.loadAll(locationId: locationId)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                VStack(spacing: 0) {
+                    Text("Movimientos").font(.headline)
+                    Text(authManager.currentLocation?.name ?? "")
+                        .font(.caption)
+                        .foregroundStyle(Color.ds.muted)
+                        .lineLimit(1)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
             }
         }
-        .alert("Error", isPresented: $viewModel.showError) {
-            Button("OK") {}
-        } message: {
-            Text(viewModel.errorMessage ?? "Ocurrió un error")
-        }
-        .alert("Square", isPresented: $viewModel.showSyncRetryMessage) {
+        .task(id: authManager.currentLocation?.id) { await load() }
+        .alert("Square", isPresented: Binding(get: { viewModel.retryMessage != nil }, set: { if !$0 { viewModel.retryMessage = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text(viewModel.syncRetryMessage ?? "")
+            Text(viewModel.retryMessage ?? "")
         }
     }
 
-    /// The owner's retry for a row, or nil (no button) for everyone else.
-    private func retry(_ action: @escaping (String) async -> Void) -> (() async -> Void)? {
-        guard SquareSync.canRetry(isOwner: authManager.isOwner),
-              let locationId = authManager.currentLocation?.id else { return nil }
-        return { await action(locationId) }
+    private func load() async {
+        guard let locationId = authManager.currentLocation?.id else { return }
+        await viewModel.load(locationId: locationId)
     }
-    
-    // MARK: - All Activity
-    
-    @ViewBuilder
-    private var allActivitySection: some View {
-        if viewModel.isLoading && viewModel.combinedActivity.isEmpty {
-            Section {
-                HStack {
-                    Spacer()
-                    ProgressView("Cargando actividad...")
-                    Spacer()
-                }
-                .listRowBackground(Color.clear)
-            }
-        } else if viewModel.combinedActivity.isEmpty {
-            Section {
-                emptyState(
-                    icon: "clock.arrow.circlepath",
-                    message: "No activity recorded for this location"
-                )
-            }
-        } else {
-            // Group by date
-            let grouped = groupByDate(viewModel.combinedActivity)
-            ForEach(grouped, id: \.key) { group in
-                Section(group.key) {
-                    ForEach(group.items) { item in
-                        GlobalActivityRow(item: item)
+
+    // MARK: - Filters
+
+    private func chips(_ rows: [StoreMovements.Row]) -> some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: DS.Space.s2) {
+                ForEach(StoreMovements.Kind.allCases) { option in
+                    let count = option == .all ? rows.count : rows.count { $0.kind == option }
+                    BoardChip(title: "\(option.rawValue)  \(count)", isOn: kind == option) {
+                        kind = kind == option ? .all : option
                     }
                 }
             }
         }
-    }
-    
-    // MARK: - Receivings Section
-    
-    @ViewBuilder
-    private var receivingsSection: some View {
-        if viewModel.isLoadingReceivings && viewModel.receivings.isEmpty {
-            Section {
-                HStack {
-                    Spacer()
-                    ProgressView("Cargando...")
-                    Spacer()
-                }
-                .listRowBackground(Color.clear)
-            }
-        } else if viewModel.receivings.isEmpty {
-            Section {
-                emptyState(
-                    icon: "shippingbox",
-                    message: "Sin recepciones registradas"
-                )
-            }
-        } else {
-            Section("Recent Receivings (\(viewModel.receivings.count))") {
-                ForEach(viewModel.receivings) { receiving in
-                    ReceivingRow(
-                        receiving: receiving,
-                        onRetrySync: retry { await viewModel.retrySync(receiving: receiving, locationId: $0) }
-                    )
-                }
-            }
-        }
+        .scrollIndicators(.hidden)
+        .scrollClipDisabled()
+        .padding(.vertical, DS.Space.s2)
     }
 
-    // MARK: - Adjustments Section
-
-    @ViewBuilder
-    private var adjustmentsSection: some View {
-        if viewModel.isLoadingAdjustments && viewModel.adjustments.isEmpty {
-            Section {
-                HStack {
-                    Spacer()
-                    ProgressView("Cargando...")
-                    Spacer()
-                }
-                .listRowBackground(Color.clear)
-            }
-        } else if viewModel.adjustments.isEmpty {
-            Section {
-                emptyState(
-                    icon: "arrow.triangle.2.circlepath",
-                    message: "Sin ajustes registrados"
-                )
-            }
-        } else {
-            Section("Recent Adjustments (\(viewModel.adjustments.count))") {
-                ForEach(viewModel.adjustments) { adjustment in
-                    AdjustmentRow(
-                        adjustment: adjustment,
-                        onRetrySync: retry { await viewModel.retrySync(adjustment: adjustment, locationId: $0) }
-                    )
-                }
-            }
-        }
-    }
-    
-    // MARK: - Helpers
-    
-    @ViewBuilder
-    private func emptyState(icon: String, message: String) -> some View {
-        VStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.system(size: 50))
-                .foregroundStyle(.secondary)
-            Text(message)
-                .foregroundStyle(.secondary)
+    private var empty: some View {
+        VStack(spacing: DS.Space.s2) {
+            Text(search.trimmingCharacters(in: .whitespaces).isEmpty ? "Sin movimientos en este periodo" : "Nada con «\(search.trimmingCharacters(in: .whitespaces))»")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.ds.ink)
+            Text("Prueba con otro periodo o quita el filtro.")
+                .font(.caption)
+                .foregroundStyle(Color.ds.muted)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 40)
-        .listRowBackground(Color.clear)
+        .padding(.vertical, DS.Space.s7)
+        .accessibilityElement(children: .combine)
     }
-    
-    private struct DateGroup {
-        let key: String
-        let items: [GlobalActivityItem]
-    }
-    
-    private func groupByDate(_ items: [GlobalActivityItem]) -> [DateGroup] {
-        let formatter = DateFormatter()
-        formatter.dateStyle = .medium
-        formatter.timeStyle = .none
-        
-        var grouped: [String: [GlobalActivityItem]] = [:]
-        var order: [String] = []
-        
-        for item in items {
-            let key = formatter.string(from: item.date)
-            if grouped[key] == nil {
-                order.append(key)
-                grouped[key] = []
-            }
-            grouped[key]?.append(item)
-        }
-        
-        return order.map { key in
-            DateGroup(key: key, items: grouped[key] ?? [])
+
+    private func header(_ day: StoreMovements.Day) -> some View {
+        HStack(alignment: .lastTextBaseline, spacing: 0) {
+            SectionHeader(day.title)
+            Text(day.sum)
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(Color.ds.muted)
+                .padding(.trailing, DS.Space.s1)
         }
     }
-}
 
-// MARK: - Global Activity Item
+    // MARK: - Rows
 
-struct GlobalActivityItem: Identifiable {
-    let id: String
-    let productName: String
-    let title: String
-    let subtitle: String
-    let date: Date
-    let quantity: Int
-    let icon: String
-    let iconColor: Color
-    
-    var quantityDisplay: String {
-        if quantity > 0 {
-            return "+\(quantity)"
-        }
-        return "\(quantity)"
-    }
-    
-    var quantityColor: Color {
-        StockChange(quantity: quantity).tone.color
-    }
-}
-
-// MARK: - Global Activity Row
-
-struct GlobalActivityRow: View {
-    let item: GlobalActivityItem
-    
-    var body: some View {
-        HStack(spacing: 12) {
-            // Icon
-            Image(systemName: item.icon)
-                .font(.subheadline)
-                .foregroundStyle(item.iconColor)
-                .frame(width: 32, height: 32)
-                .background(item.iconColor.opacity(0.12))
-                .clipShape(.rect(cornerRadius: 8))
-            
-            // Info
-            VStack(alignment: .leading, spacing: 4) {
-                Text(item.productName)
-                    .font(.headline)
-                    .lineLimit(1)
-                
-                Text(item.title)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                
-                HStack(spacing: 8) {
-                    if !item.subtitle.isEmpty {
-                        Text(item.subtitle)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
-                    
-                    Text(item.date.formatted(date: .omitted, time: .shortened))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+    @ViewBuilder
+    private func movement(_ row: StoreMovements.Row) -> some View {
+        let isOpen = openRow == row.id
+        VStack(alignment: .leading, spacing: DS.Space.s4) {
+            if row.isGroup {
+                Button { withAnimation(.easeInOut(duration: 0.2)) { openRow = isOpen ? nil : row.id } } label: { summary(row, isOpen: isOpen) }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(isOpen ? "Contraer" : "Mostrar los productos")
+                if isOpen { lines(row) }
+            } else {
+                NavigationLink { detail(row.entries[0]) } label: { summary(row, isOpen: false) }
+                    .buttonStyle(.plain)
+                if row.failedCount > 0, authManager.isOwner {
+                    retry(row.entries[0]).padding(.leading, 28 + DS.Space.s4) // under the text, past the icon
                 }
             }
-            
-            Spacer()
-            
-            // Quantity
-            Text(item.quantityDisplay)
-                .font(.headline)
-                .foregroundStyle(item.quantityColor)
         }
-        .padding(.vertical, 4)
+        .padding(.horizontal, DS.Space.s5)
+        .padding(.vertical, DS.Space.s4 + 1)
+    }
+
+    private func summary(_ row: StoreMovements.Row, isOpen: Bool) -> some View {
+        let color = StockChange(quantity: row.quantity).tone.color
+        return HStack(alignment: .top, spacing: DS.Space.s4) {
+            Image(systemName: icon(row))
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(color)
+                .frame(width: 28, height: 28)
+                .background(color.opacity(0.1), in: .rect(cornerRadius: DS.Radius.chip))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: DS.Space.s1) {
+                Text(row.title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.ds.ink)
+                if let tag = row.squareTag {
+                    ToneBadge(row.isGroup ? tag : "Sin enviar a Square", tone: .caution)
+                }
+                Text(row.subtitle)
+                    .font(.caption)
+                    .foregroundStyle(Color.ds.ink2)
+                Text(row.meta())
+                    .font(.caption)
+                    .foregroundStyle(Color.ds.muted)
+            }
+            Spacer(minLength: 0)
+            VStack(alignment: .trailing, spacing: DS.Space.s3) {
+                Text(signed(row.quantity))
+                    .font(.headline.weight(.medium).monospacedDigit())
+                    .foregroundStyle(color)
+                if row.isGroup {
+                    Image(systemName: "chevron.down")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Color.ds.muted)
+                        .rotationEffect(.degrees(isOpen ? 180 : 0))
+                }
+            }
+        }
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func lines(_ row: StoreMovements.Row) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(row.entries) { entry in
+                if entry.id != row.entries.first?.id { CardRule() }
+                HStack(spacing: DS.Space.s4) {
+                    NavigationLink { detail(entry) } label: {
+                        HStack(spacing: DS.Space.s4) {
+                            VStack(alignment: .leading, spacing: DS.Space.s1) {
+                                Text(entry.productName)
+                                    .font(.footnote.weight(.semibold))
+                                    .foregroundStyle(Color.ds.ink)
+                                Text(entry.squareFailed ? "No se envió a Square\(authManager.isOwner ? "" : " · avisa al dueño")" : entry.detail())
+                                    .font(.caption.monospacedDigit())
+                                    .foregroundStyle(entry.squareFailed ? Tone.caution.color : Color.ds.muted)
+                            }
+                            Spacer(minLength: 0)
+                            Text(signed(entry.quantity))
+                                .font(.footnote.weight(.medium).monospacedDigit())
+                                .foregroundStyle(StockChange(quantity: entry.quantity).tone.color)
+                        }
+                        .frame(minHeight: DS.minTapSize)
+                        .contentShape(.rect)
+                        .accessibilityElement(children: .combine)
+                    }
+                    .buttonStyle(.plain)
+                    if entry.squareFailed, authManager.isOwner { retry(entry) }
+                }
+                .padding(.vertical, DS.Space.s1)
+            }
+            if row.kind == .receivings {
+                Text("Una recepción: misma persona, proveedor y sucursal, con menos de 30 min entre productos.")
+                    .font(.caption)
+                    .foregroundStyle(Color.ds.muted)
+                    .padding(.vertical, DS.Space.s4)
+            }
+        }
+        .padding(.horizontal, DS.Space.s4)
+        .background(Color.ds.line2, in: .rect(cornerRadius: DS.Radius.chip))
+    }
+
+    private func retry(_ entry: StoreMovements.Entry) -> some View {
+        Button {
+            Task { await viewModel.retry(entry) }
+        } label: {
+            Group {
+                if viewModel.retrying == entry.id { ProgressView() } else { Text("Reintentar") }
+            }
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(Color.ds.ink)
+            .padding(.horizontal, DS.Space.s4)
+            .frame(minHeight: 32)
+            .background(Color.ds.card, in: .rect(cornerRadius: DS.Radius.chip))
+            .overlay { RoundedRectangle(cornerRadius: DS.Radius.chip).strokeBorder(Color.ds.line, lineWidth: DS.hairline) }
+            .frame(minHeight: DS.minTapSize)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .disabled(viewModel.retrying != nil)
+        .accessibilityLabel("Reintentar envío a Square de \(entry.productName)")
+    }
+
+    @ViewBuilder
+    private func detail(_ entry: StoreMovements.Entry) -> some View {
+        if let product = viewModel.products[entry.productId] {
+            ProductDetailView(product: product)
+        } else {
+            ContentUnavailableView("Este producto ya no está disponible", systemImage: "shippingbox")
+        }
+    }
+
+    private func signed(_ quantity: Int) -> String {
+        Movement(id: "", kind: .receiving, quantity: quantity, date: .now).quantityText
+    }
+
+    private func icon(_ row: StoreMovements.Row) -> String {
+        switch row.kind {
+        case .receivings: "arrow.down"
+        case .transfers: "arrow.left.arrow.right"
+        case .counts: "number"
+        case .all, .losses, .adjustments: row.quantity < 0 ? "minus" : "plus"
+        }
     }
 }
 
-// MARK: - Global Activity ViewModel
+// MARK: - View model
 
 @MainActor
-class GlobalActivityViewModel: ObservableObject {
-    @Published var receivings: [InventoryReceiving] = []
-    @Published var adjustments: [InventoryAdjustment] = []
-    @Published var isLoading = false
-    @Published var isLoadingReceivings = false
-    @Published var isLoadingAdjustments = false
-    @Published var errorMessage: String?
-    @Published var showError = false
-    /// The outcome of the last Square sync retry, shown in an alert.
-    @Published var syncRetryMessage: String?
-    var showSyncRetryMessage: Bool {
-        get { syncRetryMessage != nil }
-        set { if !newValue { syncRetryMessage = nil } }
-    }
+final class StoreMovementsViewModel: ObservableObject {
+    /// The last 30 days, grouped.
+    @Published private(set) var rows: [StoreMovements.Row] = []
+    @Published private(set) var isLoading = false
+    /// What couldn't load; what did stays on screen.
+    @Published private(set) var failure: String?
+    @Published private(set) var retrying: String?
+    @Published var retryMessage: String?
+    private(set) var products: [String: Product] = [:]
 
-    private let apiClient = APIClient.shared
+    private var locationId: String?
+    private var receivings: [InventoryReceiving]?
+    private var adjustments: [InventoryAdjustment]?
 
-    // MARK: - Square Sync Retry (owner only)
-
-    func retrySync(receiving: InventoryReceiving, locationId: String) async {
-        syncRetryMessage = await SquareSyncRetry.run(.retrySquareSync(receivingId: receiving.id))
-        await loadReceivings(locationId: locationId)
-    }
-
-    func retrySync(adjustment: InventoryAdjustment, locationId: String) async {
-        syncRetryMessage = await SquareSyncRetry.run(.retryAdjustmentSquareSync(adjustmentId: adjustment.id))
-        await loadAdjustments(locationId: locationId)
-    }
-    
-    var combinedActivity: [GlobalActivityItem] {
-        var items: [GlobalActivityItem] = []
-        
-        for r in receivings {
-            items.append(GlobalActivityItem(
-                id: "recv-\(r.id)",
-                productName: r.product?.displayName ?? "Unknown Product",
-                title: "Recibido \(r.quantity) uds",
-                subtitle: r.supplier?.name ?? r.invoiceNumber ?? "",
-                date: r.receivedAt,
-                quantity: r.quantity,
-                icon: "arrow.down.circle.fill",
-                iconColor: .blue
-            ))
+    func load(locationId: String) async {
+        if self.locationId != locationId {
+            self.locationId = locationId
+            (receivings, adjustments, rows, failure) = (nil, nil, [], nil)
         }
-
-        for a in adjustments {
-            items.append(GlobalActivityItem(
-                id: "adj-\(a.id)",
-                productName: a.product?.displayName ?? "Unknown Product",
-                title: a.type.displayName,
-                subtitle: a.reason ?? a.notes ?? "",
-                date: a.adjustedAt,
-                quantity: a.quantity,
-                icon: a.type.icon,
-                iconColor: StockChange(quantity: a.quantity).tone.color
-            ))
-        }
-        
-        return items.sorted { $0.date > $1.date }
-    }
-    
-    func loadAll(locationId: String) async {
         isLoading = true
-        defer { isLoading = false }
-        
-        async let r: () = loadReceivings(locationId: locationId)
-        async let a: () = loadAdjustments(locationId: locationId)
-        _ = await (r, a)
-    }
-    
-    private func loadReceivings(locationId: String) async {
-        isLoadingReceivings = true
-        defer { isLoadingReceivings = false }
-        
-        do {
-            let response: ReceivingListResponse = try await apiClient.request(
-                endpoint: .listReceivingsByLocation(locationId: locationId)
-            )
-            receivings = response.data
-        } catch is CancellationError {
-            return
-        } catch let error as NetworkError {
-            if error.errorDescription?.lowercased().contains("cancel") != true {
-                errorMessage = error.errorDescription
-                showError = true
-            }
-        } catch {
-            if !error.localizedDescription.lowercased().contains("cancel") {
-                errorMessage = "Failed to load receivings"
-                showError = true
-            }
-        }
+        async let receivings = all { (page: ReceivingListResponse) in (page.data, page.nextCursor) } from: { .listReceivingsByLocation(locationId: locationId) }
+        async let adjustments = all { (page: AdjustmentListResponse) in (page.data, page.nextCursor) } from: { .adjustmentsByLocation(locationId: locationId) }
+        let (newReceivings, newAdjustments) = await (receivings, adjustments)
+        // The store changed while this loaded: that load shows its own.
+        guard self.locationId == locationId else { return }
+        isLoading = false
+        guard !Task.isCancelled else { return }
+        if let newReceivings { self.receivings = newReceivings }
+        if let newAdjustments { self.adjustments = newAdjustments }
+        failure = MovementList(receivings: newReceivings.map { _ in [] }, adjustments: newAdjustments.map { _ in [] }).failure
+        show()
     }
 
-    private func loadAdjustments(locationId: String) async {
-        isLoadingAdjustments = true
-        defer { isLoadingAdjustments = false }
+    func retry(_ entry: StoreMovements.Entry) async {
+        guard retrying == nil, let locationId else { return }
+        retrying = entry.id
+        retryMessage = await SquareSyncRetry.run(entry.kind == .receiving ? .retrySquareSync(receivingId: entry.id) : .retryAdjustmentSquareSync(adjustmentId: entry.id))
+        // The store changed meanwhile: the list is already the other one's.
+        if self.locationId == locationId { await load(locationId: locationId) }
+        retrying = nil
+    }
 
-        do {
-            let response: AdjustmentListResponse = try await apiClient.request(
-                endpoint: .adjustmentsByLocation(locationId: locationId)
-            )
-            adjustments = response.data
-        } catch is CancellationError {
-            return
-        } catch let error as NetworkError {
-            if error.errorDescription?.lowercased().contains("cancel") != true {
-                errorMessage = error.errorDescription
-                showError = true
-            }
-        } catch {
-            if !error.localizedDescription.lowercased().contains("cancel") {
-                errorMessage = "Failed to load adjustments"
-                showError = true
-            }
-        }
+    /// Every page of the last 30 days; nil if one fails.
+    private func all<Page: Decodable, Item>(_ read: (Page) -> ([Item], String?), from endpoint: () -> APIEndpoint) async -> [Item]? {
+        var items: [Item] = [], cursor: String?
+        repeat {
+            var query = ["limit": "500", "startDate": LocalDay.string(from: StoreMovements.Period.month.start())]
+            query["cursor"] = cursor
+            guard let page: Page = try? await APIClient.shared.request(endpoint: endpoint(), queryParams: query) else { return nil }
+            let (data, next) = read(page)
+            items += data
+            cursor = next
+        } while cursor != nil
+        return items
+    }
+
+    private func show() {
+        let receivings = receivings ?? [], adjustments = adjustments ?? []
+        products = Dictionary((receivings.compactMap(\.product) + adjustments.compactMap(\.product)).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        rows = StoreMovements.rows(receivings.map {
+            .init(id: $0.id, productId: $0.productId, productName: $0.product?.displayName ?? "Producto desconocido", kind: .receiving, quantity: $0.quantity,
+                  date: $0.receivedAt, supplier: $0.supplier?.name, person: $0.receivedByName, note: $0.invoiceNumber.map { "Factura \($0)" },
+                  unitCost: $0.unitCost, totalCost: $0.totalCost, squareFailed: SquareSync.failed(synced: $0.squareSynced, error: $0.squareSyncError))
+        } + adjustments.map {
+            .init(id: $0.id, productId: $0.productId, productName: $0.product?.displayName ?? "Producto desconocido", kind: .adjustment($0.type), quantity: $0.quantity,
+                  date: $0.adjustedAt, person: $0.adjustedByName, note: $0.type.note(reason: $0.reason, notes: $0.notes), destination: $0.type.destination(reason: $0.reason),
+                  unitCost: $0.unitCost, totalCost: $0.totalCost, squareFailed: SquareSync.failed(synced: $0.squareSynced, error: $0.squareSyncError))
+        })
     }
 }
-
-// MARK: - Preview
 
 #Preview {
     NavigationStack {

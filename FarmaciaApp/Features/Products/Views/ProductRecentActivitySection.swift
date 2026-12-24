@@ -7,6 +7,8 @@ struct ProductRecentActivitySection<Activity: View>: View {
     let locationName: String?
     let items: [ProductActivityItem]
     let isLoading: Bool
+    /// Nothing yet, or what couldn't load.
+    let message: String?
     /// Where "Ver toda la actividad" leads.
     @ViewBuilder let activity: () -> Activity
 
@@ -34,8 +36,8 @@ struct ProductRecentActivitySection<Activity: View>: View {
                 .frame(height: DS.Spacing.l)
             }
 
-            if visible.isEmpty {
-                Text(isLoading ? "Cargando movimientos…" : "Sin movimientos aún")
+            if let text = isLoading && visible.isEmpty ? "Cargando movimientos…" : message {
+                Text(text)
                     .font(.subheadline)
                     .foregroundStyle(Color.ds.muted)
             }

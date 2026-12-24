@@ -75,6 +75,8 @@ struct InventoryReceiving: Codable, Identifiable {
     let manufacturingDate: Date?
     let notes: String?
     let receivedBy: String?
+    /// Only in the lists.
+    var receivedByName: String? = nil
     let receivedAt: Date
     let squareSynced: Bool?
     let squareSyncedAt: Date?
@@ -153,6 +155,8 @@ struct ReceivingGetResponse: Decodable {
 
 struct ReceivingListResponse: Decodable {
     let success: Bool
+    /// By store: where the next page starts; nil on the last.
+    let nextCursor: String?
     let count: Int
     let data: [InventoryReceiving]
 }
