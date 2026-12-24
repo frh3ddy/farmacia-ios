@@ -56,7 +56,7 @@ struct InventoryHubView: View {
 
     private var tiles: some View {
         VStack(spacing: DS.Space.s4) {
-            Button { scanEntry = .recibir } label: { tile("Recibir", "Escanea lo que llegó", "barcode.viewfinder") }
+            Button { scanEntry = .recibir } label: { tile("Recibir", "Escanea lo que llegó", "barcode.viewfinder", isWide: true) }
             HStack(spacing: DS.Space.s4) {
                 Button { scanEntry = .conteo } label: { tile("Contar", "Escanea y cuenta", "checklist") }
                 NavigationLink { AdjustPickerView() } label: { tile("Ajustar o merma", "Vencido, dañado", "plus.forwardslash.minus") }
@@ -70,16 +70,20 @@ struct InventoryHubView: View {
         .padding(.top, DS.Space.s4)
     }
 
-    private func tile(_ title: String, _ hint: String, _ icon: String) -> some View {
-        VStack(alignment: .leading, spacing: DS.Space.s1) {
+    /// `isWide`: the full-width one, with its icon beside the text so it takes one line's height.
+    private func tile(_ title: String, _ hint: String, _ icon: String, isWide: Bool = false) -> some View {
+        let layout = isWide ? AnyLayout(HStackLayout(spacing: DS.Space.s4))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Space.s3))
+        return layout {
             Image(systemName: icon)
                 .font(.footnote.weight(.semibold))
                 .frame(width: 30, height: 30)
                 .background(Color.ds.paper, in: .rect(cornerRadius: DS.Radius.chip))
-                .padding(.bottom, DS.Space.s2)
                 .accessibilityHidden(true)
-            Text(title).font(.subheadline.weight(.semibold))
-            Text(hint).font(.caption).foregroundStyle(Color.ds.muted)
+            VStack(alignment: .leading, spacing: DS.Space.s1) {
+                Text(title).font(.subheadline.weight(.semibold))
+                Text(hint).font(.caption).foregroundStyle(Color.ds.muted)
+            }
         }
         .foregroundStyle(Color.ds.ink)
         .multilineTextAlignment(.leading)
