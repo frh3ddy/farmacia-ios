@@ -66,7 +66,7 @@ struct EditPriceView: View {
                     if canSave, let newPrice {
                         resultCard(newPrice)
                     }
-                    Text(PriceEditing.scopeNote(allLocations: applyToAllLocations, syncToSquare: true,
+                    Text(PriceEditing.scopeNote(allLocations: applyToAllLocations,
                                                 inSquare: product.hasSquareSync == true,
                                                 storeName: authManager.currentLocation?.name ?? "esta sucursal",
                                                 isOwner: authManager.isOwner))

@@ -721,7 +721,7 @@ struct ReceiveInventoryFormView: View {
     @ViewBuilder private var priceFootnote: some View {
         if updateSellingPrice {
             footnote("Con un margen elegido, el precio sigue al costo; escribe un precio para fijarlo. "
-                     + PriceEditing.scopeNote(allLocations: priceAtAllLocations, syncToSquare: true,
+                     + PriceEditing.scopeNote(allLocations: priceAtAllLocations,
                                               inSquare: product.hasSquareSync == true,
                                               storeName: authManager.currentLocation?.name ?? "esta sucursal",
                                               isOwner: authManager.isOwner))
