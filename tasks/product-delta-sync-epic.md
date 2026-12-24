@@ -54,3 +54,4 @@ Every time the Productos tab opened, the app walked the whole catalog 50 product
 - [ ] **Server bug, reported to OPS 2026-12-23:** `GET /products/sync` orders the stamp as text, so a walk crossing stamps of different lengths skips products (19 of 3,399 locally). Phones heal with the weekly download once it's deployed.
 - [ ] The cache edge cases ran in a throwaway package (10 tests, real SwiftData files); the app has no test target to keep them in.
 - [ ] Save a first walk page by page, so an interrupted one resumes instead of starting over.
+- **Server fixes live (2026-12-24, reported by farmacia-ops):** 925ce03 (lot expiry endpoint) and 2a7d5f8 (sync order) are deployed. Production had 2 products a full download skipped ("Rosuvastatina 20 mg 30 Tab", "Silk air uva"). No forced repair needed: this version's per-store catalogs start empty, so each phone does a full download per store on first open.
