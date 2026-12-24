@@ -8,7 +8,7 @@ struct StoreMonthResultTests {
     /// The board's November in Oriente. `profit`: the blocks only owner and accountant get.
     private func report(sales: String = "185200", cogs: String = "120380", gross: String? = "64820", yastas: String = "1850",
                         merma: String = "1320", expensesTotal: String = "20045.17", net: String = "46624.83",
-                        profit: Bool = true) throws -> DashboardReport {
+                        profit: Bool = true, topMerma: String? = nil) throws -> DashboardReport {
         let cost = gross.map { #","totalCOGS":"\#(cogs)","grossProfit":"\#($0)""# } ?? ""
         let owner = profit ? """
             ,"operatingExpenses":{"total":"\(expensesTotal)","byType":[],"shrinkage":"\(merma)"},
@@ -17,7 +17,7 @@ struct StoreMonthResultTests {
         let json = """
             {"period":{},"sales":{"totalRevenue":"\(sales)","totalUnitsSold":10,"totalSales":5\(cost)},
             "inventory":{"totalUnits":1,"totalProducts":1},"adjustments":{"totalAdjustments":0},
-            "receivings":{"totalReceivings":0,"totalQuantity":0}\(owner)}
+            "receivings":{"totalReceivings":0,"totalQuantity":0}\(topMerma.map { #","shrinkage":"\#($0)""# } ?? "")\(owner)}
             """
         return try JSONDecoder().decode(DashboardReport.self, from: Data(json.utf8))
     }
@@ -41,6 +41,13 @@ struct StoreMonthResultTests {
         let result = StoreMonthResult(try report(profit: false))
         #expect(result.leaves == nil && result.perHundred == nil)
         #expect(result.rows.map(\.label) == ["Ventas", "Ganancia en mercancía"])
+    }
+
+    @Test("given a manager and a server that sends merma apart, should show the owner's figure")
+    func managerMerma() throws {
+        let rows = StoreMonthResult(try report(profit: false, topMerma: "1320")).rows
+        #expect(rows.map(\.label) == ["Ventas", "Ganancia en mercancía", "Merma"])
+        #expect(rows[2] == .init(label: "Merma", amount: "−$1,320", percent: "1%", tone: .critical))
     }
 
     @Test("given a cashier, whose report has no costs, should show only sales")

@@ -23,5 +23,14 @@ Board: `docs/design/boards/Inicio.dc.html`. Screen: `DashboardView`. Part of S32
 ## Open
 - [ ] Which cards the cashier and the accountant keep. Ask Fredy with design's proposal.
 - [ ] Resultados, Valuacion and Configurar have no board in our copy (asked design).
-- [ ] The manager's merma: the server sends the net figure only with the expenses (asked ops, 2026-12-24).
-- [ ] Money expired and expiring within 90 days: a server total, or added up from the lots (asked ops).
+- [x] The manager's merma: top-level `shrinkage` on the dashboard (ops, local only, not on production yet).
+- [x] Money expired and expiring within 90 days: added up from `/inventory/aging/expiring?withinDays=90` (`StockValueSummary`).
+
+## Design's answers (2026-12-24)
+
+- Not on the board, ours to define: a loss, no sales yet, loading, failures, how old offline data is.
+- "o más" in the unpaid note: only when an expense has no amount yet. Nothing unpaid: no note.
+- An expired or expiring lot can also be in "Más de 90 días en estante"; nothing is subtracted from the total.
+- "Este mes": Recepciones, Merma, Horas pico. Configurar disappears at 4 of 4.
+- Resultados draws a manager's view (goods only). Fredy's decision stands: on Inicio the manager doesn't get expenses or net profit.
+- Boards now in the repo: Configurar, HorasPico, Recepciones, Resultados, ResultadosDetalle, Valuacion.

@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<title>Resultados · detalle</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{opacity:.8}
+.tnum{font-variant-numeric:tabular-nums}
+.num{font-family:'Geist Mono',ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+.cap{font-size:11px;line-height:1.1;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.card{background:var(--card);border-radius:12px;box-shadow:0 0 0 .5px var(--line)}
+.scroll::-webkit-scrollbar{display:none}
+.scroll>*{flex-shrink:0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.seg{flex:1;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:600}
+.note{padding:8px 10px;border-radius:10px;font-size:11.5px;line-height:1.45;display:flex;gap:7px;align-items:flex-start}
+.ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
+</helmet>
+<div style="{{themeVars}}; width: 402px; height: 874px; overflow: hidden; position: relative; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font-family: -apple-system, 'SF Pro Text', BlinkMacSystemFont, 'Instrument Sans', 'Helvetica Neue', system-ui, sans-serif; -webkit-font-smoothing: antialiased">
+
+<div style="flex: none; padding: 54px 12px 4px 8px; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 4px">
+<a href="Resultados.dc.html" aria-label="Volver a Resultados" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">
+<span style="width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; background: var(--card); border-radius: 999px; box-shadow: 0 0 0 .5px var(--line); color: var(--ink)">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></span></a>
+<span style="text-align: center; font-size: 12px; color: var(--muted)">{{where}}</span><span></span>
+</div>
+
+<div class="scroll" style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 0 16px 120px; display: flex; flex-direction: column">
+<h1 style="margin: 0; font-size: 26px; line-height: 1.1; font-weight: 700; letter-spacing: -0.035em">{{title}}</h1>
+<p style="margin: 4px 0 0; font-size: 12px; line-height: 1.4; color: var(--muted)">{{lede}}</p>
+
+<!-- Blocked for this role -->
+<sc-if value="{{blocked}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="margin-top: 14px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 14px; font-weight: 650">{{blockedTitle}}</span>
+<span style="font-size: 12.5px; line-height: 1.45; color: var(--ink2)">{{blockedText}}</span>
+</div>
+</sc-if>
+
+<sc-if value="{{open}}" hint-placeholder-val="{{ true }}">
+<!-- The line, same number as in Resultados -->
+<div class="card" style="margin-top: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px">
+<span class="cap">{{totalCap}}</span>
+<span class="num" style="{{totalStyle}}; font-size: 26px; font-weight: 600; letter-spacing: -0.02em">{{totalVal}}</span>
+<span style="font-size: 11.5px; line-height: 1.45; color: var(--muted)">{{totalSub}}</span>
+</div>
+
+<div style="margin-top: 12px; padding: 3px; border-radius: 10px; background: var(--line2); display: flex; gap: 3px" role="tablist">
+<sc-for list="{{tabs}}" as="v" hint-placeholder-count="2"><button role="tab" aria-selected="{{v.on}}" onClick="{{v.pick}}" class="seg" style="{{v.style}}">{{v.label}}</button></sc-for>
+</div>
+
+<!-- Sort (margin by product) -->
+<sc-if value="{{hasSort}}" hint-placeholder-val="{{ false }}">
+<div style="margin-top: 8px; display: flex; gap: 6px">
+<sc-for list="{{sorts}}" as="o" hint-placeholder-count="2"><button onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="{{o.style}}; height: 30px; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 600">{{o.label}}</button></sc-for>
+</div>
+</sc-if>
+
+<!-- Trend (daily margin) -->
+<sc-if value="{{hasTrend}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="margin-top: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+<span style="display: flex; align-items: baseline; gap: 8px"><span style="flex: 1; font-size: 13px; font-weight: 650">Margen de cada día</span><span class="num" style="font-size: 11px; color: var(--muted)">{{trendRange}}</span></span>
+<span style="height: 96px; display: flex; align-items: flex-end; gap: 3px; border-bottom: .5px solid var(--line)">
+<sc-for list="{{trend}}" as="d" hint-placeholder-count="23"><span title="{{d.tip}}" style="{{d.style}}; flex: 1; border-radius: 3px 3px 0 0"></span></sc-for>
+</span>
+<span style="display: flex; justify-content: space-between; font-size: 11px; color: var(--muted)"><span>1 nov</span><span>23 nov</span></span>
+<span style="font-size: 11.5px; line-height: 1.45; color: var(--ink2)">{{trendText}}</span>
+</div>
+</sc-if>
+
+<!-- Rows -->
+<span class="cap" style="padding: 16px 4px 7px">{{listCap}}</span>
+<div class="card" style="display: flex; flex-direction: column">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="7">
+<a href="{{r.href}}" style="{{r.rowStyle}}; padding: 10px 12px; display: flex; flex-direction: column; gap: 5px; text-decoration: none">
+<span style="width: 100%; display: flex; align-items: baseline; gap: 8px; min-width: 0"><span class="ell" style="{{r.labelStyle}}; flex: 1; min-width: 0; font-size: 13px">{{r.label}}</span><span class="num" style="{{r.valStyle}}; font-size: 13px">{{r.val}}</span></span>
+<sc-if value="{{r.hasBar}}" hint-placeholder-val="{{ true }}"><span style="width: 100%; height: 4px; border-radius: 999px; background: var(--line2); overflow: hidden"><span style="{{r.bar}}; display: block; height: 100%; border-radius: 999px"></span></span></sc-if>
+<span style="width: 100%; display: flex; gap: 8px; font-size: 11px; line-height: 1.4; color: var(--muted)"><span style="flex: 1">{{r.sub}}</span><span class="tnum" style="{{r.tagStyle}}">{{r.tag}}</span></span>
+</a>
+</sc-for>
+<sc-if value="{{hasMore}}" hint-placeholder-val="{{ true }}">
+<span style="border-top: .5px solid var(--line2); padding: 10px 12px; display: flex; gap: 8px; font-size: 12px; color: var(--muted)"><span style="flex: 1">{{moreLabel}}</span><span class="num">{{moreVal}}</span></span>
+</sc-if>
+</div>
+
+<!-- Second block (recovered stock) -->
+<sc-if value="{{hasRows2}}" hint-placeholder-val="{{ false }}">
+<span class="cap" style="padding: 16px 4px 7px">{{list2Cap}}</span>
+<div class="card" style="display: flex; flex-direction: column">
+<sc-for list="{{rows2}}" as="r" hint-placeholder-count="2">
+<span style="{{r.rowStyle}}; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px">
+<span style="display: flex; align-items: baseline; gap: 8px"><span style="flex: 1; font-size: 13px; color: var(--ink2)">{{r.label}}</span><span class="num" style="font-size: 13px; color: var(--ok)">{{r.val}}</span></span>
+<span style="font-size: 11px; color: var(--muted)">{{r.sub}}</span>
+</span>
+</sc-for>
+</div>
+</sc-if>
+
+<!-- Adds up to the line in Resultados -->
+<div class="note" style="margin-top: 12px; background: color-mix(in oklab, var(--ok) 8%, var(--card)); box-shadow: inset 0 0 0 .5px color-mix(in oklab, var(--ok) 25%, var(--line)); color: var(--ink2)">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px"><path d="M5 12l5 5L20 7"></path></svg>
+<span>{{sumText}}</span>
+</div>
+
+<sc-if value="{{hasNote}}" hint-placeholder-val="{{ true }}">
+<p style="margin: 10px 4px 0; font-size: 11px; line-height: 1.45; color: var(--muted)">{{noteText}}</p>
+</sc-if>
+<sc-if value="{{hasLink}}" hint-placeholder-val="{{ false }}">
+<a href="{{linkHref}}" style="margin: 10px 4px 0; font-size: 12px; font-weight: 600; color: var(--sel); text-decoration: none">{{linkText}}</a>
+</sc-if>
+</sc-if>
+</div>
+
+
+<!-- Tab bar (dueño y encargado): on every tab root and pushed screen, never on sheets -->
+<div style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; padding: 0 16px 26px">
+<nav aria-label="Principal" style="height: 54px; border-radius: 20px; background: var(--glass); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.18), inset 0 0 0 0.5px rgba(0, 0, 0, 0.07); display: grid; {{tabCols}}">
+<a href="Inicio.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 20V12M10 20V5M15 20v-9M20 20V8"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Inicio</span></a>
+<a href="Productos.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"></path><path d="M3 8v8l9 5 9-5V8"></path><path d="M12 13v8"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Productos</span></a>
+<sc-if value="{{tabInv}}" hint-placeholder-val="{{ true }}">
+<a href="Inventario.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"></path><path d="M18 15v6M15 18h6"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Inventario</span></a>
+</sc-if>
+<a href="Alertas.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9.5 17h-19z"></path><path d="M12 10v4M12 17h.01"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Alertas</span></a>
+<a href="Mas.dc.html" aria-current="page" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--ink)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg>
+<span style="font-size: 11px; font-weight: 650">Más</span></a>
+</nav>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["piedra","nieve","noche"],"default":"piedra"},"linea":{"editor":"enum","options":["ventas y costo","ganancia en mercancía","merma","gastos"],"default":"ventas y costo"},"rol":{"editor":"enum","options":["dueño","encargado","contador"],"default":"dueño"},"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { tab: 0, sort: 'mas' };
+  }
+  renderVals() { return Object.assign(this.renderBase(), this.tabVals()); }
+
+  // Tab bar: five tabs for dueño and encargado; cajero and contador don't get Inventario.
+  tabVals() {
+    var r = this.props.rol, noInv = r === 'cajero' || r === 'contador' || r === 'empleado';
+    return { tabInv: !noInv, tabCols: 'grid-template-columns: repeat(' + (noInv ? 4 : 5) + ', minmax(0, 1fr))' };
+  }
+  renderBase() {
+    var THEMES = {
+      piedra: { paper:'#eff0f2', card:'#ffffff', ink:'#101114', ink2:'#33363b', muted:'#6e7178', faint:'#9c9fa6', line:'#dfe0e3', line2:'#ecedef', ok:'#1a7a52', low:'#9a5f06', out:'#b02a17', sel:'#0a64d8', selInk:'#ffffff' },
+      nieve:  { paper:'#f4f3f0', card:'#ffffff', ink:'#17181a', ink2:'#3a3c3f', muted:'#74736f', faint:'#a3a19b', line:'#e3e1db', line2:'#eeede8', ok:'#22694b', low:'#9a5f06', out:'#ac2f1c', sel:'#17181a', selInk:'#ffffff' },
+      noche:  { paper:'#101113', card:'#1b1d20', ink:'#f2f3f4', ink2:'#d3d5d8', muted:'#96999f', faint:'#73767c', line:'#2c2f33', line2:'#232629', ok:'#57c297', low:'#e0a34a', out:'#ef7a63', sel:'#f2f3f4', selInk:'#101113' }
+    };
+    var t = THEMES[this.props.theme] || THEMES.piedra;
+    var themeVars = Object.keys(t).map(function (k) { return '--' + k + ':' + t[k]; }).join(';');
+    var self = this, s = this.state, P = this.props;
+    var linea = P.linea || 'ventas y costo', rol = P.rol || 'dueño';
+    function money(n) { var neg = n < 0; return (neg ? '−' : '') + '$' + Math.abs(Math.round(n)).toLocaleString('en-US'); }
+    function neg(n) { return '−' + money(n); }
+    function sum(a, i) { return a.reduce(function (x, r) { return x + r[i]; }, 0); }
+    function pct1(n, d) { return (Math.round(n / d * 1000) / 10).toFixed(1) + '%'; }
+
+    // Oriente · noviembre, through Mon 23 — the same month and store as Resultados (Ventas 185,200 · Costo 120,380 · Merma 1,320 · Gastos 18,725.17).
+    var LOW = 20; // Margen bajo of Oriente (Ajustes)
+    var CUSTOM = 640; // Unmatched custom amounts: in P&L revenue (sale.totalRevenue), not in /cogs (sale items only).
+    // GET /inventory/reports/cogs?groupByCategory=true — [name, revenue, cost]
+    var CATS = [
+      ['Medicamentos de patente', 88580, 58140],
+      ['Genéricos', 41380, 22760],
+      ['Antibióticos', 16240, 11370],
+      ['Bebés', 14980, 12640],
+      ['Higiene y cuidado personal', 11280, 8010],
+      ['Material de curación', 9860, 6020],
+      ['Sin categoría', 2240, 1440] // backend label 'Uncategorized' → app shows Sin categoría
+    ];
+    // Top products (cogs byProduct / profit-margin byProduct) — [name, category, units, revenue, cost]
+    var PRODS = [
+      ['Losartán 50 mg · 30 tab', 'Medicamentos de patente', 96, 7680, 4610],
+      ['Leche de fórmula etapa 1 · 800 g', 'Bebés', 14, 6580, 5920],
+      ['Pañales etapa 3 · 40 pzas', 'Bebés', 22, 6160, 5240],
+      ['Omeprazol 20 mg · 14 cáps', 'Genéricos', 148, 5920, 2370],
+      ['Metformina 850 mg · 30 tab', 'Genéricos', 120, 5400, 3240],
+      ['Amoxicilina 500 mg · 12 cáps', 'Antibióticos', 84, 5040, 3530],
+      ['Paracetamol 500 mg · 20 tab', 'Genéricos', 312, 4680, 1560],
+      ['Naproxeno 550 mg · 20 tab', 'Genéricos', 130, 3900, 1290]
+    ];
+    var REV = sum(CATS, 1), COST = sum(CATS, 2); // 184,560 · 120,380
+    var NET = REV + CUSTOM; // 185,200 = Ventas in Resultados
+    var MORE_N = 318;
+    // GET /inventory/reports/adjustment-impact, by type split into losses and recoveries (needs ops item 16).
+    var LOSS = [['Vencido', 820, 14], ['Conteo: había menos', 420, 9], ['Dañado', 310, 6], ['Otro', 130, 2]];
+    var REC = [['Encontrado', 150, 3], ['Conteo: había más', 210, 5]];
+    var LOSS_P = [['Amoxicilina susp. 250 mg/5 ml', 'Vencido', 3, 282], ['Ketorolaco 10 mg · 10 tab', 'Vencido', 6, 204], ['Termómetro digital', 'Dañado', 2, 196], ['Ibuprofeno 400 mg · 10 tab', 'Conteo: había menos', 12, 168], ['Gasas estériles 10×10 · 10 pzas', 'Dañado', 8, 114]];
+    var LOSS_T = sum(LOSS, 1), REC_T = sum(REC, 1), MERMA = LOSS_T - REC_T; // 1,680 − 360 = 1,320
+    // GET /inventory/expenses/summary?includeMonthly=true (by the month each expense covers, ops D8)
+    var EXP = [['Nómina', 8736.17, 3], ['Renta', 8500, 1], ['Luz, agua, internet', 599, 1], ['Mantenimiento', 650, 1], ['Insumos', 240, 1]];
+    var EXP_T = sum(EXP, 1); // 18,725.17 — the Gastos list for November (payroll 26 oct–1 nov counts 1 of 7 days)
+    // Paid and recorded only. The CFE bill for sep–oct (due 25 nov) is unpaid: it shows as pending in those months.
+    var MONTHS = [['Agosto', 27860], ['Septiembre', 28410], ['Octubre', 27719], ['Noviembre', EXP_T]];
+    var MONTH_TAG = { Noviembre: 'En curso · falta pagar $5,621.63', Octubre: 'Mes cerrado · falta pagar la luz (~$736.89)', Septiembre: 'Mes cerrado · falta pagar la luz (~$713.11)' };
+    // profit-margin dailyTrends, margin % by business day, 1–23 nov
+    var DAYS = [35.1, 34.2, 36.0, 34.8, 33.9, 35.5, 34.0, 33.2, 35.8, 34.6, 35.0, 34.1, 36.2, 34.9, 33.7, 35.3, 34.4, 34.8, 35.6, 33.8, 34.7, 35.2, 34.5];
+
+    var tabsFor = { 'ventas y costo': ['Por categoría', 'Por producto'], 'ganancia en mercancía': ['Por producto', 'Por día'], 'merma': ['Por tipo', 'Por producto'], 'gastos': ['Por tipo', 'Por mes'] }[linea];
+    var tab = s.tab > 1 ? 0 : s.tab;
+    function rowStyle(i) { return i ? 'border-top: .5px solid var(--line2)' : 'border-top: 0'; }
+    function r(i, label, val, sub, tag, barPct, tone, opts) {
+      opts = opts || {};
+      return { label: label, val: val, sub: sub, tag: tag || '', href: opts.href || '#', rowStyle: rowStyle(i),
+        labelStyle: opts.bold ? 'font-weight: 650' : 'color: var(--ink)', valStyle: opts.valStyle || '',
+        tagStyle: opts.tagStyle || '', hasBar: barPct != null, bar: 'width: ' + Math.max(2, Math.min(100, barPct || 0)) + '%; background: var(--' + (tone || 'ink2') + ')' };
+    }
+
+    var out = { title: '', lede: '', totalCap: '', totalVal: '', totalSub: '', totalStyle: '', listCap: '', rows: [], hasMore: false, moreLabel: '', moreVal: '',
+      hasRows2: false, list2Cap: '', rows2: [], sumText: '', hasNote: false, noteText: '', hasLink: false, linkHref: '#', linkText: '',
+      hasSort: false, sorts: [], hasTrend: false, trend: [], trendRange: '', trendText: '', blocked: false, blockedTitle: '', blockedText: '' };
+
+    if (linea === 'ventas y costo') {
+      out.title = 'Ventas y costo';
+      out.lede = 'Qué se vendió y cuánto costó la mercancía que salió.';
+      out.totalCap = 'Ventas · costo de lo vendido';
+      out.totalVal = money(rol === 'encargado' ? REV : NET) + ' · ' + neg(COST);
+      out.totalSub = 'Ventas menos devoluciones. El costo es el de los lotes que salieron en cada venta.';
+      if (tab === 0) {
+        out.listCap = 'Por categoría · de más a menos venta';
+        out.rows = CATS.map(function (c, i) {
+          var m = (c[1] - c[2]) / c[1] * 100;
+          return r(i, c[0], money(c[1]), 'Costo ' + money(c[2]), 'margen ' + Math.round(m) + '%', c[1] / CATS[0][1] * 100, 'ink2', { tagStyle: m < LOW ? 'color: var(--out); font-weight: 600' : '' });
+        });
+      } else {
+        out.listCap = 'Productos que más vendieron';
+        out.rows = PRODS.map(function (p, i) {
+          var m = (p[3] - p[4]) / p[3] * 100;
+          return r(i, p[0], money(p[3]), p[2] + ' uds · costo ' + money(p[4]), 'margen ' + Math.round(m) + '%', p[3] / PRODS[0][3] * 100, 'ink2', { href: 'Productos.dc.html', tagStyle: m < LOW ? 'color: var(--out); font-weight: 600' : '' });
+        });
+        out.hasMore = true; out.moreLabel = 'y ' + MORE_N + ' productos más'; out.moreVal = money(REV - sum(PRODS, 3));
+      }
+      out.sumText = rol === 'encargado' ? 'Las categorías suman ' + money(REV) + ' de ventas y ' + money(COST) + ' de costo, igual que en Resultados.' : 'Productos ' + money(REV) + ' + montos sin producto ' + money(CUSTOM) + ' = ' + money(NET) + ', las Ventas de Resultados. El costo suma ' + money(COST) + ', igual que allá.';
+      out.hasNote = rol !== 'encargado';
+      out.noteText = 'Montos sin producto: cobros en Square sin artículo del catálogo. Cuentan como venta pero todavía no tienen costo; al asignarles un producto toman el costo de sus lotes.';
+    }
+
+    if (linea === 'ganancia en mercancía') {
+      var gross = REV - COST;
+      out.title = 'Ganancia en mercancía';
+      out.lede = 'Lo que se vendió menos lo que costó, producto por producto.';
+      out.totalCap = 'Ganancia en productos · margen';
+      out.totalVal = money(gross) + ' · ' + pct1(gross, REV);
+      out.totalSub = rol === 'encargado' ? 'Ventas de productos ' + money(REV) + ' − costo ' + money(COST) + ', como en Resultados.' : 'Sin los ' + money(CUSTOM) + ' de montos sin producto. Con ellos es ' + money(NET - COST) + ' (' + pct1(NET - COST, NET) + '), como en Resultados.';
+      if (tab === 0) {
+        out.hasSort = true;
+        out.sorts = [['mas', 'Dejan más'], ['bajo', 'Menor margen']].map(function (o) {
+          var on = s.sort === o[0];
+          return { label: o[1], on: on, style: on ? 'background: var(--ink); color: var(--card)' : 'background: var(--card); color: var(--ink2); box-shadow: inset 0 0 0 .5px var(--line)', pick: function () { self.setState({ sort: o[0] }); } };
+        });
+        var list = PRODS.map(function (p) { return { p: p, g: p[3] - p[4], m: (p[3] - p[4]) / p[3] * 100 }; });
+        list.sort(s.sort === 'bajo' ? function (a, b) { return a.m - b.m; } : function (a, b) { return b.g - a.g; });
+        var maxG = Math.max.apply(null, list.map(function (x) { return x.g; }));
+        out.listCap = s.sort === 'bajo' ? 'Menor margen primero · en rojo, debajo de ' + LOW + '%' : 'Los que más ganancia dejan';
+        out.rows = list.map(function (x, i) {
+          var low = x.m < LOW;
+          return r(i, x.p[0], money(x.g), x.p[2] + ' uds · vendido ' + money(x.p[3]), 'margen ' + Math.round(x.m) + '%', x.g / maxG * 100, low ? 'out' : 'ok', { href: 'Productos.dc.html', tagStyle: low ? 'color: var(--out); font-weight: 600' : '' });
+        });
+        out.hasMore = true; out.moreLabel = 'y ' + MORE_N + ' productos más'; out.moreVal = money(gross - list.reduce(function (a, x) { return a + x.g; }, 0));
+        out.hasLink = true; out.linkHref = 'Alertas.dc.html'; out.linkText = 'Ver todos los de margen bajo en Alertas ›';
+        out.sumText = 'La ganancia de todos los productos suma ' + money(gross) + ' = ventas de productos ' + money(REV) + ' − costo ' + money(COST) + '.';
+      } else {
+        out.hasTrend = true;
+        var lo = Math.min.apply(null, DAYS), hi = Math.max.apply(null, DAYS);
+        out.trendRange = lo.toFixed(1) + '% a ' + hi.toFixed(1) + '%';
+        out.trend = DAYS.map(function (d, i) { return { tip: (i + 1) + ' nov · ' + d.toFixed(1) + '%', style: 'height: ' + Math.round((d - 30) / (hi - 30) * 100) + '%; background: ' + (d < 34 ? 'var(--low)' : 'var(--ink2)') }; });
+        out.trendText = 'Las barras empiezan en 30% para que se vea la diferencia entre días. En ámbar, los días bajo 34%.';
+        out.listCap = 'Días con menor margen';
+        var idx = DAYS.map(function (d, i) { return [d, i]; }).sort(function (a, b) { return a[0] - b[0]; }).slice(0, 3);
+        out.rows = idx.map(function (x, i) { return r(i, ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][(x[1] + 0) % 7] + ' ' + (x[1] + 1) + ' de noviembre', x[0].toFixed(1) + '%', 'Margen de las ventas de ese día', '', null, null); });
+        out.sumText = 'Cada día cuenta las ventas de ese día y las devoluciones del día en que regresaron, igual que el total del mes.';
+      }
+    }
+
+    if (linea === 'merma') {
+      out.title = 'Merma';
+      out.lede = 'Lo que se perdió (vencido, dañado, faltantes) menos lo que apareció después.';
+      if (rol === 'contador') {
+        out.blocked = true;
+        out.blockedTitle = 'El detalle lo ven dueño y encargado';
+        out.blockedText = 'Como contador ves el total de la merma en Resultados (' + neg(MERMA) + ' en Oriente). El desglose por tipo y producto lo ven el dueño y los encargados.';
+      }
+      out.totalCap = 'Merma de Oriente';
+      out.totalVal = neg(MERMA);
+      out.totalStyle = 'color: var(--out)';
+      out.totalSub = 'Pérdidas ' + money(LOSS_T) + ' − recuperado ' + money(REC_T) + '. Es ' + pct1(MERMA, NET) + ' de lo que vendió.';
+      if (tab === 0) {
+        out.listCap = 'Pérdidas por tipo';
+        out.rows = LOSS.map(function (x, i) { return r(i, x[0], neg(x[1]), x[2] + ' movimientos', pct1(x[1], LOSS_T), x[1] / LOSS[0][1] * 100, 'out', { href: 'MovTienda.dc.html' }); });
+        out.hasRows2 = true; out.list2Cap = 'Recuperado · resta a la merma';
+        out.rows2 = REC.map(function (x, i) { return { label: x[0], val: '+' + money(x[1]), sub: x[2] + ' movimientos', rowStyle: rowStyle(i) }; });
+      } else {
+        out.listCap = 'Productos con más pérdida';
+        out.rows = LOSS_P.map(function (x, i) { return r(i, x[0], neg(x[3]), x[1] + ' · ' + x[2] + ' uds', '', x[3] / LOSS_P[0][3] * 100, 'out', { href: 'MovTienda.dc.html' }); });
+        out.hasMore = true; out.moreLabel = 'y 21 productos más'; out.moreVal = neg(LOSS_T - sum(LOSS_P, 3));
+      }
+      out.sumText = 'Pérdidas ' + money(LOSS_T) + ' − recuperado ' + money(REC_T) + ' = ' + money(MERMA) + ', la Merma de Resultados.';
+      out.hasNote = true;
+      out.noteText = 'No son merma: traspasos y cajas abiertas (la mercancía sigue en el negocio), el conteo inicial, y las devoluciones de clientes (esas restan en Ventas).';
+    }
+
+    if (linea === 'gastos') {
+      out.title = 'Gastos de la sucursal';
+      out.lede = 'Lo que pagó o debe Oriente, por el mes al que corresponde.';
+      out.totalCap = 'Gastos de Oriente · noviembre';
+      out.totalVal = neg(EXP_T);
+      out.totalSub = 'Pagados y por pagar ya registrados. Los generales (contador, software) no están aquí: restan al total del negocio.';
+      if (tab === 0) {
+        out.listCap = 'Por tipo';
+        out.rows = EXP.map(function (x, i) { return r(i, x[0], neg(x[1]), x[2] + (x[2] === 1 ? ' gasto' : ' gastos'), pct1(x[1], NET) + ' de ventas', x[1] / EXP[0][1] * 100, 'low', { href: 'Gastos.dc.html' }); });
+        out.sumText = 'Suman ' + money(EXP_T) + ', los Gastos de la sucursal en Resultados.';
+      } else {
+        out.listCap = 'Últimos meses';
+        var maxM = Math.max.apply(null, MONTHS.map(function (m) { return m[1]; }));
+        out.rows = MONTHS.slice().reverse().map(function (m, i) { var cur = m[0] === 'Noviembre'; return r(i, m[0], neg(m[1]), MONTH_TAG[m[0]] || 'Mes cerrado', '', m[1] / maxM * 100, cur ? 'faint' : 'low', { tagStyle: '' }); });
+        out.sumText = 'Noviembre ' + money(EXP_T) + ' es el mismo número de Resultados; cada mes suma los gastos que le corresponden.';
+      }
+      out.hasLink = true; out.linkHref = 'Gastos.dc.html'; out.linkText = 'Ver y registrar gastos en Gastos ›';
+    }
+
+    var open = !out.blocked;
+    return Object.assign(out, {
+      themeVars: themeVars,
+      where: 'Oriente · noviembre, al lunes 23',
+      open: open,
+      tabs: tabsFor.map(function (label, i) {
+        var on = tab === i;
+        return { label: label, on: on, style: on ? 'background: var(--card); box-shadow: 0 1px 2px rgba(0,0,0,.08); color: var(--ink)' : 'color: var(--muted)', pick: function () { self.setState({ tab: i }); } };
+      })
+    });
+  }
+}
+</script>
+</body>
+</html>

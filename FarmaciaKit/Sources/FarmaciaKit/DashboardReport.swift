@@ -15,11 +15,13 @@ public struct DashboardReport: Decodable {
     // Sent only to OWNER and ACCOUNTANT, the roles that may open the P&L report.
     public let operatingExpenses: OperatingExpensesSummary?
     public let netProfit: NetProfitSummary?
+    /// Net merma, the same as `operatingExpenses.shrinkage`; the manager gets it too. Nil for a cashier and from an old server.
+    public let shrinkage: String?
 
     enum CodingKeys: String, CodingKey {
         case period, locationId, sales, inventory
         case adjustments, receivings
-        case operatingExpenses, netProfit
+        case operatingExpenses, netProfit, shrinkage
     }
 }
 

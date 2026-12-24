@@ -50,15 +50,13 @@ public struct StoreMonthResult: Equatable, Sendable {
         if let yastas = Self.decimal(profit?.yastasServiceRevenue), yastas != 0 {
             rows.append(Row(label: "Comisiones Yastás", amount: Self.money(yastas, plus: true)))
         }
-        if let expenses = report.operatingExpenses {
-            let merma = Self.decimal(expenses.shrinkage) ?? 0
-            if merma != 0 {
-                rows.append(Row(label: "Merma", amount: Self.money(-merma, plus: true), percent: percent(merma),
-                                tone: merma > 0 ? .critical : .neutral))
-            }
-            if let total = Self.decimal(expenses.total) {
-                rows.append(Row(label: "Gastos de la sucursal", amount: Self.money(merma - total), percent: percent(total - merma)))
-            }
+        let merma = Self.decimal(report.operatingExpenses?.shrinkage ?? report.shrinkage) ?? 0
+        if merma != 0 {
+            rows.append(Row(label: "Merma", amount: Self.money(-merma, plus: true), percent: percent(merma),
+                            tone: merma > 0 ? .critical : .neutral))
+        }
+        if let total = Self.decimal(report.operatingExpenses?.total) {
+            rows.append(Row(label: "Gastos de la sucursal", amount: Self.money(merma - total), percent: percent(total - merma)))
         }
         self.rows = rows
 
@@ -69,7 +67,7 @@ public struct StoreMonthResult: Equatable, Sendable {
         }
     }
 
-    private static func decimal(_ text: String?) -> Decimal? {
+    static func decimal(_ text: String?) -> Decimal? {
         text.flatMap { Decimal(string: $0, locale: Locale(identifier: "en_US_POSIX")) }
     }
 
@@ -80,7 +78,7 @@ public struct StoreMonthResult: Equatable, Sendable {
     }
 
     /// "$46,625", "−$1,320", and "+$1,850" with `plus`.
-    private static func money(_ value: Decimal, plus: Bool = false) -> String {
+    static func money(_ value: Decimal, plus: Bool = false) -> String {
         let pesos = whole(value)
         let sign = pesos < 0 ? "−" : plus && pesos > 0 ? "+" : ""
         return "\(sign)$\(abs(pesos).formatted(.number.locale(Locale(identifier: "es_MX"))))"

@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<title>Valor del inventario</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{opacity:.8}
+.num{font-family:'Geist Mono',ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+.cap{font-size:11px;line-height:1.1;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.card{background:var(--card);border-radius:12px;box-shadow:0 0 0 .5px var(--line)}
+.scroll::-webkit-scrollbar{display:none}
+.scroll>*{flex-shrink:0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.seg{flex:1;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:600}
+.ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
+</helmet>
+<div style="{{themeVars}}; width: 402px; height: 874px; overflow: hidden; position: relative; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font-family: -apple-system, 'SF Pro Text', BlinkMacSystemFont, 'Instrument Sans', 'Helvetica Neue', system-ui, sans-serif; -webkit-font-smoothing: antialiased">
+
+<div style="flex: none; padding: 54px 12px 4px 8px; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 4px">
+<a href="Reportes.dc.html" aria-label="Volver a Reportes" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">
+<span style="width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; background: var(--card); border-radius: 999px; box-shadow: 0 0 0 .5px var(--line); color: var(--ink)">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></span></a>
+<span style="text-align: center; font-size: 12px; color: var(--muted)">Hoy, lunes 23 de noviembre</span><span></span>
+</div>
+
+<div class="scroll" style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 0 16px 120px; display: flex; flex-direction: column">
+<h1 style="margin: 0; font-size: 26px; line-height: 1.1; font-weight: 700; letter-spacing: -0.035em">Valor del inventario</h1>
+<p style="margin: 4px 0 0; font-size: 12px; line-height: 1.4; color: var(--muted)">Cuánto costó lo que hay en los estantes, a precio de compra de cada lote.</p>
+
+<sc-if value="{{showScope}}" hint-placeholder-val="{{ true }}">
+<div style="margin-top: 12px; padding: 3px; border-radius: 10px; background: var(--line2); display: flex; gap: 3px" role="tablist">
+<sc-for list="{{scopes}}" as="v" hint-placeholder-count="3"><button role="tab" aria-selected="{{v.on}}" onClick="{{v.pick}}" class="seg" style="{{v.style}}">{{v.label}}</button></sc-for>
+</div>
+</sc-if>
+
+<div class="card" style="margin-top: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px">
+<span class="cap">{{totalCap}}</span>
+<span class="num" style="font-size: 28px; font-weight: 600; letter-spacing: -0.02em">{{total}}</span>
+<span style="font-size: 11.5px; color: var(--muted)">{{totalSub}}</span>
+<sc-if value="{{hasSplit}}" hint-placeholder-val="{{ false }}">
+<span style="margin-top: 6px; display: flex; flex-direction: column">
+<sc-for list="{{split}}" as="x" hint-placeholder-count="3"><span style="{{x.style}}; padding: 7px 0; display: flex; gap: 8px; font-size: 12.5px"><span style="flex: 1; color: var(--ink2)">{{x.label}}</span><span class="num">{{x.val}}</span></span></sc-for>
+</span>
+</sc-if>
+</div>
+
+<!-- Expiry: computed in the app from each lot's expiryDate (valuation already returns lots) -->
+<span class="cap" style="padding: 16px 4px 7px">Por vencer</span>
+<div class="card" style="display: flex; flex-direction: column">
+<sc-for list="{{exp}}" as="e" hint-placeholder-count="2">
+<a href="Alertas.dc.html" style="{{e.rowStyle}}; padding: 10px 12px; display: flex; align-items: center; gap: 10px; text-decoration: none">
+<span style="{{e.dot}}; width: 8px; height: 8px; border-radius: 999px; flex: none"></span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 13px">{{e.label}}</span><span style="font-size: 11px; color: var(--muted)">{{e.sub}}</span></span>
+<span class="num" style="{{e.valStyle}}; font-size: 13px">{{e.val}}</span>
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--faint)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg>
+</a>
+</sc-for>
+</div>
+
+<!-- Age since each lot arrived -->
+<span class="cap" style="padding: 16px 4px 7px">Desde cuándo está</span>
+<div class="card" style="padding: 12px; display: flex; flex-direction: column; gap: 10px">
+<span style="height: 12px; border-radius: 999px; overflow: hidden; display: flex; gap: 2px">
+<sc-for list="{{ages}}" as="a" hint-placeholder-count="4"><span style="{{a.bar}}; height: 100%"></span></sc-for>
+</span>
+<sc-for list="{{ages}}" as="a" hint-placeholder-count="4">
+<span style="display: flex; align-items: center; gap: 8px; font-size: 12.5px"><span style="{{a.dot}}; width: 8px; height: 8px; border-radius: 2px; flex: none"></span><span style="flex: 1; color: var(--ink2)">{{a.label}}</span><span class="num" style="font-size: 11px; color: var(--muted); width: 34px; text-align: right">{{a.pct}}</span><span class="num" style="width: 82px; text-align: right">{{a.val}}</span></span>
+</sc-for>
+<span style="font-size: 11px; line-height: 1.45; color: var(--muted)">Días desde que llegó cada lote a la farmacia; lo traspasado conserva su fecha de llegada.</span>
+</div>
+
+<!-- Products -->
+<span class="cap" style="padding: 16px 4px 7px">Lo que más vale</span>
+<div class="card" style="display: flex; flex-direction: column">
+<sc-for list="{{prods}}" as="p" hint-placeholder-count="5">
+<a href="Lotes.dc.html" style="{{p.rowStyle}}; padding: 10px 12px; display: flex; align-items: center; gap: 10px; text-decoration: none">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span class="ell" style="font-size: 13px">{{p.name}}</span><span style="font-size: 11px; color: var(--muted)">{{p.sub}}</span></span>
+<span class="num" style="font-size: 13px">{{p.val}}</span>
+</a>
+</sc-for>
+<span style="border-top: .5px solid var(--line2); padding: 10px 12px; display: flex; gap: 8px; font-size: 12px; color: var(--muted)"><span style="flex: 1">{{moreLabel}}</span><span class="num">{{moreVal}}</span></span>
+</div>
+<p style="margin: 10px 4px 0; font-size: 11px; line-height: 1.45; color: var(--muted)">Es dinero invertido, no ganancia: cuenta como costo hasta que se vende.</p>
+</div>
+
+
+<!-- Tab bar (dueño y encargado): on every tab root and pushed screen, never on sheets -->
+<div style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; padding: 0 16px 26px">
+<nav aria-label="Principal" style="height: 54px; border-radius: 20px; background: var(--glass); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.18), inset 0 0 0 0.5px rgba(0, 0, 0, 0.07); display: grid; {{tabCols}}">
+<a href="Inicio.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 20V12M10 20V5M15 20v-9M20 20V8"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Inicio</span></a>
+<a href="Productos.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"></path><path d="M3 8v8l9 5 9-5V8"></path><path d="M12 13v8"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Productos</span></a>
+<sc-if value="{{tabInv}}" hint-placeholder-val="{{ true }}">
+<a href="Inventario.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"></path><path d="M18 15v6M15 18h6"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Inventario</span></a>
+</sc-if>
+<a href="Alertas.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9.5 17h-19z"></path><path d="M12 10v4M12 17h.01"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Alertas</span></a>
+<a href="Mas.dc.html" aria-current="page" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--ink)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg>
+<span style="font-size: 11px; font-weight: 650">Más</span></a>
+</nav>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["piedra","nieve","noche"],"default":"piedra"},"rol":{"editor":"enum","options":["dueño","contador","encargado"],"default":"dueño"},"sucursal":{"editor":"enum","options":["Oriente","Lolita","Las dos"],"default":"Oriente"},"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { scope: props.sucursal || 'Oriente' };
+  }
+  renderVals() { return Object.assign(this.renderBase(), this.tabVals()); }
+
+  // Tab bar: five tabs for dueño and encargado; cajero and contador don't get Inventario.
+  tabVals() {
+    var r = this.props.rol, noInv = r === 'cajero' || r === 'contador' || r === 'empleado';
+    return { tabInv: !noInv, tabCols: 'grid-template-columns: repeat(' + (noInv ? 4 : 5) + ', minmax(0, 1fr))' };
+  }
+  renderBase() {
+    var THEMES = {
+      piedra: { paper:'#eff0f2', card:'#ffffff', ink:'#101114', ink2:'#33363b', muted:'#6e7178', faint:'#9c9fa6', line:'#dfe0e3', line2:'#ecedef', ok:'#1a7a52', low:'#9a5f06', out:'#b02a17', sel:'#0a64d8', selInk:'#ffffff' },
+      nieve:  { paper:'#f4f3f0', card:'#ffffff', ink:'#17181a', ink2:'#3a3c3f', muted:'#74736f', faint:'#a3a19b', line:'#e3e1db', line2:'#eeede8', ok:'#22694b', low:'#9a5f06', out:'#ac2f1c', sel:'#17181a', selInk:'#ffffff' },
+      noche:  { paper:'#101113', card:'#1b1d20', ink:'#f2f3f4', ink2:'#d3d5d8', muted:'#96999f', faint:'#73767c', line:'#2c2f33', line2:'#232629', ok:'#57c297', low:'#e0a34a', out:'#ef7a63', sel:'#f2f3f4', selInk:'#101113' }
+    };
+    var t = THEMES[this.props.theme] || THEMES.piedra;
+    var themeVars = Object.keys(t).map(function (k) { return '--' + k + ':' + t[k]; }).join(';');
+    var self = this, mgr = this.props.rol === 'encargado', acct = this.props.rol === 'contador';
+    // Only the owner can leave out the store (whole business + en camino). The accountant reads each store they're assigned to.
+    var scope = mgr ? 'Oriente' : (acct && this.state.scope === 'Las dos' ? 'Oriente' : this.state.scope);
+    function money(n) { return '$' + Math.round(n).toLocaleString('en-US'); }
+    function sumI(a, i) { return a.reduce(function (x, r) { return x + r[i]; }, 0); }
+
+    // GET /inventory/reports/valuation?locationId — agingSummary by receivedAt; lots carry expiryDate.
+    // Without locationId (owner, accountant) the API adds inTransitValue: shipped, not yet received.
+    var S = {
+      Oriente: { units: 9846, ages: [148210, 96540, 61870, 105760], soon: [18420, 64], expired: [2140, 9],
+        prods: [['Insulina glargina 100 UI/ml · 10 ml', 6, 5880, 41], ['Leche de fórmula etapa 1 · 800 g', 18, 7620, 22], ['Losartán 50 mg · 30 tab', 64, 3070, 118], ['Pañales etapa 3 · 40 pzas', 15, 3570, 35], ['Omeprazol 20 mg · 14 cáps', 210, 3360, 96]], n: 1184 },
+      Lolita: { units: 6420, ages: [92400, 61250, 41700, 73600], soon: [11060, 41], expired: [980, 4],
+        prods: [['Leche de fórmula etapa 1 · 800 g', 11, 4660, 30], ['Insulina glargina 100 UI/ml · 10 ml', 4, 3920, 55], ['Metformina 850 mg · 30 tab', 98, 2650, 140], ['Pañales etapa 3 · 40 pzas', 9, 2140, 18], ['Amoxicilina 500 mg · 12 cáps', 52, 2180, 74]], n: 902 }
+    };
+    var TRANSIT = 3410;
+    var data, ages, soon, expired, prods, units, total, n;
+    if (scope === 'Las dos') {
+      ages = [0, 1, 2, 3].map(function (i) { return S.Oriente.ages[i] + S.Lolita.ages[i]; });
+      soon = [S.Oriente.soon[0] + S.Lolita.soon[0], S.Oriente.soon[1] + S.Lolita.soon[1]];
+      expired = [S.Oriente.expired[0] + S.Lolita.expired[0], S.Oriente.expired[1] + S.Lolita.expired[1]];
+      units = S.Oriente.units + S.Lolita.units;
+      // Merged by product (same product at both stores adds up)
+      var map = {};
+      ['Oriente', 'Lolita'].forEach(function (k) { S[k].prods.forEach(function (p) { var m = map[p[0]] || (map[p[0]] = [p[0], 0, 0, 0]); m[1] += p[1]; m[2] += p[2]; m[3] = Math.max(m[3], p[3]); }); });
+      prods = Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return b[2] - a[2]; }).slice(0, 5);
+      n = 1311;
+    } else {
+      data = S[scope]; ages = data.ages; soon = data.soon; expired = data.expired; units = data.units; prods = data.prods.slice().sort(function (a, b) { return b[2] - a[2]; }); n = data.n;
+    }
+    var onHand = ages.reduce(function (a, b) { return a + b; }, 0);
+    total = scope === 'Las dos' ? onHand + TRANSIT : onHand;
+    var oT = S.Oriente.ages.reduce(function (a, b) { return a + b; }, 0), lT = S.Lolita.ages.reduce(function (a, b) { return a + b; }, 0);
+
+    var TONES = ['ok', 'ink2', 'faint', 'low'], LABELS = ['Menos de 30 días', '30 a 60 días', '60 a 90 días', 'Más de 90 días'];
+    function rs(i) { return i ? 'border-top: .5px solid var(--line2)' : 'border-top: 0'; }
+    function cnt(a, k) { return scope === 'Las dos' ? 'Oriente ' + S.Oriente[k][1] + ' · Lolita ' + S.Lolita[k][1] + ' productos' : a[1] + ' productos'; }
+    var prodSum = prods.reduce(function (a, p) { return a + p[2]; }, 0);
+
+    return {
+      themeVars: themeVars,
+      showScope: !mgr,
+      scopes: (acct ? ['Oriente', 'Lolita'] : ['Oriente', 'Lolita', 'Las dos']).map(function (k) {
+        var on = scope === k;
+        return { label: k, on: on, style: on ? 'background: var(--card); box-shadow: 0 1px 2px rgba(0,0,0,.08); color: var(--ink)' : 'color: var(--muted)', pick: function () { self.setState({ scope: k }); } };
+      }),
+      totalCap: scope === 'Las dos' ? 'Todo el negocio' : (scope === 'Lolita' ? 'Farmacia Lolita' : 'Oriente'),
+      total: money(total),
+      totalSub: units.toLocaleString('en-US') + ' piezas en estante · costo promedio ' + '$' + (onHand / units).toFixed(2),
+      hasSplit: scope === 'Las dos',
+      split: [['Oriente', oT], ['Farmacia Lolita', lT], ['En camino entre sucursales', TRANSIT]].map(function (x, i) { return { label: x[0], val: money(x[1]), style: 'border-top: .5px solid var(--line2)' }; }),
+      exp: [
+        { label: 'Ya vencido', sub: cnt(expired, 'expired') + ' · sácalo del estante y regístralo como merma', val: money(expired[0]), dot: 'background: var(--out)', valStyle: 'color: var(--out); font-weight: 600', rowStyle: rs(0) },
+        { label: 'Vence en los próximos 90 días', sub: cnt(soon, 'soon'), val: money(soon[0]), dot: 'background: var(--low)', valStyle: '', rowStyle: rs(1) }
+      ],
+      ages: ages.map(function (v, i) {
+        return { label: LABELS[i], val: money(v), pct: Math.round(v / onHand * 100) + '%', bar: 'flex: ' + v + '; background: var(--' + TONES[i] + ')', dot: 'background: var(--' + TONES[i] + ')' };
+      }),
+      prods: prods.map(function (p, i) { return { name: p[0], sub: p[1] + ' pzas · lote más antiguo: ' + p[3] + ' días', val: money(p[2]), rowStyle: rs(i) }; }),
+      moreLabel: 'y ' + n.toLocaleString('en-US') + ' productos más', moreVal: money(onHand - prodSum)
+    };
+  }
+}
+</script>
+</body>
+</html>
