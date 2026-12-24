@@ -6,8 +6,10 @@ import FarmaciaKit
 // Productos row, the quick sheet and the detail.
 
 extension Product {
-    var rowTags: ProductRowTags? {
-        ProductRowTags.make(.init(
+    var rowTags: ProductRowTags? { ProductRowTags.make(rowTagsInput) }
+
+    var rowTagsInput: ProductRowTags.Input {
+        .init(
             baseName: baseName,
             size: size,
             isSterile: isSterile,
@@ -15,7 +17,7 @@ extension Product {
             presentation: presentation,
             name: name,
             generatedName: generatedName,
-            medication: medicationDefinition))
+            medication: medicationDefinition)
     }
 }
 

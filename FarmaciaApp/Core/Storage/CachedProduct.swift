@@ -39,6 +39,9 @@ final class CachedProduct {
     /// This store's StockAlert, encoded (StockAlert.cacheData); nil on rows cached
     /// before stock alerts, which fall back to the fixed cutoffs.
     var stockAlertData: Data?
+    /// What the name's tag chips are built from (`ProductRowTags.Input`); nil when the name stays whole and on
+    /// rows cached before it. Optional: a lightweight migration.
+    var rowTagsData: Data?
     
     // Supplier count
     var supplierCount: Int?
@@ -67,6 +70,7 @@ final class CachedProduct {
         self.hasSquareSync = product.hasSquareSync ?? false
         self.tracksInventory = product.tracksInventory
         self.stockAlertData = product.stockAlert?.cacheData
+        self.rowTagsData = product.rowTagsInput.cacheData
         self.supplierCount = product.supplierCount
         self.lastFetchedAt = Date()
         self.serverCreatedAt = product.createdAt
@@ -93,6 +97,7 @@ final class CachedProduct {
         hasSquareSync = product.hasSquareSync ?? false
         tracksInventory = product.tracksInventory
         stockAlertData = product.stockAlert?.cacheData
+        rowTagsData = product.rowTagsInput.cacheData
         supplierCount = product.supplierCount
         lastFetchedAt = Date()
         serverCreatedAt = product.createdAt
@@ -100,7 +105,8 @@ final class CachedProduct {
     
     /// Convert back to the existing Product struct for UI compatibility
     func toProduct() -> Product {
-        Product(
+        let tags = ProductRowTags.Input(cacheData: rowTagsData)
+        return Product(
             id: id,
             name: name,
             sku: sku,
@@ -123,7 +129,14 @@ final class CachedProduct {
             tracksInventory: tracksInventory,
             gtin: gtin,
             stockAlert: StockAlert(cacheData: stockAlertData),
-            barcodes: ProductBarcode.decode(cacheData: extraCodesJSON)
+            medicationDefinition: tags?.medication,
+            generatedName: tags?.generatedName,
+            barcodes: ProductBarcode.decode(cacheData: extraCodesJSON),
+            size: tags?.size,
+            isSterile: tags?.isSterile,
+            pieces: tags?.pieces,
+            baseName: tags?.baseName,
+            presentation: tags?.presentation
         )
     }
 }

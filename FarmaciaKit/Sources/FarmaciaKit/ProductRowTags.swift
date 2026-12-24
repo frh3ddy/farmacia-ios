@@ -8,7 +8,7 @@ import Foundation
 // whole name has none, and that name shows as is.
 
 public struct ProductRowTags: Equatable, Sendable {
-    public struct Input: Sendable {
+    public struct Input: Codable, Equatable, Sendable {
         public var baseName: String?
         public var size: String?
         public var isSterile: Bool?
@@ -30,6 +30,14 @@ public struct ProductRowTags: Equatable, Sendable {
             self.name = name
             self.generatedName = generatedName
             self.medication = medication
+        }
+
+        /// CachedProduct's copy; nil when the name stays whole, as most do.
+        public var cacheData: Data? { ProductRowTags.make(self) == nil ? nil : try? JSONEncoder().encode(self) }
+
+        public init?(cacheData: Data?) {
+            guard let cacheData, let input = try? JSONDecoder().decode(Self.self, from: cacheData) else { return nil }
+            self = input
         }
     }
 
