@@ -564,7 +564,9 @@ struct TransfersView: View {
                 endpoint: .transferStock, body: request)
             // A store switch while waiting: these numbers are the other store's.
             guard currentId == locationId else { return }
-            stockNotice = TransferStockChange.notice(draft.refreshAvailable(response.data ?? [:]))
+            stockStale = false
+            // Nothing new keeps the last notice: it may not have been read yet.
+            if let notice = TransferStockChange.notice(draft.refreshAvailable(response.data ?? [:])) { stockNotice = notice }
         } catch {
             guard !NetworkError.isCancellation(error), currentId == locationId else { return }
             stockStale = true
