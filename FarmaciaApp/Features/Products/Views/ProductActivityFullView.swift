@@ -88,7 +88,7 @@ struct ProductActivityFullView: View {
     private func tabs(_ list: MovementList) -> some View {
         Picker("Tipo de movimiento", selection: $tab) {
             ForEach(MovementList.Tab.allCases) { tab in
-                Text([tab.rawValue, activity.isLoading ? nil : list.count(tab).map(String.init)].compactMap { $0 }.joined(separator: " ")).tag(tab)
+                Text([tab.rawValue, activity.isLoading ? nil : list.count(tab)].compactMap { $0 }.joined(separator: " ")).tag(tab)
             }
         }
         .pickerStyle(.segmented)

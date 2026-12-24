@@ -73,9 +73,17 @@ extension AdjustmentType {
         [reason, notes].lazy.compactMap { clean($0) }.first
     }
 
+    /// The store a transfer went to, when the server wrote it.
+    public func destination(reason: String?) -> String? {
+        guard self == .transferOut, let reason, reason.hasPrefix(Self.sentTo) else { return nil }
+        return String(reason.dropFirst(Self.sentTo.count))
+    }
+
+    private static let sentTo = "Transfer to "
+
     private func clean(_ text: String?) -> String? {
         let text = text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        if self == .transferOut, text.hasPrefix("Transfer to ") { return "A " + text.dropFirst("Transfer to ".count) }
+        if let store = destination(reason: text) { return "A \(store)" }
         // ponytail: the server's texts by prefix; drop this if it ever sends them apart from people's notes.
         let written = ["Transfer ", "Auto-covered ", "squareId=", "saleId="].contains { text.hasPrefix($0) }
         let repeatsTitle = text.caseInsensitiveCompare(displayName) == .orderedSame
@@ -104,13 +112,18 @@ public struct MovementList: Equatable, Sendable {
         self.adjustments = adjustments
     }
 
-    /// Nil when part of it couldn't load: a partial number would be a lie.
-    public func count(_ tab: Tab) -> Int? {
-        switch tab {
+    /// The most the API lists of one product's receivings, and of its adjustments.
+    static let limit = 100
+
+    /// Nil when part of it couldn't load: a partial number would be a lie. "100+" when a list was cut.
+    public func count(_ tab: Tab) -> String? {
+        let count: Int? = switch tab {
         case .all: receivings.flatMap { r in adjustments.map { r.count + $0.count } }
         case .receivings: receivings?.count
         case .adjustments: adjustments?.count
         }
+        let isCut = (tab != .adjustments && receivings?.count ?? 0 >= Self.limit) || (tab != .receivings && adjustments?.count ?? 0 >= Self.limit)
+        return count.map { "\($0)\(isCut ? "+" : "")" }
     }
 
     public func months(_ tab: Tab, timeZone: TimeZone = .current) -> [Month] {

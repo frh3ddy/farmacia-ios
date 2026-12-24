@@ -12,7 +12,7 @@ struct StoreMovementsTests {
               totalCost: "\(Decimal(string: cost)! * Decimal(qty))", squareFailed: failed)
     }
     private func adj(_ id: String, _ type: AdjustmentType, _ time: String, _ qty: Int, cost: String? = nil, note: String? = nil, name: String = "Gasa") -> StoreMovements.Entry {
-        .init(id: id, productId: id, productName: name, kind: .adjustment(type), quantity: qty, date: at(time), person: "Fredy", note: note, totalCost: cost)
+        .init(id: id, productId: id, productName: name, kind: .adjustment(type), quantity: qty, date: at(time), person: "Fredy", note: type.note(reason: note, notes: nil), destination: type.destination(reason: note), totalCost: cost)
     }
     private func rows(_ entries: [StoreMovements.Entry]) -> [StoreMovements.Row] { StoreMovements.rows(entries, timeZone: mexico) }
     private var moscoso: [StoreMovements.Entry] {
@@ -50,11 +50,27 @@ struct StoreMovementsTests {
 
     @Test("given a transfer of several products, should be one row; losses are never joined")
     func transfers() {
-        let sent = rows([adj("a", .transferOut, "2026-11-22T16:40", -4, note: "A Farmacia Lolita"), adj("b", .transferOut, "2026-11-22T16:40", -5, note: "A Farmacia Lolita")])
+        let sent = rows([adj("a", .transferOut, "2026-11-22T16:40", -4, note: "Transfer to Farmacia Lolita"), adj("b", .transferOut, "2026-11-22T16:40", -5, note: "Transfer to Farmacia Lolita")])
         #expect(sent.map(\.title) == ["Traspaso a Farmacia Lolita"])
         #expect(sent.first?.subtitle == "2 productos")
         #expect(sent.first?.meta(timeZone: mexico) == "Fredy · 4:40 p.m.")
         #expect(rows([adj("a", .expired, "2026-11-22T16:40", -1), adj("b", .expired, "2026-11-22T16:41", -1)]).count == 2)
+    }
+
+    @Test("given a transfer's own reason, should show it as a note, not as a store")
+    func customReason() {
+        let row = rows([adj("a", .transferOut, "2026-11-22T16:40", -4, note: "A petición de Ana")])[0]
+        #expect(row.title == "Traspaso enviado")
+        #expect(row.meta(timeZone: mexico) == "Fredy · 4:40 p.m. · A petición de Ana")
+    }
+
+    @Test("given one product from two lots, should count it once")
+    func distinctProducts() {
+        func line(_ id: String, _ product: String) -> StoreMovements.Entry {
+            .init(id: id, productId: product, productName: product, kind: .adjustment(.transferIn), quantity: 2, date: at("2026-11-22T16:40"), person: "Fredy")
+        }
+        #expect(rows([line("1", "Gasa"), line("2", "Gasa"), line("3", "Venda")])[0].subtitle == "2 productos")
+        #expect(rows([line("1", "Gasa"), line("2", "Gasa")])[0].subtitle == "Gasa")
     }
 
     @Test("given a loss, should show its cost and note; what comes in shows no cost")

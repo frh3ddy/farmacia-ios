@@ -20,9 +20,9 @@ public enum AdjustmentType: String, Codable, Identifiable, Sendable {
     case breakBulkOut = "BREAK_BULK_OUT"
     case breakBulkIn = "BREAK_BULK_IN"
     case autoSaleCover = "AUTO_SALE_COVER"
-    /// A type this build doesn't know (from a newer server).
     /// Sent in a transfer and not received.
     case transitLoss = "TRANSIT_LOSS"
+    /// A type this build doesn't know (from a newer server).
     case unknown = "UNKNOWN"
 
     /// A type this build doesn't know decodes as `.unknown` instead of failing the whole list.

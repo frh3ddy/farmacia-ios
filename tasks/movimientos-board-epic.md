@@ -55,3 +55,6 @@ missing states and the `MovTienda` board; steps marked (design) wait for that an
 - Not seen: a refusal, a failed load, the manager's view, a lot's Corregir costo, from Recibir.
 - Store's list on the simulator (owner, local data): 7 días empty, 30 días with 29 rows, a 5-product receiving opened, a
   44-product traspaso as one row. Not seen: a failed load, the manager's view, Reintentar (it would write to Square).
+- `reviewer` approved `32b6018` (all LOW); its B to E are fixed. Its A (group arrivals by the id in "Transfer <id> receive")
+  isn't used: that id is one per product (`Transfer.productId`), so a shipment would split into single rows. Rows count
+  distinct products: one product from two lots arrives as two lines.

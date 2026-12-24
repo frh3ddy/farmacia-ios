@@ -255,7 +255,11 @@ struct GlobalActivityHistoryView: View {
 
     @ViewBuilder
     private func detail(_ entry: StoreMovements.Entry) -> some View {
-        if let product = viewModel.products[entry.productId] { ProductDetailView(product: product) }
+        if let product = viewModel.products[entry.productId] {
+            ProductDetailView(product: product)
+        } else {
+            ContentUnavailableView("Este producto ya no está disponible", systemImage: "shippingbox")
+        }
     }
 
     private func signed(_ quantity: Int) -> String {
@@ -312,7 +316,8 @@ final class StoreMovementsViewModel: ObservableObject {
         guard retrying == nil, let locationId else { return }
         retrying = entry.id
         retryMessage = await SquareSyncRetry.run(entry.kind == .receiving ? .retrySquareSync(receivingId: entry.id) : .retryAdjustmentSquareSync(adjustmentId: entry.id))
-        await load(locationId: locationId)
+        // The store changed meanwhile: the list is already the other one's.
+        if self.locationId == locationId { await load(locationId: locationId) }
         retrying = nil
     }
 
@@ -339,7 +344,7 @@ final class StoreMovementsViewModel: ObservableObject {
                   unitCost: $0.unitCost, totalCost: $0.totalCost, squareFailed: SquareSync.failed(synced: $0.squareSynced, error: $0.squareSyncError))
         } + adjustments.map {
             .init(id: $0.id, productId: $0.productId, productName: $0.product?.displayName ?? "Producto desconocido", kind: .adjustment($0.type), quantity: $0.quantity,
-                  date: $0.adjustedAt, person: $0.adjustedByName, note: $0.type.note(reason: $0.reason, notes: $0.notes),
+                  date: $0.adjustedAt, person: $0.adjustedByName, note: $0.type.note(reason: $0.reason, notes: $0.notes), destination: $0.type.destination(reason: $0.reason),
                   unitCost: $0.unitCost, totalCost: $0.totalCost, squareFailed: SquareSync.failed(synced: $0.squareSynced, error: $0.squareSyncError))
         })
     }

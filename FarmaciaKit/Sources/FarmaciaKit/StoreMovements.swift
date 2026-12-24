@@ -13,12 +13,14 @@ public enum StoreMovements {
         public let supplier: String?
         public let person: String?
         public let note: String?
+        /// The store a transfer went to.
+        public let destination: String?
         public let unitCost: String?
         public let totalCost: String?
         public let squareFailed: Bool
 
         public init(id: String, productId: String, productName: String, kind: Movement.Kind, quantity: Int, date: Date, supplier: String? = nil,
-                    person: String? = nil, note: String? = nil, unitCost: String? = nil, totalCost: String? = nil, squareFailed: Bool = false) {
+                    person: String? = nil, note: String? = nil, destination: String? = nil, unitCost: String? = nil, totalCost: String? = nil, squareFailed: Bool = false) {
             self.id = id
             self.productId = productId
             self.productName = productName
@@ -28,6 +30,7 @@ public enum StoreMovements {
             self.supplier = supplier
             self.person = person
             self.note = note
+            self.destination = destination
             self.unitCost = unitCost
             self.totalCost = totalCost
             self.squareFailed = squareFailed
@@ -84,15 +87,16 @@ public enum StoreMovements {
             let first = entries[0]
             switch first.kind {
             case .receiving: return first.supplier.map { "Recepción · \($0)" } ?? "Recepción"
-            // "A Farmacia Lolita" is where it went (`AdjustmentType.note`).
-            case .adjustment(.transferOut): return destination.map { "Traspaso a \($0)" } ?? AdjustmentType.transferOut.movementTitle
+            case .adjustment(.transferOut): return first.destination.map { "Traspaso a \($0)" } ?? AdjustmentType.transferOut.movementTitle
             case .adjustment(let type): return type.movementTitle
             }
         }
 
         /// The product or how many, and what it cost: receivings and what was lost.
         public var subtitle: String {
-            let what = isGroup ? "\(entries.count) productos" : entries[0].productName
+            // One product from two lots is two entries.
+            let products = Set(entries.map(\.productId)).count
+            let what = products > 1 ? "\(products) productos" : entries[0].productName
             guard kind == .receivings || (kind != .transfers && quantity < 0) else { return what }
             let costs = entries.compactMap { $0.totalCost.flatMap { Decimal(string: $0, locale: Locale(identifier: "en_US_POSIX")) } }
             guard costs.count == entries.count, let total = Optional(costs.reduce(0, +)), total != 0 else { return what }
@@ -104,15 +108,10 @@ public enum StoreMovements {
             let first = entries[0], start = DisplayDate.time(first.date, timeZone: timeZone)
             let end = DisplayDate.time(entries[entries.count - 1].date, timeZone: timeZone)
             let time = start == end ? start : "\(start.suffix(4) == end.suffix(4) ? String(start.dropLast(5)) : start) – \(end)"
-            return [first.person, time, destination == nil ? first.note : nil].compactMap { $0 }.joined(separator: " · ")
+            return [first.person, time, first.destination == nil ? first.note : nil].compactMap { $0 }.joined(separator: " · ")
         }
 
         public var squareTag: String? { failedCount > 0 ? "\(failedCount) sin enviar a Square" : nil }
-
-        private var destination: String? {
-            guard entries[0].kind == .adjustment(.transferOut), let note = entries[0].note, note.hasPrefix("A ") else { return nil }
-            return String(note.dropFirst(2))
-        }
     }
 
     public struct Day: Identifiable, Equatable, Sendable {

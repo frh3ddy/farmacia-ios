@@ -81,7 +81,7 @@ struct MovementListTests {
 
     @Test("should count each tab")
     func counts() {
-        #expect(MovementList.Tab.allCases.map { list.count($0) } == [4, 2, 2])
+        #expect(MovementList.Tab.allCases.map { list.count($0) } == ["4", "2", "2"])
     }
 
     @Test("given a list that failed, should never say there are none")
@@ -89,7 +89,7 @@ struct MovementListTests {
         let half = MovementList(receivings: nil, adjustments: [found])
         #expect(half.count(.all) == nil)
         #expect(half.count(.receivings) == nil)
-        #expect(half.count(.adjustments) == 1)
+        #expect(half.count(.adjustments) == "1")
         #expect(half.months(.all, timeZone: mexico).flatMap(\.items).map(\.id) == ["e4"])
         #expect(half.message(.all) == "No se pudieron cargar las recepciones.")
         #expect(half.message(.receivings) == "No se pudieron cargar las recepciones.")
@@ -103,5 +103,12 @@ struct MovementListTests {
         let none = MovementList(receivings: [], adjustments: [])
         #expect(MovementList.Tab.allCases.map { none.message($0) } == ["Sin movimientos aún", "Sin recepciones aún", "Sin ajustes aún"])
         #expect(list.message(.all) == nil)
+    }
+
+    @Test("given a list cut at the server's 100, should say there are more")
+    func countAtLimit() {
+        let many = (0..<100).map { Movement(id: "\($0)", kind: .receiving, quantity: 1, date: .now) }
+        let list = MovementList(receivings: many, adjustments: [])
+        #expect(MovementList.Tab.allCases.map { list.count($0) } == ["100+", "100+", "0"])
     }
 }
