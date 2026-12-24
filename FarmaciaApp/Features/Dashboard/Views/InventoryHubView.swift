@@ -133,7 +133,7 @@ struct InventoryHubView: View {
     }
 
     private func countRow(_ text: String) -> some View {
-        pendingRow(pending.count == nil ? "Conteo inicial" : "Conteo inicial en curso", text, pending.count == nil ? Color.ds.line : Color.accentColor)
+        pendingRow(pending.count == nil ? "Conteo general" : "Conteo general en curso", text, pending.count == nil ? Color.ds.line : Color.accentColor)
     }
 
     private func pendingRow(_ title: String, _ text: String, _ dot: Color) -> some View {

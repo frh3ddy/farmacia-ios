@@ -3,7 +3,7 @@ import Testing
 @testable import FarmaciaKit
 
 struct ScanEntryTests {
-    @Test("given where the scanner opens, the mode should be fixed by it: Productos consults, Inventario › Recibir receives, Conteo inicial counts")
+    @Test("given where the scanner opens, the mode should be fixed by it: Productos consults, Inventario › Recibir receives, Conteo general counts")
     func modeByEntry() {
         #expect(ScanEntry.productos.mode(canManageInventory: true) == .consult)
         #expect(ScanEntry.recibir.mode(canManageInventory: true) == .receive)

@@ -7,11 +7,11 @@ struct AdjustmentTypeTests {
         try JSONDecoder().decode(AdjustmentType.self, from: Data("\"\(raw)\"".utf8))
     }
 
-    @Test("given OPENING_COUNT, should decode as Conteo inicial, counted like a correction")
+    @Test("given OPENING_COUNT, should decode as Conteo general, counted like a correction")
     func openingCount() throws {
         let type = try decode("OPENING_COUNT")
         #expect(type == .openingCount)
-        #expect(type.displayName == "Conteo inicial")
+        #expect(type.displayName == "Conteo general")
         #expect(type.isVariable)
         #expect(!type.isNegative)
     }

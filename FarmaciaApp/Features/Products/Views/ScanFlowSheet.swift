@@ -50,7 +50,7 @@ struct ScanFlowSheet: View {
     /// A choice was made: "Sin proveedor" is then none for every form, not "use the preferred".
     @State private var runSupplierChosen = false
     @State private var showsRunSupplierPicker = false
-    /// The store's open Conteo inicial, so counters see that Contar is going to it.
+    /// The store's open Conteo general, so counters see that Contar is going to it.
     @State private var openCount: StockCountSession?
     /// What this run has saved (mode, supplier and store held), for the session bar, the summary and Deshacer.
     @State private var session: ScanSession?
@@ -291,7 +291,7 @@ struct ScanFlowSheet: View {
                 .accessibilityValue(runSupplierName)
             }
             if mode == .count, openCount != nil {
-                headerPill { Label("Conteo inicial en curso", systemImage: "checklist") }
+                headerPill { Label("Conteo general en curso", systemImage: "checklist") }
             }
         }
         .lineLimit(1)

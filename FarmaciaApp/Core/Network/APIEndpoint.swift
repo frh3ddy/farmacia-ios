@@ -198,7 +198,7 @@ enum APIEndpoint {
     case listSuppliers
     case createSupplier
 
-    // MARK: - Conteo inicial (stock counts)
+    // MARK: - Conteo general (stock counts)
     case stockCountStart
     case stockCountActive
     case stockCountEnd(id: String)
@@ -363,7 +363,7 @@ enum APIEndpoint {
         // Suppliers
         case .listSuppliers, .createSupplier: return "/admin/inventory/cutover/suppliers"
 
-        // Conteo inicial
+        // Conteo general
         case .stockCountStart: return "/inventory/stock-counts"
         case .stockCountActive: return "/inventory/stock-counts/active"
         case .stockCountEnd(let id): return "/inventory/stock-counts/\(id)/end"
@@ -481,7 +481,7 @@ enum APIEndpoint {
         case .listSuppliers:
             return .get
 
-        // Conteo inicial
+        // Conteo general
         case .stockCountActive, .stockCountUncounted, .inventoryLots, .stockCountProductEntry:
             return .get
         case .stockCountStart, .stockCountEnd, .stockCountEntry, .stockCountZero:

@@ -73,13 +73,13 @@ struct TransferErrorTests {
     @Test("given DESTINATION_NOT_CUT_OVER, should say the destination hasn't done its opening count")
     func notCutOver() {
         #expect(TransferError.message(code: "DESTINATION_NOT_CUT_OVER", productName: nil, available: nil,
-                                      destination: "Oriente", fallback: "x") == "Oriente aún no ha hecho su conteo inicial")
+                                      destination: "Oriente", fallback: "x") == "Oriente aún no ha hecho su conteo general")
     }
 
     @Test("given LOCATION_NOT_CUT_OVER, should say this store hasn't done its opening count")
     func originNotCutOver() {
         #expect(TransferError.message(code: "LOCATION_NOT_CUT_OVER", productName: "Aspirina", available: nil,
-                                      destination: "Oriente", fallback: "x") == "Esta tienda aún no ha hecho su conteo inicial")
+                                      destination: "Oriente", fallback: "x") == "Esta tienda aún no ha hecho su conteo general")
     }
 
     @Test("given RECEIVE_ON_SEND_NOT_ALLOWED, should tell them to send with Confirmar al llegar")

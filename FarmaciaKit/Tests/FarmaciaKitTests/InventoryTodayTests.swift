@@ -36,7 +36,7 @@ struct InventoryTodayTests {
         #expect(day.inNote == "2 recepciones")
     }
 
-    @Test("Mermas y ajustes counts losses, counts and adjustments, not boxes opened, sales or Conteo inicial")
+    @Test("Mermas y ajustes counts losses, counts and adjustments, not boxes opened, sales or Conteo general")
     func lost() throws {
         let day = try #require(today([
             entry("1", .adjustment(.expired), -2, cost: "21.70"),
@@ -75,7 +75,7 @@ struct InventoryTodayTests {
                 == "1 producto · confirma lo que llegó")
     }
 
-    @Test("Conteo inicial: the owner always, a manager only while it's open")
+    @Test("Conteo general: the owner always, a manager only while it's open")
     func count() {
         #expect(PendingInventory.countText(counted: nil, isOwner: true) == "Corrige existencias sin afectar la utilidad")
         #expect(PendingInventory.countText(counted: nil, isOwner: false) == nil)

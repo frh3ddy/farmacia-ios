@@ -18,7 +18,7 @@ class InventoryViewModel: ObservableObject {
     }
     @Published var successMessage: String?
     @Published var showSuccess = false
-    /// A Conteo inicial saved that Square didn't take; the host (detail screen, scanner) shows it.
+    /// A Conteo general saved that Square didn't take; the host (detail screen, scanner) shows it.
     @Published var squareWarning: String?
     @Published var showsSquareWarning = false
 
@@ -169,7 +169,7 @@ class InventoryViewModel: ObservableObject {
         }
     }
 
-    /// A count during a Conteo inicial: saved even when it matches the stock (it marks
+    /// A count during a Conteo general: saved even when it matches the stock (it marks
     /// the product counted). The server derives the change under a lock.
     func recordOpeningCount(
         sessionId: String,

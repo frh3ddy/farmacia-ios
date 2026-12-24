@@ -56,7 +56,7 @@ struct ReceiveInventoryFormView: View {
     @State private var showLotScanner = false
     @State private var selectedSupplier: Supplier?
     @State private var notes = ""
-    /// "Count it first": shown when the store's open Conteo inicial hasn't counted this product.
+    /// "Count it first": shown when the store's open Conteo general hasn't counted this product.
     @State private var countWarning: String?
     /// "Ya se recibieron…": this store received the product today or yesterday (RecentReceiving).
     @State private var recentReceiving: RepeatNote?

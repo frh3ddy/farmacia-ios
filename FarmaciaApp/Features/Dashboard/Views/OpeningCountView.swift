@@ -1,10 +1,10 @@
 import SwiftUI
 import FarmaciaKit
 
-// MARK: - Conteo inicial (Settings, owner)
+// MARK: - Conteo general (Settings, owner)
 //
-// Starts and ends the store's Conteo inicial (tasks/opening-count-epic.md). While
-// it's open, every count at the store is a Conteo inicial: it fixes the stock the
+// Starts and ends the store's Conteo general (tasks/opening-count-epic.md). While
+// it's open, every count at the store is a Conteo general: it fixes the stock the
 // migration loaded without counting as shrinkage.
 
 struct OpeningCountView: View {
@@ -27,10 +27,10 @@ struct OpeningCountView: View {
     let count: () -> Void
 
     var body: some View {
-        AlertListScreen(title: "Conteo inicial",
+        AlertListScreen(title: "Conteo general",
                         intro: session == nil
-                            ? "Para corregir las existencias que dejó la migración sin afectar la utilidad."
-                            : "Cada conteo en esta sucursal se guarda como Conteo inicial y no cuenta como merma.",
+                            ? "Cuenta toda la sucursal y corrige las existencias sin afectar la utilidad."
+                            : "Cada conteo en esta sucursal se guarda como Conteo general y no cuenta como merma.",
                         reload: load) {
             if let session {
                 StackCard {
@@ -63,19 +63,19 @@ struct OpeningCountView: View {
             if session != nil {
                 PrimaryActionBar(title: "Contar", doneTitle: "", isSubmitting: false, isDone: false, ink: true, action: count)
             } else if loaded {
-                PrimaryActionBar(title: "Iniciar conteo inicial", doneTitle: "", isSubmitting: isWorking, isDone: false, ink: true) { confirmStart = true }
+                PrimaryActionBar(title: "Iniciar conteo general", doneTitle: "", isSubmitting: isWorking, isDone: false, ink: true) { confirmStart = true }
             }
         }
         .onChange(of: isCounting) { if !isCounting { Task { await load() } } }
         // Reloads each time this reappears, e.g. back from the list.
         .task(id: authManager.currentLocation?.id) { await load() }
-        .alert("¿Iniciar conteo inicial?", isPresented: $confirmStart) {
+        .alert("¿Iniciar conteo general?", isPresented: $confirmStart) {
             Button("Cancelar", role: .cancel) {}
             Button("Iniciar") { Task { await run(.stockCountStart) } }
         } message: {
             Text("Mientras esté abierto, los conteos en \(authManager.currentLocation?.name ?? "esta sucursal") corrigen existencias sin contar como merma. Ventas e ingresos no cambian.")
         }
-        .alert("¿Terminar conteo inicial?", isPresented: $confirmEnd) {
+        .alert("¿Terminar conteo general?", isPresented: $confirmEnd) {
             Button("Cancelar", role: .cancel) {}
             Button("Terminar", role: .destructive) {
                 if let id = session?.id { Task { await run(.stockCountEnd(id: id)) } }
@@ -132,7 +132,7 @@ struct OpeningCountView: View {
 
 // MARK: - No contados
 
-/// Products still showing stock that the Conteo inicial hasn't counted, to set to 0.
+/// Products still showing stock that the Conteo general hasn't counted, to set to 0.
 struct UncountedListView: View {
     let sessionId: String
 

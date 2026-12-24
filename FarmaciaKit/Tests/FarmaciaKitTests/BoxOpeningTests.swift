@@ -95,6 +95,14 @@ struct BoxOpeningTests {
         #expect(PendingBoxOpening.load(defaults, locationId: "A", boxId: "b") == nil)
     }
 
+    @Test("given the server knows the repeat as another opening, should say in Spanish that the first one opened")
+    func alreadyOpened() throws {
+        let body = Data(#"{"success":false,"code":"CLIENT_REQUEST_ID_REUSED","message":"This clientRequestId was already used"}"#.utf8)
+        #expect(BoxOpening.alreadyOpenedText(try #require(NetworkError.from(statusCode: 409, body: body))) == "El primer intento sí abrió la caja. Este no abrió otra.")
+        #expect(BoxOpening.alreadyOpenedText(NetworkError.httpError(statusCode: 409, message: "x")) == nil)
+        #expect(BoxOpening.alreadyOpenedText(NetworkError.timeout) == nil)
+    }
+
     @Test("given a box without an answer, should list it first even with none left")
     func order() {
         #expect(BoxOpening.order(boxes: 0, isPending: true) < BoxOpening.order(boxes: 3, isPending: false))

@@ -99,6 +99,12 @@ public struct BoxOpening: Equatable, Sendable {
             : Note(text: "Las piezas vencen el \(Expiry.display(soonest)), como la caja más próxima a vencer de las que abres.", tone: .neutral)
     }
 
+    /// A repeat refused because the server has this opening with another count: the first try did open. Nil for any other error.
+    public static func alreadyOpenedText(_ error: Error) -> String? {
+        guard case .refused(let refusal) = error as? NetworkError, refusal.code == "CLIENT_REQUEST_ID_REUSED" else { return nil }
+        return "El primer intento sí abrió la caja. Este no abrió otra."
+    }
+
     /// The server's figures: a repeat answers with the first opening.
     public static func doneText(boxes count: Int, pieces: Int, loose: String, store: String) -> String {
         "Abriste \(boxes(count)): +\(plural(pieces, "pieza", "piezas")) de \(loose) en \(store)."

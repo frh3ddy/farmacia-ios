@@ -372,6 +372,12 @@ private struct BoxOpeningView: View {
                 self.opening?.markMayHaveOpened(sentAt: sentAt)
                 return
             }
+            if let text = BoxOpening.alreadyOpenedText(error) {
+                PendingBoxOpening.clear(.standard, locationId: locationId, boxId: pair.box.id)
+                doneText = text
+                onOpened()
+                return
+            }
             errorMessage = (error as? NetworkError)?.errorDescription ?? error.localizedDescription
             if opening.mayHaveOpened {
                 // This try was refused, maybe because the first one did open.

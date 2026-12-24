@@ -17,7 +17,7 @@ public struct InventoryToday: Equatable, Sendable {
         let transfers = today.filter { $0.kind == .transfers && $0.quantity > 0 }
         let other = today.filter { row in
             switch row.entries[0].kind {
-            // Boxes opened move pieces between products, a sale's cover isn't anyone's work, and Conteo inicial fixes the migration.
+            // Boxes opened move pieces between products, a sale's cover isn't anyone's work, and Conteo general fixes the migration.
             case .adjustment(.breakBulkOut), .adjustment(.breakBulkIn), .adjustment(.autoSaleCover), .adjustment(.openingCount): return false
             default: return row.kind != .receivings && row.kind != .transfers
             }
@@ -59,7 +59,7 @@ public enum PendingInventory {
          "confirma lo que llegó"].compactMap { $0 }.joined(separator: " · ")
     }
 
-    /// Conteo inicial's row; `counted` is nil when none is open. Only the owner opens one.
+    /// Conteo general's row; `counted` is nil when none is open. Only the owner opens one.
     public static func countText(counted: Int?, isOwner: Bool) -> String? {
         guard let counted else { return isOwner ? "Corrige existencias sin afectar la utilidad" : nil }
         return counted == 1 ? "1 producto contado" : "\(counted) productos contados"
