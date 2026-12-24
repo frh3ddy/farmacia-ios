@@ -20,9 +20,9 @@ The API already serves everything the boards need, as far as read (2026-12-24, o
 2. [x] Para traspasar (`TransferPicks`, `TransferSuggestionsView`): choose, edit, add to the saved list. Opens from Transferencias. The list has no photos: the suggestions don't bring them.
 3. [x] Traspasar (`TransfersView`) to the board, keeping `TransferDraft`'s rules, the quantity sheet and Recientes (the "may have been sent" warning points there; the board has a clock instead). − at 1 removes a product. Expiry notes show only on suggested products: no other call brings lot dates.
 4. [x] En camino (`ShipmentReceiveView`): count what arrived, missing units, lot dates, Square retry for the owner. Opens from Traspasar › Por recibir until step 6. Lot dates need OPS's `sourceInventory` (local only, 2026-12-24); without it they're hidden. Not tried: a real receive, the confirmation, a Square failure.
-5. [ ] Abrir caja and Sueltos to their boards.
+5. [x] Abrir caja and Sueltos to their boards.
    - [x] Abrir caja (`OpenBoxView`, `BoxOpening`): boxes with a suelto, search or scan, preview, openings by sales. Boxes leave oldest received first, so the first lot comes from the valuation report (`inventoryLots` skips undated lots). A repeat sends the same `clientRequestId`; OPS has it local only (2026-12-24) and production ignores it, so after a timeout the count locks and the screen says to check Movimientos first. Unlinked boxes show only when searched: no call lists them. Not tried: a real opening, an expired first box, a Square failure.
-   - [ ] Sueltos to its board.
+   - [x] Sueltos (`SueltosView`, `LooseLinkSheet`, `LooseLinkEdit`): the store's links with search; a sheet links, edits or unlinks. Opens from Abrir caja ("Vínculos"), no longer from the tab. Changing piezas por caja warns that it applies in every store; a suelto that opens back into the box can't be saved. Left out: the board's list of boxes without a suelto and its "Sugerido" (no call lists them; the search does both jobs). Not tried: a real link or unlink.
 6. [ ] The tab: tiles, Pendiente, Hoy, Movimientos recientes (`StoreMovements`).
 7. [ ] Conteo inicial from Pendiente.
 
@@ -39,9 +39,9 @@ The API already serves everything the boards need, as far as read (2026-12-24, o
   Ours: a row shows only with something to do, one row per store or shipment, and the app's usual loading and failure.
 - Square failure in En camino says "Reintenta en la web"; the app can retry for the owner, as in Movimientos.
 
-## For Fredy
-- [ ] Keep the Contar button (the board drops it)?
-- [ ] Sueltos moves under Abrir caja?
-- [ ] Does a manager see Conteo inicial while it's in progress?
-- [ ] Retry Square in the app for the owner, instead of "en la web"?
-- [ ] What Hoy counts as "Entraron" (receivings only, or also received transfers).
+## Fredy decided (2026-12-24)
+- Keep the Contar button.
+- Sueltos opens from Abrir caja only.
+- A manager sees Conteo inicial while it's in progress.
+- The owner retries Square in the app.
+- Hoy's "Entraron" counts receivings and received transfers.

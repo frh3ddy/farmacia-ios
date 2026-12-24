@@ -41,12 +41,6 @@ struct InventoryHubView: View {
                     } label: {
                         Label("Abrir caja", systemImage: "shippingbox")
                     }
-
-                    NavigationLink {
-                        SueltosView()
-                    } label: {
-                        Label("Sueltos", systemImage: "shippingbox.and.arrow.backward")
-                    }
                 }
 
                 if authManager.isOwner {

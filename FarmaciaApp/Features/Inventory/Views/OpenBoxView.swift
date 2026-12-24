@@ -13,6 +13,7 @@ struct OpenBoxView: View {
     @State private var opening: LooseLinkPair?
     /// A box with no suelto at this store.
     @State private var unlinked: Product?
+    @State private var isLinking = false
     @FocusState private var focused: Bool?
 
     private var locationId: String { authManager.currentLocation?.id ?? "" }
@@ -32,11 +33,13 @@ struct OpenBoxView: View {
             .padding(DS.Space.s5)
             .dsCardBackground()
             .padding(.top, DS.Space.s4)
+            // Until the links are here, a linked box would look unlinked.
+            .disabled(links.value == nil)
 
             if let unlinked {
                 VStack(alignment: .leading, spacing: DS.Space.s3) {
                     StatusLabel("\(unlinked.displayName) no tiene suelto en \(storeName).", tone: .caution)
-                    NavigationLink("Vincular") { SueltosView(box: unlinked) }
+                    Button("Vincular") { isLinking = true }
                         .font(.subheadline.weight(.semibold))
                         .frame(minHeight: DS.minTapSize)
                 }
@@ -70,7 +73,7 @@ struct OpenBoxView: View {
         }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink { SueltosView() } label: { Label("Vínculos", systemImage: "link").labelStyle(.titleAndIcon) }
+                NavigationLink("Vínculos") { SueltosView() }
             }
         }
         // Each time it shows: back from opening, linking or a write-off, the stock changed.
@@ -83,6 +86,12 @@ struct OpenBoxView: View {
             unlinked = opening == nil ? product : nil
         }
         .onChange(of: locationId) { (links, automatic, unlinked) = (.loading, [], nil) }
+        .sheet(isPresented: $isLinking) {
+            LooseLinkSheet(box: unlinked, links: links.value ?? []) { _ in
+                unlinked = nil
+                Task { await load() }
+            }
+        }
         .navigationDestination(item: $opening) { BoxOpeningView(pair: $0) { Task { await load() } } }
     }
 
@@ -152,15 +161,30 @@ struct OpenBoxView: View {
     }
 }
 
+/// A card with its content stacked, under the one before.
+struct StackCard<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DS.Space.s4) { content }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(DS.Space.s5)
+            .dsCardBackground()
+            .padding(.top, DS.Space.s4)
+    }
+}
+
 /// How many boxes to open, and what changes.
 private struct BoxOpeningView: View {
     let pair: LooseLinkPair
     let onOpened: () -> Void
 
+    @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var authManager: AuthManager
     @State private var opening: BoxOpening?
     @State private var loadFailed = false
     @State private var isOpening = false
+    @State private var isLinking = false
     @State private var errorMessage: String?
     @State private var doneText: String?
     /// The box's and the pieces' adjustments that Square didn't take.
@@ -172,13 +196,13 @@ private struct BoxOpeningView: View {
 
     var body: some View {
         AlertListScreen(title: "Abrir caja", intro: "Las piezas quedan como sueltos en \(storeName).", reload: load) {
-            card {
+            StackCard {
                 product("Caja", pair.box, BoxOpening.rowText(boxes: opening?.maximum ?? pair.box.totalInventory ?? 0, pieces: pair.box.quantity))
                 CardRule()
                 product("Se vuelve", pair.loose, "Hay \(pair.loose.totalInventory ?? 0) sueltas ahora")
             }
             if let doneText {
-                card {
+                StackCard {
                     StatusLabel(doneText, tone: .positive)
                     if !squareFailures.isEmpty { squareNotice }
                 }
@@ -199,6 +223,10 @@ private struct BoxOpeningView: View {
             }
         }
         .task { await load() }
+        .sheet(isPresented: $isLinking) {
+            // The list has the new pieces: choose the box again from there.
+            LooseLinkSheet(box: pair.box, links: [pair]) { _ in onOpened(); dismiss() }
+        }
         .alert("Square", isPresented: Binding(get: { retryMessage != nil }, set: { if !$0 { retryMessage = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -209,13 +237,13 @@ private struct BoxOpeningView: View {
     @ViewBuilder
     private func content(_ opening: BoxOpening) -> some View {
         if let errorMessage {
-            card {
+            StackCard {
                 StatusLabel(errorMessage, tone: .critical)
                 if opening.mayHaveOpened { NavigationLink("Ver Movimientos") { GlobalActivityHistoryView() }.font(.subheadline.weight(.semibold)) }
             }
         }
         if opening.canOpen {
-            card {
+            StackCard {
                 HStack {
                     Text("Cajas por abrir").font(.subheadline.weight(.semibold)).foregroundStyle(Color.ds.ink)
                     Spacer()
@@ -234,7 +262,7 @@ private struct BoxOpeningView: View {
                 .foregroundStyle(Color.ds.muted)
                 .padding(.top, DS.Space.s4)
         } else if opening.isBlocked {
-            card {
+            StackCard {
                 RowNote(text: "La caja que sale primero está vencida: sus piezas saldrían vencidas. Regístrala como merma y después abre la siguiente.", tone: .critical)
                 // Its detail has the lots and Registrar merma.
                 NavigationLink("Registrar merma de \(BoxOpening.boxes(opening.expiredBoxes))") { ProductDetailView(product: pair.box) }
@@ -242,19 +270,11 @@ private struct BoxOpeningView: View {
                     .frame(minHeight: DS.minTapSize)
             }
         } else if opening.maximum > 0 {
-            card {
+            StackCard {
                 StatusLabel("Faltan las piezas por caja.", tone: .caution)
-                NavigationLink("Agregarlas en Vínculos") { SueltosView(box: pair.box) }.font(.subheadline.weight(.semibold))
+                Button("Agregarlas") { isLinking = true }.font(.subheadline.weight(.semibold)).frame(minHeight: DS.minTapSize)
             }
         }
-    }
-
-    private func card(@ViewBuilder _ content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: DS.Space.s4) { content() }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(DS.Space.s5)
-            .dsCardBackground()
-            .padding(.top, DS.Space.s4)
     }
 
     private func product(_ cap: String, _ product: Product, _ facts: String) -> some View {
