@@ -23,8 +23,11 @@ The API already serves everything the boards need, as far as read (2026-12-24, o
 5. [x] Abrir caja and Sueltos to their boards.
    - [x] Abrir caja (`OpenBoxView`, `BoxOpening`): boxes with a suelto, search or scan, preview, openings by sales. Boxes leave oldest received first, so the first lot comes from the valuation report (`inventoryLots` skips undated lots). A repeat sends the same `clientRequestId`; OPS has it local only (2026-12-24) and production ignores it, so after a timeout the count locks and the screen says to check Movimientos first. Unlinked boxes show only when searched: no call lists them. Not tried: a real opening, an expired first box, a Square failure.
    - [x] Sueltos (`SueltosView`, `LooseLinkSheet`, `LooseLinkEdit`): the store's links with search; a sheet links, edits or unlinks. Opens from Abrir caja ("Vínculos"), no longer from the tab. Changing piezas por caja warns that it applies in every store; a suelto that opens back into the box can't be saved. Left out: the board's list of boxes without a suelto and its "Sugerido" (no call lists them; the search does both jobs). Not tried: a real link or unlink.
-6. [ ] The tab: tiles, Pendiente, Hoy, Movimientos recientes (`StoreMovements`).
-7. [ ] Conteo inicial from Pendiente.
+6. [x] The tab (`InventoryHubView`, `InventoryToday`, `PendingInventory`): Recibir across the top, then Contar, Ajustar o merma, Traspasar and Abrir caja. Pendiente has shipments to receive, Para traspasar and Conteo inicial. Ajustar o merma picks the product first (`AdjustPickerView`).
+   - Para traspasar opens Traspasar, not the suggestions: what's chosen there goes into its list.
+   - Hoy leaves out boxes opened, sale covers and Conteo inicial; it hides on a day with nothing, or when a load failed. Recientes covers 7 days.
+   - Not seen: a shipment in Pendiente, a manager's tab, a real adjustment from the picker.
+7. [x] Conteo inicial (`OpeningCountView`) opens from Pendiente; the owner starts, counts and ends there. A manager's row shows while one is open and goes straight to the scanner. "De N productos" isn't shown: the server sends only what's counted. Not tried: a count in progress on the new screen.
 
 ## Kept over the boards (Fredy)
 - The app's text sizes. The store shows once per screen. Owner and manager only.

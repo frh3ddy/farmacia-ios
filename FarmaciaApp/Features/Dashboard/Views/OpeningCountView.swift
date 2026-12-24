@@ -7,7 +7,7 @@ import FarmaciaKit
 // it's open, every count at the store is a Conteo inicial: it fixes the stock the
 // migration loaded without counting as shrinkage.
 
-struct OpeningCountSection: View {
+struct OpeningCountView: View {
     @EnvironmentObject private var authManager: AuthManager
     @State private var session: StockCountSession?
     @State private var loaded = false
@@ -22,32 +22,52 @@ struct OpeningCountSection: View {
     }
     @State private var showsError = false
 
+    /// The scanner in count mode is open over this screen.
+    let isCounting: Bool
+    let count: () -> Void
+
     var body: some View {
-        Section {
+        AlertListScreen(title: "Conteo inicial",
+                        intro: session == nil
+                            ? "Para corregir las existencias que dejó la migración sin afectar la utilidad."
+                            : "Cada conteo en esta sucursal se guarda como Conteo inicial y no cuenta como merma.",
+                        reload: load) {
             if let session {
-                LabeledContent("Iniciado", value: session.startedAt.formatted(date: .abbreviated, time: .shortened))
-                LabeledContent("Productos contados", value: "\(session.countedProducts)")
-                NavigationLink("Ver no contados") {
-                    UncountedListView(sessionId: session.id)
+                StackCard {
+                    LabeledContent("Iniciado", value: session.startedAt.formatted(date: .abbreviated, time: .shortened))
+                    CardRule()
+                    LabeledContent("Productos contados", value: "\(session.countedProducts)")
+                    CardRule()
+                    NavigationLink { UncountedListView(sessionId: session.id) } label: {
+                        HStack {
+                            Text("Ver no contados").foregroundStyle(Color.ds.ink)
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Color.ds.muted).accessibilityHidden(true)
+                        }
+                        .frame(minHeight: DS.minTapSize)
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
                 }
                 Button("Terminar conteo", role: .destructive) { confirmEnd = true }
-                    .disabled(isWorking)
-            } else if loaded {
-                Button("Iniciar conteo inicial") { confirmStart = true }
+                    .frame(maxWidth: .infinity, minHeight: DS.minTapSize)
+                    .padding(.top, DS.Space.s4)
                     .disabled(isWorking)
             } else if loadFailed {
-                Button("Reintentar") { Task { await load() } }
-            } else {
-                ProgressView()
+                AlertFailure()
+            } else if !loaded {
+                ProgressView().frame(maxWidth: .infinity).padding(DS.Space.s7)
             }
-        } header: {
-            Text("Conteo inicial")
-        } footer: {
-            Text(session == nil
-                 ? "Para corregir las existencias que dejó la migración sin afectar la utilidad."
-                 : "Cada conteo en esta sucursal se guarda como Conteo inicial y no cuenta como merma.")
         }
-        // Reloads each time Ajustes reappears, e.g. back from the list.
+        .safeAreaInset(edge: .bottom) {
+            if session != nil {
+                PrimaryActionBar(title: "Contar", doneTitle: "", isSubmitting: false, isDone: false, ink: true, action: count)
+            } else if loaded {
+                PrimaryActionBar(title: "Iniciar conteo inicial", doneTitle: "", isSubmitting: isWorking, isDone: false, ink: true) { confirmStart = true }
+            }
+        }
+        .onChange(of: isCounting) { if !isCounting { Task { await load() } } }
+        // Reloads each time this reappears, e.g. back from the list.
         .task(id: authManager.currentLocation?.id) { await load() }
         .alert("¿Iniciar conteo inicial?", isPresented: $confirmStart) {
             Button("Cancelar", role: .cancel) {}
@@ -86,7 +106,7 @@ struct OpeningCountSection: View {
             loaded = true
             loadedLocationId = locationId
         } catch {
-            // No alert: this reloads each time Ajustes appears. A first load that fails shows
+            // No alert: this reloads each time the screen appears. A first load that fails shows
             // Reintentar; a reload that fails keeps what's on screen for this store.
             guard !Task.isCancelled else { return }
             loadFailed = !loaded

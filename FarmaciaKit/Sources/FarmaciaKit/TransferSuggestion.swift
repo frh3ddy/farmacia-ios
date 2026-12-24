@@ -151,10 +151,15 @@ public struct TransferPicks: Sendable {
 
     // MARK: In Traspasar
 
+    /// Those that can be sent and aren't in the list yet.
+    public func left(in draft: TransferDraft) -> [TransferSuggestion] {
+        let listed = Set(draft.lines.map(\.productId))
+        return rows.filter { !$0.isBlocked && !listed.contains($0.product.id) }
+    }
+
     /// Under "Para traspasar a X": what's suggested, then only what the list still lacks.
     public func linkText(in draft: TransferDraft) -> String {
-        let listed = Set(draft.lines.map(\.productId)), sendable = rows.filter { !$0.isBlocked }
-        let left = sendable.filter { !listed.contains($0.product.id) }
+        let sendable = rows.filter { !$0.isBlocked }, left = left(in: draft)
         if sendable.isEmpty { return "Nada que sugerir por ahora" }
         if left.isEmpty { return "Ya están en la lista" }
         if left.count < sendable.count {
