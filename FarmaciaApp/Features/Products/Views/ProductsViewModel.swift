@@ -422,8 +422,8 @@ class ProductsViewModel: ObservableObject {
             products[index] = product
             recomputeFilteredProducts()
         }
-        // Write-through to cache
-        cache.saveProduct(product, from: currentLocationId ?? cache.locationId)
+        // Write-through to cache (dropped when this model has loaded no store, as in Inventario: the next sync brings it)
+        cache.saveProduct(product, from: currentLocationId)
         if recentsWithCost[product.id] != nil { recentsWithCost[product.id] = product }
         refreshRecents()
         refreshServerCounts()
@@ -487,8 +487,8 @@ class ProductsViewModel: ObservableObject {
         products.insert(product, at: 0)
         totalCount += 1
         recomputeFilteredProducts()
-        // Write-through to cache
-        cache.saveProduct(product, from: currentLocationId ?? cache.locationId)
+        // Write-through to cache (dropped when this model has loaded no store, as in Inventario: the next sync brings it)
+        cache.saveProduct(product, from: currentLocationId)
         refreshServerCounts()
     }
 

@@ -16,9 +16,11 @@ final class ProductCacheManager {
     static let shared = ProductCacheManager(root: .applicationSupportDirectory.appending(path: "ProductCache"))
 
     private let root: URL
-    private var modelContext: ModelContext?
+    /// Kept alive next to its context.
+    private var modelContainer: ModelContainer?
+    private var modelContext: ModelContext? { didSet { modelContainer = modelContext?.container } }
     /// The store whose cache is open.
-    private(set) var locationId: String?
+    private var locationId: String?
 
     init(root: URL) { self.root = root }
 
