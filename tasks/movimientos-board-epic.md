@@ -32,8 +32,21 @@ missing states and the `MovTienda` board; steps marked (design) wait for that an
 2. [x] The product's Movimientos to the board; loading, empty and failed states. The adjustment's note, the invoice and the
    Square retry aren't on the board: kept until design answers. Codes the server writes in notes are hidden
    (`AdjustmentType.note`), and `TRANSIT_LOSS` reads "Faltante en traspaso".
-3. [ ] Every entry point opens it on the right tab (design).
-4. [ ] Corregir costo to the board: cents field, impact, big-jump warning; the 409 shown in place (design).
-5. [ ] Revisar cambios: sales, traspasos and supplier cost need a server preview (design, then ops if Fredy agrees).
-6. [ ] The store's Movimientos: Spanish, paging, 30-minute grouping, entry point (design, `MovTienda`).
-7. [ ] Square failure and its retry (design).
+3. [x] Entry points: Ver todo opens Todos; the Costo pencil opens Recepciones; a lot's Corregir costo (now owner only)
+   opens its receiving's sheet, or Recepciones when that receiving isn't in the loaded list.
+4. [x] Corregir costo to the board (`FixReceivingCostView`, `ReceivingCostFix.Change`): cents field that starts empty,
+   difference, value, margin, a warning past 30%, then Revisar cambios. A refusal (409) shows its message on top.
+5. [ ] Revisar cambios' other figures (sales made, traspasos, supplier cost, margin before and after) need a server
+   preview. Today the review shows the receiving's own numbers and says in words what else is recalculated.
+6. [ ] The store's Movimientos (`MovTienda`): search, kinds, Hoy / 7 / 30 días, days, 30-minute groups, traspasos.
+7. [x] Square failure and retry: `MovTienda` has them, `Movimientos` doesn't; kept in both.
+
+## Decided while building
+- Adjustments use `MovTienda`'s names in both screens (`AdjustmentType.movementTitle`); `displayName` is unchanged elsewhere.
+- Not built, because the server has nothing behind them: Motivo, Deshacer, the "este costo cambió" card, Pendiente
+  (a cost correction is never queued offline) and the CORREGIDO tag.
+- A cost of $0.00 can't be typed in the cents field; before, "0" was accepted.
+
+## Checked
+- Simulator, owner, local API: tabs, months, notes, the pencil, the sheet with $50.00 (warning) and the review. Not saved.
+- Not seen: a refusal, a failed load, the manager's view, a lot's Corregir costo, from Recibir.

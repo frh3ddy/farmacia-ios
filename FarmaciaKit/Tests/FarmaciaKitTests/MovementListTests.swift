@@ -50,6 +50,15 @@ struct MovementListTests {
         #expect(type.note(reason: reason, notes: notes) == shown)
     }
 
+    @Test("given an adjustment, should be named as on the boards", arguments: [
+        (AdjustmentType.expired, "Merma · Vencido"), (.damage, "Merma · Dañado"), (.theft, "Merma · Robo"), (.writeOff, "Merma · Baja"),
+        (.countCorrection, "Conteo · diferencia"), (.returnType, "Devolución de cliente"), (.found, "Encontrado"),
+        (.transferIn, "Traspaso recibido"), (.transferOut, "Traspaso enviado"), (.breakBulkOut, "Caja abierta"),
+    ])
+    func names(type: AdjustmentType, name: String) {
+        #expect(Movement(id: "a", kind: .adjustment(type), quantity: -1, date: .now).title == name)
+    }
+
     @Test("given units lost in a transfer, should name it")
     func transitLoss() {
         #expect(AdjustmentType.label("TRANSIT_LOSS") == "Faltante en traspaso")

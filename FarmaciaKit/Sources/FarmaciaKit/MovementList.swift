@@ -29,7 +29,7 @@ public struct Movement: Identifiable, Equatable, Sendable {
     public var title: String {
         switch kind {
         case .receiving: "Recepción"
-        case .adjustment(let type): type.displayName
+        case .adjustment(let type): type.movementTitle
         }
     }
 
@@ -49,6 +49,25 @@ public struct Movement: Identifiable, Equatable, Sendable {
 }
 
 extension AdjustmentType {
+    /// The movement's name on the boards; `displayName` stays the type's own name.
+    public var movementTitle: String {
+        switch self {
+        case .expired: "Merma · Vencido"
+        case .damage: "Merma · Dañado"
+        case .theft: "Merma · Robo"
+        case .writeOff: "Merma · Baja"
+        case .countCorrection: "Conteo · diferencia"
+        case .returnType: "Devolución de cliente"
+        case .transferIn: "Traspaso recibido"
+        case .transferOut: "Traspaso enviado"
+        case .breakBulkOut: "Caja abierta"
+        case .breakBulkIn: "Piezas de una caja abierta"
+        case .autoSaleCover: "Cubierto por una venta"
+        case .other: "Otro ajuste"
+        case .openingCount, .found, .transitLoss, .unknown: displayName
+        }
+    }
+
     /// What a person wrote about the adjustment (reason, else note), without the codes the server writes there.
     public func note(reason: String?, notes: String?) -> String? {
         [reason, notes].lazy.compactMap { clean($0) }.first

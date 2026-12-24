@@ -17,14 +17,29 @@ public enum ReceivingCostFix {
         isOwner
     }
 
-    /// The typed cost, exact (Decimal): a number ≥ 0, with "." or "," as decimal separator.
-    public static func cost(from text: String) -> Decimal? {
-        let normalized = text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
-        // Decimal(string:) stops at the first bad character ("26.7.1" → 26.7), so check the whole text.
-        guard !normalized.isEmpty, normalized.allSatisfy({ $0.isASCII && ($0.isNumber || $0 == ".") }),
-              normalized.filter({ $0 == "." }).count <= 1,
-              let value = Decimal(string: normalized, locale: posix) else { return nil }
-        return value
+    /// The exact cost of what the cents field holds.
+    public static func cost(typed: Double?) -> Decimal? { typed.map { Decimal(Int(($0 * 100).rounded())) / 100 } }
+
+    /// What a new cost changes on the receiving itself. Nil when it's the same cost.
+    public struct Change: Equatable, Sendable {
+        public let isIncrease: Bool
+        public let differenceText: String
+        public let totalText: String
+        public let jumpText: String?
+
+        public init?(oldCost: String, newCost: Decimal, quantity: Int) {
+            guard let old = Decimal(string: oldCost, locale: posix), newCost != old else { return nil }
+            let difference = newCost - old, size = abs(difference), units = Decimal(quantity)
+            isIncrease = difference > 0
+            differenceText = "\(isIncrease ? "▲" : "▼") \(ReportFormat.currency("\(size)"))"
+            totalText = "\(ReportFormat.currency("\(old * units)")) → \(ReportFormat.currency("\(newCost * units)"))"
+            if old > 0, size / old > Decimal(string: "0.3", locale: posix)! {
+                let percent = Int((NSDecimalNumber(decimal: size / old).doubleValue * 100).rounded())
+                jumpText = "Es \(percent)% \(isIncrease ? "más" : "menos") que lo registrado"
+            } else {
+                jumpText = nil
+            }
+        }
     }
 
     /// Guardar: a valid cost that changes the receiving's (`oldCost`: the API's decimal string).

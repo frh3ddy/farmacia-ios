@@ -8,16 +8,38 @@ struct ReceivingCostFixTests {
         #expect(ReceivingCostFix.canFix(isOwner: isOwner) == offered)
     }
 
-    @Test("given \"26.71\", \"26,71\", \" 0 \", should read the exact cost",
-          arguments: [("26.71", "26.71"), ("26,71", "26.71"), (" 0 ", "0")])
-    func readsCost(text: String, expected: String) {
-        #expect(ReceivingCostFix.cost(from: text) == Decimal(string: expected))
+    @Test("given what the cents field holds, should be the exact cost, not a binary-float approximation",
+          arguments: [(26.71, "26.71"), (0.1, "0.1"), (1408.9, "1408.9")])
+    func readsCost(typed: Double, expected: String) {
+        #expect(ReceivingCostFix.cost(typed: typed) == Decimal(string: expected))
     }
 
-    @Test("given empty, negative, or non-numeric text, should read no cost",
-          arguments: ["", "-1", "abc", "26.7.1", "$26"])
-    func rejectsCost(text: String) {
-        #expect(ReceivingCostFix.cost(from: text) == nil)
+    @Test("given nothing typed, should be no cost")
+    func noCost() { #expect(ReceivingCostFix.cost(typed: nil) == nil) }
+
+    @Test("given a higher cost, should show the difference, the receiving's value and no warning")
+    func higher() throws {
+        let change = try #require(ReceivingCostFix.Change(oldCost: "152.5600", newCost: Decimal(string: "158")!, quantity: 5))
+        #expect(change.isIncrease)
+        #expect(change.differenceText == "▲ $5.44")
+        #expect(change.totalText == "$762.80 → $790.00")
+        #expect(change.jumpText == nil)
+    }
+
+    @Test("given more than 30% away, should ask to check the decimals")
+    func bigJump() throws {
+        let lower = try #require(ReceivingCostFix.Change(oldCost: "155.10", newCost: 50, quantity: 1))
+        #expect(!lower.isIncrease)
+        #expect(lower.differenceText == "▼ $105.10")
+        #expect(lower.jumpText == "Es 68% menos que lo registrado")
+        #expect(ReceivingCostFix.Change(oldCost: "10", newCost: 14, quantity: 1)?.jumpText == "Es 40% más que lo registrado")
+        #expect(ReceivingCostFix.Change(oldCost: "10", newCost: 13, quantity: 1)?.jumpText == nil)
+    }
+
+    @Test("given a recorded cost of 0, should not divide by it; the same cost is no change")
+    func edges() {
+        #expect(ReceivingCostFix.Change(oldCost: "0", newCost: 13, quantity: 1)?.jumpText == nil)
+        #expect(ReceivingCostFix.Change(oldCost: "13.0000", newCost: 13, quantity: 1) == nil)
     }
 
     @Test("given a new cost that differs from the receiving's, should allow saving; the same cost or none, should not")

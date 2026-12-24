@@ -9,7 +9,8 @@ struct ProductLotsSection: View {
     let isLoading: Bool
     let onSelectBatch: (String) -> Void
     let onEditExpiry: (BatchValuation) -> Void
-    var onCorrectCost: (() -> Void)?
+    /// Owner only (`ReceivingCostFix.canFix`); nil hides it.
+    var onCorrectCost: ((BatchValuation) -> Void)?
     /// Merma is taken FIFO, so it's offered only on the lot that leaves next.
     var onShrinkage: ((BatchValuation) -> Void)?
 
@@ -66,7 +67,7 @@ struct ProductLotsSection: View {
                             LotPanel(
                                 batch: batch,
                                 onEditExpiry: { onEditExpiry(batch) },
-                                onCorrectCost: batch.source == "PURCHASE" ? onCorrectCost : nil,
+                                onCorrectCost: batch.source == "PURCHASE" ? onCorrectCost.map { action in { action(batch) } } : nil,
                                 onShrinkage: batch.id == nextOutId ? onShrinkage.map { action in { action(batch) } } : nil,
                                 onDetail: { onSelectBatch(batch.batchId) }
                             )
