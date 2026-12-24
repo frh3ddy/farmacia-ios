@@ -178,6 +178,8 @@ enum APIEndpoint {
     /// `?locationId=&status=`: shipments where the store is either side.
     case listShipments
     case transferSuggestions
+    case breakBulk
+    case automaticOpenings
     case retryTransferSquareSync(transferId: String)
     case receiveShipment(id: String)
     case uploadProductImage(id: String)
@@ -344,6 +346,8 @@ enum APIEndpoint {
         case .transferStock: return "/transfers/stock"
         case .listShipments: return "/transfers/shipments"
         case .transferSuggestions: return "/transfers/suggestions"
+        case .breakBulk: return "/inventory/break-bulk"
+        case .automaticOpenings: return "/inventory/break-bulk/automatic"
         case .retryTransferSquareSync(let id): return "/transfers/\(id)/retry-square-sync"
         case .receiveShipment(let id): return "/transfers/shipments/\(id)/receive"
         case .uploadProductImage(let id): return "/products/\(id)/image"
@@ -466,9 +470,9 @@ enum APIEndpoint {
             return .post
         case .resumeProduct:
             return .delete
-        case .sendTransfers, .transferStock, .receiveShipment, .retryTransferSquareSync:
+        case .sendTransfers, .transferStock, .receiveShipment, .retryTransferSquareSync, .breakBulk:
             return .post
-        case .listShipments, .transferSuggestions:
+        case .listShipments, .transferSuggestions, .automaticOpenings:
             return .get
         case .uploadProductImage:
             return .post

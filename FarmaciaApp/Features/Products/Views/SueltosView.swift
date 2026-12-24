@@ -27,6 +27,9 @@ struct SueltosView: View {
 
     @FocusState private var focusedField: SueltosField?
 
+    /// `box`: already chosen, from Abrir caja's "Vincular".
+    init(box: Product? = nil) { _box = State(initialValue: box) }
+
     private var storeName: String { authManager.currentLocation?.name ?? "esta tienda" }
 
     private static func pickerSubtitle(_ product: Product) -> String {

@@ -207,11 +207,14 @@ struct ProductSyncResponse: Decodable {
 }
 
 /// GET /products/loose-links: this store's box → suelto pairs, each a /products row.
-struct LooseLinkPair: Decodable, Identifiable, Equatable {
+struct LooseLinkPair: Decodable, Identifiable, Equatable, Hashable {
     let box: Product
     let loose: Product
     /// A box has one suelto per store.
     var id: String { box.id }
+
+    /// For `navigationDestination(item:)`.
+    func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
 
 struct LooseLinkListResponse: Decodable {
