@@ -61,7 +61,7 @@ public enum PendingInventory {
 
     /// Conteo general's row; `counted` is nil when none is open. Only the owner opens one.
     public static func countText(counted: Int?, isOwner: Bool) -> String? {
-        guard let counted else { return isOwner ? "Corrige existencias sin afectar la utilidad" : nil }
+        guard let counted else { return isOwner ? "Cuenta y corrige toda la sucursal" : nil }
         return counted == 1 ? "1 producto contado" : "\(counted) productos contados"
     }
 }

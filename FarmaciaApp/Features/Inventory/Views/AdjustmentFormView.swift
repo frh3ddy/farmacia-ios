@@ -343,7 +343,7 @@ struct AdjustmentFormView: View {
             StatusLabel(warning, tone: .caution).frame(maxWidth: .infinity, alignment: .leading)
         }
         if session != nil && isCount {
-            Label("Conteo general: corrige existencias, no cuenta como merma.", systemImage: "checklist")
+            Label("Conteo general: corrige existencias.", systemImage: "checklist")
                 .font(.footnote)
                 .foregroundStyle(Color.ds.muted)
         }

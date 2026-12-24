@@ -16,7 +16,7 @@ struct OpeningCountView: View {
     @State private var loadFailed = false
     @State private var isWorking = false
     @State private var confirmStart = false
-    @State private var confirmEnd = false
+    @State private var past: [StockCountSummary] = []
     @State private var error: String? {
         didSet { showsError = error != nil }
     }
@@ -29,8 +29,8 @@ struct OpeningCountView: View {
     var body: some View {
         AlertListScreen(title: "Conteo general",
                         intro: session == nil
-                            ? "Cuenta toda la sucursal y corrige las existencias sin afectar la utilidad."
-                            : "Cada conteo en esta sucursal se guarda como Conteo general y no cuenta como merma.",
+                            ? "Cuenta toda la sucursal y corrige las existencias. Al terminar eliges si las diferencias cuentan en la utilidad."
+                            : "Cada conteo en esta sucursal se guarda como Conteo general. Al terminar eliges si las diferencias cuentan en la utilidad.",
                         reload: load) {
             if let session {
                 StackCard {
@@ -38,25 +38,32 @@ struct OpeningCountView: View {
                     CardRule()
                     LabeledContent("Productos contados", value: "\(session.countedProducts)")
                     CardRule()
-                    NavigationLink { UncountedListView(sessionId: session.id) } label: {
-                        HStack {
-                            Text("Ver no contados").foregroundStyle(Color.ds.ink)
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Color.ds.muted).accessibilityHidden(true)
-                        }
-                        .frame(minHeight: DS.minTapSize)
-                        .contentShape(.rect)
-                    }
+                    NavigationLink { UncountedListView(sessionId: session.id) } label: { linkRow("Ver no contados") }
                     .buttonStyle(.plain)
                 }
-                Button("Terminar conteo", role: .destructive) { confirmEnd = true }
-                    .frame(maxWidth: .infinity, minHeight: DS.minTapSize)
+                NavigationLink { StockCountReportView(countId: session.id) } label: { linkRow("Ver resultado y terminar") }
+                    .buttonStyle(.plain)
+                    .padding(.horizontal, DS.Space.s5)
+                    .dsCardBackground()
                     .padding(.top, DS.Space.s4)
-                    .disabled(isWorking)
             } else if loadFailed {
                 AlertFailure()
             } else if !loaded {
                 ProgressView().frame(maxWidth: .infinity).padding(DS.Space.s7)
+            }
+            if !past.isEmpty {
+                SectionHeader("Conteos anteriores")
+                VStack(spacing: 0) {
+                    ForEach(past) { count in
+                        if count.id != past.first?.id { CardRule() }
+                        NavigationLink { StockCountReportView(countId: count.id) } label: {
+                            linkRow(DisplayDate.day(count.endedAt ?? count.startedAt), detail: count.detail)
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.horizontal, DS.Space.s5)
+                    }
+                }
+                .dsCardBackground()
             }
         }
         .safeAreaInset(edge: .bottom) {
@@ -73,15 +80,7 @@ struct OpeningCountView: View {
             Button("Cancelar", role: .cancel) {}
             Button("Iniciar") { Task { await run(.stockCountStart) } }
         } message: {
-            Text("Mientras esté abierto, los conteos en \(authManager.currentLocation?.name ?? "esta sucursal") corrigen existencias sin contar como merma. Ventas e ingresos no cambian.")
-        }
-        .alert("¿Terminar conteo general?", isPresented: $confirmEnd) {
-            Button("Cancelar", role: .cancel) {}
-            Button("Terminar", role: .destructive) {
-                if let id = session?.id { Task { await run(.stockCountEnd(id: id)) } }
-            }
-        } message: {
-            Text("Los conteos después de terminar vuelven a ser Corrección de Conteo. Revisa antes los no contados.")
+            Text("Mientras esté abierto, los conteos en \(authManager.currentLocation?.name ?? "esta sucursal") corrigen existencias. Al terminar eliges si las diferencias cuentan en la utilidad.")
         }
         .alert("No se pudo completar", isPresented: $showsError) {
             Button("OK", role: .cancel) {}
@@ -90,10 +89,25 @@ struct OpeningCountView: View {
         }
     }
 
+    private func linkRow(_ title: String, detail: String? = nil) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: DS.Space.s1) {
+                Text(title).foregroundStyle(Color.ds.ink)
+                if let detail { Text(detail).font(.caption).monospacedDigit().foregroundStyle(Color.ds.muted) }
+            }
+            Spacer()
+            Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Color.ds.muted).accessibilityHidden(true)
+        }
+        .padding(.vertical, detail == nil ? 0 : DS.Space.s4)
+        .frame(minHeight: DS.minTapSize)
+        .contentShape(.rect)
+    }
+
     private func load() async {
         guard let locationId = authManager.currentLocation?.id else { return }
         if loadedLocationId != locationId {
             session = nil
+            past = []
             loaded = false
         }
         loadFailed = false
@@ -111,6 +125,9 @@ struct OpeningCountView: View {
             guard !Task.isCancelled else { return }
             loadFailed = !loaded
         }
+        // Extra: without them (or on a server from before them) the rest still works.
+        let counts: APIResponse<[StockCountSummary]>? = try? await APIClient.shared.request(endpoint: .stockCountList, queryParams: ["locationId": locationId])
+        if let rows = counts?.data, authManager.currentLocation?.id == locationId { past = StockCountSummary.past(rows) }
     }
 
     /// Writes name the store shown, so they never land on the login session's store if the two differ.
