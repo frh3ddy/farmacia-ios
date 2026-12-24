@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<title>Traspasar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{opacity:.8}
+.tnum{font-variant-numeric:tabular-nums}
+.num{font-family:'Geist Mono',ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+.cap{font-size:11px;line-height:1.1;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.card{background:var(--card);border-radius:12px;box-shadow:0 0 0 .5px var(--line)}
+.scroll::-webkit-scrollbar{display:none}
+.scroll>*{flex-shrink:0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+input::placeholder{color:var(--faint)}
+.step{width:34px;height:34px;border-radius:9px;background:var(--line2);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600;color:var(--ink)}
+.note{padding:7px 9px;border-radius:8px;font-size:11px;line-height:1.4;display:flex;gap:7px;align-items:flex-start}
+.tag{height:17px;padding:0 6px;border-radius:5px;font-size:11px;font-weight:650;display:inline-flex;align-items:center}
+</style>
+</helmet>
+<div style="{{themeVars}}; width: 402px; height: 874px; overflow: hidden; position: relative; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font-family: -apple-system, 'SF Pro Text', BlinkMacSystemFont, 'Instrument Sans', 'Helvetica Neue', system-ui, sans-serif; -webkit-font-smoothing: antialiased">
+
+<!-- Nav -->
+<div style="flex: none; padding: 54px 12px 4px 8px; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 4px">
+<a href="Inventario.dc.html" aria-label="Volver a Inventario" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">
+<span style="width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; background: var(--card); border-radius: 999px; box-shadow: 0 0 0 .5px var(--line); color: var(--ink)">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></span></a>
+<span></span>
+<a href="MovTienda.dc.html" aria-label="Traspasos anteriores en Movimientos" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">
+<span style="width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; background: var(--card); border-radius: 999px; box-shadow: 0 0 0 .5px var(--line); color: var(--ink)">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5M12 7v5l3 2"></path></svg></span></a>
+</div>
+
+<div class="scroll" style="{{scrollPad}}; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding-left: 16px; padding-right: 16px; display: flex; flex-direction: column">
+<h1 style="margin: 0; font-size: 26px; line-height: 1.1; font-weight: 700; letter-spacing: -0.035em">Traspaso a {{toShort}}</h1>
+<div style="margin-top: 4px; display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--ink2)">
+<span>Sale de {{fromName}}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--muted)"><path d="M5 12h14M13 6l6 6-6 6"></path></svg><span style="color: var(--ink)">{{toName}}</span>
+</div>
+
+<!-- Result of the last send -->
+<sc-if value="{{hasSent}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: color-mix(in oklab, var(--ok) 10%, var(--card)); box-shadow: inset 0 0 0 .5px color-mix(in oklab, var(--ok) 30%, var(--line)); display: flex; gap: 9px; align-items: flex-start">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px; color: var(--ok)"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 13px; font-weight: 650; color: var(--ink)">{{sentTitle}}</span>
+<span style="font-size: 11.5px; line-height: 1.4; color: var(--ink2)">{{sentSub}}</span>
+<a href="MovTienda.dc.html" style="margin-top: 2px; font-size: 12px; font-weight: 600; color: var(--sel); text-decoration: none">Ver en Movimientos</a>
+</span>
+</div>
+</sc-if>
+
+<!-- Suggestions waiting -->
+<sc-if value="{{hasSugg}}" hint-placeholder-val="{{ true }}">
+<a href="ParaTraspasar.dc.html" class="card" style="margin-top: 12px; min-height: 52px; padding: 8px 12px; display: flex; align-items: center; gap: 10px; text-decoration: none">
+<span style="width: 28px; height: 28px; flex: none; border-radius: 8px; background: var(--line2); display: flex; align-items: center; justify-content: center; color: var(--ink)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 4.6L19 9l-4 3.4L16 18l-4-2.8L8 18l1-5.6L5 9l5.1-1.4z"></path></svg></span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13.5px; font-weight: 600">{{suggTitle}}</span><span style="font-size: 11px; color: var(--muted)">{{suggSub}}</span></span>
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--faint)"><path d="M9 6l6 6-6 6"></path></svg>
+</a>
+</sc-if>
+
+<!-- Search / scan: adds straight to the list -->
+<div class="card" style="margin-top: 12px; height: 46px; padding: 0 4px 0 12px; display: flex; align-items: center; gap: 8px">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="flex: none; color: var(--faint)"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+<input aria-label="Agregar producto al traspaso" type="search" value="{{q}}" onInput="{{setQ}}" placeholder="Agregar: nombre, SKU o escanea" style="flex: 1; min-width: 0; border: 0; outline: none; background: transparent; padding: 0; font-size: 14px; color: var(--ink)">
+<sc-if value="{{hasQ}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{clearQ}}" aria-label="Borrar búsqueda" style="width: 34px; height: 40px; display: flex; align-items: center; justify-content: center; color: var(--faint)">
+<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"></circle><path d="M8.5 8.5l7 7M15.5 8.5l-7 7" stroke="var(--card)" stroke-width="2" stroke-linecap="round"></path></svg></button>
+</sc-if>
+<span style="width: .5px; height: 22px; background: var(--line)"></span>
+<a href="Escanear.dc.html" aria-label="Escanear para agregar" style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; color: var(--sel)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9v6M11 9v6M14 9v6M17 9v6"></path></svg></a>
+</div>
+
+<!-- Search results -->
+<sc-if value="{{hasQ}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="margin-top: 6px; display: flex; flex-direction: column">
+<sc-for list="{{results}}" as="r" hint-placeholder-count="3">
+<button onClick="{{r.pick}}" aria-disabled="{{r.disabled}}" aria-label="{{r.aria}}" style="{{r.sep}}; min-height: 56px; padding: 8px 12px; display: flex; align-items: center; gap: 10px">
+<span style="{{r.thumb}}; width: 36px; height: 36px; flex: none; border-radius: 8px; background: var(--line2); display: flex; align-items: center; justify-content: center; color: var(--faint)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"></path><path d="M4 7.5l8 4.5 8-4.5M12 12v9"></path></svg></span>
+<span style="{{r.textStyle}}; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 14px; font-weight: 600; letter-spacing: -0.012em">{{r.name}}</span>
+<span class="tnum" style="font-size: 11px; color: var(--muted)">{{r.meta}}</span>
+</span>
+<span style="{{r.endStyle}}; flex: none; font-size: 12px; font-weight: 600">{{r.end}}</span>
+</button>
+</sc-for>
+</div>
+<p style="margin: 6px 4px 0; font-size: 11px; line-height: 1.4; color: var(--muted)">{{resultsNote}}</p>
+</sc-if>
+
+<!-- Expiry check -->
+<sc-if value="{{hasExpWarn}}" hint-placeholder-val="{{ true }}">
+<div style="margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: color-mix(in oklab, var(--low) 10%, var(--card)); box-shadow: inset 0 0 0 .5px color-mix(in oklab, var(--low) 30%, var(--line)); display: flex; gap: 9px; align-items: flex-start">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px; color: var(--low)"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2 2M9 2h6"></path></svg>
+<span style="display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 13px; font-weight: 650; color: var(--ink)">Revisa caducidades antes de enviar</span>
+<span style="font-size: 11.5px; line-height: 1.4; color: var(--ink2)">{{expWarn}}</span>
+</span>
+</div>
+</sc-if>
+
+<!-- The list -->
+<div style="padding: 16px 4px 7px; display: flex; align-items: center; gap: 8px">
+<span class="cap">En este traspaso</span><span style="flex: 1; height: .5px; background: var(--line)"></span><span class="tnum" style="font-size: 11px; color: var(--muted)">{{listCount}}</span>
+<sc-if value="{{hasLines}}" hint-placeholder-val="{{ true }}"><button onClick="{{askClear}}" style="min-height: 28px; padding: 0 2px 0 6px; font-size: 12px; font-weight: 600; color: var(--out)">Vaciar</button></sc-if>
+</div>
+
+<sc-if value="{{confirmClear}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="margin-bottom: 8px; padding: 10px 12px; display: flex; align-items: center; gap: 8px">
+<span style="flex: 1; font-size: 12.5px; color: var(--ink2)">¿Quitar los {{lineN}} productos de la lista?</span>
+<button onClick="{{cancelClear}}" style="min-height: 34px; padding: 0 10px; font-size: 12.5px; font-weight: 600; color: var(--muted)">No</button>
+<button onClick="{{doClear}}" style="min-height: 34px; padding: 0 12px; border-radius: 9px; background: var(--out); color: #fff; font-size: 12.5px; font-weight: 600">Vaciar</button>
+</div>
+</sc-if>
+
+<sc-if value="{{hasLines}}" hint-placeholder-val="{{ true }}">
+<div class="card" style="display: flex; flex-direction: column">
+<sc-for list="{{lines}}" as="r" hint-placeholder-count="4">
+<div style="{{r.sep}}; padding: 11px 12px; display: flex; flex-direction: column; gap: 7px">
+<span style="display: flex; align-items: flex-start; gap: 10px">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<span style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
+<a href="Lotes.dc.html" style="font-size: 14px; line-height: 1.25; font-weight: 600; letter-spacing: -0.012em; color: var(--ink); text-decoration: none">{{r.name}}</a>
+<sc-if value="{{r.sugg}}" hint-placeholder-val="{{ false }}"><span class="tag" style="background: var(--line2); color: var(--muted)">Sugerido</span></sc-if>
+</span>
+<span class="tnum" style="{{r.factsStyle}}; font-size: 11px; line-height: 1.4">{{r.facts}}</span>
+</span>
+<sc-if value="{{r.canSend}}" hint-placeholder-val="{{ true }}">
+<span style="flex: none; display: flex; align-items: center; gap: 6px">
+<button onClick="{{r.minus}}" class="step" aria-label="{{r.minusAria}}" style="{{r.minusStyle}}">
+<sc-if value="{{r.isOne}}" hint-placeholder-val="{{ false }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg></sc-if>
+<sc-if value="{{r.notOne}}" hint-placeholder-val="{{ true }}">−</sc-if>
+</button>
+<span style="min-width: 30px; display: flex; flex-direction: column; align-items: center"><span class="num" style="font-size: 17px; font-weight: 500; letter-spacing: -0.04em">{{r.qty}}</span><span style="font-size: 11px; color: var(--muted)">enviar</span></span>
+<button onClick="{{r.plus}}" class="step" aria-label="{{r.plusAria}}" style="{{r.plusStyle}}">+</button>
+</span>
+</sc-if>
+</span>
+<sc-if value="{{r.hasNote}}" hint-placeholder-val="{{ false }}">
+<span class="note" style="{{r.noteStyle}}"><span style="{{r.noteDot}}; width: 6px; height: 6px; flex: none; margin-top: 5px; border-radius: 999px"></span><span>{{r.note}}</span></span>
+</sc-if>
+<sc-if value="{{r.blocked}}" hint-placeholder-val="{{ false }}">
+<span style="display: flex; gap: 8px">
+<a href="Ajustar.dc.html" style="min-height: 34px; padding: 0 12px; border-radius: 9px; background: var(--ink); color: var(--card); display: flex; align-items: center; font-size: 12.5px; font-weight: 600; text-decoration: none">Registrar merma de {{r.expiredN}}</a>
+<button onClick="{{r.remove}}" style="min-height: 34px; padding: 0 12px; border-radius: 9px; background: var(--line2); font-size: 12.5px; font-weight: 600">Quitar</button>
+</span>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{isEmpty}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="padding: 22px 16px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center">
+<span style="font-size: 14px; font-weight: 600">La lista está vacía</span>
+<span style="font-size: 12px; line-height: 1.45; color: var(--muted)">Busca o escanea arriba para agregar productos. Solo aparecen los que hay en {{fromName}}.</span>
+</div>
+</sc-if>
+
+<p style="margin: 8px 4px 0; font-size: 11px; line-height: 1.45; color: var(--muted)">La lista se guarda en este teléfono, para ti y para {{fromName}}. Las unidades salen de los lotes que vencen primero.</p>
+
+<!-- How it arrives -->
+<div style="padding: 18px 4px 7px; display: flex; align-items: center; gap: 8px"><span class="cap">Cómo llega</span><span style="flex: 1; height: .5px; background: var(--line)"></span></div>
+<div class="card" style="display: flex; flex-direction: column">
+<button onClick="{{toggleConfirm}}" role="switch" aria-checked="{{confirmOn}}" aria-disabled="{{lockConfirm}}" style="min-height: 52px; padding: 8px 12px; display: flex; align-items: center; gap: 10px">
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">Confirmar al llegar</span><span style="font-size: 11.5px; line-height: 1.4; color: var(--muted)">{{confirmText}}</span></span>
+<span style="{{switchTrack}}; width: 46px; height: 28px; flex: none; border-radius: 999px; position: relative; transition: background .18s"><span style="{{switchKnob}}; position: absolute; top: 3px; width: 22px; height: 22px; border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: left .18s"></span></span>
+</button>
+</div>
+</div>
+
+<!-- Action bar -->
+<sc-if value="{{hasBar}}" hint-placeholder-val="{{ true }}">
+<div style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; padding: 8px 16px 90px; background: var(--card); box-shadow: 0 -.5px 0 var(--line); display: flex; flex-direction: column; gap: 8px">
+<div style="min-height: 34px; padding: 0 10px; border-radius: 9px; background: var(--line2); display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--ink2)"><span>{{barArrive}}</span><span class="tnum" style="font-size: 12.5px; font-weight: 600; color: var(--ink)">{{totalTxt}}</span></div>
+<button onClick="{{askSend}}" style="{{sendStyle}}; height: 48px; border-radius: 12px; background: var(--ink); color: var(--card); display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600">{{sendLabel}}</button>
+</div>
+</sc-if>
+
+<!-- Confirm sheet -->
+<sc-if value="{{confirmSend}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 20; background: rgba(0,0,0,.32); display: flex; flex-direction: column; justify-content: flex-end">
+<div role="dialog" aria-label="Confirmar traspaso" style="padding: 8px 16px 30px; border-radius: 16px 16px 0 0; background: var(--card); display: flex; flex-direction: column; gap: 10px">
+<span style="align-self: center; width: 36px; height: 5px; border-radius: 999px; background: var(--line)"></span>
+<span style="font-size: 18px; font-weight: 700; letter-spacing: -0.02em">¿Enviar a {{toName}}?</span>
+<div style="display: flex; flex-direction: column; border-radius: 12px; box-shadow: 0 0 0 .5px var(--line)">
+<sc-for list="{{sendRows}}" as="c" hint-placeholder-count="3">
+<span style="{{c.sep}}; min-height: 40px; padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px"><span style="color: var(--ink2)">{{c.name}}</span><span class="num" style="font-weight: 600">{{c.qty}}</span></span>
+</sc-for>
+</div>
+<sc-for list="{{sendNotes}}" as="n" hint-placeholder-count="2">
+<span class="note" style="{{n.style}}"><span style="{{n.dot}}; width: 6px; height: 6px; flex: none; margin-top: 5px; border-radius: 999px"></span><span>{{n.text}}</span></span>
+</sc-for>
+<button onClick="{{doSend}}" style="height: 48px; border-radius: 12px; background: var(--ink); color: var(--card); display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600">{{sendLabel}}</button>
+<button onClick="{{cancelSend}}" style="height: 40px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: var(--muted)">Seguir editando</button>
+</div>
+</div>
+</sc-if>
+
+
+<!-- Tab bar (dueño y encargado): on every tab root and pushed screen, never on sheets -->
+<div style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; padding: 0 16px 26px">
+<nav aria-label="Principal" style="height: 54px; border-radius: 20px; background: var(--glass); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.18), inset 0 0 0 0.5px rgba(0, 0, 0, 0.07); display: grid; {{tabCols}}">
+<a href="Inicio.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 20V12M10 20V5M15 20v-9M20 20V8"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Inicio</span></a>
+<a href="Productos.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"></path><path d="M3 8v8l9 5 9-5V8"></path><path d="M12 13v8"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Productos</span></a>
+<sc-if value="{{tabInv}}" hint-placeholder-val="{{ true }}">
+<a href="Inventario.dc.html" aria-current="page" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--ink)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"></path><path d="M18 15v6M15 18h6"></path></svg>
+<span style="font-size: 11px; font-weight: 650">Inventario</span></a>
+</sc-if>
+<a href="Alertas.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9.5 17h-19z"></path><path d="M12 10v4M12 17h.01"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Alertas</span></a>
+<a href="Mas.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg>
+<span style="font-size: 11px; font-weight: 550">Más</span></a>
+</nav>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;piedra&quot;,&quot;nieve&quot;,&quot;noche&quot;],&quot;default&quot;:&quot;piedra&quot;},&quot;estado&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;con lista&quot;,&quot;buscando&quot;,&quot;vacía&quot;,&quot;confirmar&quot;,&quot;enviado&quot;],&quot;default&quot;:&quot;vacía&quot;},&quot;acceso&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;a las dos sucursales&quot;,&quot;solo a esta&quot;],&quot;default&quot;:&quot;a las dos sucursales&quot;},&quot;$preview&quot;:{&quot;width&quot;:402,&quot;height&quot;:874}}">
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    var e = props.estado;
+    this.state = {
+      q: e === 'buscando' ? 'flanax' : '',
+      qty: {}, gone: e === 'vacía' ? { flxg: 1, gasa: 1, asp: 1, flx: 1, amb: 1 } : { flxg: 1 },
+      confirmOn: false, confirmClear: false,
+      confirmSend: e === 'confirmar', sent: e === 'enviado' ? { n: 3, u: 12 } : null
+    };
+    if (e === 'enviado') this.state.gone = { flxg: 1, gasa: 1, asp: 1, flx: 1 };
+  }
+  renderVals() { return Object.assign(this.renderBase(), this.tabVals()); }
+
+  // Tab bar: five tabs for dueño and encargado; cajero and contador don't get Inventario.
+  tabVals() {
+    var r = this.props.rol, noInv = r === 'cajero' || r === 'contador' || r === 'empleado';
+    return { tabInv: !noInv, tabCols: 'grid-template-columns: repeat(' + (noInv ? 4 : 5) + ', minmax(0, 1fr))' };
+  }
+  renderBase() {
+    var THEMES = {
+      piedra: { paper:'#eff0f2', card:'#ffffff', ink:'#101114', ink2:'#33363b', muted:'#6e7178', faint:'#9c9fa6', line:'#dfe0e3', line2:'#ecedef', ok:'#1a7a52', low:'#9a5f06', out:'#b02a17', sel:'#0a64d8', selInk:'#ffffff' },
+      nieve:  { paper:'#f4f3f0', card:'#ffffff', ink:'#17181a', ink2:'#3a3c3f', muted:'#74736f', faint:'#a3a19b', line:'#e3e1db', line2:'#eeede8', ok:'#22694b', low:'#9a5f06', out:'#ac2f1c', sel:'#17181a', selInk:'#ffffff' },
+      noche:  { paper:'#101113', card:'#1b1d20', ink:'#f2f3f4', ink2:'#d3d5d8', muted:'#96999f', faint:'#73767c', line:'#2c2f33', line2:'#232629', ok:'#57c297', low:'#e0a34a', out:'#ef7a63', sel:'#f2f3f4', selInk:'#101113' }
+    };
+    var t = THEMES[this.props.theme] || THEMES.piedra;
+    var themeVars = Object.keys(t).map(function (k) { return '--' + k + ':' + t[k]; }).join(';');
+    var self = this, s = this.state;
+    var FROM = 'Oriente', TO = 'Farmacia Lolita', TO_S = 'Lolita';
+    var canReachDest = this.props.acceso !== 'solo a esta';
+    function uds(n) { return n + (n === 1 ? ' ud' : ' uds'); }
+    function perWeek(d) { var w = d * 7; return w >= 1 ? '~' + Math.round(w) + '/sem' : '<1/sem'; }
+    function set(obj, k, v) { var o = Object.assign({}, obj); o[k] = v; return o; }
+
+    // The draft (TransferDraft): one per employee × store, saved on the phone. Newest first.
+    // here = sellable stock here; lots in FIFO order (days to expiry; null = not captured; <0 expired). dst = destination's daily sales.
+    var LINES = [
+      { id: 'flxg', name: 'Flanax gel 60 g', sku: '7501008497999', q: 1, sugg: false, lots: [{ q: 5, d: 400 }], dRate: 1 / 7 },
+      { id: 'flx', name: 'Flanax 550 1pz', sku: '62390392', q: 2, sugg: false, lots: [{ q: 11, d: null }], dRate: 3 / 7 },
+      { id: 'gasa', name: 'Gasa 10x10 c/10', sku: '7501', q: 6, sugg: true, lots: [{ q: 26, d: 200 }], dRate: 2 / 7 },
+      { id: 'asp', name: 'Aspirina efervescente 500 mg c/10', sku: '7502', q: 4, sugg: true, lots: [{ q: 6, d: 18 }, { q: 14, d: 240 }], dRate: 2 / 7 },
+      { id: 'amb', name: 'Ambroxol jarabe 120 ml', sku: '7503', q: 2, sugg: true, lots: [{ q: 3, d: -30 }, { q: 10, d: 230 }], dRate: 0.5 / 7 }
+    ];
+    // Catalog search (this store's stock). Products with nothing here can't be sent: shown, but off.
+    var CATALOG = [
+      { id: 'flx', name: 'Flanax 550 1pz', sku: '62390392', here: 11 },
+      { id: 'flx30', name: 'Flanax 550 30 tab', sku: '7501008497357', here: 0 },
+      { id: 'flx12', name: 'Flanax 550 mg c/12', sku: '7501008497340', here: 0 },
+      { id: 'flxg', name: 'Flanax gel 60 g', sku: '7501008497999', here: 5 }
+    ];
+
+    var lines = [], expBlocked = 0, expSoon = 0, units = 0, sendable = 0, sendRows = [], blockedNames = [], soonNames = [];
+    LINES.forEach(function (p) {
+      if (s.gone[p.id]) return;
+      var sell = p.lots.filter(function (l) { return l.d === null || l.d >= 0; }).reduce(function (a, l) { return a + l.q; }, 0);
+      var expired = p.lots.filter(function (l) { return l.d !== null && l.d < 0; }).reduce(function (a, l) { return a + l.q; }, 0);
+      var q = s.qty[p.id] != null ? s.qty[p.id] : p.q;
+      var blocked = expired > 0 && p.lots[0].d < 0;
+      var note = '', tone = '';
+      if (blocked) {
+        expBlocked++; blockedNames.push(p.name);
+        note = 'Hay ' + uds(expired) + ' vencidas aquí y saldrían primero. Regístralas como merma para poder enviarlo.';
+        tone = 'out';
+      } else {
+        var first = p.lots[0];
+        if (first.d !== null && first.d <= 60) {
+          var fromFirst = Math.min(q, first.q), sellBefore = Math.floor(p.dRate * first.d);
+          expSoon++; soonNames.push(p.name);
+          if (fromFirst > sellBefore) {
+            note = fromFirst + ' salen del lote que vence en ' + first.d + ' d y ' + TO_S + ' vende ' + perWeek(p.dRate) + ': ' + (fromFirst - sellBefore) + ' podrían vencer allá. Envía ' + sellBefore + ' o menos.';
+            tone = 'out';
+          } else {
+            note = fromFirst + ' salen del lote que vence en ' + first.d + ' d. ' + TO_S + ' vende ' + perWeek(p.dRate) + ': alcanza a venderlas a tiempo.';
+            tone = 'low';
+          }
+        } else if (first.d === null) {
+          note = 'Sin caducidad registrada aquí: viajan sin fecha.';
+          tone = 'faint';
+        }
+      }
+      if (!blocked) { units += q; sendable++; sendRows.push({ name: p.name, qty: uds(q), sep: sendRows.length ? 'border-top: .5px solid var(--line2)' : 'border-top: 0' }); }
+      lines.push({
+        name: p.name, sugg: p.sugg, blocked: blocked, canSend: !blocked, expiredN: uds(expired),
+        facts: blocked ? 'Aquí: ' + sell + ' vendibles y ' + expired + ' vencidas' : 'Hay ' + sell + ' aquí · quedan ' + (sell - q),
+        factsStyle: 'color: var(--muted)',
+        qty: String(q), isOne: q <= 1, notOne: q > 1,
+        minusStyle: q <= 1 ? 'color: var(--out)' : '', plusStyle: q >= sell ? 'opacity: .35; pointer-events: none' : '',
+        hasNote: !!note, note: note,
+        noteStyle: tone === 'out' ? 'background: color-mix(in oklab, var(--out) 8%, var(--card)); color: var(--ink2)' : tone === 'low' ? 'background: color-mix(in oklab, var(--low) 9%, var(--card)); color: var(--ink2)' : 'background: var(--line2); color: var(--muted)',
+        noteDot: tone === 'out' ? 'background: var(--out)' : tone === 'low' ? 'background: var(--low)' : 'background: var(--faint)',
+        minusAria: q <= 1 ? 'Quitar ' + p.name : 'Uno menos de ' + p.name, plusAria: 'Uno más de ' + p.name,
+        sep: lines.length ? 'border-top: .5px solid var(--line2)' : 'border-top: 0',
+        minus: function () { if (q <= 1) self.setState({ gone: set(self.state.gone, p.id, 1) }); else self.setState({ qty: set(self.state.qty, p.id, q - 1) }); },
+        plus: function () { self.setState({ qty: set(self.state.qty, p.id, Math.min(sell, q + 1)) }); },
+        remove: function () { self.setState({ gone: set(self.state.gone, p.id, 1) }); }
+      });
+    });
+
+    // Search results: in stock first; already-listed ones say so.
+    var q = (s.q || '').trim().toLowerCase(), inList = {};
+    LINES.forEach(function (p) { if (!s.gone[p.id]) inList[p.id] = s.qty[p.id] != null ? s.qty[p.id] : p.q; });
+    var found = q ? CATALOG.filter(function (c) { return c.name.toLowerCase().indexOf(q) >= 0 || c.sku.indexOf(q) >= 0; }) : [];
+    found.sort(function (a, b) { return (b.here > 0) - (a.here > 0); });
+    var none = 0;
+    var results = found.map(function (c, i) {
+      var off = c.here <= 0, listed = inList[c.id] != null;
+      if (off) none++;
+      return {
+        name: c.name, disabled: off,
+        meta: 'SKU ' + c.sku + ' · ' + (off ? 'sin existencias aquí' : 'hay ' + c.here + ' aquí'),
+        end: off ? '' : listed ? 'En la lista · ' + inList[c.id] : '+ Agregar',
+        endStyle: listed ? 'color: var(--muted)' : 'color: var(--sel)',
+        textStyle: off ? 'opacity: .45' : '', thumb: off ? 'opacity: .45' : '',
+        aria: off ? c.name + ', sin existencias aquí' : listed ? c.name + ', ya en la lista, uno más' : 'Agregar ' + c.name,
+        sep: i ? 'border-top: .5px solid var(--line2)' : 'border-top: 0',
+        pick: function () {
+          if (off) return;
+          if (listed) self.setState({ q: '', qty: set(self.state.qty, c.id, Math.min(c.here, inList[c.id] + 1)) });
+          else self.setState({ q: '', gone: set(self.state.gone, c.id, 0), qty: set(self.state.qty, c.id, 1) }); // added at the top with 1
+        }
+      };
+    });
+
+    var warn = [];
+    if (expBlocked) warn.push(expBlocked === 1 ? blockedNames[0] + ' tiene vencidas que saldrían primero: no se envía' : expBlocked + ' productos tienen vencidas que saldrían primero: no se envían');
+    if (expSoon) warn.push(expSoon === 1 ? '1 sale de un lote por vencer' : expSoon + ' salen de lotes por vencer');
+
+    var confirmOn = !canReachDest || s.confirmOn;
+    var confirmText = !canReachDest
+      ? 'No tienes acceso a ' + TO + ': ellos confirman lo que llegó en Inventario › Pendiente.'
+      : confirmOn
+        ? 'Quedan en camino. ' + TO + ' confirma lo que llegó en Inventario › Pendiente y entonces pasan a su inventario.'
+        : 'Pasan al inventario de ' + TO + ' al enviar. Actívalo si alguien allá debe contar lo que llega.';
+
+    var sendNotes = [];
+    if (expBlocked) sendNotes.push({ text: blockedNames.join(', ') + ' se queda en la lista hasta que registres la merma.', style: 'background: color-mix(in oklab, var(--out) 8%, var(--card)); color: var(--ink2)', dot: 'background: var(--out)' });
+    if (expSoon) sendNotes.push({ text: soonNames.join(', ') + ': salen del lote que vence primero.', style: 'background: color-mix(in oklab, var(--low) 9%, var(--card)); color: var(--ink2)', dot: 'background: var(--low)' });
+    sendNotes.push({ text: confirmOn ? 'Quedan en camino hasta que ' + TO + ' confirme lo que llegó.' : 'Salen de ' + FROM + ' y entran a ' + TO + ' en cuanto envíes.', style: 'background: var(--line2); color: var(--ink2)', dot: 'background: var(--faint)' });
+
+    var sendLabel = sendable ? 'Enviar ' + uds(units) + ' a ' + TO_S : 'Nada que enviar';
+    var hasLines = lines.length > 0;
+    var sent = s.sent;
+    var suggLeft = 1; // Para traspasar rows not yet added
+
+    return {
+      themeVars: themeVars, fromName: FROM, toName: TO, toShort: TO,
+      scrollPad: hasLines ? 'padding-bottom: 230px' : 'padding-bottom: 110px',
+      hasSent: !!sent,
+      sentTitle: sent ? (confirmOn ? 'En camino a ' + TO : 'Enviado a ' + TO) : '',
+      sentSub: sent ? sent.n + ' productos · ' + sent.u + ' unidades. ' + (confirmOn ? TO + ' lo confirmará al recibir.' : 'Ya están en su inventario.') + (hasLines ? ' Lo que tenía vencidas sigue en la lista.' : '') : '',
+      hasSugg: !sent, suggTitle: 'Para traspasar a ' + TO_S, suggSub: (hasLines ? suggLeft + ' sugerencia más sin agregar' : '4 productos sugeridos · 18 uds') + ' · Revisar',
+      q: s.q, hasQ: !!q, setQ: function (e) { self.setState({ q: e.target.value }); }, clearQ: function () { self.setState({ q: '' }); },
+      results: results,
+      resultsNote: found.length ? (none ? none + (none === 1 ? ' sin existencias aquí: no se puede enviar.' : ' sin existencias aquí: no se pueden enviar.') + ' Toca uno para agregarlo con 1.' : 'Toca uno para agregarlo con 1.') : 'Nada con «' + s.q + '» en ' + FROM + '.',
+      hasExpWarn: warn.length > 0, expWarn: warn.join(' · ') + '.',
+      lines: lines, hasLines: hasLines, isEmpty: !hasLines, lineN: lines.length,
+      listCount: hasLines ? lines.length + (lines.length === 1 ? ' producto' : ' productos') : '',
+      confirmClear: s.confirmClear,
+      askClear: function () { self.setState({ confirmClear: true }); },
+      cancelClear: function () { self.setState({ confirmClear: false }); },
+      doClear: function () { self.setState({ confirmClear: false, gone: { flxg: 1, flx: 1, gasa: 1, asp: 1, amb: 1 } }); },
+      confirmOn: confirmOn, lockConfirm: !canReachDest, confirmText: confirmText,
+      toggleConfirm: function () { if (canReachDest) self.setState({ confirmOn: !self.state.confirmOn }); },
+      switchTrack: confirmOn ? 'background: var(--ok)' + (!canReachDest ? '; opacity: .5' : '') : 'background: var(--line)',
+      switchKnob: confirmOn ? 'left: 21px' : 'left: 3px',
+      hasBar: hasLines,
+      barArrive: confirmOn ? 'Llega en camino · ' + TO_S + ' confirma' : 'Entra a ' + TO_S + ' al enviar',
+      totalTxt: sendable + (sendable === 1 ? ' producto' : ' productos') + ' · ' + uds(units),
+      sendLabel: sendLabel, sendStyle: sendable ? '' : 'opacity: .4; pointer-events: none',
+      askSend: function () { self.setState({ confirmSend: true }); },
+      confirmSend: s.confirmSend, sendRows: sendRows, sendNotes: sendNotes,
+      cancelSend: function () { self.setState({ confirmSend: false }); },
+      doSend: function () {
+        var g = Object.assign({}, self.state.gone);
+        LINES.forEach(function (p) { if (!(p.lots[0].d !== null && p.lots[0].d < 0)) g[p.id] = 1; });
+        self.setState({ confirmSend: false, gone: g, sent: { n: sendable, u: units } });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

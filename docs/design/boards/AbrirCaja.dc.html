@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<title>Abrir caja</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{opacity:.8}
+.tnum{font-variant-numeric:tabular-nums}
+.num{font-family:'Geist Mono',ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+.cap{font-size:11px;line-height:1.1;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.card{background:var(--card);border-radius:12px;box-shadow:0 0 0 .5px var(--line)}
+.scroll::-webkit-scrollbar{display:none}
+.scroll>*{flex-shrink:0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+input::placeholder{color:var(--faint)}
+.step{width:44px;height:44px;border-radius:12px;background:var(--line2);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:600;color:var(--ink)}
+.note{padding:7px 9px;border-radius:8px;font-size:11px;line-height:1.4;display:flex;gap:7px;align-items:flex-start}
+</style>
+</helmet>
+<div style="{{themeVars}}; width: 402px; height: 874px; overflow: hidden; position: relative; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font-family: -apple-system, 'SF Pro Text', BlinkMacSystemFont, 'Instrument Sans', 'Helvetica Neue', system-ui, sans-serif; -webkit-font-smoothing: antialiased">
+
+<!-- Nav -->
+<div style="flex: none; padding: 54px 12px 4px 8px; display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 4px">
+<sc-if value="{{hasPicked}}" hint-placeholder-val="{{ false }}"><button onClick="{{back}}" aria-label="Elegir otra caja" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">
+<span style="width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; background: var(--card); border-radius: 999px; box-shadow: 0 0 0 .5px var(--line); color: var(--ink)">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></span></button></sc-if><sc-if value="{{picking}}" hint-placeholder-val="{{ true }}"><a href="Inventario.dc.html" aria-label="Volver a Inventario" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">
+<span style="width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; background: var(--card); border-radius: 999px; box-shadow: 0 0 0 .5px var(--line); color: var(--ink)">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></span></a></sc-if>
+<span></span>
+<a href="Sueltos.dc.html" style="min-height: 44px; padding: 0 6px; display: flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; color: var(--ink); text-decoration: none">
+<span style="height: 34px; padding: 0 11px; display: flex; align-items: center; gap: 5px; background: var(--card); border-radius: 999px; box-shadow: 0 0 0 .5px var(--line)">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"></path><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path></svg>Vínculos</span></a>
+</div>
+
+<div class="scroll" style="{{scrollPad}}; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding-left: 16px; padding-right: 16px; display: flex; flex-direction: column">
+<h1 style="margin: 0; font-size: 26px; line-height: 1.1; font-weight: 700; letter-spacing: -0.035em">Abrir caja</h1>
+<p style="margin: 4px 0 0; font-size: 12.5px; line-height: 1.4; font-weight: 600; color: var(--ink2)">Las piezas quedan como sueltos en {{store}}.</p>
+
+<!-- Result of the last opening -->
+<sc-if value="{{hasDone}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: color-mix(in oklab, var(--ok) 10%, var(--card)); box-shadow: inset 0 0 0 .5px color-mix(in oklab, var(--ok) 30%, var(--line)); display: flex; gap: 9px; align-items: flex-start">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px; color: var(--ok)"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 13px; font-weight: 650">{{doneTitle}}</span>
+<span style="font-size: 11.5px; line-height: 1.4; color: var(--ink2)">{{doneSub}}</span>
+<a href="MovTienda.dc.html" style="margin-top: 2px; font-size: 12px; font-weight: 600; color: var(--sel); text-decoration: none">Ver en Movimientos</a>
+</span>
+</div>
+<sc-if value="{{squareFail}}" hint-placeholder-val="{{ false }}">
+<div style="margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: color-mix(in oklab, var(--low) 10%, var(--card)); box-shadow: inset 0 0 0 .5px color-mix(in oklab, var(--low) 30%, var(--line)); display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 13px; font-weight: 650">Square no se actualizó</span>
+<span style="font-size: 11.5px; line-height: 1.4; color: var(--ink2)">{{squareText}}</span>
+</div>
+</sc-if>
+</sc-if>
+
+<!-- Pick a box -->
+<sc-if value="{{picking}}" hint-placeholder-val="{{ true }}">
+<div class="card" style="margin-top: 12px; height: 46px; padding: 0 4px 0 12px; display: flex; align-items: center; gap: 8px">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="flex: none; color: var(--faint)"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+<input aria-label="Buscar la caja" type="search" value="{{q}}" onInput="{{setQ}}" placeholder="Busca o escanea la caja" style="flex: 1; min-width: 0; border: 0; outline: none; background: transparent; padding: 0; font-size: 14px; color: var(--ink)">
+<span style="width: .5px; height: 22px; background: var(--line)"></span>
+<a href="Escanear.dc.html" aria-label="Escanear la caja" style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; color: var(--sel)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9v6M11 9v6M14 9v6M17 9v6"></path></svg></a>
+</div>
+
+<div style="padding: 16px 4px 7px; display: flex; align-items: center; gap: 8px"><span class="cap">{{listCap}}</span><span style="flex: 1; height: .5px; background: var(--line)"></span><span class="num" style="font-size: 11px; color: var(--muted)">{{listCount}}</span></div>
+<div class="card" style="display: flex; flex-direction: column">
+<sc-for list="{{boxes}}" as="b" hint-placeholder-count="5">
+<a href="{{b.href}}" onClick="{{b.pick}}" aria-label="{{b.aria}}" style="{{b.sep}}; min-height: 60px; padding: 9px 12px; display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink)">
+<span style="{{b.dim}}; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 14px; line-height: 1.25; font-weight: 600; letter-spacing: -0.012em">{{b.name}}</span>
+<span style="display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--ink2)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; color: var(--muted)"><path d="M5 5v6a3 3 0 0 0 3 3h11M15 10l4 4-4 4"></path></svg><span style="{{b.looseStyle}}">{{b.loose}}</span></span>
+<span class="tnum" style="{{b.factsStyle}}; font-size: 11px">{{b.facts}}</span>
+</span>
+<span style="{{b.endStyle}}; flex: none; font-size: 12px; font-weight: 600">{{b.end}}</span>
+</a>
+</sc-for>
+</div>
+</sc-if>
+
+<!-- The chosen box -->
+<sc-if value="{{hasPicked}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="margin-top: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px">
+<span style="display: flex; flex-direction: column; gap: 3px">
+<span class="cap">Caja</span>
+<span style="font-size: 15px; font-weight: 650; letter-spacing: -0.015em">{{p.name}}</span>
+<span class="tnum" style="font-size: 11px; color: var(--muted)">{{p.boxFacts}}</span>
+</span>
+<span style="height: .5px; background: var(--line2)"></span>
+<span style="display: flex; flex-direction: column; gap: 3px">
+<span class="cap">Se vuelve</span>
+<span style="font-size: 15px; font-weight: 650; letter-spacing: -0.015em">{{p.loose}}</span>
+<span class="tnum" style="font-size: 11px; color: var(--muted)">{{p.looseFacts}}</span>
+</span>
+</div>
+
+<sc-if value="{{p.canOpen}}" hint-placeholder-val="{{ true }}">
+<div class="card" style="margin-top: 8px; padding: 14px 12px; display: flex; align-items: center; gap: 12px">
+<button onClick="{{minus}}" class="step" aria-label="Una caja menos" style="{{minusStyle}}">−</button>
+<span style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px">
+<span class="num" style="font-size: 30px; font-weight: 500; letter-spacing: -0.05em; line-height: 1">{{n}}</span>
+<span style="font-size: 11px; color: var(--muted)">{{nLabel}}</span>
+</span>
+<button onClick="{{plus}}" class="step" aria-label="Una caja más" style="{{plusStyle}}">+</button>
+</div>
+<div style="margin-top: 8px; padding: 12px; border-radius: 12px; background: var(--line2); display: flex; flex-direction: column; gap: 6px">
+<span style="display: flex; justify-content: space-between; gap: 8px; font-size: 13px"><span style="color: var(--ink2)">{{p.boxShort}}</span><span class="num" style="font-weight: 600">{{boxChange}}</span></span>
+<span style="display: flex; justify-content: space-between; gap: 8px; font-size: 13px"><span style="color: var(--ink2)">{{p.looseShort}}</span><span class="num" style="font-weight: 600; color: var(--ok)">{{looseChange}}</span></span>
+</div>
+<sc-if value="{{p.hasExpNote}}" hint-placeholder-val="{{ false }}">
+<span class="note" style="{{p.expStyle}}; margin-top: 8px"><span style="{{p.expDot}}; width: 6px; height: 6px; flex: none; margin-top: 5px; border-radius: 999px"></span><span>{{p.expNote}}</span></span>
+</sc-if>
+<p style="margin: 8px 4px 0; font-size: 11px; line-height: 1.45; color: var(--muted)">{{p.footer}}</p>
+</sc-if>
+
+<sc-if value="{{p.blocked}}" hint-placeholder-val="{{ false }}">
+<span class="note" style="margin-top: 8px; background: color-mix(in oklab, var(--out) 8%, var(--card)); color: var(--ink2)"><span style="background: var(--out); width: 6px; height: 6px; flex: none; margin-top: 5px; border-radius: 999px"></span><span>{{p.blockNote}}</span></span>
+<a href="Ajustar.dc.html" style="margin-top: 8px; align-self: flex-start; min-height: 38px; padding: 0 14px; border-radius: 10px; background: var(--ink); color: var(--card); display: flex; align-items: center; font-size: 13px; font-weight: 600; text-decoration: none">Registrar merma de {{p.expiredN}}</a>
+</sc-if>
+</sc-if>
+
+<!-- What sales opened by themselves -->
+<sc-if value="{{picking}}" hint-placeholder-val="{{ true }}">
+<div style="padding: 18px 4px 7px; display: flex; align-items: center; gap: 8px"><span class="cap">Abiertas por ventas</span><span style="flex: 1; height: .5px; background: var(--line)"></span><span class="tnum" style="font-size: 11px; color: var(--muted)">últimos 7 días</span></div>
+<div class="card" style="display: flex; flex-direction: column">
+<sc-for list="{{auto}}" as="a" hint-placeholder-count="3">
+<span style="{{a.sep}}; min-height: 48px; padding: 9px 12px; display: flex; align-items: center; gap: 10px">
+<span style="{{a.dot}}; width: 7px; height: 7px; flex: none; border-radius: 999px"></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 13px; font-weight: 600">{{a.name}}</span>
+<span style="font-size: 11px; line-height: 1.4; color: var(--muted)">{{a.sub}}</span>
+</span>
+<span class="tnum" style="{{a.qtyStyle}}; flex: none; font-size: 13px; font-weight: 500">{{a.qty}}</span>
+</span>
+</sc-for>
+</div>
+<p style="margin: 6px 4px 0; font-size: 11px; line-height: 1.45; color: var(--muted)">Cuando se vende un suelto y no hay piezas sueltas, se abre una caja sola. «Sin caja» quiere decir que se vendió sin piezas registradas: cuenta el anaquel o abre una caja.</p>
+</sc-if>
+</div>
+
+<!-- Action bar -->
+<sc-if value="{{hasBar}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; padding: 8px 16px 90px; background: var(--card); box-shadow: 0 -.5px 0 var(--line); display: flex; flex-direction: column; gap: 8px">
+<button onClick="{{open}}" style="height: 48px; border-radius: 12px; background: var(--ink); color: var(--card); display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600">{{openLabel}}</button>
+</div>
+</sc-if>
+
+
+<!-- Tab bar (dueño y encargado): on every tab root and pushed screen, never on sheets -->
+<div style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; padding: 0 16px 26px">
+<nav aria-label="Principal" style="height: 54px; border-radius: 20px; background: var(--glass); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.18), inset 0 0 0 0.5px rgba(0, 0, 0, 0.07); display: grid; {{tabCols}}">
+<a href="Inicio.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 20V12M10 20V5M15 20v-9M20 20V8"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Inicio</span></a>
+<a href="Productos.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"></path><path d="M3 8v8l9 5 9-5V8"></path><path d="M12 13v8"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Productos</span></a>
+<sc-if value="{{tabInv}}" hint-placeholder-val="{{ true }}">
+<a href="Inventario.dc.html" aria-current="page" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--ink)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"></path><path d="M18 15v6M15 18h6"></path></svg>
+<span style="font-size: 11px; font-weight: 650">Inventario</span></a>
+</sc-if>
+<a href="Alertas.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9.5 17h-19z"></path><path d="M12 10v4M12 17h.01"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Alertas</span></a>
+<a href="Mas.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg>
+<span style="font-size: 11px; font-weight: 550">Más</span></a>
+</nav>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["piedra","nieve","noche"],"default":"piedra"},"estado":{"editor":"enum","options":["elegir caja","caja elegida","caja vencida","abierta","square falló"],"default":"elegir caja"},"rol":{"editor":"enum","options":["encargado","dueño"],"default":"encargado"},"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    var e = props.estado;
+    this.state = {
+      q: '', n: 1,
+      pick: e === 'caja elegida' ? 'agin' : e === 'caja vencida' ? 'alv' : null,
+      done: e === 'abierta' || e === 'square falló' ? { id: 'agin', n: 1 } : null
+    };
+  }
+  renderVals() { return Object.assign(this.renderBase(), this.tabVals()); }
+
+  // Tab bar: five tabs for dueño and encargado; cajero and contador don't get Inventario.
+  tabVals() {
+    var r = this.props.rol, noInv = r === 'cajero' || r === 'contador' || r === 'empleado';
+    return { tabInv: !noInv, tabCols: 'grid-template-columns: repeat(' + (noInv ? 4 : 5) + ', minmax(0, 1fr))' };
+  }
+  renderBase() {
+    var THEMES = {
+      piedra: { paper:'#eff0f2', card:'#ffffff', ink:'#101114', ink2:'#33363b', muted:'#6e7178', faint:'#9c9fa6', line:'#dfe0e3', line2:'#ecedef', ok:'#1a7a52', low:'#9a5f06', out:'#b02a17', sel:'#0a64d8', selInk:'#ffffff' },
+      nieve:  { paper:'#f4f3f0', card:'#ffffff', ink:'#17181a', ink2:'#3a3c3f', muted:'#74736f', faint:'#a3a19b', line:'#e3e1db', line2:'#eeede8', ok:'#22694b', low:'#9a5f06', out:'#ac2f1c', sel:'#17181a', selInk:'#ffffff' },
+      noche:  { paper:'#101113', card:'#1b1d20', ink:'#f2f3f4', ink2:'#d3d5d8', muted:'#96999f', faint:'#73767c', line:'#2c2f33', line2:'#232629', ok:'#57c297', low:'#e0a34a', out:'#ef7a63', sel:'#f2f3f4', selInk:'#101113' }
+    };
+    var t = THEMES[this.props.theme] || THEMES.piedra;
+    var themeVars = Object.keys(t).map(function (k) { return '--' + k + ':' + t[k]; }).join(';');
+    var self = this, s = this.state;
+    var STORE = 'Oriente', isOwner = this.props.rol === 'dueño';
+    function cajas(n) { return n + (n === 1 ? ' caja' : ' cajas'); }
+    function pzs(n) { return n + (n === 1 ? ' pieza' : ' piezas'); }
+
+    // Box products at this store. loose = this store's linked suelto (ProductLooseLink); ppb = Product.quantity (piezas por caja, every store).
+    // lots = the box's stock in the order opening takes it (oldest received first), days to expiry (<0 expired, null not captured).
+    var BOXES = [
+      { id: 'agin', name: 'Agin C / 20 Tab', loose: 'Agin tab', looseNow: 12, ppb: 20, lots: [{ q: 1, d: 108, exp: '10 mar 2027' }, { q: 2, d: 260, exp: 'ago 2027' }] },
+      { id: 'adv', name: 'Advil 400 mg ibuprofeno 10 cap', loose: 'Advil ibuprofeno 400 mg', looseNow: 4, ppb: 10, lots: [{ q: 2, d: 420, exp: 'ene 2028' }] },
+      { id: 'alv', name: 'Aliviax 550 mg C / 10 Tab', loose: 'Aliviax 550', looseNow: 0, ppb: 10, lots: [{ q: 1, d: -12, exp: '10 nov' }, { q: 1, d: 300, exp: 'sep 2027' }] },
+      { id: 'par', name: 'Paracetamol 500 mg c/20', loose: null, looseNow: 0, ppb: 20, lots: [{ q: 4, d: 500, exp: 'abr 2028' }] },
+      { id: 'agr', name: 'Agrifen C / 10 Tab', loose: 'Agrifen', looseNow: 6, ppb: 10, lots: [] }
+    ];
+    function onHand(b) { return b.lots.reduce(function (a, l) { return a + l.q; }, 0); }
+    function byId(id) { return BOXES.filter(function (b) { return b.id === id; })[0]; }
+
+    var q = (s.q || '').trim().toLowerCase();
+    var list = BOXES.filter(function (b) { return !q || b.name.toLowerCase().indexOf(q) >= 0 || (b.loose || '').toLowerCase().indexOf(q) >= 0; });
+    // Openable first, then no suelto here, then no boxes here.
+    function rank(b) { return !b.loose ? 1 : onHand(b) === 0 ? 2 : 0; }
+    list.sort(function (a, b) { return rank(a) - rank(b); });
+    var boxes = list.map(function (b, i) {
+      var h = onHand(b), noLink = !b.loose, none = h === 0, expFirst = !none && b.lots[0].d !== null && b.lots[0].d < 0;
+      return {
+        name: b.name,
+        loose: noLink ? 'Sin suelto en ' + STORE : b.loose,
+        looseStyle: noLink ? 'color: var(--low); font-weight: 600' : '',
+        facts: none ? 'Sin cajas aquí' : expFirst ? 'Hay ' + cajas(h) + ' · la que sale primero está vencida' : 'Hay ' + cajas(h) + ' · ' + b.ppb + ' piezas por caja',
+        factsStyle: expFirst ? 'color: var(--out)' : 'color: var(--muted)',
+        end: noLink ? 'Vincular' : none ? '' : 'Abrir',
+        endStyle: noLink ? 'color: var(--sel)' : 'color: var(--sel)',
+        dim: none && !noLink ? 'opacity: .45' : '',
+        href: noLink ? 'Sueltos.dc.html' : '#',
+        aria: noLink ? 'Vincular un suelto a ' + b.name : none ? b.name + ', sin cajas aquí' : 'Abrir ' + b.name,
+        sep: i ? 'border-top: .5px solid var(--line2)' : 'border-top: 0',
+        pick: function () {
+          if (noLink) return; // → Sueltos vinculados, with this box chosen
+          if (none) return;
+          self.setState({ pick: b.id, n: 1, done: null });
+        }
+      };
+    });
+
+    var b = s.pick ? byId(s.pick) : null, p = {}, n = s.n, maxN = 0;
+    if (b) {
+      var h = onHand(b), first = b.lots[0];
+      var expired = b.lots.filter(function (l) { return l.d !== null && l.d < 0; }).reduce(function (a, l) { return a + l.q; }, 0);
+      var blocked = first && first.d !== null && first.d < 0;
+      maxN = h;
+      // Which lots the n boxes come from (FIFO); the pieces take the soonest expiry among them.
+      var left = n, soonest = null;
+      b.lots.forEach(function (l) { if (left > 0) { left -= l.q; if (l.d !== null && (soonest === null || l.d < soonest.d)) soonest = l; } });
+      p = {
+        name: b.name, loose: b.loose,
+        boxFacts: 'Hay ' + cajas(h) + ' en ' + STORE + ' · ' + b.ppb + ' piezas por caja',
+        looseFacts: 'Hay ' + pzs(b.looseNow) + ' sueltas ahora',
+        boxShort: b.name.split(' ').slice(0, 2).join(' ') + ' (cajas)',
+        looseShort: b.loose + ' (sueltos)',
+        canOpen: !blocked, blocked: blocked, expiredN: cajas(expired),
+        blockNote: 'La caja que sale primero venció el ' + first.exp + ': sus piezas saldrían vencidas. Regístrala como merma y después abre la siguiente.',
+        hasExpNote: !!soonest || !blocked,
+        expNote: soonest
+          ? (soonest.d <= 60 ? 'Las piezas vencen en ' + soonest.d + ' d (' + soonest.exp + '): véndelas primero.' : 'Las piezas vencen el ' + soonest.exp + ', como la caja más próxima a vencer de las que abres.')
+          : 'Esta caja no tiene caducidad registrada: las piezas tampoco.',
+        expStyle: soonest && soonest.d <= 60 ? 'background: color-mix(in oklab, var(--low) 9%, var(--card)); color: var(--ink2)' : 'background: var(--card); box-shadow: 0 0 0 .5px var(--line); color: var(--ink2)',
+        expDot: soonest && soonest.d <= 60 ? 'background: var(--low)' : 'background: var(--faint)',
+        footer: 'Las piezas conservan el costo de la caja. ¿Las piezas por caja están mal? Cámbialas en Vínculos: aplica en todas las sucursales.'
+      };
+    }
+
+    // GET /inventory/break-bulk/automatic (this store, newest first). kind opened | covered.
+    var AUTO = [
+      { kind: 'opened', name: 'Agin C / 20 Tab', when: 'hoy 1:12 p.m.', qty: 1 },
+      { kind: 'covered', name: 'Paracetamol 500 mg suelto', when: 'ayer 7:48 p.m.', qty: 2, why: 'su caja no está vinculada en ' + STORE },
+      { kind: 'opened', name: 'Advil 400 mg ibuprofeno 10 cap', when: 'ayer 11:05 a.m.', qty: 1 }
+    ];
+    var auto = AUTO.map(function (a, i) {
+      var opened = a.kind === 'opened';
+      return {
+        name: a.name,
+        sub: opened ? 'Abierta por una venta · ' + a.when : 'Sin caja: se vendieron ' + a.qty + ' sin piezas registradas (' + a.why + ') · ' + a.when,
+        qty: opened ? '−' + cajas(a.qty) : '−' + a.qty,
+        qtyStyle: opened ? 'color: var(--ink)' : 'color: var(--out)',
+        dot: opened ? 'background: var(--line)' : 'background: var(--out)',
+        sep: i ? 'border-top: .5px solid var(--line2)' : 'border-top: 0'
+      };
+    });
+
+    var d = s.done ? byId(s.done.id) : null;
+    var picking = !b && true;
+    return {
+      themeVars: themeVars, store: STORE,
+      back: function () { if (self.state.pick) self.setState({ pick: null }); },
+      backAria: b ? 'Elegir otra caja' : 'Volver a Inventario',
+      scrollPad: b && p.canOpen ? 'padding-bottom: 180px' : 'padding-bottom: 110px',
+      hasDone: !!d,
+      doneTitle: d ? 'Abriste ' + cajas(s.done.n) + ' de ' + d.name : '',
+      doneSub: d ? '+' + pzs(s.done.n * d.ppb) + ' de ' + d.loose + ' en ' + STORE + '. Ahora hay ' + (d.looseNow + s.done.n * d.ppb) + ' sueltas.' : '',
+      squareFail: this.props.estado === 'square falló',
+      squareText: isOwner ? 'La app ya cambió las cajas y los sueltos. Reintenta en la web para que Square cuadre.' : 'La app ya cambió las cajas y los sueltos. Avisa al dueño para que lo reintente en la web.',
+      picking: picking, hasPicked: !!b,
+      q: s.q, setQ: function (e) { self.setState({ q: e.target.value }); },
+      listCap: q ? 'Resultados' : 'Cajas con suelto en ' + STORE, listCount: String(boxes.length),
+      boxes: boxes, auto: auto,
+      p: p, n: String(n), nLabel: n === 1 ? 'caja' : 'cajas',
+      minusStyle: n <= 1 ? 'opacity: .35; pointer-events: none' : '',
+      plusStyle: n >= maxN ? 'opacity: .35; pointer-events: none' : '',
+      minus: function () { self.setState({ n: Math.max(1, n - 1) }); },
+      plus: function () { self.setState({ n: Math.min(maxN, n + 1) }); },
+      boxChange: b ? (onHand(b)) + ' → ' + (onHand(b) - n) : '',
+      looseChange: b ? b.looseNow + ' → ' + (b.looseNow + n * b.ppb) : '',
+      hasBar: !!b && p.canOpen,
+      openLabel: b ? 'Abrir ' + cajas(n) + ' · +' + pzs(n * b.ppb) : '',
+      open: function () { self.setState({ done: { id: b.id, n: n }, pick: null, n: 1 }); }
+    };
+  }
+}
+</script>
+</body>
+</html>
