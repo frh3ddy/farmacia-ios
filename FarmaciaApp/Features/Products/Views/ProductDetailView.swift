@@ -654,7 +654,7 @@ struct ProductDetailView: View {
     private func applyPauseChange(_ updated: Product) {
         currentProduct = updated
         onProductUpdated?(updated)
-        ProductCacheManager.shared.saveProduct(updated)
+        ProductCacheManager.shared.saveProduct(updated, from: authManager.currentLocation?.id)
     }
 
     private func resume() async {
@@ -662,7 +662,7 @@ struct ProductDetailView: View {
         do {
             let response: ProductDetailResponse = try await APIClient.shared.request(
                 endpoint: .resumeProduct(id: product.id), queryParams: ["locationId": locationId])
-            applyPauseChange(response.data)
+            if locationId == authManager.currentLocation?.id { applyPauseChange(response.data) }
         } catch NetworkError.cancelled {
         } catch {
             refreshErrorMessage = (error as? NetworkError)?.errorDescription ?? "No se pudo reanudar el producto."
@@ -724,10 +724,13 @@ struct ProductDetailView: View {
                 endpoint: .getProduct(id: product.id),
                 queryParams: ["locationId": locationId]
             )
-            currentProduct = response.data
-            onProductUpdated?(response.data)
-            // Write-through: update cache with fresh product data
-            ProductCacheManager.shared.saveProduct(response.data)
+            // Switched store meanwhile: this is the other one's stock and price.
+            if locationId == authManager.currentLocation?.id {
+                currentProduct = response.data
+                onProductUpdated?(response.data)
+                // Write-through: update cache with fresh product data
+                ProductCacheManager.shared.saveProduct(response.data, from: locationId)
+            }
         } catch NetworkError.cancelled {
             // A newer refresh (or the view going away) superseded this one —
             // not a real failure, nothing to show the user.

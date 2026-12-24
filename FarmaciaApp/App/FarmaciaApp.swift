@@ -22,8 +22,7 @@ struct FarmaciaApp: App {
             let schema = Schema([CachedProduct.self, SyncMetadata.self, QueuedRequest.self])
             let config = ModelConfiguration(isStoredInMemoryOnly: false)
             modelContainer = try ModelContainer(for: schema, configurations: config)
-            // Configure the shared cache manager
-            ProductCacheManager.shared.configure(container: modelContainer)
+            ProductCacheManager.eraseLegacyRows(in: modelContainer)
             OfflineQueueManager.shared.configure(container: modelContainer)
         } catch {
             fatalError("Failed to initialize SwiftData: \(error)")

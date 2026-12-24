@@ -49,5 +49,8 @@ Every time the Productos tab opened, the app walked the whole catalog 50 product
 ## Follow-ups (2026-12-23)
 
 - ✅ **The cache survives logout and session expiry** (Fredy). It was erased with every session, so each login walked the whole catalog. Only deactivating the device, or logging in at another store, erases it.
-- [ ] Keep one catalog per store, so switching back is a delta too (today a switch erases the other store's).
+- ✅ **One cache file per store** (`ProductCacheFolders`, `ProductCacheManager.prepare`): switching back is a delta. Late responses from the other store are dropped; a damaged file starts over; if it can't open (disk full) the app asks the server; unused for 30 days it is erased; deactivation erases all.
+- ✅ **A full download once a week per store** (`needsFullWalk`): deltas never repair a row they missed.
+- [ ] **Server bug, reported to OPS 2026-12-23:** `GET /products/sync` orders the stamp as text, so a walk crossing stamps of different lengths skips products (19 of 3,399 locally). Phones heal with the weekly download once it's deployed.
+- [ ] The cache edge cases ran in a throwaway package (10 tests, real SwiftData files); the app has no test target to keep them in.
 - [ ] Save a first walk page by page, so an interrupted one resumes instead of starting over.

@@ -55,7 +55,10 @@ class ProductsViewModel: ObservableObject {
     private let pageSize = 50
 
     // Location of the last load (for count refreshes after an edit)
-    private var currentLocationId: String?
+    private var currentLocationId: String? {
+        // Fetched rows carry one store's stock and cost.
+        didSet { if oldValue != currentLocationId { recentsWithCost = [:] } }
+    }
     
     // Sort input — recompute filteredProducts only when it changes. Filtering is
     // the server's (the filter is part of `ProductListQuery`).
@@ -211,8 +214,6 @@ class ProductsViewModel: ObservableObject {
     /// The start screen (no search, no chip): recents from the cache, the chip counts,
     /// and the cache sync. No list request.
     func loadHome(locationId: String, withCosts: Bool = false) async {
-        // Fetched rows carry one store's stock and cost.
-        if locationId != currentLocationId { recentsWithCost = [:] }
         currentLocationId = locationId
         refreshRecents()
         syncCache(locationId: locationId)
@@ -237,7 +238,7 @@ class ProductsViewModel: ObservableObject {
             }
             return await group.reduce(into: [String: Product]()) { if let p = $1 { $0[p.id] = p } }
         }
-        guard !Task.isCancelled, !fresh.isEmpty else { return }
+        guard !Task.isCancelled, locationId == currentLocationId, !fresh.isEmpty else { return }
         recentsWithCost.merge(fresh) { $1 }
         refreshRecents()
     }
@@ -280,7 +281,7 @@ class ProductsViewModel: ObservableObject {
 
             // Update cache with new page (catalog pages only, like page 1)
             if ticket.query.isCatalog {
-                cache.saveProducts(response.data)
+                cache.saveProducts(response.data, from: ticket.query.locationId)
             }
         } catch {
             // Silent fail for load-more — user can scroll again to retry
@@ -422,7 +423,7 @@ class ProductsViewModel: ObservableObject {
             recomputeFilteredProducts()
         }
         // Write-through to cache
-        cache.saveProduct(product)
+        cache.saveProduct(product, from: currentLocationId ?? cache.locationId)
         if recentsWithCost[product.id] != nil { recentsWithCost[product.id] = product }
         refreshRecents()
         refreshServerCounts()
@@ -487,7 +488,7 @@ class ProductsViewModel: ObservableObject {
         totalCount += 1
         recomputeFilteredProducts()
         // Write-through to cache
-        cache.saveProduct(product)
+        cache.saveProduct(product, from: currentLocationId ?? cache.locationId)
         refreshServerCounts()
     }
 
@@ -500,7 +501,7 @@ class ProductsViewModel: ObservableObject {
             if let serverCounts: ProductCountsResponse = try? await apiClient.request(
                 endpoint: .productCounts,
                 queryParams: ["locationId": locationId]
-            ) {
+            ), locationId == currentLocationId {
                 applyServerCounts(serverCounts)
             }
         }

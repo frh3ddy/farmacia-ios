@@ -149,7 +149,7 @@ struct EditPriceView: View {
             let data = try response.requireData()
             onUpdate?(data.product)
             // Write-through: update cache with new price
-            ProductCacheManager.shared.saveProduct(data.product)
+            ProductCacheManager.shared.saveProduct(data.product, from: locationId)
             
             dismiss()
         } catch let error as NetworkError {

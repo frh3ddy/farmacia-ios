@@ -78,7 +78,7 @@ class InventoryViewModel: ObservableObject {
 
             // Write-through: update cache with fresh product data from response
             if let updatedProduct = response.data.product {
-                ProductCacheManager.shared.saveProduct(updatedProduct)
+                ProductCacheManager.shared.saveProduct(updatedProduct, from: request.locationId)
             }
             return .saved(receivingId: response.data.receiving.id, receivedAt: response.data.receiving.receivedAt)
         } catch {

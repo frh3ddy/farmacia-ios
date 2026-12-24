@@ -846,12 +846,13 @@ struct EditProductView: View {
             }
             step = .price
             if let newPrice = plan.price {
+                let locationId = authManager.currentLocation?.id
                 let response: APIResponse<UpdatePriceResponse> = try await api.request(
                     endpoint: .updateProductPrice(id: product.id),
-                    body: UpdatePriceRequest(sellingPrice: newPrice, locationId: authManager.currentLocation?.id,
+                    body: UpdatePriceRequest(sellingPrice: newPrice, locationId: locationId,
                                              syncToSquare: syncToSquare, applyToAllLocations: canChooseStores && everyStore))
                 let updated = try response.requireData().product
-                ProductCacheManager.shared.saveProduct(updated)
+                ProductCacheManager.shared.saveProduct(updated, from: locationId)
                 currentPrice = updated.sellingPrice
                 done(.price)
             }

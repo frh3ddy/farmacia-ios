@@ -213,8 +213,7 @@ final class AuthManager: ObservableObject {
             // Start session refresh timer
             startSessionRefreshTimer()
 
-            // Before anything reads it: the cache may hold another store's rows
-            // (or an older version's, with costs) from before an app restart.
+            // Before anything reads it: opens this store's cache.
             prepareProductCache()
 
             authState = .authenticated
@@ -255,8 +254,7 @@ final class AuthManager: ObservableObject {
                 )
             }
 
-            // Cached stock and price belong to the previous store: clear and
-            // re-scope. The next Products load repopulates.
+            // Cached stock and price belong to a store: open this one's.
             prepareProductCache()
         } catch let networkError as NetworkError {
             error = networkError
@@ -295,7 +293,7 @@ final class AuthManager: ObservableObject {
         apiClient.deviceToken = nil
         apiClient.sessionToken = nil
         clearSession()
-        ProductCacheManager.shared.clearAll()
+        ProductCacheManager.shared.eraseAll()
         authState = .deviceNotActivated
     }
     
@@ -329,7 +327,7 @@ final class AuthManager: ObservableObject {
         sessionStartedAt = nil
         NominaSessionCache.cache = NominaCache(session: "")
         authState = .needsPIN
-        // The product cache stays: it holds no costs, `prepareProductCache` drops it for another store, and the next
+        // The product cache stays: it holds no costs, `prepareProductCache` opens the next login's store, and that
         // login only syncs what changed. `deactivateDevice` erases it.
     }
     
