@@ -52,10 +52,16 @@ struct StockCountChoiceSheet: View {
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         .interactiveDismissDisabled(isSaving)
-        // The save failed but the count had ended: this is now the sheet that changes the choice.
-        .onChange(of: report.isOpen) {
-            errorMessage = nil
-            endedText = report.endedText(chosen: chosen)
+        // Only a failed save reloads the report under this sheet.
+        .onChange(of: report) { old, new in
+            if old.isOpen, !new.isOpen {
+                // The count had ended: this is now the sheet that changes the choice.
+                errorMessage = nil
+                endedText = new.endedText(chosen: chosen)
+            } else if !new.isOpen, new.choice == chosen {
+                // The change was saved, though its answer was lost.
+                dismiss()
+            }
         }
     }
 
