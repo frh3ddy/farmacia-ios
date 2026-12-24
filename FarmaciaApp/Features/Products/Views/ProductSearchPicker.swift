@@ -15,6 +15,11 @@ struct ProductSearchPicker<Field: Hashable>: View {
     let scanLabel: String
     /// The line under each product's name (SKU, stock, and what this screen cares about).
     let subtitle: (Product) -> String
+    /// The boards' look: the field and the results are each a card, and a result ends with what
+    /// tapping it does (nil: nothing, it's off).
+    var action: ((Product) -> String?)?
+    /// Under the results.
+    var note: (([Product]) -> String)?
 
     @EnvironmentObject private var authManager: AuthManager
     @State private var query = ""
@@ -22,6 +27,8 @@ struct ProductSearchPicker<Field: Hashable>: View {
     @State private var isSearching = false
     @State private var isLookingUp = false
     @State private var searchError: String?
+    /// What was searched and matched nothing.
+    @State private var nothingFor: String?
     /// A scan that matched nothing at this store.
     @State private var scanNotice: String?
     @State private var showScanner = false
@@ -44,24 +51,7 @@ struct ProductSearchPicker<Field: Hashable>: View {
                     .buttonStyle(.borderless)
             }
         } else {
-            HStack {
-                TextField(placeholder, text: $query)
-                    .autocorrectionDisabled()
-                    .formField(field, focus: focus)
-                    .task(id: query) { await search() }
-                Button(scanLabel, systemImage: "barcode.viewfinder") {
-                    showScanner = true
-                }
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.borderless)
-            }
-            .sheet(isPresented: $showScanner) { scanner }
-            .task(id: scan) {
-                guard let scan else { return }
-                await lookUp(scan.code)
-                // Done: clear it, or "Cambiar" would bring the field back and rerun it.
-                if !Task.isCancelled { self.scan = nil }
-            }
+            if action == nil { fieldRow } else { fieldRow.padding(DS.Space.s5).dsCardBackground() }
             if isSearching || isLookingUp {
                 ProgressView().frame(maxWidth: .infinity)
             }
@@ -71,23 +61,95 @@ struct ProductSearchPicker<Field: Hashable>: View {
             if let scanNotice {
                 StatusLabel(scanNotice, tone: .caution)
             }
-            ForEach(results) { product in
-                Button {
-                    selected = product
-                    query = ""
-                    results = []
-                } label: {
-                    ProductOptionLabel(product: product, subtitle: subtitle(product))
+            if let nothingFor {
+                Text("Nada con «\(nothingFor)» en \(storeName).").font(.caption).foregroundStyle(Color.ds.muted)
+            }
+            if let action {
+                if !results.isEmpty {
+                    VStack(spacing: 0) {
+                        ForEach(results) { product in
+                            if product.id != results.first?.id { CardRule() }
+                            result(product, action: action(product))
+                        }
+                    }
+                    .dsCardBackground()
+                    if let note { Text(note(results)).font(.caption).foregroundStyle(Color.ds.muted) }
                 }
-                .tint(.primary)
+            } else {
+                ForEach(results) { product in
+                    Button { pick(product) } label: {
+                        ProductOptionLabel(product: product, subtitle: subtitle(product))
+                    }
+                    .tint(.primary)
+                }
             }
         }
+    }
+
+    private var fieldRow: some View {
+        HStack {
+            TextField(placeholder, text: $query)
+                .autocorrectionDisabled()
+                .formField(field, focus: focus)
+                .task(id: query) { await search() }
+            if !query.isEmpty {
+                Button("Borrar búsqueda", systemImage: "xmark.circle.fill") { query = "" }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .tint(Color.ds.muted)
+            }
+            Button(scanLabel, systemImage: "barcode.viewfinder") {
+                showScanner = true
+            }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+        }
+        .sheet(isPresented: $showScanner) { scanner }
+        .task(id: scan) {
+            guard let scan else { return }
+            await lookUp(scan.code)
+            // Done: clear it, or "Cambiar" would bring the field back and rerun it.
+            if !Task.isCancelled { self.scan = nil }
+        }
+    }
+
+    private func result(_ product: Product, action: String?) -> some View {
+        Button { pick(product) } label: {
+            HStack(spacing: DS.Space.s4) {
+                ProductThumbnail(product: product)
+                VStack(alignment: .leading, spacing: DS.Space.s1) {
+                    Text(product.displayName).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ds.ink)
+                    Text(subtitle(product)).font(.caption).monospacedDigit().foregroundStyle(Color.ds.muted)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                if let action {
+                    Text(action)
+                        .font(.footnote.weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(action.hasPrefix("En la lista") ? Color.ds.muted : Color.accentColor)
+                }
+            }
+            .padding(DS.Space.s5)
+            .contentShape(.rect)
+            .opacity(action == nil ? 0.45 : 1)
+        }
+        .buttonStyle(.plain)
+        .disabled(action == nil)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func pick(_ product: Product) {
+        selected = product
+        query = ""
+        results = []
     }
 
     private func search() async {
         let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
         searchError = nil
         scanNotice = nil
+        nothingFor = nil
         guard !text.isEmpty, let locationId = authManager.currentLocation?.id else {
             results = []
             return
@@ -104,6 +166,7 @@ struct ProductSearchPicker<Field: Hashable>: View {
             )
             guard !Task.isCancelled else { return }
             results = response.data
+            if results.isEmpty { nothingFor = text }
         } catch {
             guard !Task.isCancelled else { return }
             results = []

@@ -158,6 +158,23 @@ struct TransferPicksTests {
         #expect(draft.lines.map(\.quantity) == [4] && draft.lines[0].imageUrl == "b.jpg")
     }
 
+    @Test("given a listed product whose first lot is expired, should leave it out of the send and say so")
+    func sendNotes() throws {
+        var draft = TransferDraft()
+        for id in ["a", "c", "z"] { draft.set(productId: id, name: id.uppercased(), available: 18, quantity: 2) }
+        let picks = TransferPicks(rows: [try row("a", 8), try row("c", 2, expired)])
+        #expect(picks.blockedIds(in: draft) == ["c"])
+        #expect(draft.without(["c"]).lines.map(\.productId) == ["z", "a"])
+        #expect(draft.without(["c"]).clientRequestId == draft.clientRequestId)
+        let notes = picks.sendNotes(in: draft, from: "Oriente", to: "Farmacia Lolita", receiveOnSend: true)
+        #expect(notes.first == .init(text: "C se queda en la lista hasta que registres la merma.", tone: .critical))
+        #expect(notes.last == .init(text: "Salen de Oriente y entran a Farmacia Lolita en cuanto envíes.", tone: .neutral))
+        #expect(TransferPicks().sendNotes(in: draft, from: "Oriente", to: "Farmacia Lolita", receiveOnSend: false)
+            == [.init(text: "Quedan en camino hasta que Farmacia Lolita confirme lo que llegó.", tone: .neutral)])
+        #expect(picks.expiryWarning(in: draft)?.hasPrefix("C tiene vencidas que saldrían primero: no se envía") == true)
+        #expect(TransferPicks().expiryWarning(in: draft) == nil)
+    }
+
     @Test("given the list on screen, should count only the suggestions not in it")
     func link() throws {
         let picks = TransferPicks(rows: [try row("a", 8), try row("b", 3), try row("c", 2, expired)])

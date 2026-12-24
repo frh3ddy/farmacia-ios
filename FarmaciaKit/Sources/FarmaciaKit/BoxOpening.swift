@@ -82,6 +82,12 @@ public struct BoxOpening: Equatable, Sendable {
     public var addedPieces: String { Self.plural(count * pieces, "pieza", "piezas") }
     public var title: String { "Abrir \(Self.boxes(count)) · +\(addedPieces)" }
 
+    /// Why it can't be opened now; nil when the first box isn't expired.
+    public var blockedText: String? {
+        guard isBlocked, let expiry = lots.first?.expiryDate else { return nil }
+        return "La caja que sale primero venció el \(Expiry.display(expiry)): sus piezas saldrían vencidas. Regístrala como merma y después abre la siguiente."
+    }
+
     /// The pieces take the soonest date among the boxes opened.
     public var note: Note? {
         guard canOpen else { return nil }
@@ -105,11 +111,6 @@ public struct BoxOpening: Equatable, Sendable {
         return "El primer intento sí abrió la caja. Este no abrió otra."
     }
 
-    /// The server's figures: a repeat answers with the first opening.
-    public static func doneText(boxes count: Int, pieces: Int, loose: String, store: String) -> String {
-        "Abriste \(boxes(count)): +\(plural(pieces, "pieza", "piezas")) de \(loose) en \(store)."
-    }
-
     public static func rowText(boxes count: Int, pieces: Int?) -> String {
         guard count > 0 else { return "Sin cajas aquí" }
         guard let pieces, pieces > 0 else { return "Hay \(boxes(count)) · faltan las piezas por caja" }
@@ -122,7 +123,7 @@ public struct BoxOpening: Equatable, Sendable {
         lot.expiryDate.map { Expiry.daysUntil($0, now: now) <= 0 } ?? false
     }
 
-    private static func plural(_ count: Int, _ one: String, _ many: String) -> String { "\(count) \(count == 1 ? one : many)" }
+    static func plural(_ count: Int, _ one: String, _ many: String) -> String { "\(count) \(count == 1 ? one : many)" }
 }
 
 /// GET /inventory/break-bulk/automatic: a box a sale opened, or a sale of pieces with no box to open.
@@ -175,5 +176,22 @@ public struct PendingBoxOpening: Codable, Equatable, Sendable {
 
     public static func clear(_ defaults: UserDefaults, locationId: String, boxId: String) {
         defaults.removeObject(forKey: key(locationId, boxId))
+    }
+}
+
+/// The card over the list after opening, with the server's figures: a repeat answers with the first opening.
+public struct BoxOpened: Equatable, Sendable {
+    public let title: String
+    public let detail: String?
+
+    public init(boxes: Int, pieces: Int, box: String, loose: String, looseBefore: Int, store: String) {
+        title = "Abriste \(BoxOpening.boxes(boxes)) de \(box)"
+        detail = "+\(BoxOpening.plural(pieces, "pieza", "piezas")) de \(loose) en \(store). Ahora hay \(looseBefore + pieces) sueltas."
+    }
+
+    /// Only a line, without figures.
+    public init(title: String) {
+        self.title = title
+        detail = nil
     }
 }
