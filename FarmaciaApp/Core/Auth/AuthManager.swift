@@ -295,6 +295,7 @@ final class AuthManager: ObservableObject {
         apiClient.deviceToken = nil
         apiClient.sessionToken = nil
         clearSession()
+        ProductCacheManager.shared.clearAll()
         authState = .deviceNotActivated
     }
     
@@ -328,8 +329,8 @@ final class AuthManager: ObservableObject {
         sessionStartedAt = nil
         NominaSessionCache.cache = NominaCache(session: "")
         authState = .needsPIN
-        // Clear product cache on session end (logout / deactivation / expiry)
-        ProductCacheManager.shared.clearAll()
+        // The product cache stays: it holds no costs, `prepareProductCache` drops it for another store, and the next
+        // login only syncs what changed. `deactivateDevice` erases it.
     }
     
     private func startSessionRefreshTimer() {
