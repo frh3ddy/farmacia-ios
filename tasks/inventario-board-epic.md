@@ -19,8 +19,8 @@ The API already serves everything the boards need, as far as read (2026-12-24, o
 1. [x] Rules for suggestions (`TransferSuggestion`): facts, expiry notes, edited quantity, totals.
 2. [x] Para traspasar (`TransferPicks`, `TransferSuggestionsView`): choose, edit, add to the saved list. Opens from Transferencias. The list has no photos: the suggestions don't bring them.
 3. [x] Traspasar (`TransfersView`) to the board, keeping `TransferDraft`'s rules, the quantity sheet and Recientes (the "may have been sent" warning points there; the board has a clock instead). − at 1 removes a product. Expiry notes show only on suggested products: no other call brings lot dates.
-4. [ ] En camino: count what arrived, missing units, Square failures.
-5. [ ] Abrir caja and Sueltos to their boards.
+4. [x] En camino (`ShipmentReceiveView`): count what arrived, missing units, lot dates, Square retry for the owner. Opens from Traspasar › Por recibir until step 6. Lot dates need OPS's `sourceInventory` (local only, 2026-12-24); without it they're hidden. Not tried: a real receive, the confirmation, a Square failure.
+5. [ ] Abrir caja and Sueltos to their boards. The first lot comes from `inventoryLots`. `POST /inventory/break-bulk` has no request id, so a repeat after a timeout can open a second box: asked OPS for `clientRequestId`; warn after a timeout until then.
 6. [ ] The tab: tiles, Pendiente, Hoy, Movimientos recientes (`StoreMovements`).
 7. [ ] Conteo inicial from Pendiente.
 
