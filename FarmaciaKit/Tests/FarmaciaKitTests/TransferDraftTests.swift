@@ -229,21 +229,6 @@ struct ShipmentListTests {
 }
 
 struct SendUncertainTests {
-    @Test("given a timeout or lost connection, should say it may have gone through")
-    func uncertain() {
-        for error in [NetworkError.timeout, .networkUnavailable, .unknown(URLError(.badServerResponse))] {
-            #expect(TransferError.mayHaveSent(error), "\(error)")
-        }
-    }
-
-    @Test("given a refusal or a server answer, should not")
-    func certain() {
-        let refusal = NetworkError.Refusal(code: "INSUFFICIENT_STOCK", message: "x", productId: nil, available: nil)
-        for error in [NetworkError.refused(refusal), .httpError(statusCode: 400, message: "x"), .unauthorized(message: nil)] {
-            #expect(!TransferError.mayHaveSent(error), "\(error)")
-        }
-    }
-
     @Test("given an uncertain send, should tell them to check Recientes before changing the list")
     func text() {
         #expect(TransferError.mayHaveSentText

@@ -42,10 +42,13 @@ struct TransferStatesTests {
 
     @Test("should tell a send that landed from one on its way, and what stayed")
     func result() {
-        let landed = TransferSent(destination: "Farmacia Lolita", inTransit: false, products: 3, pieces: 12, keptExpired: true)
+        let landed = TransferSent(destination: "Farmacia Lolita", inTransit: false, products: 3, pieces: 12, left: 1, leftExpired: 1)
         #expect(landed.title == "Enviado a Farmacia Lolita")
         #expect(landed.detail == "3 productos · 12 unidades. Ya están en su inventario. Lo que tenía vencidas sigue en la lista.")
-        let onItsWay = TransferSent(destination: "Oriente", inTransit: true, products: 1, pieces: 1, keptExpired: false)
+        let onItsWay = TransferSent(destination: "Oriente", inTransit: true, products: 1, pieces: 1, left: 0, leftExpired: 0)
+        // A retry answers with the first shipment: a product added after it didn't go.
+        let replayed = TransferSent(destination: "Oriente", inTransit: false, products: 2, pieces: 2, left: 2, leftExpired: 1)
+        #expect(replayed.detail.hasSuffix(" Lo que no se envió sigue en la lista."))
         #expect(onItsWay.title == "En camino a Oriente")
         #expect(onItsWay.detail == "1 producto · 1 unidad. Oriente lo confirmará al recibir.")
     }

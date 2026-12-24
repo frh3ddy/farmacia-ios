@@ -115,7 +115,8 @@ struct OpenBoxView: View {
         }
         .navigationDestination(item: $opening) { pair in
             BoxOpeningView(pair: pair) { done, failures in
-                (self.done, squareFailures) = (done, failures)
+                // Settling or linking has no result: the last one stays.
+                if let done { (self.done, squareFailures) = (done, failures) }
                 Task { await load() }
             }
         }
@@ -392,7 +393,7 @@ private struct BoxOpeningView: View {
             PendingBoxOpening.clear(.standard, locationId: locationId, boxId: pair.box.id)
             let boxes = answer.data?.boxAdjustment.adjustment.quantity.map(abs) ?? opening.count
             onOpened(BoxOpened(boxes: boxes, pieces: answer.data?.looseUnitsCreated ?? boxes * (pair.box.quantity ?? 0), box: pair.box.displayName,
-                               loose: pair.loose.displayName, looseBefore: pair.loose.totalInventory ?? 0, store: storeName), failures)
+                               loose: pair.loose.displayName, looseTotal: answer.data?.looseAdjustment.inventoryImpact?.newTotal, store: storeName), failures)
             dismiss()
         } catch {
             if NetworkError.mayHaveCommitted(error) {
@@ -435,7 +436,9 @@ private struct BreakBulkResult: Decodable {
         let adjustment: Adjustment
         /// Missing when a repeat answers with the first opening.
         let squareSync: SquareSyncResult?
+        let inventoryImpact: Impact?
     }
+    struct Impact: Decodable { let newTotal: Int }
 
     let looseUnitsCreated: Int?
     let boxAdjustment: Leg

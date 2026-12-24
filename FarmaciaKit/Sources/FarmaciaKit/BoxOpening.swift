@@ -179,14 +179,16 @@ public struct PendingBoxOpening: Codable, Equatable, Sendable {
     }
 }
 
-/// The card over the list after opening, with the server's figures: a repeat answers with the first opening.
+/// The card over the list after opening, with the server's figures: a repeat answers with the first
+/// opening, whose pieces the list may already count. `looseTotal`: the pieces there are now.
 public struct BoxOpened: Equatable, Sendable {
     public let title: String
     public let detail: String?
 
-    public init(boxes: Int, pieces: Int, box: String, loose: String, looseBefore: Int, store: String) {
+    public init(boxes: Int, pieces: Int, box: String, loose: String, looseTotal: Int?, store: String) {
         title = "Abriste \(BoxOpening.boxes(boxes)) de \(box)"
-        detail = "+\(BoxOpening.plural(pieces, "pieza", "piezas")) de \(loose) en \(store). Ahora hay \(looseBefore + pieces) sueltas."
+        detail = "+\(BoxOpening.plural(pieces, "pieza", "piezas")) de \(loose) en \(store)."
+            + (looseTotal.map { " Ahora hay \(BoxOpening.plural($0, "suelta", "sueltas"))." } ?? "")
     }
 
     /// Only a line, without figures.

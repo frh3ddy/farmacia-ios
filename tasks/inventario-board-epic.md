@@ -66,3 +66,5 @@ The API already serves everything the boards need, as far as read (2026-12-24, o
 - [ ] Expiry is known only for suggested products. OPS proposed `POST /transfers/positions` (any product, up to 100).
 - [ ] The server sends expired lots. OPS proposed refusing them (409 `EXPIRED_STOCK`): Fredy decides.
 - Not tested: a real transfer or opening, the failures on screen, and a product that can't go (none in the local data).
+- After the review of 40d1f5e: a server error or unreadable answer also reads "No hubo respuesta" (it may have been sent); the loose total
+  comes from the server; one send at a time; the result says when something wasn't sent; the notes say how lots really leave (oldest received first).

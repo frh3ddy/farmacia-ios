@@ -185,7 +185,7 @@ struct TransferStockRefreshTests {
 /// Enviar timed out: it may have gone through. Resending the same list is safe (same
 /// request id); a changed list goes as a new shipment, so the user is warned.
 struct TransferMayHaveSentTests {
-    private let warning = "Puede que el envío anterior sí haya llegado. Si llegó, este se enviará además. Revisa Recientes."
+    private let warning = "Puede que el envío anterior sí haya llegado. Si llegó, los cambios de cantidad no se enviarán. Revisa Recientes."
 
     private func sentDraft() -> TransferDraft {
         var draft = TransferDraft(clientRequestId: "r1")

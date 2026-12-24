@@ -206,7 +206,7 @@ public struct TransferPicks: Sendable {
         func names(_ rows: [TransferSuggestion]) -> String { rows.map { name($0, in: draft) }.joined(separator: ", ") }
         return [
             blocked.isEmpty ? nil : .init(text: "\(names(blocked)) \(blocked.count == 1 ? "se queda" : "se quedan") en la lista hasta que registres la merma.", tone: .critical),
-            soon.isEmpty ? nil : .init(text: "\(names(soon)): salen del lote que vence primero.", tone: .caution),
+            soon.isEmpty ? nil : .init(text: "\(names(soon)): salen de un lote por vencer.", tone: .caution),
             .init(text: receiveOnSend ? "Salen de \(origin) y entran a \(destination) en cuanto envíes."
                 : "Quedan en camino hasta que \(destination) confirme lo que llegó.", tone: .neutral),
         ].compactMap { $0 }

@@ -125,7 +125,7 @@ public struct TransferDraft: Equatable, Sendable, Codable {
     /// Shown while the list changed after a send that may have gone through.
     public var sendWarning: String? {
         mayHaveSent && editedSinceMayHaveSent
-            ? "Puede que el envío anterior sí haya llegado. Si llegó, este se enviará además. Revisa Recientes."
+            ? "Puede que el envío anterior sí haya llegado. Si llegó, los cambios de cantidad no se enviarán. Revisa Recientes."
             : nil
     }
 
@@ -280,10 +280,10 @@ public struct TransferDraft: Equatable, Sendable, Codable {
 public struct TransferSent: Equatable, Sendable {
     public let title: String, detail: String
 
-    public init(destination: String, inTransit: Bool, products: Int, pieces: Int, keptExpired: Bool) {
+    public init(destination: String, inTransit: Bool, products: Int, pieces: Int, left: Int, leftExpired: Int) {
         title = "\(inTransit ? "En camino" : "Enviado") a \(destination)"
         detail = "\(TransferDraft.summary(products: products, pieces: pieces)). "
             + (inTransit ? "\(destination) lo confirmará al recibir." : "Ya están en su inventario.")
-            + (keptExpired ? " Lo que tenía vencidas sigue en la lista." : "")
+            + (left == 0 ? "" : left == leftExpired ? " Lo que tenía vencidas sigue en la lista." : " Lo que no se envió sigue en la lista.")
     }
 }

@@ -334,7 +334,7 @@ struct TransfersView: View {
             .disabled(isSending)
             .dsCardBackground()
         }
-        Text("La lista se guarda en este teléfono. Las unidades salen de los lotes que vencen primero.")
+        Text("La lista se guarda en este teléfono. Salen primero las unidades que llegaron antes.")
             .font(.caption)
             .foregroundStyle(Color.ds.muted)
             .padding(.top, DS.Space.s3)
@@ -442,9 +442,9 @@ struct TransfersView: View {
     }
 
     private func send() async {
-        guard let destination else { return }
+        guard let destination, !isSending else { return }
         // The list being sent: a store switch while waiting swaps in another store's.
-        let sentKey = draftKey, kept = blockedIds
+        let sentKey = draftKey, kept = blockedIds, listed = Set(draft.lines.map(\.productId))
         isSending = true
         defer { isSending = false }
         errorMessage = nil
@@ -461,7 +461,8 @@ struct TransfersView: View {
                 inTransit: shipment.isInTransit,
                 products: shipment.transfers.count,
                 pieces: shipment.transfers.reduce(0) { $0 + $1.quantity },
-                keptExpired: !kept.isSubset(of: sentIds)
+                left: listed.subtracting(sentIds).count,
+                leftExpired: kept.subtracting(sentIds).count
             )
             squareNotes = shipment.transfers
                 .filter { $0.squareSyncError != nil }
@@ -482,16 +483,17 @@ struct TransfersView: View {
             // The stock changed: each row says what can still go.
             isSending = false
             await refreshStock()
-        } catch let error as NetworkError where TransferError.mayHaveSent(error) {
-            // No answer: it may have gone through. Resending as is can't ship twice
+        } catch where NetworkError.isCancellation(error) {
+            updateSentList(sentKey) { $0.markMayHaveSent() }
+        } catch where NetworkError.mayHaveCommitted(error) {
+            // No clear answer: it may have gone through. Resending as is can't ship twice
             // (same clientRequestId), so the list stays; Recientes shows whether it went.
-            // Changing the list after this warns: it would go as a new shipment.
+            // Changing the list after this warns: if it went, a changed quantity isn't sent.
             updateSentList(sentKey) { $0.markMayHaveSent() }
             errorMessage = TransferError.mayHaveSentText
             isSending = false
             await loadShipments()
         } catch {
-            guard !NetworkError.isCancellation(error) else { return }
             errorMessage = (error as? NetworkError)?.errorDescription ?? error.localizedDescription
         }
     }
