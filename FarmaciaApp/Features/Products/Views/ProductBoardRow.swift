@@ -116,6 +116,9 @@ struct ProductBoardRow: View {
         VStack(alignment: alignment, spacing: DS.Space.s2) {
             if let lines = shownLines {
                 HStack(alignment: .firstTextBaseline, spacing: 3) {
+                    if !lines.headline.pre.isEmpty {
+                        Text(lines.headline.pre).font(small)
+                    }
                     Text(lines.headline.big)
                         .font(priceFont.monospaced().weight(.semibold))
                     if !lines.headline.unit.isEmpty {

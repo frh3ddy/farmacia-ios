@@ -19,6 +19,13 @@ struct PauseProductView: View {
     @State private var errorMessage: String?
     @FocusState private var focusedField: PauseField?
 
+    init(product: Product, reason: PauseReason? = nil, replacement: Product? = nil, onPaused: @escaping (Product) -> Void) {
+        self.product = product
+        self.onPaused = onPaused
+        _reason = State(initialValue: reason)
+        _replacement = State(initialValue: replacement)
+    }
+
     private var storeName: String { authManager.currentLocation?.name ?? "esta tienda" }
 
     var body: some View {

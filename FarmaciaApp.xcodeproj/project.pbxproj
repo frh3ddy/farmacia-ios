@@ -152,6 +152,10 @@
 		F000000100000048 /* StatCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000048 /* StatCard.swift */; };
 		F000000100000049 /* DashboardViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000049 /* DashboardViewModel.swift */; };
 		F000000100000055 /* AlertsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000055 /* AlertsView.swift */; };
+		5207BF7EFA524FA12C9F1F68 /* PauseSuggestionsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DD3A65A10DA43CBF52E49A8 /* PauseSuggestionsViewModel.swift */; };
+		DA5BE5C8F7AAFE00962F5BF7 /* PauseSuggestionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B7C82371F358A3BE1721E3C /* PauseSuggestionsView.swift */; };
+		A9FAB834BE739346D6DC1007 /* PurchaseNeedsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51BF81E5A8C25B4160AF2F66 /* PurchaseNeedsViewModel.swift */; };
+		15E9CBDEAB6CDCAF16211811 /* PurchaseNeedsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 998F1313F639292DC49509A5 /* PurchaseNeedsView.swift */; };
 		053C9D5219B6AE76C625372E /* AlertProductDestination.swift in Sources */ = {isa = PBXBuildFile; fileRef = 505E17DEE6FADBC009E1ADFA /* AlertProductDestination.swift */; };
 		ED85FDFDBD75E2EEED292764 /* AlertProductsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61559AD53FDA095253077215 /* AlertProductsView.swift */; };
 		D127D24FE8987BA51EE06103 /* AlertDetailLists.swift in Sources */ = {isa = PBXBuildFile; fileRef = B04D12BE1E2058FA5354651C /* AlertDetailLists.swift */; };
@@ -325,6 +329,10 @@
 		F100000100000048 /* StatCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatCard.swift; sourceTree = "<group>"; };
 		F100000100000049 /* DashboardViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardViewModel.swift; sourceTree = "<group>"; };
 		F100000100000055 /* AlertsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertsView.swift; sourceTree = "<group>"; };
+		8DD3A65A10DA43CBF52E49A8 /* PauseSuggestionsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PauseSuggestionsViewModel.swift; sourceTree = "<group>"; };
+		0B7C82371F358A3BE1721E3C /* PauseSuggestionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PauseSuggestionsView.swift; sourceTree = "<group>"; };
+		51BF81E5A8C25B4160AF2F66 /* PurchaseNeedsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurchaseNeedsViewModel.swift; sourceTree = "<group>"; };
+		998F1313F639292DC49509A5 /* PurchaseNeedsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurchaseNeedsView.swift; sourceTree = "<group>"; };
 		505E17DEE6FADBC009E1ADFA /* AlertProductDestination.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertProductDestination.swift; sourceTree = "<group>"; };
 		61559AD53FDA095253077215 /* AlertProductsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertProductsView.swift; sourceTree = "<group>"; };
 		B04D12BE1E2058FA5354651C /* AlertDetailLists.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertDetailLists.swift; sourceTree = "<group>"; };
@@ -739,6 +747,10 @@
 			isa = PBXGroup;
 			children = (
 				F100000100000055 /* AlertsView.swift */,
+				8DD3A65A10DA43CBF52E49A8 /* PauseSuggestionsViewModel.swift */,
+				0B7C82371F358A3BE1721E3C /* PauseSuggestionsView.swift */,
+				51BF81E5A8C25B4160AF2F66 /* PurchaseNeedsViewModel.swift */,
+				998F1313F639292DC49509A5 /* PurchaseNeedsView.swift */,
 				505E17DEE6FADBC009E1ADFA /* AlertProductDestination.swift */,
 				61559AD53FDA095253077215 /* AlertProductsView.swift */,
 				B04D12BE1E2058FA5354651C /* AlertDetailLists.swift */,
@@ -898,6 +910,10 @@
 				F000000100000048 /* StatCard.swift in Sources */,
 				F000000100000049 /* DashboardViewModel.swift in Sources */,
 				F000000100000055 /* AlertsView.swift in Sources */,
+				5207BF7EFA524FA12C9F1F68 /* PauseSuggestionsViewModel.swift in Sources */,
+				DA5BE5C8F7AAFE00962F5BF7 /* PauseSuggestionsView.swift in Sources */,
+				A9FAB834BE739346D6DC1007 /* PurchaseNeedsViewModel.swift in Sources */,
+				15E9CBDEAB6CDCAF16211811 /* PurchaseNeedsView.swift in Sources */,
 				053C9D5219B6AE76C625372E /* AlertProductDestination.swift in Sources */,
 				ED85FDFDBD75E2EEED292764 /* AlertProductsView.swift in Sources */,
 				D127D24FE8987BA51EE06103 /* AlertDetailLists.swift in Sources */,

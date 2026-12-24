@@ -110,6 +110,10 @@ enum APIEndpoint {
     case agingSignals
     case agingExpiring
     case agingClearCache
+    case purchaseNeeds
+    case pauseSuggestions
+    case dismissPauseSuggestions
+    case pauseProducts
     
     // MARK: - Reconciliation Endpoints
     case reconcileProduct(productId: String)
@@ -287,6 +291,10 @@ enum APIEndpoint {
         case .agingLocation: return "/inventory/aging/location"
         case .agingCategory: return "/inventory/aging/category"
         case .agingSignals: return "/inventory/aging/signals"
+        case .purchaseNeeds: return "/inventory/purchase-needs"
+        case .pauseSuggestions: return "/inventory/pause-suggestions"
+        case .dismissPauseSuggestions: return "/inventory/pause-suggestions/dismiss"
+        case .pauseProducts: return "/products/pause"
         case .agingExpiring: return "/inventory/aging/expiring"
         case .agingClearCache: return "/inventory/aging/clear-cache"
             
@@ -401,9 +409,10 @@ enum APIEndpoint {
             return .get
             
         // Inventory Aging
-        case .agingSummary, .agingProducts, .agingLocation, .agingCategory, .agingSignals, .agingExpiring:
+        case .agingSummary, .agingProducts, .agingLocation, .agingCategory, .agingSignals, .agingExpiring,
+             .purchaseNeeds, .pauseSuggestions:
             return .get
-        case .agingClearCache:
+        case .agingClearCache, .dismissPauseSuggestions, .pauseProducts:
             return .post
             
         // Expenses

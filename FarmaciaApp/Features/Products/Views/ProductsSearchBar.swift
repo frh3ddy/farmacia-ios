@@ -8,9 +8,10 @@ import FarmaciaKit
 
 struct ProductsSearchBar: View {
     @Binding var text: String
-    let activeFilters: Int
+    var activeFilters = 0
     var focus: FocusState<Bool>.Binding
-    let onFilters: () -> Void
+    /// Nil: no filter icon.
+    var onFilters: (() -> Void)?
 
     var body: some View {
         HStack(spacing: DS.Space.s4) {
@@ -27,23 +28,25 @@ struct ProductsSearchBar: View {
                 .buttonStyle(.plain) // in a List row, an unstyled Button fires with its neighbours
                 .accessibilityLabel("Borrar búsqueda")
             }
-            Rectangle().fill(Color.ds.line).frame(width: DS.hairline, height: 22)
-            Button(action: onFilters) {
-                Image(systemName: "line.3.horizontal.decrease")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(Color.ds.ink)
-                    .overlay(alignment: .topTrailing) {
-                        if activeFilters > 0 {
-                            Text("\(activeFilters)")
-                                .font(.caption2.weight(.bold))
-                                .foregroundStyle(Color.ds.ink)
-                                .offset(x: 9, y: -9)
+            if let onFilters {
+                Rectangle().fill(Color.ds.line).frame(width: DS.hairline, height: 22)
+                Button(action: onFilters) {
+                    Image(systemName: "line.3.horizontal.decrease")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(Color.ds.ink)
+                        .overlay(alignment: .topTrailing) {
+                            if activeFilters > 0 {
+                                Text("\(activeFilters)")
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundStyle(Color.ds.ink)
+                                    .offset(x: 9, y: -9)
+                            }
                         }
-                    }
-                    .frame(minWidth: DS.minTapSize, minHeight: DS.minTapSize)
+                        .frame(minWidth: DS.minTapSize, minHeight: DS.minTapSize)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(activeFilters > 0 ? "Filtros, \(activeFilters) activos" : "Filtros")
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(activeFilters > 0 ? "Filtros, \(activeFilters) activos" : "Filtros")
         }
         .padding(.leading, DS.Space.s5)
         .frame(minHeight: DS.minTapSize + 4)
