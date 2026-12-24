@@ -21,7 +21,6 @@ struct ProductDetailView: View {
     /// action's state landed — the adjustment sheet showed the wrong type).
     @State private var sheet: DetailSheet?
     @State private var showMovements = false
-    @State private var isRefreshing = false
     @State private var currentProduct: Product?
     
     
@@ -253,7 +252,9 @@ struct ProductDetailView: View {
             await loadActivity()
         }
         .refreshable {
-            await refreshDependentData()
+            // Its own task: the new product re-renders this screen, which cancels the pull's task halfway
+            // (the other stores' stock went blank and the spinner's gap could stay).
+            await Task { await refreshDependentData() }.value
         }
         .onChange(of: offlineQueue.pendingCount) { oldValue, newValue in
             // A queued write for this product may have just synced (or been
@@ -692,7 +693,9 @@ struct ProductDetailView: View {
 
     private func loadStoreStock() async {
         guard expectsStoreStock else { return }
-        storeStock = await APIClient.shared.storeStock(productId: product.id)
+        let fresh = await APIClient.shared.storeStock(productId: product.id)
+        // Empty is also what a failed request gives: keep the rows already on screen.
+        if !fresh.isEmpty { storeStock = fresh }
         storeStockLoaded = true
     }
 
@@ -717,8 +720,6 @@ struct ProductDetailView: View {
 
     private func refreshProduct() async {
         guard let locationId = authManager.currentLocation?.id else { return }
-        isRefreshing = true
-        
         do {
             let response: ProductDetailResponse = try await APIClient.shared.request(
                 endpoint: .getProduct(id: product.id),
@@ -741,8 +742,6 @@ struct ProductDetailView: View {
             refreshErrorMessage = "No se pudieron cargar los datos más recientes del producto."
             showRefreshError = true
         }
-        
-        isRefreshing = false
     }
     
     private func loadActivity() async {
