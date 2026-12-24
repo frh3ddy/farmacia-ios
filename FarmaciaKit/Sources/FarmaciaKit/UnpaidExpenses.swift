@@ -8,13 +8,12 @@ import Foundation
 public struct UnpaidExpenses: Decodable, Sendable {
     public struct Item: Decodable, Sendable {
         public let name: String
-        /// Its share of the month; nil: a bill that varies, without an estimate.
+        /// Its share of the month; nil: a bill that varies without an estimate, or payroll while Square is down.
         public let amount: String?
         public let amountIsEstimate: Bool
     }
 
     public let items: [Item]
-    public let payrollUnavailable: Bool
 
     /// Nil with nothing unpaid. Bills with the same name (each week's payroll) are one.
     public func note(storeName: String, monthName: String) -> String? {
@@ -22,7 +21,7 @@ public struct UnpaidExpenses: Decodable, Sendable {
             var amount: Decimal?
             var isEstimate: Bool
         }
-        var bills: [String: Bill] = [:], isFloor = payrollUnavailable
+        var bills: [String: Bill] = [:], isFloor = false
         for item in items {
             let amount = StoreMonthResult.decimal(item.amount)
             var bill = bills[item.name] ?? Bill(amount: nil, isEstimate: false)

@@ -21,9 +21,9 @@ Board: `docs/design/boards/Inicio.dc.html`. Screen: `DashboardView`. Part of S32
 - `GET /store-setup/checklist`: owner only.
 
 ## Open
-- [ ] Which cards the cashier and the accountant keep. Ask Fredy with design's proposal.
+- [x] The cashier keeps only sales; the accountant sees everything but the Recepciones, Merma and Horas pico links, which the server refuses.
 - [ ] Resultados, Valuacion and Configurar have no board in our copy (asked design).
-- [x] The manager's merma: top-level `shrinkage` on the dashboard (ops, local only, not on production yet).
+- [x] The manager's merma: top-level `shrinkage` on the dashboard (ops, live).
 - [x] Money expired and expiring within 90 days: added up from `/inventory/aging/expiring?withinDays=90` (`StockValueSummary`).
 
 ## Design's answers (2026-12-24)
@@ -42,5 +42,7 @@ Board: `docs/design/boards/Inicio.dc.html`. Screen: `DashboardView`. Part of S32
   instead of the grid. Reports open on the current month, so their figures match Inicio's, with quick periods in "Periodo".
 - [ ] 2. Configurar: the owner's four-item setup card and its screen (`GET /store-setup/checklist`).
 - [ ] 3. The boards behind the links: Resultados, ResultadosDetalle, Valuacion, Recepciones, HorasPico.
-- [ ] Cashier: only sales for now. Fredy decides whether they see sales at all.
-- [ ] Ops: `shrinkage` on the dashboard (18a6fa3) on production; until then a manager has no Merma figure.
+- [x] Cashier: the month's sales and number of sales, never costs or profit (Fredy, 2026-12-24).
+- [x] Ops: `shrinkage` on the dashboard, live on production (ebb5b76).
+- After the review of f1fa94d: every section of the profit report adds up to its total (general expenses, returns and
+  Yastás have rows, `ProfitLossStatement`), and any figure that fails to refresh sets the note (`RefreshState`).

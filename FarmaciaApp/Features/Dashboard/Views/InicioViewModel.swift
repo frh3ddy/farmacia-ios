@@ -4,10 +4,9 @@ import FarmaciaKit
 /// Inicio's figures: independent loads, so one failing doesn't hide the others.
 @MainActor
 final class InicioViewModel: ObservableObject {
-    /// Kept when a later load fails: the screen says how old it is.
+    // Each is kept when a later load fails: `refresh` says how old it is.
+    @Published private(set) var refresh = RefreshState()
     @Published private(set) var report: DashboardReport?
-    @Published private(set) var loadedAt: Date?
-    @Published private(set) var hasFailed = false
     @Published private(set) var lots: [ExpiringBatchInfo]?
     @Published private(set) var unpaid: UnpaidExpenses?
     /// Both stores, after general expenses.
@@ -21,48 +20,35 @@ final class InicioViewModel: ObservableObject {
         if self.key != key {
             self.key = key
             report = nil
-            loadedAt = nil
-            hasFailed = false
+            refresh = RefreshState()
             lots = nil
             unpaid = nil
             businessProfit = nil
         }
         let range = ["startDate": start, "endDate": end]
         let store = range.merging(["locationId": locationId]) { $1 }
-        async let report: () = loadReport(store, key)
-        async let lots: () = canViewCosts ? loadLots(locationId, key) : ()
-        async let unpaid: () = canViewProfit ? loadUnpaid(store, key) : ()
-        async let business: () = canViewProfit ? loadBusiness(range, key) : ()
-        _ = await (report, lots, unpaid, business)
+        async let report = fetch(DashboardReport.self, .dashboardReport, store, key) { self.report = $0 }
+        async let lots = canViewCosts
+            ? fetch(ExpiringProductsResponse.self, .agingExpiring, ["locationId": locationId, "withinDays": "90", "includeExpired": "true"], key) {
+                self.lots = $0.products.flatMap(\.batches)
+            } : true
+        async let unpaid = canViewProfit
+            ? fetch(ReportResponse<UnpaidExpenses>.self, .pendingExpenses, store, key) { self.unpaid = $0.data } : true
+        async let business = canViewProfit
+            ? fetch(ReportResponse<ProfitLossReport>.self, .profitLossReport, range, key) { self.businessProfit = $0.data.netProfit.amount } : true
+        let results = await [report, lots, unpaid, business]
+        if key == self.key { refresh.finish(results) }
     }
 
-    // An answer for the store or month just left is dropped.
-
-    private func loadReport(_ query: [String: String], _ key: String) async {
+    /// Whether it loaded; nil: cancelled. An answer for the store or month just left is dropped.
+    private func fetch<Answer: Decodable>(_: Answer.Type, _ endpoint: APIEndpoint, _ query: [String: String], _ key: String,
+                                          apply: @MainActor (Answer) -> Void) async -> Bool? {
         do {
-            let answer: DashboardReport = try await APIClient.shared.request(endpoint: .dashboardReport, queryParams: query)
-            guard key == self.key else { return }
-            report = answer
-            loadedAt = Date()
-            hasFailed = false
+            let answer: Answer = try await APIClient.shared.request(endpoint: endpoint, queryParams: query)
+            if key == self.key { apply(answer) }
+            return true
         } catch {
-            if key == self.key, !NetworkError.isCancellation(error) { hasFailed = true }
+            return NetworkError.isCancellation(error) ? nil : false
         }
-    }
-
-    private func loadLots(_ locationId: String, _ key: String) async {
-        let answer: ExpiringProductsResponse? = try? await APIClient.shared.request(
-            endpoint: .agingExpiring, queryParams: ["locationId": locationId, "withinDays": "90", "includeExpired": "true"])
-        if key == self.key, let answer { lots = answer.products.flatMap(\.batches) }
-    }
-
-    private func loadUnpaid(_ query: [String: String], _ key: String) async {
-        let answer: ReportResponse<UnpaidExpenses>? = try? await APIClient.shared.request(endpoint: .pendingExpenses, queryParams: query)
-        if key == self.key, let answer { unpaid = answer.data }
-    }
-
-    private func loadBusiness(_ query: [String: String], _ key: String) async {
-        let answer: ReportResponse<ProfitLossReport>? = try? await APIClient.shared.request(endpoint: .profitLossReport, queryParams: query)
-        if key == self.key, let answer { businessProfit = answer.data.netProfit.amount }
     }
 }

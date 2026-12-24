@@ -24,7 +24,7 @@ struct InicioView: View {
                     if let profit = viewModel.businessProfit { business(profit) }
                     if let value = StockValueSummary(report.inventory, lots: viewModel.lots) { stockValue(value) }
                     if authManager.canViewCosts { thisMonth(report) }
-                } else if viewModel.hasFailed {
+                } else if viewModel.refresh.hasFailed {
                     AlertFailure()
                 } else {
                     ProgressView()
@@ -53,8 +53,8 @@ struct InicioView: View {
     }
 
     @ViewBuilder private var staleNote: some View {
-        if viewModel.hasFailed, let loadedAt = viewModel.loadedAt {
-            StatusLabel("No se pudo actualizar · datos de las \(loadedAt.formatted(date: .omitted, time: .shortened))", tone: .caution)
+        if let note = viewModel.refresh.note(time: { $0.formatted(date: .omitted, time: .shortened) }) {
+            StatusLabel(note, tone: .caution)
                 .font(.caption)
                 .padding(.top, DS.Space.s4)
         }

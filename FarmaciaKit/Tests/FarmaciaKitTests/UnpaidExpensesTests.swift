@@ -38,9 +38,12 @@ struct UnpaidExpensesTests {
         #expect(note == "Faltan por pagar gastos de mayo: B $50, C $40, D $30 y 2 más. Lo que deja Oriente va a bajar unos $123.")
     }
 
-    @Test("given payroll couldn't be worked out, the drop is at least that")
-    func payrollUnavailable() throws {
-        #expect(try unpaid([("Agua", "320", false)], payrollUnavailable: true).note(storeName: "Oriente", monthName: "mayo")?.hasSuffix("$320 o más.") == true)
+    @Test("given Square is down, payroll comes without an amount and is still named")
+    func payrollWithoutAmount() throws {
+        #expect(try unpaid([("Nómina", nil, true)], payrollUnavailable: true).note(storeName: "Oriente", monthName: "mayo")
+            == "Faltan por pagar gastos de mayo: Nómina (sin monto). Lo que deja Oriente va a bajar.")
+        // A store without payroll owes none, whatever Square says.
+        #expect(try unpaid([], payrollUnavailable: true).note(storeName: "Oriente", monthName: "mayo") == nil)
     }
 
     @Test("given nothing unpaid, there's no note")
