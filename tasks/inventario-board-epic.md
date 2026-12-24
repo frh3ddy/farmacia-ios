@@ -40,6 +40,7 @@ The API already serves everything the boards need, as far as read (2026-12-24, o
 - Square failure in En camino says "Reintenta en la web"; the app can retry for the owner, as in Movimientos.
 
 ## Fredy decided (2026-12-24)
+- Traspasar has no location strip; the board's "Sale de {store}" line names the store instead.
 - Keep the Contar button.
 - Sueltos opens from Abrir caja only.
 - A manager sees Conteo inicial while it's in progress.

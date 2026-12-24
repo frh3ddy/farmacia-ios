@@ -92,6 +92,13 @@ struct TransfersView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
+                // The only place that says which store the stock leaves.
+                if let store = authManager.currentLocation {
+                    Text("Sale de \(store.name)")
+                        .font(.caption)
+                        .foregroundStyle(Color.ds.muted)
+                        .padding(.bottom, DS.Space.s4)
+                }
                 if errorMessage != nil || sentMessage != nil {
                     VStack(alignment: .leading, spacing: DS.Space.s3) {
                         if let errorMessage { StatusLabel(errorMessage, tone: .critical) }
@@ -128,7 +135,6 @@ struct TransfersView: View {
                       order: FocusOrder([.search]))
         .navigationTitle("Traspasar")
         .navigationBarTitleDisplayMode(.inline)
-        .storeStrip()
         .onChange(of: picked) { _, product in
             guard let product else { return }
             picked = nil
