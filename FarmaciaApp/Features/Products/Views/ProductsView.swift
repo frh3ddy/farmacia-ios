@@ -67,6 +67,8 @@ struct ProductsView: View {
     @State private var sheet: ProductsSheet?
     @State private var offlineQueue = OfflineQueueManager.shared
     @State private var searchText = ""
+    /// The last list that finished loading: until it is the one on screen, an empty list isn't "no results" yet.
+    @State private var settledKey: ListLoadKey?
     /// The search field lives in two different lists (start screen / results); a swap rebuilds it and drops the keyboard, so focus is restored.
     @FocusState private var searchFocused: Bool
     /// nil: the start screen. `.all` is Ver todo (the full catalog).
@@ -357,7 +359,9 @@ struct ProductsView: View {
                     // Debounce typing: the next keystroke cancels this task during the sleep.
                     do { try await Task.sleep(for: .milliseconds(400)) } catch { return }
                 }
+                let key = listLoadKey
                 await loadProducts()
+                if !Task.isCancelled { settledKey = key }
             }
             .onChange(of: authManager.currentLocation?.id) {
                 // Nothing from the previous store (or role) shows while this one loads.
@@ -444,9 +448,10 @@ struct ProductsView: View {
     }
 
     @ViewBuilder private var productsSections: some View {
+            if listProducts.isEmpty { outsideSection }
             // Products Section
             Section {
-                if listProducts.isEmpty && viewModel.isLoading {
+                if listProducts.isEmpty && (viewModel.isLoading || settledKey != listLoadKey) {
                     ProgressView("Cargando productos...")
                         .frame(maxWidth: .infinity, minHeight: 240)
                         .listRowBackground(Color.clear)
@@ -461,17 +466,10 @@ struct ProductsView: View {
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                 } else if listProducts.isEmpty {
-                    // Distinct from the catalog-wide empty state above this
-                    // Group's other branch — this is "no results for the
-                    // current search/filter", not "no products at all".
-                    AppEmptyStateView(
-                        title: "Sin Resultados",
-                        systemImage: "magnifyingglass",
-                        message: "Ningún producto coincide con tu búsqueda o filtro."
-                    )
-                    .frame(minHeight: 240)
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
+                    noResultsCard
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
                 } else {
                     ForEach(listProducts) { product in
                         Group {
@@ -536,19 +534,70 @@ struct ProductsView: View {
                 }
             }
 
-            if let note = outsideNote {
-                Section {
-                    Button { withAnimation { activeFilter = nil } } label: {
-                        HStack {
-                            Text(note).font(.subheadline.weight(.semibold))
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.caption.weight(.semibold))
-                        }
-                        .foregroundStyle(Color.ds.ink)
-                        .frame(minHeight: DS.minTapSize)
+            if !listProducts.isEmpty { outsideSection }
+    }
+
+    @ViewBuilder private var outsideSection: some View {
+        if let note = outsideNote {
+            Section {
+                Button { withAnimation { activeFilter = nil } } label: {
+                    HStack {
+                        Text(note).font(.subheadline)
+                        Spacer()
+                        Text("Ver").font(.subheadline.weight(.semibold))
+                        Image(systemName: "chevron.right").font(.caption.weight(.semibold))
+                    }
+                    .foregroundStyle(Color.ds.ink)
+                    .frame(minHeight: DS.minTapSize)
+                }
+            }
+        }
+    }
+
+    /// Nothing matches the search or the filters (board `Productos`). Not the empty catalog (`emptyStateView`) nor a
+    /// list that didn't load.
+    private var noResultsCard: some View {
+        VStack(spacing: DS.Spacing.s) {
+            Text(NoResults.title(search: searchText))
+                .font(.headline)
+                .foregroundStyle(Color.ds.ink)
+            Text("Revisa la ortografía, busca por sustancia activa o escanea el código.")
+                .font(.subheadline)
+                .foregroundStyle(Color.ds.muted)
+            HStack(spacing: DS.Spacing.s) {
+                Button {
+                    // Everything, the search included, as on the board: back to the start screen.
+                    searchText = ""
+                    activeFilter = nil
+                    facets = FacetSelection()
+                } label: {
+                    noResultsButton("Quitar filtros", ink: Color.ds.ink, fill: Color.ds.paper)
+                }
+                if authManager.isOwner || authManager.isManager {
+                    Button {
+                        searchFocused = false
+                        sheet = .newProduct
+                    } label: {
+                        noResultsButton("Dar de alta", ink: Color.ds.card, fill: Color.ds.ink)
                     }
                 }
             }
+            .buttonStyle(.plain)
+            .padding(.top, DS.Spacing.xs)
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .padding(DS.Space.s5)
+        .dsCardBackground()
+    }
+
+    private func noResultsButton(_ title: String, ink: Color, fill: Color) -> some View {
+        Text(title)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(ink)
+            .padding(.horizontal, DS.Spacing.m)
+            .frame(minHeight: DS.minTapSize)
+            .background(fill, in: .rect(cornerRadius: DS.Radius.card))
     }
 
     // MARK: - Start Screen
