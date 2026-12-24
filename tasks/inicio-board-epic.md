@@ -34,3 +34,13 @@ Board: `docs/design/boards/Inicio.dc.html`. Screen: `DashboardView`. Part of S32
 - "Este mes": Recepciones, Merma, Horas pico. Configurar disappears at 4 of 4.
 - Resultados draws a manager's view (goods only). Fredy's decision stands: on Inicio the manager doesn't get expenses or net profit.
 - Boards now in the repo: Configurar, HorasPico, Recepciones, Resultados, ResultadosDetalle, Valuacion.
+
+## Steps
+
+- [x] 1. The screen: Resultados, Ganancia del negocio, Valor del inventario, Este mes, ¿Cómo funciona? (`InicioView`).
+  The unpaid note groups bills with the same name and names the three largest. Horas pico is a link, as on the board,
+  instead of the grid. Reports open on the current month, so their figures match Inicio's, with quick periods in "Periodo".
+- [ ] 2. Configurar: the owner's four-item setup card and its screen (`GET /store-setup/checklist`).
+- [ ] 3. The boards behind the links: Resultados, ResultadosDetalle, Valuacion, Recepciones, HorasPico.
+- [ ] Cashier: only sales for now. Fredy decides whether they see sales at all.
+- [ ] Ops: `shrinkage` on the dashboard (18a6fa3) on production; until then a manager has no Merma figure.

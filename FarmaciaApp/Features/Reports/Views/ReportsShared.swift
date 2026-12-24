@@ -30,10 +30,24 @@ struct DateRangePicker: View {
                 }
             }
 
-            Button("Aplicar") {
-                onApply()
+            HStack {
+                Menu("Periodo", systemImage: "calendar") {
+                    ForEach(DashboardPeriod.allCases, id: \.self) { period in
+                        Button(period.displayName) {
+                            let days = period.days()
+                            guard let start = LocalDay.date(from: days.start), let end = LocalDay.date(from: days.end) else { return }
+                            startDate = start
+                            endDate = end
+                            onApply()
+                        }
+                    }
+                }
+                Spacer()
+                Button("Aplicar") {
+                    onApply()
+                }
+                .buttonStyle(.borderedProminent)
             }
-            .buttonStyle(.borderedProminent)
         }
         .padding()
         .background(Color(.systemGray6))

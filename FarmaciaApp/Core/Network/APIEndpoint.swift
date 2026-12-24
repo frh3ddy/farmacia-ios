@@ -88,6 +88,7 @@ enum APIEndpoint {
     case expenseSummary
     case expenseTypes
     case upcomingExpenses
+    case pendingExpenses
     case payUpcomingExpense(id: String)
     case recurringExpenses
     case createRecurringExpense
@@ -284,6 +285,7 @@ enum APIEndpoint {
         case .expenseTypes: return "/expenses/types/list"
         case .upcomingExpenses: return "/expenses/upcoming"
         case .payUpcomingExpense(let id): return ExpenseQuery.payPath(occurrenceId: id)
+        case .pendingExpenses: return "/expenses/pending"
         case .recurringExpenses, .createRecurringExpense: return "/expenses/recurring"
         case .updateRecurringExpense(let id), .deleteRecurringExpense(let id): return "/expenses/recurring/\(id)"
             
@@ -435,7 +437,7 @@ enum APIEndpoint {
         // Expenses
         case .createExpense, .createPayrollExpense, .payUpcomingExpense, .createRecurringExpense:
             return .post
-        case .listExpenses, .getExpense, .expenseSummary, .expenseTypes, .upcomingExpenses, .recurringExpenses:
+        case .listExpenses, .getExpense, .expenseSummary, .expenseTypes, .upcomingExpenses, .pendingExpenses, .recurringExpenses:
             return .get
         case .updateExpense, .updateRecurringExpense:
             return .put

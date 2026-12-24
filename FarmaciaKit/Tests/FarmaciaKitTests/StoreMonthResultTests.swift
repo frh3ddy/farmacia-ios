@@ -28,7 +28,7 @@ struct StoreMonthResultTests {
         #expect(result.leaves == .init(text: "$46,625", tone: .positive))
         #expect(result.perHundred == "$25 de cada $100 vendidos")
         #expect(result.rows == [
-            .init(label: "Ventas", amount: "$185,200"),
+            .init(label: "Ventas", amount: "$185,200", detail: "5 ventas"),
             .init(label: "Ganancia en mercancía", amount: "$64,820", percent: "35%"),
             .init(label: "Comisiones Yastás", amount: "+$1,850"),
             .init(label: "Merma", amount: "−$1,320", percent: "1%", tone: .critical),
@@ -67,8 +67,15 @@ struct StoreMonthResultTests {
         let result = StoreMonthResult(try report(sales: "0", cogs: "0", gross: "0", yastas: "0", merma: "0", expensesTotal: "0", net: "0"))
         #expect(result.leaves == .init(text: "$0", tone: .neutral))
         #expect(result.perHundred == nil)
-        #expect(result.rows == [.init(label: "Ventas", amount: "$0"), .init(label: "Ganancia en mercancía", amount: "$0"),
+        #expect(result.rows == [.init(label: "Ventas", amount: "$0", detail: "5 ventas"), .init(label: "Ganancia en mercancía", amount: "$0"),
                                 .init(label: "Gastos de la sucursal", amount: "$0")])
+    }
+
+    @Test("merma on its own: the figure, $0 when nothing was lost, nil when the server didn't send it")
+    func mermaFigure() throws {
+        #expect(StoreMonthResult(try report()).merma == "−$1,320")
+        #expect(StoreMonthResult(try report(merma: "0", expensesTotal: "0")).merma == "$0")
+        #expect(StoreMonthResult(try report(profit: false)).merma == nil)
     }
 
     @Test("given more stock found than lost, merma should add")

@@ -106,38 +106,6 @@ final class BusyHoursLoader {
     }
 }
 
-/// Inicio: last 90 days at the current store. Hidden when it fails or there's no store
-/// (busy hours are supplementary there).
-struct BusyHoursCard: View {
-    @EnvironmentObject var authManager: AuthManager
-    /// Owned by Inicio, so its pull-to-refresh reloads busy hours too.
-    let loader: BusyHoursLoader
-
-    var body: some View {
-        Group {
-            switch loader.state {
-            case .loaded(let response):
-                VStack(alignment: .leading, spacing: 12) {
-                    Label("Horas pico · 90 días", systemImage: "clock.fill")
-                        .font(.headline)
-                    BusyHoursGrid(busy: BusyHours(cells: response.cells), timezone: response.timezone)
-                        .padding()
-                        .background(Color(.systemGray6))
-                        .clipShape(.rect(cornerRadius: 12))
-                }
-            case .loading:
-                ProgressView()
-                    .frame(maxWidth: .infinity, minHeight: 120)
-            case .failed, .noStore:
-                EmptyView()
-            }
-        }
-        .task(id: authManager.currentLocation?.id) {
-            await loader.load(locationId: authManager.currentLocation?.id, days: 90)
-        }
-    }
-}
-
 /// Reportes: the same grid over a chosen period.
 struct BusyHoursReportView: View {
     @EnvironmentObject var authManager: AuthManager

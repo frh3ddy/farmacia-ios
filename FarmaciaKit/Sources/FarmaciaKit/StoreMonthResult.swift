@@ -18,12 +18,15 @@ public struct StoreMonthResult: Equatable, Sendable {
         public let amount: String
         public let percent: String?
         public let tone: Tone
+        /// Below the label: "342 ventas".
+        public let detail: String?
 
-        init(label: String, amount: String, percent: String? = nil, tone: Tone = .neutral) {
+        public init(label: String, amount: String, percent: String? = nil, tone: Tone = .neutral, detail: String? = nil) {
             self.label = label
             self.amount = amount
             self.percent = percent
             self.tone = tone
+            self.detail = detail
         }
     }
 
@@ -32,6 +35,8 @@ public struct StoreMonthResult: Equatable, Sendable {
     /// "$25 de cada $100 vendidos"; nil without sales or without a gain.
     public let perHundred: String?
     public let rows: [Row]
+    /// For "Este mes": "$0" when nothing was lost, nil when the server didn't send it.
+    public let merma: String?
 
     public init(_ report: DashboardReport) {
         let profit = report.netProfit
@@ -43,14 +48,17 @@ public struct StoreMonthResult: Equatable, Sendable {
             sales > 0 && amount > 0 ? "\(Self.whole(amount / sales * 100))%" : nil
         }
 
-        var rows = [Row(label: "Ventas", amount: Self.money(sales))]
+        let count = report.sales.totalSales
+        var rows = [Row(label: "Ventas", amount: Self.money(sales), detail: count == 1 ? "1 venta" : "\(count.formatted(.number.locale(Locale(identifier: "es_MX")))) ventas")]
         if let gross {
             rows.append(Row(label: "Ganancia en mercancía", amount: Self.money(gross), percent: percent(gross)))
         }
         if let yastas = Self.decimal(profit?.yastasServiceRevenue), yastas != 0 {
             rows.append(Row(label: "Comisiones Yastás", amount: Self.money(yastas, plus: true)))
         }
-        let merma = Self.decimal(report.operatingExpenses?.shrinkage ?? report.shrinkage) ?? 0
+        let sentMerma = Self.decimal(report.operatingExpenses?.shrinkage ?? report.shrinkage)
+        self.merma = sentMerma.map { Self.money(-$0, plus: true) }
+        let merma = sentMerma ?? 0
         if merma != 0 {
             rows.append(Row(label: "Merma", amount: Self.money(-merma, plus: true), percent: percent(merma),
                             tone: merma > 0 ? .critical : .neutral))
@@ -65,6 +73,11 @@ public struct StoreMonthResult: Equatable, Sendable {
         perHundred = leaves.flatMap { amount in
             sales > 0 && amount > 0 ? "$\(Self.whole(amount / sales * 100)) de cada $100 vendidos" : nil
         }
+    }
+
+    /// A server amount in whole pesos: "$74,266".
+    public static func pesos(_ text: String) -> String {
+        decimal(text).map { money($0) } ?? "—"
     }
 
     static func decimal(_ text: String?) -> Decimal? {

@@ -64,7 +64,7 @@ struct MainTabView<SyncStatus: View>: View {
     @ViewBuilder
     private func content(for tab: AppTab) -> some View {
         switch tab {
-        case .inicio: DashboardView()
+        case .inicio: InicioView()
         case .productos: ProductsView(refreshTrigger: refreshTrigger)
         case .inventario: InventoryHubView()
         case .alertas: AlertsView()

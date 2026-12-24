@@ -4,6 +4,8 @@ import FarmaciaKit
 // MARK: - Profit & Loss Report View
 
 struct ProfitLossReportView: View {
+    /// Every store after general expenses, instead of the session's store.
+    var isWholeBusiness = false
     @EnvironmentObject var authManager: AuthManager
     @StateObject private var viewModel = ReportsViewModel()
 
@@ -76,7 +78,7 @@ struct ProfitLossReportView: View {
             }
             .padding(.vertical)
         }
-        .navigationTitle("Pérdidas y Ganancias")
+        .navigationTitle(isWholeBusiness ? "Ganancia del negocio" : "Pérdidas y Ganancias")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { loadReport() }
         .alert("Error", isPresented: $viewModel.showError) {
@@ -99,7 +101,7 @@ struct ProfitLossReportView: View {
 
     private func loadReport() {
         Task {
-            await viewModel.loadProfitLossReport(locationId: authManager.currentLocation?.id)
+            await viewModel.loadProfitLossReport(locationId: isWholeBusiness ? nil : authManager.currentLocation?.id)
         }
     }
 }

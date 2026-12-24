@@ -1,0 +1,107 @@
+import SwiftUI
+import FarmaciaKit
+
+/// A card's main figure and, beside it or below when it doesn't fit, what it means.
+struct BigFigure: View {
+    let text: String
+    let color: Color
+    let note: String?
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline) {
+                figure
+                Spacer(minLength: DS.Space.s4)
+                noteText.lineLimit(1)
+            }
+            VStack(alignment: .leading, spacing: DS.Space.s2) {
+                figure.minimumScaleFactor(0.6)
+                noteText
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var figure: some View {
+        Text(text)
+            .font(.title)
+            .fontWeight(.medium)
+            .monospacedDigit()
+            .lineLimit(1)
+            .foregroundStyle(color)
+    }
+
+    private var noteText: some View {
+        Text(note ?? "")
+            .font(.caption)
+            .foregroundStyle(Color.ds.muted)
+    }
+}
+
+/// A line of "Lo que deja {sucursal}": label, amount and its share of sales.
+struct ResultRow: View {
+    let row: StoreMonthResult.Row
+    @ScaledMetric(relativeTo: .caption) private var percentWidth: CGFloat = 36
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: DS.Space.s3) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(row.label).foregroundStyle(Color.ds.ink2)
+                if let detail = row.detail {
+                    Text(detail)
+                        .font(.caption)
+                        .foregroundStyle(Color.ds.muted)
+                }
+            }
+            Spacer(minLength: DS.Space.s4)
+            Text(row.amount)
+                .fontWeight(.medium)
+                .monospacedDigit()
+                .foregroundStyle(row.tone == .neutral ? Color.ds.ink : row.tone.color)
+            Text(row.percent ?? "")
+                .font(.caption)
+                .monospacedDigit()
+                .foregroundStyle(Color.ds.muted)
+                .frame(minWidth: percentWidth, alignment: .trailing)
+        }
+        .font(.subheadline)
+        .padding(DS.Space.s5)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A card row that opens another screen.
+struct LinkRow: View {
+    let title: String
+    var detail: String?
+    var figure: String?
+
+    var body: some View {
+        HStack(spacing: DS.Space.s4) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(Color.ds.ink)
+                if let detail {
+                    Text(detail)
+                        .font(.caption)
+                        .foregroundStyle(Color.ds.muted)
+                        .multilineTextAlignment(.leading)
+                }
+            }
+            Spacer(minLength: DS.Space.s4)
+            if let figure {
+                Text(figure)
+                    .font(.subheadline)
+                    .fontWeight(.medium)
+                    .monospacedDigit()
+                    .foregroundStyle(Color.ds.ink)
+            }
+            AlertChevron()
+        }
+        .padding(DS.Space.s5)
+        .frame(minHeight: DS.minTapSize)
+        .contentShape(.rect)
+    }
+}

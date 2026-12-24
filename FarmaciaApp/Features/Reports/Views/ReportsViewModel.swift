@@ -20,7 +20,8 @@ class ReportsViewModel: ObservableObject {
     private let apiClient = APIClient.shared
 
     // Date range
-    @Published var startDate: Date = Calendar.current.date(byAdding: .month, value: -1, to: Date()) ?? Date()
+    /// This month, so a report opened from Inicio shows Inicio's figures.
+    @Published var startDate: Date = Calendar.current.dateInterval(of: .month, for: Date())?.start ?? Date()
     @Published var endDate: Date = Date()
 
     // MARK: - COGS Report
