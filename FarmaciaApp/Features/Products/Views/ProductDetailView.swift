@@ -405,27 +405,21 @@ struct ProductDetailView: View {
         }
     }
 
-    /// SKU · barcode on one line, monospaced: scannable, never decorative.
+    /// Laboratory · barcode · SKU (board Main): the laboratory in the text font, the codes monospaced to scan by eye.
     @ViewBuilder
     private var codesLine: some View {
-        let sku = displayProduct.sku
+        let sku = displayProduct.sku.flatMap { $0.isEmpty ? nil : $0 }
         let gtin = displayProduct.gtin.flatMap { $0.isEmpty ? nil : $0 }
-        if sku != nil || gtin != nil {
-            HStack(spacing: DS.Spacing.xs) {
-                if let gtin {
-                    Text(gtin)
-                        .accessibilityLabel("Código de barras \(gtin)")
-                }
-                if sku != nil, gtin != nil {
-                    Text("·")
-                        .accessibilityHidden(true)
-                }
-                if let sku {
-                    Text("SKU \(sku)")
-                }
-            }
-            .font(.caption.monospaced())
-            .foregroundStyle(Color.ds.muted)
+        let lab = displayProduct.laboratory?.name
+        let codes = [gtin, sku.map { "SKU \($0)" }].compactMap { $0 }.joined(separator: " · ")
+        if lab != nil || !codes.isEmpty {
+            // One text, so a long laboratory wraps instead of squeezing the codes.
+            (Text(lab ?? "") + Text(lab != nil && !codes.isEmpty ? " · " : "") + Text(codes).monospaced())
+                .font(.caption)
+                .foregroundStyle(Color.ds.muted)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityLabel([lab.map { "Laboratorio \($0)" }, gtin.map { "Código de barras \($0)" }, sku.map { "SKU \($0)" }]
+                    .compactMap { $0 }.joined(separator: ", "))
         }
     }
 

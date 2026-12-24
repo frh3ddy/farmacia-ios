@@ -9,13 +9,13 @@ extension Product {
     var rowTags: ProductRowTags? {
         ProductRowTags.make(.init(
             baseName: baseName,
-            strength: medicationDefinition?.strength,
-            form: medicationDefinition?.form,
             size: size,
             isSterile: isSterile,
             pieces: pieces,
             presentation: presentation,
-            laboratory: laboratory?.name))
+            name: name,
+            generatedName: generatedName,
+            medication: medicationDefinition))
     }
 }
 

@@ -3,30 +3,33 @@ import Foundation
 // MARK: - Product Row Tags
 //
 // Productos' board shows a product as its base name plus small tag chips ("Gasa" · 10x10 cm · Estéril · 10 pz,
-// "Aspirina" · 500 mg · Efervescente · 10 tab). The tags come from the product's own fields; a migrated product
-// with only a whole name has none, and the row shows that name as is.
+// "Aspirina" · 500 mg · Efervescente · 10 tab). The tags come from the product's own fields, or a medicine's
+// from its definition ("Paracetamol + Cafeína" · 500 mg + 65 mg · Caja c/20 tabletas); a migrated product with only a
+// whole name has none, and that name shows as is.
 
 public struct ProductRowTags: Equatable, Sendable {
     public struct Input: Sendable {
         public var baseName: String?
-        public var strength: String?
-        public var form: String?
         public var size: String?
         public var isSterile: Bool?
         public var pieces: Int?
         public var presentation: String?
-        public var laboratory: String?
+        public var name: String?
+        /// The name the server builds from the medication's fields.
+        public var generatedName: String?
+        public var medication: MedicationDefinitionSummary?
 
-        public init(baseName: String?, strength: String? = nil, form: String? = nil, size: String? = nil,
-                    isSterile: Bool? = nil, pieces: Int? = nil, presentation: String? = nil, laboratory: String? = nil) {
+        public init(baseName: String?, size: String? = nil, isSterile: Bool? = nil, pieces: Int? = nil,
+                    presentation: String? = nil, name: String? = nil, generatedName: String? = nil,
+                    medication: MedicationDefinitionSummary? = nil) {
             self.baseName = baseName
-            self.strength = strength
-            self.form = form
             self.size = size
             self.isSterile = isSterile
             self.pieces = pieces
             self.presentation = presentation
-            self.laboratory = laboratory
+            self.name = name
+            self.generatedName = generatedName
+            self.medication = medication
         }
     }
 
@@ -38,17 +41,27 @@ public struct ProductRowTags: Equatable, Sendable {
         self.tags = tags
     }
 
-    /// nil when there's no base name or nothing to tag: the caller shows the full name.
+    /// nil when there's nothing captured to split: the caller shows the full name.
     public static func make(_ input: Input) -> ProductRowTags? {
+        if let medication = input.medication { return medicine(medication, input) }
         guard let title = clean(input.baseName) else { return nil }
-        var tags: [String] = []
-        if clean(input.strength) != nil {
-            tags = [clean(input.strength), clean(input.form), clean(input.presentation) ?? clean(input.laboratory)].compactMap { $0 }
-        } else {
-            tags = [clean(input.size), input.isSterile == true ? "Estéril" : nil, input.pieces.map { "\($0) pz" }].compactMap { $0 }
-        }
-        let capped = Array(tags.prefix(3))
-        return capped.isEmpty ? nil : ProductRowTags(title: title, tags: capped)
+        let tags = [clean(input.size), input.isSterile == true ? "Estéril" : nil, input.pieces.map { "\($0) pz" }].compactMap { $0 }
+        return tags.isEmpty ? nil : ProductRowTags(title: title, tags: tags)
+    }
+
+    /// Only a name the server built from the medication is split. A migrated or typed one carries the brand and the
+    /// count ("Atorvastatina 40 mg 20 Tab"), which the definition doesn't have: two boxes would read the same.
+    private static func medicine(_ medication: MedicationDefinitionSummary, _ input: Input) -> ProductRowTags? {
+        guard let name = clean(input.name), name == clean(input.generatedName), !medication.ingredients.isEmpty else { return nil }
+        let doses = medication.ingredients.compactMap(\.dose)
+        // A dose per ingredient or none: with one missing, "5 mg" wouldn't say whose it is.
+        guard doses.isEmpty || doses.count == medication.ingredients.count else { return nil }
+        // "Tableta 500mg — Caja c/20 tabletas": the part after the dash is the package.
+        let package = input.presentation.flatMap { text in text.range(of: " — ").flatMap { clean(String(text[$0.upperBound...])) } }
+        let form = MedicationLabels.form(medication.form)
+        let saysForm = package?.localizedStandardContains(form) == true
+        let tags = [doses.isEmpty ? nil : doses.joined(separator: " + "), saysForm ? nil : form, package].compactMap { $0 }
+        return ProductRowTags(title: medication.ingredients.map(\.name).joined(separator: " + "), tags: tags)
     }
 
     private static func clean(_ text: String?) -> String? {
