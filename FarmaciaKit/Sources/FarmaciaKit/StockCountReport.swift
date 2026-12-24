@@ -34,11 +34,11 @@ public struct StockCountReport: Decodable, Equatable, Sendable {
         public let cost: Double
         public let unknownCost: Bool
 
-        public var unitsText: String { "\(units < 0 ? "−" : "+")\(abs(units)) \(abs(units) == 1 ? "ud" : "uds")" }
+        public var unitsText: String { "\(units < 0 ? "−" : units > 0 ? "+" : "")\(abs(units)) \(abs(units) == 1 ? "ud" : "uds")" }
 
         public var costText: String {
             if unknownCost, cost == 0 { return "Sin costo" }
-            return (units < 0 ? "−" : "+") + ReportFormat.currency(abs(cost))
+            return (cost < 0 ? "−" : "+") + ReportFormat.currency(abs(cost))
         }
     }
 
@@ -59,6 +59,15 @@ public struct StockCountReport: Decodable, Equatable, Sendable {
     public var isOpen: Bool { count.endedAt == nil }
     public var missing: [Difference] { products.filter { $0.units < 0 }.sorted { abs($0.cost) > abs($1.cost) } }
     public var extra: [Difference] { products.filter { $0.units > 0 }.sorted { abs($0.cost) > abs($1.cost) } }
+
+    /// Recounted at another cost: no units, but it's in the net cost.
+    public var sameUnits: [Difference] { products.filter { $0.units == 0 && abs($0.cost) >= 0.005 }.sorted { abs($0.cost) > abs($1.cost) } }
+
+    /// After a failed save: the count did end; nil while it's open.
+    public func endedText(chosen: Bool?) -> String? {
+        if isOpen { return nil }
+        return chosen == choice ? "El conteo sí terminó, con la opción que elegiste." : "El conteo ya terminó con la otra opción. Guarda para cambiarla."
+    }
 
     public var uncountedText: String? {
         guard let uncounted else { return nil }

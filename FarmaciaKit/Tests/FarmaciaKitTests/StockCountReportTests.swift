@@ -38,6 +38,23 @@ struct StockCountReportTests {
         #expect(report.missing[0].costText == "−$70.50" && report.extra[0].costText == "+$9.00")
     }
 
+    @Test("given a product recounted at another cost, should list it apart, since it's in the net cost")
+    func sameUnits() throws {
+        let report = try report([product("a", 0, -30), product("b", 0, 12.5), product("c", 0, 0.001), product("d", -1, -5)].joined(separator: ","))
+        #expect(report.sameUnits.map(\.productId) == ["a", "b"])
+        #expect(report.sameUnits.map(\.costText) == ["−$30.00", "+$12.50"])
+        #expect(report.sameUnits[0].unitsText == "0 uds")
+        #expect(report.missing.map(\.productId) == ["d"] && report.extra.isEmpty)
+    }
+
+    @Test("given a count that ended though the answer was lost, should say with which option")
+    func endedMeanwhile() throws {
+        let ended = try report(open: false, choice: "false")
+        #expect(ended.endedText(chosen: false) == "El conteo sí terminó, con la opción que elegiste.")
+        #expect(ended.endedText(chosen: true) == "El conteo ya terminó con la otra opción. Guarda para cambiarla.")
+        #expect(try report().endedText(chosen: true) == nil)
+    }
+
     @Test("given a product without a cost, should say so instead of $0")
     func unknownCost() throws {
         #expect(try report(product("a", -1, 0, unknown: true)).missing[0].costText == "Sin costo")

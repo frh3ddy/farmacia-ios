@@ -9,7 +9,8 @@ public enum AdjustmentType: String, Codable, Identifiable, Sendable {
     case theft = "THEFT"
     case expired = "EXPIRED"
     case countCorrection = "COUNT_CORRECTION"
-    /// Conteo general: fixes stock the migration loaded wrong; out of shrinkage and the P&L.
+    /// Conteo general: corrects the stock; out of shrinkage and the P&L. A count the owner puts in the
+    /// profit has its adjustments turned into `countCorrection` by the server.
     case openingCount = "OPENING_COUNT"
     case found = "FOUND"
     case returnType = "RETURN"

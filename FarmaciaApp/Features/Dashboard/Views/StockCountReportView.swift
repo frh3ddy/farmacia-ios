@@ -10,14 +10,17 @@ struct StockCountReportView: View {
     @State private var report: StockCountReport?
     @State private var loadFailed = false
     @State private var isChoosing = false
+    @State private var isRefreshing = false
+    @State private var refreshFailed = false
 
     var body: some View {
-        AlertListScreen(title: "Resultado", intro: intro, reload: load) {
+        AlertListScreen(title: "Resultado", intro: intro, reload: { await load() }) {
             if let report {
                 totals(report)
                 if !report.isOpen { choiceCard(report) }
                 differences("Faltaron", report.missing, tone: .critical)
                 differences("Sobraron", report.extra, tone: .positive)
+                differences("Mismas unidades, otro costo", report.sameUnits, tone: .neutral)
                 uncounted(report)
             } else if loadFailed {
                 AlertFailure()
@@ -27,11 +30,16 @@ struct StockCountReportView: View {
         }
         .safeAreaInset(edge: .bottom) {
             if report?.isOpen == true {
-                PrimaryActionBar(title: "Terminar conteo", doneTitle: "", isSubmitting: false, isDone: false, ink: true) { isChoosing = true }
+                PrimaryActionBar(title: "Terminar conteo", doneTitle: "", isSubmitting: isRefreshing, isDone: false, ink: true) { Task { await finish() } }
             }
         }
-        .sheet(isPresented: $isChoosing) {
-            if let report { StockCountChoiceSheet(report: report) { Task { await load() } } }
+        .sheet(isPresented: $isChoosing, onDismiss: { Task { await load() } }) {
+            if let report { StockCountChoiceSheet(report: report) { await load() } }
+        }
+        .alert("No se pudo actualizar el resultado", isPresented: $refreshFailed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Revisa la conexión e intenta de nuevo.")
         }
         .task(id: countId) { await load() }
     }
@@ -136,16 +144,28 @@ struct StockCountReportView: View {
         }
     }
 
-    private func load() async {
-        guard let locationId = authManager.currentLocation?.id else { return }
+    /// Someone may have kept counting: the choice is made on the latest figures.
+    private func finish() async {
+        guard !isRefreshing else { return }
+        isRefreshing = true
+        defer { isRefreshing = false }
+        guard await load() else { refreshFailed = true; return }
+        // Ended meanwhile: the screen now shows how.
+        isChoosing = report?.isOpen == true
+    }
+
+    @discardableResult
+    private func load() async -> Bool {
+        guard let locationId = authManager.currentLocation?.id else { return false }
         do {
             let response: APIResponse<StockCountReport> = try await APIClient.shared.request(
                 endpoint: .stockCountReport(id: countId), queryParams: ["locationId": locationId])
             report = response.data
             loadFailed = report == nil
+            return !loadFailed
         } catch {
-            guard !Task.isCancelled else { return }
-            loadFailed = true
+            if !Task.isCancelled { loadFailed = true }
+            return false
         }
     }
 }

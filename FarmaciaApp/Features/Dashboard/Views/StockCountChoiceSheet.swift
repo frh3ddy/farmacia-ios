@@ -4,17 +4,19 @@ import FarmaciaKit
 /// Whether a Conteo general's differences go to the profit: asked when it ends, or changed later.
 struct StockCountChoiceSheet: View {
     let report: StockCountReport
-    let onSaved: () -> Void
+    /// Reloads the report after a failed save: it may have been saved.
+    let reload: @MainActor () async -> Void
 
     @EnvironmentObject private var authManager: AuthManager
     @Environment(\.dismiss) private var dismiss
     @State private var chosen: Bool?
     @State private var isSaving = false
     @State private var errorMessage: String?
+    @State private var endedText: String?
 
-    init(report: StockCountReport, onSaved: @escaping () -> Void) {
+    init(report: StockCountReport, reload: @escaping @MainActor () async -> Void) {
         self.report = report
-        self.onSaved = onSaved
+        self.reload = reload
         _chosen = State(initialValue: report.choice)
     }
 
@@ -36,6 +38,7 @@ struct StockCountChoiceSheet: View {
                 if report.isOpen, let uncounted = report.uncounted, !uncounted.isEmpty, let text = report.uncountedText {
                     RowNote(text: "\(text): se quedan con sus existencias de ahora.", tone: .caution)
                 }
+                if let endedText { RowNote(text: endedText, tone: .caution) }
                 if let errorMessage { StatusLabel(errorMessage, tone: .critical).font(.footnote) }
             }
             .padding(DS.Space.s6)
@@ -49,6 +52,11 @@ struct StockCountChoiceSheet: View {
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         .interactiveDismissDisabled(isSaving)
+        // The save failed but the count had ended: this is now the sheet that changes the choice.
+        .onChange(of: report.isOpen) {
+            errorMessage = nil
+            endedText = report.endedText(chosen: chosen)
+        }
     }
 
     private func option(_ value: Bool, _ title: String, _ detail: String) -> some View {
@@ -82,10 +90,10 @@ struct StockCountChoiceSheet: View {
             try await APIClient.shared.requestVoid(
                 endpoint: report.isOpen ? .stockCountEnd(id: report.count.id) : .stockCountProfitChoice(id: report.count.id),
                 body: StockCountChoiceRequest(locationId: locationId, affectsProfit: chosen))
-            onSaved()
             dismiss()
         } catch {
             errorMessage = (error as? NetworkError)?.errorDescription ?? "No se pudo completar"
+            await reload()
         }
     }
 }
