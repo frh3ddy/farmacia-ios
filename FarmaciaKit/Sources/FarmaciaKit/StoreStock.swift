@@ -11,13 +11,18 @@ public struct StoreStock: Decodable, Equatable, Identifiable, Sendable {
     public let locationId: String
     public let locationName: String
     public let quantity: Int
+    /// The unexpired boxes behind a suelto at that store; nil for any other product and from an old server.
+    public let boxesAvailable: Int?
 
     public var id: String { locationId }
+    /// "Sin piezas · 5 cajas" (`StockLevel.boxesText`).
+    public var boxesText: String? { StockLevel(quantity: quantity, alert: nil, boxes: boxesAvailable).boxesText }
 
-    public init(locationId: String, locationName: String, quantity: Int) {
+    public init(locationId: String, locationName: String, quantity: Int, boxesAvailable: Int? = nil) {
         self.locationId = locationId
         self.locationName = locationName
         self.quantity = quantity
+        self.boxesAvailable = boxesAvailable
     }
 
     /// Whether other stores' stock is worth fetching (and a skeleton worth showing):
@@ -53,6 +58,7 @@ public struct StoreStock: Decodable, Equatable, Identifiable, Sendable {
         public let name: String
         public let quantity: Int
         public let isCurrent: Bool
+        public let boxesText: String?
 
         /// "26 uds", or "26 → 31 uds" on this store's row while units are being received (Recibir board).
         public func unitsText(adding units: Int?) -> String {
@@ -64,7 +70,8 @@ public struct StoreStock: Decodable, Equatable, Identifiable, Sendable {
     public static func rows(_ stores: [StoreStock], currentLocationId: String?) -> [Row] {
         let here = stores.filter { $0.locationId == currentLocationId }
         return (here + others(stores, currentLocationId: currentLocationId))
-            .map { Row(id: $0.locationId, name: $0.locationName, quantity: $0.quantity, isCurrent: $0.locationId == currentLocationId) }
+            .map { Row(id: $0.locationId, name: $0.locationName, quantity: $0.quantity, isCurrent: $0.locationId == currentLocationId,
+                       boxesText: $0.boxesText) }
     }
 }
 public struct StoreStockResponse: Decodable, Sendable {

@@ -5,6 +5,9 @@ import FarmaciaKit
 
 /// Pick a box, by hand or by scanning it; under them, what sales opened by themselves.
 struct OpenBoxView: View {
+    /// A box to go straight to, once (from its suelto's detail).
+    @State var opens: String? = nil
+
     @EnvironmentObject private var authManager: AuthManager
     @State private var links: AlertLoad<[LooseLinkPair]> = .loading
     @State private var automatic: [AutomaticOpening] = []
@@ -217,6 +220,10 @@ struct OpenBoxView: View {
             guard locationId == self.locationId else { return }
             links = .loaded(answer.data)
             readPending()
+            if let boxId = opens {
+                opens = nil
+                opening = answer.data.first { $0.id == boxId }
+            }
         } catch {
             if locationId == self.locationId, links.value == nil { links = links.after(failure: error) }
         }

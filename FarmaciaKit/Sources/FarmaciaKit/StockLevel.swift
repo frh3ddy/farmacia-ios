@@ -12,19 +12,25 @@ public enum StockLevel: Equatable, Sendable {
     /// At 0, but not a regular seller: no alert.
     case empty
     case paused(PauseReason?)
+    /// A suelto at 0 with this many boxes to open: not out of stock.
+    case boxes(Int)
 
     public init(quantity: Int) {
         self = quantity <= 0 ? .out : quantity < 10 ? .low : .ok
     }
 
-    public init(quantity: Int, alert: StockAlert?) {
-        guard let alert else { self.init(quantity: quantity); return }
-        if alert.paused {
+    /// `boxes`: the unexpired boxes behind a suelto at this store; nil for any other product.
+    public init(quantity: Int, alert: StockAlert?, boxes: Int? = nil) {
+        if let alert, alert.paused {
             self = .paused(alert.pauseReason)
+        } else if quantity <= 0, let boxes, boxes > 0 {
+            self = .boxes(boxes)
+        } else if alert == nil {
+            self.init(quantity: quantity)
         } else if quantity <= 0 {
-            self = alert.level == .out ? .out : .empty
+            self = alert?.level == .out ? .out : .empty
         } else {
-            self = alert.level == .low ? .low : .ok
+            self = alert?.level == .low ? .low : .ok
         }
     }
 
@@ -32,7 +38,7 @@ public enum StockLevel: Equatable, Sendable {
         switch self {
         case .out: .critical
         case .low: .caution
-        case .ok, .empty, .paused: .neutral
+        case .ok, .empty, .paused, .boxes: .neutral
         }
     }
 
@@ -43,7 +49,13 @@ public enum StockLevel: Equatable, Sendable {
         case .low: "Bajo"
         case .ok: nil
         case .paused(let reason): reason.map { "Pausado · \($0.label)" } ?? "Pausado"
+        case .boxes: boxesText
         }
+    }
+
+    /// "Sin piezas · 3 cajas"; nil unless the suelto is at 0 with boxes to open.
+    public var boxesText: String? {
+        if case .boxes(let count) = self { "Sin piezas · \(BoxOpening.boxes(count))" } else { nil }
     }
 }
 
@@ -81,15 +93,15 @@ public struct StockTally: Equatable, Sendable {
     }
 
     /// Each row's on-hand quantity at this store and the API's alert, if any.
-    public init(_ rows: [(quantity: Int, alert: StockAlert?)]) {
+    public init(_ rows: [(quantity: Int, alert: StockAlert?, boxes: Int?)]) {
         var paused = 0
         var sawAlert = false
         for row in rows {
             sawAlert = sawAlert || row.alert != nil
-            switch StockLevel(quantity: row.quantity, alert: row.alert) {
+            switch StockLevel(quantity: row.quantity, alert: row.alert, boxes: row.boxes) {
             case .out, .empty: outOfStock += 1
             case .low: lowStock += 1
-            case .ok: inStock += 1
+            case .ok, .boxes: inStock += 1
             case .paused: paused += 1
             }
         }

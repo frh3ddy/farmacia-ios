@@ -14,7 +14,8 @@ struct ProductInventoryCard: View {
     let knownLocations: Int
     /// Units past their date here; 0 when unknown.
     var expiredUnits = 0
-    /// Where "Movimientos" leads.
+
+    @EnvironmentObject private var authManager: AuthManager
 
     private var expectsStoreStock: Bool {
         StoreStock.isExpected(tracksInventory: product.tracksInventory,
@@ -58,10 +59,10 @@ struct ProductInventoryCard: View {
                          ? .caution : .neutral)
             }
 
-            let level = StockLevel(quantity: here, alert: product.stockAlert)
+            let level = StockLevel(quantity: here, alert: product.stockAlert, boxes: product.boxesAvailable)
             let isPaused = product.stockAlert?.paused == true
             if let text = level.detailText {
-                StatusLabel(text, tone: level.tone, systemImage: isPaused ? "pause.circle" : nil)
+                StatusLabel(text, tone: level.tone, systemImage: isPaused ? "pause.circle" : level.boxesText != nil ? "shippingbox" : nil)
                     .font(.caption)
                     .fontWeight(.medium)
                 if isPaused {
@@ -69,6 +70,12 @@ struct ProductInventoryCard: View {
                         .font(.caption)
                         .foregroundStyle(Color.ds.muted)
                 }
+            }
+
+            if level.boxesText != nil, let boxId = product.boxProductId, authManager.canManageInventory {
+                NavigationLink("Abrir caja") { OpenBoxView(opens: boxId) }
+                    .font(.subheadline.weight(.semibold))
+                    .frame(minHeight: DS.minTapSize)
             }
 
             // The alerts' own rate (StockAlert.salesLine), so it matches Alertas' reason.
@@ -86,7 +93,7 @@ struct ProductInventoryCard: View {
                 .font(.largeTitle)
                 .bold()
                 .monospacedDigit()
-                .foregroundStyle(quantity <= 0 ? Tone.critical.color : Color.ds.ink)
+                .foregroundStyle(quantity <= 0 && (product.boxesAvailable ?? 0) <= 0 ? Tone.critical.color : Color.ds.ink)
             Text(quantity == 1 ? "ud" : "uds")
                 .font(.subheadline)
                 .foregroundStyle(Color.ds.muted)
@@ -119,8 +126,8 @@ struct ProductInventoryCard: View {
                 let standsOut = store.standsOut(hereQuantity: here)
                 LabeledContent {
                     // Sold everywhere and none there: say so. A one-store product's zeros aren't news.
-                    if store.quantity <= 0 && expectsStoreStock { ToneBadge("Agotado", tone: .critical) }
-                    Text("\(store.quantity) uds")
+                    if store.quantity <= 0 && store.boxesText == nil && expectsStoreStock { ToneBadge("Agotado", tone: .critical) }
+                    Text(store.boxesText ?? "\(store.quantity) uds")
                         .monospacedDigit()
                         .fontWeight(standsOut ? .bold : .regular)
                         .foregroundStyle(standsOut ? Tone.positive.color : (store.quantity > 0 ? .primary : .secondary))

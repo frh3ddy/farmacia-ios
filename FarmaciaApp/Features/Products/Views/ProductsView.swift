@@ -109,7 +109,8 @@ struct ProductsView: View {
             cost: authManager.canViewCosts ? product.averageCost : nil,
             alert: product.stockAlert,
             lots: expiringViewModel.lots[product.id] ?? [],
-            now: Date()))
+            now: Date(),
+            boxes: product.boxesAvailable))
         let state = ProductRowState.shown(for: activeFilter, active: build.active)
             ?? (activeFilter == nil || activeFilter == .all
                 ? ProductRowState.top(active: build.active, alertsWhenOut: build.facts.alertsWhenOut,

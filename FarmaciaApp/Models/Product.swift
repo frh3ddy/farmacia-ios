@@ -41,6 +41,10 @@ struct Product: Codable, Identifiable, Equatable, Hashable {
     /// This store's stock alert (regular sellers only) and pause; nil from an old
     /// server, and rows fall back to `StockLevel(quantity:)`.
     var stockAlert: StockAlert? = nil
+    /// A linked suelto's unexpired boxes at this store (0: none to open), and the one Abrir caja opens;
+    /// nil for any other product and from an old server. The box's id isn't cached.
+    var boxesAvailable: Int? = nil
+    var boxProductId: String? = nil
     /// Set for a medication (GET /products/:id sends the row): Editar offers "Usar nombre generado".
     var medicationDefinitionId: String? = nil
     /// The shared definition (principio activo, forma, vía, concentración) and the name "Usar nombre generado"

@@ -31,8 +31,11 @@ public struct ProductRowInput: Sendable {
     public var now: Date
     /// The store's low-margin limit in percent (Ajustes; the board uses 20).
     public var lowMarginPercent: Int
+    /// The boxes behind a suelto (`StockLevel.boxes`).
+    public var boxes: Int?
 
-    public init(stock: Int, price: Double, cost: Double?, alert: StockAlert?, lots: [RowLot], now: Date, lowMarginPercent: Int = 20) {
+    public init(stock: Int, price: Double, cost: Double?, alert: StockAlert?, lots: [RowLot], now: Date, lowMarginPercent: Int = 20,
+                boxes: Int? = nil) {
         self.stock = stock
         self.price = price
         self.cost = cost
@@ -40,6 +43,7 @@ public struct ProductRowInput: Sendable {
         self.lots = lots
         self.now = now
         self.lowMarginPercent = lowMarginPercent
+        self.boxes = boxes
     }
 }
 
@@ -67,7 +71,7 @@ public enum ProductRowFactsBuilder {
         let soonDays = upcoming.map(\.daysUntilExpiry).min()
         let soonUnits = upcoming.filter { $0.daysUntilExpiry == soonDays }.reduce(0) { $0 + $1.quantity }
 
-        let isOut = input.stock <= 0 && !paused
+        let isOut = input.stock <= 0 && !paused && (input.boxes ?? 0) <= 0
         let alerts = alert?.level == .out
         let daysAtZero = isOut ? alert?.zeroSince.map { days(from: $0, to: input.now) } : nil
         let rate = alert?.rate ?? 0
