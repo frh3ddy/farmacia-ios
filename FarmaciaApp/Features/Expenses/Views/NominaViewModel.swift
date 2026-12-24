@@ -108,16 +108,19 @@ final class NominaViewModel {
 
     func loadTeam() async {
         if team == nil { teamState = .loading }
+        // The pull outlives the screen: after a lock or a store switch its answer isn't the new session's.
+        let session = NominaSessionCache.cache.session
         do {
             async let membersCall = client.teamMembers()
             async let configCall = fetchConfig(readable: readsConfig)
             let (members, config) = try await (membersCall, configCall)
+            guard session == NominaSessionCache.cache.session else { return }
             self.members = members
             self.config = config
             teamStaleAt = nil
-            NominaSessionCache.cache.storeTeam(members: members, config: config, at: Date())
+            NominaSessionCache.cache.storeTeam(members: members, config: config, at: Date(), session: session)
         } catch {
-            if Task.isCancelled || NominaError.isCancelled(error) { return }
+            if Task.isCancelled || NominaError.isCancelled(error) || session != NominaSessionCache.cache.session { return }
             if let saved = NominaSessionCache.cache.team, NominaError.isOffline(error) {
                 members = saved.members
                 config = saved.config
@@ -131,7 +134,7 @@ final class NominaViewModel {
             }
         }
         await loadActive()
-        if Task.isCancelled { return }
+        if Task.isCancelled || session != NominaSessionCache.cache.session { return }
         teamState = .loaded
         rebuildTeam(reloadIfChanged: false)
         if let pending = pendingStart {
@@ -195,6 +198,7 @@ final class NominaViewModel {
         guard let member = selectedId else { summaryState = .idle; return }
         let bounds = period.bounds(today: .today())
         let scope = requestScope
+        let session = NominaSessionCache.cache.session
         if let saved = NominaSessionCache.cache.summary(member: member, scope: scope, period: bounds) {
             summaryState = .loaded(saved.value, savedAt: saved.savedAt, stale: false)
         } else {
@@ -204,12 +208,13 @@ final class NominaViewModel {
             guard let self else { return }
             do {
                 let record = try await client.payrollSummary(teamMemberId: member, week: bounds, locationId: scope)
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled, session == NominaSessionCache.cache.session else { return }
                 let now = Date()
-                NominaSessionCache.cache.store(record, member: member, scope: scope, period: bounds, at: now)
+                NominaSessionCache.cache.store(record, member: member, scope: scope, period: bounds, at: now, session: session)
                 summaryState = .loaded(record, savedAt: now, stale: false)
             } catch {
-                guard !Task.isCancelled, !NominaError.isCancelled(error) else { return }
+                guard !Task.isCancelled, !NominaError.isCancelled(error),
+                      session == NominaSessionCache.cache.session else { return }
                 let saved = NominaSessionCache.cache.summary(member: member, scope: scope, period: bounds)
                 if NominaError.isOffline(error) {
                     if let saved {

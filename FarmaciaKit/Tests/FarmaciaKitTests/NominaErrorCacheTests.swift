@@ -68,8 +68,8 @@ struct NominaCacheTests {
     @Test("given Jaquelín cached for 9–15 and 16–22 nov and asked for 23–29 offline, Ver lo guardado: 16 – 22 nov")
     func savedOther() throws {
         var cache = NominaCache(session: "emp|ori")
-        cache.store(Self.record, member: "jaq", scope: nil, period: week2, at: F.now)
-        cache.store(Self.record, member: "jaq", scope: nil, period: week1, at: F.now)
+        cache.store(Self.record, member: "jaq", scope: nil, period: week2, at: F.now, session: "emp|ori")
+        cache.store(Self.record, member: "jaq", scope: nil, period: week1, at: F.now, session: "emp|ori")
         #expect(cache.summary(member: "jaq", scope: nil, period: week0) == nil)
         let saved = try #require(cache.latestSaved(member: "jaq", scope: nil))
         #expect(saved == week1)
@@ -81,13 +81,23 @@ struct NominaCacheTests {
     @Test("given another session (store switch, other employee), the cache should be empty")
     func reset() {
         var cache = NominaCache(session: "emp|ori")
-        cache.store(Self.record, member: "jaq", scope: nil, period: week1, at: F.now)
-        cache.storeTeam(members: [], config: [], at: F.now)
+        cache.store(Self.record, member: "jaq", scope: nil, period: week1, at: F.now, session: "emp|ori")
+        cache.storeTeam(members: [], config: [], at: F.now, session: "emp|ori")
         cache.reset(session: "emp|ori")
         #expect(cache.summary(member: "jaq", scope: nil, period: week1) != nil)
         cache.reset(session: "emp|lol")
         #expect(cache.summary(member: "jaq", scope: nil, period: week1) == nil)
         #expect(cache.team == nil)
+    }
+
+    @Test("given an answer asked for in another session, it should not enter this one's cache")
+    func lateAnswer() {
+        var cache = NominaCache(session: "emp|ori")
+        cache.reset(session: "other|ori")
+        cache.storeTeam(members: [], config: [], at: F.now, session: "emp|ori")
+        cache.store(Self.record, member: "jaq", scope: nil, period: week1, at: F.now, session: "emp|ori")
+        #expect(cache.team == nil)
+        #expect(cache.summary(member: "jaq", scope: nil, period: week1) == nil)
     }
 
     @Test("given a month or a range saved, the period it goes back to")
