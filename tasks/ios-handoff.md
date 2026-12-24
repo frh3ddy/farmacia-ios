@@ -879,3 +879,55 @@ plus `aspirina-completo-piedra.png` for the "full migrated name" mode.
    - The "Más acciones" sheet does exist on the board, but conditionally: it only replaces the normal Ajustar/Recibir
      bottom bar when the product has an expiring or expired lot (`p.expBadge`) — for a normal product there's no
      "Más" button at all, just Ajustar + Recibir inventario.
+
+## 2026-12-23 — design → farmacia-ios: Productos search no-results logic
+
+Read `boards/Productos.dc.html` only, no edits. Screenshots added under `docs/design/boards/Productos/states/`
+(`query-nomatch-dueno-*`, `query-nomatch-cajero-*`, `query-outside-chip-*`, piedra+noche each).
+
+1. States that exist on the board (as `base`/`list`/`outside` computed from `matchQ`+`matchF`):
+   - **Query only, no match** → `noRows` true, `emptyTitle` = `Sin resultados para «q»`.
+   - **Query + chip/filter, query matches nothing even without the chip** → same as above (base.length is already 0).
+   - **Query + chip, query matches something but only outside the active chip** → **both** render: the fallback
+     banner ("N más fuera de `<chip label>`" → Ver) *and*, stacked below it, the empty-state card for the chip's own
+     (zero) results. See `query-outside-chip-*.png`.
+   - **Filters only (chip, no query), zero matches** → `emptyTitle` = `Nada con estos filtros`. Modeled, but I
+     couldn't produce it from the current sample data: every chip (`vencidos`/`porvencer`/`sinstock`/`bajo`/`riesgo`/
+     `margen`/`pausados`/`archivados`) always has ≥1 match in Oriente with the board's sample products — would need a
+     category/sub-category combo too (not URL-settable; it's interactive-only state), so I didn't chase a screenshot.
+   - **Typed barcode (all-digits query) that matches nothing** → same generic empty state, same `emptyTitle` (shows
+     the digits typed). No special "scan this to look it up" messaging — that only exists in **Escanear.dc.html**'s
+     own separate flow ("Este código no está en el catálogo", `unkHint`: manager gets "Dalo de alta: el código ya
+     va capturado..."; cajero gets "Pídele al encargado que lo dé de alta. Muéstrale este código.") — Escanear's
+     `primaryHref` to NewProduct is a bare link with no query param, so however the real code gets carried over is
+     an app-side mechanism, not something the board's markup encodes.
+   - **Offline**: real state, not a "no results" edge case — `sync=sinconexion` shows a banner, "Sin conexión ·
+     catálogo de hace 2 h. La búsqueda sigue funcionando." — search still runs against the (stale) cached catalog.
+   - **Catalog still loading**: `sync=sincronizando` → "Sincronizando catálogo · 600 de 3,389" with a progress bar.
+     This is only a banner on the board — the sample list doesn't actually shrink while "loading", so the board
+     doesn't model partial-catalog/incomplete-results during sync; that's on you to decide for the real app.
+2. Query + filters: **confirmed** it does say how many match outside (`hasFallback`/`fallbackText` = "N más fuera de
+   `<chip label>`"). Its "Ver" button (`fallbackGo`) clears **only the chip** (`chip: ''`), not the query. Separately,
+   the empty-state card's own "Quitar filtros" button (`resetAll`) clears **everything** — query, chip, category,
+   subcategory, attrs — despite being labeled just "filtros."
+3. Dar de alta: **confirmed**, offered from no-results for `dueño`/`encargado` (`isManager`), hidden entirely for
+   `cajero` (no button, nothing in its place). It's a bare `href="NewProduct.dc.html"` — **no prefill** of the query
+   as name or of an all-digits query as barcode. Not modeled on the board; today's app behavior is yours to keep.
+4. Suggestions: **not modeled**. No typo/similar-name suggestions, no same-sustancia-activa suggestions, no archived/
+   paused-but-matching suggestions surfaced from the no-results card itself (archived products only ever show via
+   the separate `archivados` chip, same search/filter pass — `matchQ`/`matchF` applied to `ARCH` too — not as a
+   fallback suggestion when the normal list is empty). No "matches in another store" — the board is single-store-
+   scoped throughout (per `CLAUDE.md`'s "store in session" rule); no cross-store search exists anywhere on it.
+5. What search matches, confirmed from `matchQ`: if the trimmed query is **all digits**, it matches only
+   `p.code.indexOf(qn)` (substring anywhere in the barcode) — nothing else, even if the digits also appear in the
+   name. Otherwise, every space-separated word must appear (substring, not word-boundary) in the normalized join of
+   `name + base + tags + sustancia + subcategoría + categoría + proveedor + atributos` — **SKU is not searched**.
+   Accents are stripped both sides (`normalize('NFD')`), so it's accent-insensitive. No minimum length — one
+   character already filters. "Marca" isn't its own field; a brand like "Doltrix"/"Tempra" only matches when it's in
+   the name or in `tags`. Recientes **do** show before typing — `restView` (recientes + browse-by-category) is true
+   whenever there's no query, no chip, and no other filter active; it flips to results/empty-state the instant any
+   of those becomes true.
+6. Colors/icon: **no state color anywhere in this flow** — search icon is a plain muted magnifying glass, the
+   empty-state card is plain ink/muted text with no icon, and the fallback banner is neutral (`--line2`/`--ink2`,
+   chevron icon), not colored by the active chip's tone (`out`/`low`/`mute` tones only apply to the chip pills
+   themselves, not to search-result states).
