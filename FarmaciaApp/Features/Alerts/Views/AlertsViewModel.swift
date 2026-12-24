@@ -7,6 +7,8 @@ final class AlertsViewModel: ObservableObject {
     @Published private(set) var counts: AlertLoad<ProductCountsResponse> = .loading
     @Published private(set) var expiry: AlertLoad<ExpiryAlerts> = .loading
     @Published private(set) var stalled: AlertLoad<StalledMoney> = .loading
+    /// Por pedir, for who orders.
+    @Published private(set) var needs: AlertLoad<PurchaseNeeds> = .loading
     /// How many products could be paused; nil until it loads, or if it failed: the card is optional.
     @Published private(set) var suggestions: Int?
     private var locationId: String?
@@ -18,12 +20,14 @@ final class AlertsViewModel: ObservableObject {
             expiry = .loading
             stalled = .loading
             suggestions = nil
+            needs = .loading
         }
         async let counts: () = loadCounts(locationId)
         async let expiry: () = loadExpiry(locationId)
         async let stalled: () = canViewCosts ? loadStalled(locationId) : ()
         async let suggestions: () = isManager ? loadSuggestions(locationId) : ()
-        _ = await (counts, expiry, stalled, suggestions)
+        async let needs: () = isManager ? loadNeeds(locationId) : ()
+        _ = await (counts, expiry, stalled, suggestions, needs)
     }
 
     // An answer for the store just left is dropped.
@@ -45,6 +49,15 @@ final class AlertsViewModel: ObservableObject {
             if store == locationId { expiry = .loaded(ExpiryAlerts(products: answer.products)) }
         } catch {
             if store == locationId { expiry = expiry.after(failure: error) }
+        }
+    }
+
+    private func loadNeeds(_ store: String) async {
+        do {
+            let answer: PurchaseNeedsResponse = try await APIClient.shared.request(endpoint: .purchaseNeeds, queryParams: ["locationId": store])
+            if store == locationId { needs = .loaded(answer.data) }
+        } catch {
+            if store == locationId { needs = needs.after(failure: error) }
         }
     }
 

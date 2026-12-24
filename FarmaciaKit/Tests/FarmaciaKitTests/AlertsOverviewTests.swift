@@ -8,6 +8,7 @@ struct AlertsOverviewTests {
         ProductCountsResponse(total: 100, outOfStock: 50, lowStock: low, outAlert: out, lowMargin: margin, paused: paused, synced: 0, local: 0)
     }
     private let noExpiry = ExpiryAlerts(products: [])
+    private let noStalled = StalledMoney(signals: [], total: 0)
 
     @Test("given alerts of every kind, should list Faltan, Vencidos and Margen bajo with their counts")
     func rows() {
@@ -73,12 +74,34 @@ struct AlertsOverviewTests {
         #expect(AlertList.paused.count(counts(paused: 721)) == 721)
     }
 
-    @Test("given someone who orders, should show Por pedir instead of Faltan, also when it fails")
-    func ordering() {
-        let rows = AlertsOverview.rows(counts: .loaded(counts(out: 3, low: 1)), expiry: .loaded(noExpiry), canViewCosts: true, ordersStock: true)
+    private func needs(_ rows: String) throws -> AlertLoad<PurchaseNeeds> {
+        .loaded(try JSONDecoder().decode(PurchaseNeeds.self, from: Data(#"{"receivingLocationId":null,"suppliesLocationIds":["lol"],"rows":[\#(rows)]}"#.utf8)))
+    }
+    private let forOther = #"{"product":{"id":"p1","name":"A"},"level":"out","priority":1,"needHere":0,"forOthers":[{"locationId":"lol","need":2,"fromSpare":0,"toOrder":2}],"toOrderTotal":2}"#
+    private let onItsWay = #"{"product":{"id":"p2","name":"B"},"level":"low","priority":1,"needHere":0,"forOthers":[],"toOrderTotal":0}"#
+
+    @Test("given only another store's needs, should still show Por pedir and not Todo en orden")
+    func orderingForOthers() throws {
+        let needs = try needs(forOther + "," + onItsWay)
+        let rows = AlertsOverview.rows(counts: .loaded(counts()), expiry: .loaded(noExpiry), needs: needs, canViewCosts: true)
         #expect(rows.map(\.list) == [.order])
-        #expect(rows.first?.list.title == "Por pedir")
-        #expect(rows.first?.figure == "4")
-        #expect(AlertsOverview.rows(counts: .failed, expiry: .loaded(noExpiry), canViewCosts: false, ordersStock: true).map(\.list) == [.order])
+        #expect(rows.first?.figure == "1")
+        #expect(rows.first?.detail == "1 sin stock")
+        #expect(!AlertsOverview.isAllClear(counts: .loaded(counts()), expiry: .loaded(noExpiry), stalled: .loaded(noStalled), needs: needs, canViewCosts: true))
+    }
+
+    @Test("given everything is already on its way, should keep the row, not in red")
+    func onTheWay() throws {
+        let row = AlertsOverview.rows(counts: .loaded(counts(low: 1)), expiry: .loaded(noExpiry), needs: try needs(onItsWay), canViewCosts: false).first
+        #expect(row?.figure == "0")
+        #expect(row?.tone == .neutral)
+    }
+
+    @Test("given the needs failed or are loading, should say so or wait, and never be all clear")
+    func needsNotLoaded() throws {
+        #expect(AlertsOverview.rows(counts: .loaded(counts(out: 2)), expiry: .loaded(noExpiry), needs: .failed, canViewCosts: false).map(\.figure) == [nil])
+        #expect(AlertsOverview.rows(counts: .loaded(counts(out: 2)), expiry: .loaded(noExpiry), needs: .loading, canViewCosts: false).isEmpty)
+        #expect(!AlertsOverview.isAllClear(counts: .loaded(counts()), expiry: .loaded(noExpiry), stalled: .loaded(noStalled), needs: .loading, canViewCosts: false))
+        #expect(AlertsOverview.isAllClear(counts: .loaded(counts()), expiry: .loaded(noExpiry), stalled: .loaded(noStalled), needs: try needs(""), canViewCosts: false))
     }
 }

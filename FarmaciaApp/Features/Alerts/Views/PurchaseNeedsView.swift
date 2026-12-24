@@ -169,10 +169,12 @@ struct PurchaseNeedsView: View {
         .padding(.horizontal, DS.Space.s1 + 1)
     }
 
+    private var buysForOthers: Bool { viewModel.needs.value?.suppliesLocationIds.isEmpty == false }
+
     private var explanation: String {
         switch chip {
-        case .out: return "En cero y se venden seguido."
-        case .low: return "Se venden seguido y queda poco."
+        case .out: return buysForOthers ? "En cero, aquí o en una sucursal que se surte de esta, y se venden seguido." : "En cero y se venden seguido."
+        case .low: return buysForOthers ? "Se venden seguido y queda poco, aquí o en una sucursal que se surte de esta." : "Se venden seguido y queda poco."
         case .needed:
             let base = "«Pedir» completa lo que la sucursal necesita de lo que se vende seguido. Los pausados no entran."
             guard let needs = viewModel.needs.value else { return base }

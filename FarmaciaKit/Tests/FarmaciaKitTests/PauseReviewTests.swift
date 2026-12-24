@@ -35,11 +35,14 @@ struct PauseReviewTests {
         #expect(try page(1, total: 3, pages: 1).totalLine == "3 por revisar")
     }
 
-    @Test("given a page that emptied after a pause, should go back to the last one there is")
-    func lastPage() throws {
-        #expect(try page(15, total: 700, pages: 14).pageToReload == 14)
+    @Test("given a page past the end (the server sends no rows and a total of 0), should step back one page")
+    func emptiedPage() throws {
+        func empty(_ page: Int) throws -> PauseSuggestionPage {
+            try JSONDecoder().decode(PauseSuggestionPage.self, from: Data(#"{"success":true,"data":[],"count":0,"page":\#(page),"limit":50,"totalCount":0,"totalPages":0,"hasMore":false,"windowDays":90}"#.utf8))
+        }
+        #expect(try empty(15).pageToReload == 14)
+        #expect(try empty(1).pageToReload == nil)
         #expect(try page(3).pageToReload == nil)
-        #expect(try page(1, total: 0, pages: 0).pageToReload == nil)
     }
 
     @Test("given a selection, should send what the API expects")

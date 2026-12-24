@@ -13,17 +13,21 @@ final class PauseSuggestionsViewModel: ObservableObject {
 
     var selection: [PauseSuggestion] { page.value?.selectable.filter { picked.contains($0.id) } ?? [] }
 
+    /// Only the last request may set the page: a slow one can't replace a newer one.
+    private var request = 0
+
     func load(page number: Int? = nil, locationId: String) async {
         let number = number ?? page.value?.page ?? 1
+        request += 1
+        let current = request
         do {
-            let answer = try await fetch(number, locationId: locationId)
-            if let last = answer.pageToReload {
-                page = .loaded(try await fetch(last, locationId: locationId))
-            } else {
-                page = .loaded(answer)
-            }
+            var answer = try await fetch(number, locationId: locationId)
+            while let previous = answer.pageToReload { answer = try await fetch(previous, locationId: locationId) }
+            guard current == request else { return }
+            page = .loaded(answer)
             picked.formIntersection(page.value?.selectable.map(\.id) ?? [])
         } catch {
+            guard current == request else { return }
             if page.value == nil { page = page.after(failure: error) } else { show(error) }
         }
     }

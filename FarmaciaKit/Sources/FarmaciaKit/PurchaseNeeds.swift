@@ -13,6 +13,8 @@ public struct PurchaseNeedsResponse: Decodable, Sendable {
 public struct PurchaseNeeds: Decodable, Equatable, Sendable {
     /// Set when this store buys through another one.
     public let receivingLocationId: String?
+    /// The stores that buy through this one: their alerts are in the list too.
+    public let suppliesLocationIds: [String]
     public let rows: [Row]
 
     public struct ForStore: Decodable, Equatable, Sendable {

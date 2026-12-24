@@ -55,8 +55,8 @@ public struct PauseSuggestionPage: Decodable, Equatable, Sendable {
         return totalPages > 1 ? "\(total) · página \(page) de \(totalPages)" : total
     }
 
-    /// The last page there is, when pausing emptied this one.
-    public var pageToReload: Int? { totalPages > 0 && page > totalPages ? totalPages : nil }
+    /// The page before, when pausing emptied this one: past the end the server sends no rows and a total of 0.
+    public var pageToReload: Int? { totalCount == 0 && page > 1 ? page - 1 : nil }
 }
 
 /// POST /products/pause: all or none, no note and no replacement.

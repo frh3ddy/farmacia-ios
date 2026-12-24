@@ -52,8 +52,9 @@ struct AlertsView: View {
 
     @ViewBuilder
     private var attention: some View {
-        let rows = AlertsOverview.rows(counts: viewModel.counts, expiry: viewModel.expiry, canViewCosts: canViewCosts, ordersStock: authManager.isManager)
-        if AlertsOverview.isAllClear(counts: viewModel.counts, expiry: viewModel.expiry, stalled: viewModel.stalled, canViewCosts: canViewCosts) {
+        let needs = authManager.isManager ? viewModel.needs : nil
+        let rows = AlertsOverview.rows(counts: viewModel.counts, expiry: viewModel.expiry, needs: needs, canViewCosts: canViewCosts)
+        if AlertsOverview.isAllClear(counts: viewModel.counts, expiry: viewModel.expiry, stalled: viewModel.stalled, needs: needs, canViewCosts: canViewCosts) {
             ContentUnavailableView("Todo en orden", systemImage: "checkmark.circle", description: Text("No hay alertas de inventario en este momento."))
                 .padding(.vertical, DS.Space.s7)
         } else if !rows.isEmpty {
