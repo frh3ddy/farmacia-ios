@@ -50,7 +50,7 @@ struct BoxOpeningTests {
         let first = o.request.clientRequestId
         o.setCount(2)
         #expect(o.request == BreakBulkRequest(boxProductId: "b", boxQuantity: 2, clientRequestId: first))
-        o.markMayHaveOpened()
+        o.markMayHaveOpened(sentAt: now)
         o.setCount(3)
         #expect(o.count == 2 && o.mayHaveOpened && o.request.clientRequestId == first)
     }
@@ -60,13 +60,13 @@ struct BoxOpeningTests {
         var o = opening([lot(3, received: 1, expires: nil)])
         o.setCount(2)
         let request = o.request
-        o.markMayHaveOpened()
+        o.markMayHaveOpened(sentAt: now)
         #expect(o.needsAnswer && !o.canOpen)
         o.confirmNotOpened()
         #expect(!o.needsAnswer && o.canOpen)
         o.setCount(1)
         #expect(o.request == request)
-        o.markMayHaveOpened()
+        o.markMayHaveOpened(sentAt: now)
         #expect(o.needsAnswer)
     }
 
@@ -76,13 +76,16 @@ struct BoxOpeningTests {
         defer { defaults.removePersistentDomain(forName: "BoxOpeningTests") }
         var sent = opening([lot(3, received: 1, expires: nil)])
         sent.setCount(2)
-        PendingBoxOpening.save(sent.request, to: defaults, locationId: "A")
+        PendingBoxOpening(request: sent.request, sentAt: now).save(to: defaults, locationId: "A")
+        #expect(PendingBoxOpening.boxes(defaults, locationId: "A", among: ["b", "c"]) == ["b"])
+        #expect(PendingBoxOpening.boxes(defaults, locationId: "B", among: ["b", "c"]).isEmpty)
         #expect(PendingBoxOpening.load(defaults, locationId: "B", boxId: "b") == nil)
         #expect(PendingBoxOpening.load(defaults, locationId: "A", boxId: "other") == nil)
 
         let saved = try #require(PendingBoxOpening.load(defaults, locationId: "A", boxId: "b"))
         var again = BoxOpening(boxId: "b", pieces: 20, looseNow: 12, lots: [lot(3, received: 1, expires: nil)], now: now, pending: saved)
-        #expect(again.needsAnswer && again.request == sent.request)
+        #expect(again.needsAnswer && again.request == sent.request && again.sentAt == now)
+        #expect(again.questionText == "El \(DisplayDate.timestamp(now)) se mandaron abrir 2 cajas y no hubo respuesta: puede que ya se hayan abierto. Revisa Movimientos antes de seguir.")
         // It did open, so fewer are left: never more than the stock.
         again = BoxOpening(boxId: "b", pieces: 20, looseNow: 52, lots: [lot(1, received: 1, expires: nil)], now: now, pending: saved)
         again.confirmNotOpened()
@@ -90,6 +93,12 @@ struct BoxOpeningTests {
 
         PendingBoxOpening.clear(defaults, locationId: "A", boxId: "b")
         #expect(PendingBoxOpening.load(defaults, locationId: "A", boxId: "b") == nil)
+    }
+
+    @Test("given a box without an answer, should list it first even with none left")
+    func order() {
+        #expect(BoxOpening.order(boxes: 0, isPending: true) < BoxOpening.order(boxes: 3, isPending: false))
+        #expect(BoxOpening.order(boxes: 3, isPending: false) < BoxOpening.order(boxes: 0, isPending: false))
     }
 
     @Test("should say what the server opened, not what this screen shows")

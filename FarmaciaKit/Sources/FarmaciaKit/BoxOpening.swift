@@ -23,6 +23,8 @@ public struct BoxOpening: Equatable, Sendable {
     public private(set) var mayHaveOpened = false
     /// Someone must check whether it opened before it can be sent again.
     public private(set) var needsAnswer = false
+    /// When the opening without an answer was sent.
+    public private(set) var sentAt: Date?
     public let maximum: Int
     private let boxId: String, pieces: Int, looseNow: Int
     /// Oldest received first: the order boxes are taken in.
@@ -30,17 +32,17 @@ public struct BoxOpening: Equatable, Sendable {
     private let now: Date
     private let requestId: String
 
-    public init(boxId: String, pieces: Int, looseNow: Int, lots: [BatchValuation], now: Date = Date(), pending: BreakBulkRequest? = nil) {
+    public init(boxId: String, pieces: Int, looseNow: Int, lots: [BatchValuation], now: Date = Date(), pending: PendingBoxOpening? = nil) {
         self.boxId = boxId
         self.pieces = pieces
         self.looseNow = looseNow
         self.lots = BatchValuation.fifoOrder(lots).filter { $0.quantity > 0 }
         self.now = now
         maximum = self.lots.reduce(0) { $0 + $1.quantity }
-        requestId = pending?.clientRequestId ?? UUID().uuidString
+        requestId = pending?.request.clientRequestId ?? UUID().uuidString
         if let pending {
-            count = pending.boxQuantity
-            markMayHaveOpened()
+            count = pending.request.boxQuantity
+            markMayHaveOpened(sentAt: pending.sentAt)
         }
     }
 
@@ -49,7 +51,18 @@ public struct BoxOpening: Equatable, Sendable {
         count = max(1, min(value, maximum))
     }
 
-    public mutating func markMayHaveOpened() { (mayHaveOpened, needsAnswer) = (true, true) }
+    public mutating func markMayHaveOpened(sentAt date: Date) { (mayHaveOpened, needsAnswer, sentAt) = (true, true, date) }
+
+    /// Nil unless someone must check.
+    public var questionText: String? {
+        guard needsAnswer, let sentAt else { return nil }
+        let sent = count == 1 ? "se mandó abrir 1 caja y no hubo respuesta: puede que ya se haya abierto"
+            : "se mandaron abrir \(Self.boxes(count)) y no hubo respuesta: puede que ya se hayan abierto"
+        return "El \(DisplayDate.timestamp(sentAt)) \(sent). Revisa Movimientos antes de seguir."
+    }
+
+    /// In the list: those to check, those that can be opened, those with no box here.
+    public static func order(boxes: Int, isPending: Bool) -> Int { isPending ? 0 : boxes > 0 ? 1 : 2 }
 
     /// Checked in Movimientos: it can be sent again, still as the same opening, so a server that saved it can tell.
     public mutating func confirmNotOpened() {
@@ -130,15 +143,28 @@ public struct AutomaticOpening: Decodable, Equatable, Sendable {
 public struct AutomaticOpeningsResponse: Decodable, Sendable { public let data: [AutomaticOpening] }
 
 /// The opening sent from this device that has no answer yet, by store and box: it outlives the screen and the app.
-public enum PendingBoxOpening {
-    private static func key(_ locationId: String, _ boxId: String) -> String { "boxOpening.\(locationId).\(boxId)" }
+public struct PendingBoxOpening: Codable, Equatable, Sendable {
+    public let request: BreakBulkRequest
+    public let sentAt: Date
 
-    public static func save(_ request: BreakBulkRequest, to defaults: UserDefaults, locationId: String) {
-        defaults.set(try? JSONEncoder().encode(request), forKey: key(locationId, request.boxProductId))
+    public init(request: BreakBulkRequest, sentAt: Date) {
+        self.request = request
+        self.sentAt = sentAt
     }
 
-    public static func load(_ defaults: UserDefaults, locationId: String, boxId: String) -> BreakBulkRequest? {
-        defaults.data(forKey: key(locationId, boxId)).flatMap { try? JSONDecoder().decode(BreakBulkRequest.self, from: $0) }
+    private static func key(_ locationId: String, _ boxId: String) -> String { "boxOpening.\(locationId).\(boxId)" }
+
+    public func save(to defaults: UserDefaults, locationId: String) {
+        defaults.set(try? JSONEncoder().encode(self), forKey: Self.key(locationId, request.boxProductId))
+    }
+
+    public static func load(_ defaults: UserDefaults, locationId: String, boxId: String) -> PendingBoxOpening? {
+        defaults.data(forKey: key(locationId, boxId)).flatMap { try? JSONDecoder().decode(PendingBoxOpening.self, from: $0) }
+    }
+
+    /// Which of these boxes have one.
+    public static func boxes(_ defaults: UserDefaults, locationId: String, among boxIds: [String]) -> Set<String> {
+        Set(boxIds.filter { load(defaults, locationId: locationId, boxId: $0) != nil })
     }
 
     public static func clear(_ defaults: UserDefaults, locationId: String, boxId: String) {

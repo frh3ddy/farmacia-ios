@@ -19,9 +19,14 @@ struct OpenBoxView: View {
     private var locationId: String { authManager.currentLocation?.id ?? "" }
     private var storeName: String { authManager.currentLocation?.name ?? "esta tienda" }
 
-    /// Those that can be opened first, then those with no box here.
-    private func ordered(_ pairs: [LooseLinkPair]) -> [LooseLinkPair] {
-        pairs.filter { ($0.box.totalInventory ?? 0) > 0 } + pairs.filter { ($0.box.totalInventory ?? 0) <= 0 }
+    /// Boxes sent to open from this phone with no answer yet.
+    private var pending: Set<String> {
+        PendingBoxOpening.boxes(.standard, locationId: locationId, among: links.value?.map(\.box.id) ?? [])
+    }
+
+    private func ordered(_ pairs: [LooseLinkPair], pending: Set<String>) -> [LooseLinkPair] {
+        let groups = Dictionary(grouping: pairs) { BoxOpening.order(boxes: $0.box.totalInventory ?? 0, isPending: pending.contains($0.box.id)) }
+        return groups.keys.sorted().flatMap { groups[$0] ?? [] }
     }
 
     var body: some View {
@@ -54,11 +59,12 @@ struct OpenBoxView: View {
                 if pairs.isEmpty {
                     Text(LooseLinkForm.linkedEmptyText(store: storeName)).font(.caption).foregroundStyle(Color.ds.muted)
                 } else {
-                    let pairs = ordered(pairs)
+                    let pending = pending
+                    let pairs = ordered(pairs, pending: pending)
                     LazyVStack(spacing: 0) {
                         ForEach(pairs) { pair in
                             if pair.id != pairs.first?.id { CardRule() }
-                            row(pair)
+                            row(pair, isPending: pending.contains(pair.box.id))
                         }
                     }
                     .dsCardBackground()
@@ -95,8 +101,9 @@ struct OpenBoxView: View {
         .navigationDestination(item: $opening) { BoxOpeningView(pair: $0) { Task { await load() } } }
     }
 
-    private func row(_ pair: LooseLinkPair) -> some View {
+    private func row(_ pair: LooseLinkPair, isPending: Bool) -> some View {
         let boxes = pair.box.totalInventory ?? 0
+        let isOn = boxes > 0 || isPending
         return Button { opening = pair } label: {
             HStack(spacing: DS.Space.s4) {
                 ProductThumbnail(product: pair.box)
@@ -104,17 +111,18 @@ struct OpenBoxView: View {
                     Text(pair.box.displayName).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ds.ink)
                     Label(pair.loose.displayName, systemImage: "arrow.turn.down.right").font(.footnote).foregroundStyle(Color.ds.ink2)
                     Text(BoxOpening.rowText(boxes: boxes, pieces: pair.box.quantity)).font(.caption).monospacedDigit().foregroundStyle(Color.ds.muted)
+                    if isPending { StatusLabel("Sin respuesta: ¿se abrió?", tone: .caution).font(.caption.weight(.semibold)) }
                 }
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
-                if boxes > 0 { Text("Abrir").font(.subheadline.weight(.semibold)).foregroundStyle(Color.accentColor) }
+                if isOn { Text(isPending ? "Revisar" : "Abrir").font(.subheadline.weight(.semibold)).foregroundStyle(Color.accentColor) }
             }
             .padding(DS.Space.s5)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .disabled(boxes <= 0)
-        .opacity(boxes > 0 ? 1 : 0.45)
+        .disabled(!isOn)
+        .opacity(isOn ? 1 : 0.45)
     }
 
     @ViewBuilder
@@ -239,13 +247,16 @@ private struct BoxOpeningView: View {
         if let errorMessage {
             StackCard { StatusLabel(errorMessage, tone: .critical) }
         }
-        if opening.needsAnswer {
+        if let question = opening.questionText {
             StackCard {
-                RowNote(text: "Se mandó abrir \(BoxOpening.boxes(opening.count)) y no hubo respuesta: puede que ya se haya abierto. Revisa Movimientos antes de seguir.", tone: .critical)
+                RowNote(text: question, tone: .critical)
                 Group {
                     NavigationLink("Ver Movimientos") { GlobalActivityHistoryView() }
-                    Button("Sí se abrió", action: confirmOpened)
-                    Button("No se abrió: intentar de nuevo") { self.opening?.confirmNotOpened() }
+                    Button("Sí se abrió", action: settle)
+                    Button(opening.maximum > 0 ? "No se abrió: intentar de nuevo" : "No se abrió") {
+                        // With none left there's nothing to try again.
+                        if opening.maximum > 0 { self.opening?.confirmNotOpened() } else { settle() }
+                    }
                 }
                 .font(.subheadline.weight(.semibold))
                 .frame(minHeight: DS.minTapSize)
@@ -316,12 +327,15 @@ private struct BoxOpeningView: View {
 
     // MARK: - Actions
 
+    /// An opening on its way, done or without an answer stays as it is: its repeat must be the same.
+    private var canReload: Bool { !isOpening && doneText == nil && opening?.mayHaveOpened != true }
+
     private func load() async {
-        // An opening without an answer stays as it was: its repeat must be the same.
-        guard let locationId = authManager.currentLocation?.id, !isOpening, doneText == nil, opening?.mayHaveOpened != true else { return }
+        guard let locationId = authManager.currentLocation?.id, canReload else { return }
         do {
             let answer: ValuationReportResponse = try await APIClient.shared.request(
                 endpoint: .valuationReport, queryParams: ["locationId": locationId, "productId": pair.box.id])
+            guard canReload else { return } // Abrir was tapped meanwhile
             let count = opening?.count ?? 1
             opening = BoxOpening(boxId: pair.box.id, pieces: pair.box.quantity ?? 0, looseNow: pair.loose.totalInventory ?? 0,
                                  lots: answer.data.byProduct.first?.batches ?? [],
@@ -336,7 +350,8 @@ private struct BoxOpeningView: View {
     private func open() async {
         guard let opening, opening.canOpen, !isOpening, let locationId = authManager.currentLocation?.id else { return }
         // Before sending: leaving the screen or closing the app loses the answer, not this.
-        PendingBoxOpening.save(opening.request, to: .standard, locationId: locationId)
+        let sentAt = Date()
+        PendingBoxOpening(request: opening.request, sentAt: sentAt).save(to: .standard, locationId: locationId)
         isOpening = true
         defer { isOpening = false }
         errorMessage = nil
@@ -345,26 +360,27 @@ private struct BoxOpeningView: View {
             squareFailures = [answer.data?.boxAdjustment, answer.data?.looseAdjustment].compactMap { $0 }
                 .filter { $0.squareSync?.isSuccess == false }.map(\.adjustment.id)
             PendingBoxOpening.clear(.standard, locationId: locationId, boxId: pair.box.id)
-            let boxes = answer.data?.boxesOpened ?? opening.count
+            let boxes = answer.data?.boxAdjustment.adjustment.quantity.map(abs) ?? opening.count
             doneText = BoxOpening.doneText(boxes: boxes, pieces: answer.data?.looseUnitsCreated ?? boxes * (pair.box.quantity ?? 0),
                                            loose: pair.loose.displayName, store: storeName)
             onOpened()
         } catch {
             if NetworkError.mayHaveCommitted(error) {
-                self.opening?.markMayHaveOpened()
+                self.opening?.markMayHaveOpened(sentAt: sentAt)
                 return
             }
             errorMessage = (error as? NetworkError)?.errorDescription ?? error.localizedDescription
             if opening.mayHaveOpened {
                 // This try was refused, maybe because the first one did open.
-                self.opening?.markMayHaveOpened()
+                self.opening?.markMayHaveOpened(sentAt: sentAt)
             } else {
                 PendingBoxOpening.clear(.standard, locationId: locationId, boxId: pair.box.id)
             }
         }
     }
 
-    private func confirmOpened() {
+    /// Someone checked and there's nothing left to send.
+    private func settle() {
         guard let locationId = authManager.currentLocation?.id else { return }
         PendingBoxOpening.clear(.standard, locationId: locationId, boxId: pair.box.id)
         onOpened()
@@ -385,13 +401,16 @@ private struct BoxOpeningView: View {
 /// POST /inventory/break-bulk: the box's leg and the pieces' leg.
 private struct BreakBulkResult: Decodable {
     struct Leg: Decodable {
-        struct Adjustment: Decodable { let id: String }
+        struct Adjustment: Decodable {
+            let id: String
+            /// Negative on the box's leg: how many were opened.
+            let quantity: Int?
+        }
         let adjustment: Adjustment
         /// Missing when a repeat answers with the first opening.
         let squareSync: SquareSyncResult?
     }
 
-    let boxesOpened: Int?
     let looseUnitsCreated: Int?
     let boxAdjustment: Leg
     let looseAdjustment: Leg
