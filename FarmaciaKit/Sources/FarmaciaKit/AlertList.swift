@@ -9,21 +9,15 @@ public enum AlertList: String, CaseIterable, Sendable {
     case out = "Sin Stock"
     case low = "Stock Bajo"
     case lowMargin = "Margen Bajo"
+    /// Not an alert: what was paused on purpose at this store.
+    case paused = "Pausados"
 
     var apiFilter: String {
         switch self {
         case .out: "outAlert"
         case .low: "lowAlert"
         case .lowMargin: "lowMargin"
-        }
-    }
-
-    /// Why this list's count differs from the Productos chip of the same name.
-    public var note: String? {
-        switch self {
-        case .out: "Solo productos que se venden seguido y no están pausados. Primero los que más ventas pierden."
-        case .low: "Solo productos que se venden seguido y no están pausados. Primero los que se acaban antes."
-        case .lowMargin: nil
+        case .paused: "paused"
         }
     }
 
@@ -33,6 +27,7 @@ public enum AlertList: String, CaseIterable, Sendable {
         case .out: counts.outAlert ?? counts.outOfStock
         case .low: counts.lowStock
         case .lowMargin: counts.lowMargin
+        case .paused: counts.paused
         }
     }
 
@@ -42,12 +37,8 @@ public enum AlertList: String, CaseIterable, Sendable {
         case .out: alert?.level == .out
         case .low: alert?.level == .low
         case .lowMargin: true
+        case .paused: alert?.paused == true
         }
-    }
-
-    /// Margen Bajo comes from cost, which a cashier never sees.
-    public static func visible(canViewCosts: Bool) -> [AlertList] {
-        allCases.filter { canViewCosts || $0 != .lowMargin }
     }
 }
 

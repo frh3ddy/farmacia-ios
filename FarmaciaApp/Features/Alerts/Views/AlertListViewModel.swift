@@ -1,35 +1,6 @@
 import Foundation
 import FarmaciaKit
 
-// MARK: - Stock Alert ViewModel
-
-/// Alertas' stock counts, from GET /products/counts (the whole catalog at this store).
-@MainActor
-class StockAlertViewModel: ObservableObject {
-    @Published var isLoading = false
-
-    /// Nil until the counts request succeeds: no counts, no card (alerts are supplementary).
-    @Published private(set) var serverCounts: ProductCountsResponse?
-
-    func count(_ list: AlertList) -> Int {
-        serverCounts.flatMap(list.count) ?? 0
-    }
-
-    var needsAttention: Bool {
-        AlertList.allCases.contains { count($0) > 0 }
-    }
-
-    func loadCounts(locationId: String) async {
-        isLoading = true
-        defer { isLoading = false }
-        if let counts: ProductCountsResponse = try? await APIClient.shared.request(
-            endpoint: .productCounts, queryParams: ["locationId": locationId]
-        ) {
-            serverCounts = counts
-        }
-    }
-}
-
 /// One Alertas list, paged from the server in its ranked order (O6). Paging and
 /// dropping late pages is `ProductListLoad`, shared with Productos.
 @MainActor
