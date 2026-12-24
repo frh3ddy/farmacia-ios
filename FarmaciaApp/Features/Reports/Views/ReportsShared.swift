@@ -34,10 +34,7 @@ struct DateRangePicker: View {
                 Menu("Periodo", systemImage: "calendar") {
                     ForEach(DashboardPeriod.allCases, id: \.self) { period in
                         Button(period.displayName) {
-                            let days = period.days()
-                            guard let start = LocalDay.date(from: days.start), let end = LocalDay.date(from: days.end) else { return }
-                            startDate = start
-                            endDate = end
+                            (startDate, endDate) = period.dates()
                             onApply()
                         }
                     }

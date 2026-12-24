@@ -20,9 +20,13 @@ class ReportsViewModel: ObservableObject {
     private let apiClient = APIClient.shared
 
     // Date range
-    /// This month, so a report opened from Inicio shows Inicio's figures.
-    @Published var startDate: Date = Calendar.current.dateInterval(of: .month, for: Date())?.start ?? Date()
-    @Published var endDate: Date = Date()
+    @Published var startDate: Date
+    @Published var endDate: Date
+
+    /// Inicio passes its own period, so the report shows the same figures.
+    init(period: DashboardPeriod = .thisMonth) {
+        (startDate, endDate) = period.dates()
+    }
 
     // MARK: - COGS Report
 

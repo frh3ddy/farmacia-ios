@@ -8,8 +8,10 @@ Board: `docs/design/boards/Inicio.dc.html`. Screen: `DashboardView`. Part of S32
   accountant get a trimmed one (2026-11-25).
 - The manager sees sales, profit on goods, merma and the stock's value; never what the store leaves, its expenses,
   what's unpaid or Ganancia del negocio, as the server already does (2026-12-24, replaces "the same board").
-- Horas pico and the number of sales stay on Inicio. The period picker moves to Reportes. Units sold, receivings and
-  adjustments leave Inicio (2026-12-24).
+- Horas pico and the number of sales stay on Inicio. Units sold, receivings and adjustments leave Inicio (2026-12-24).
+- The period is back on Inicio (Fredy, 2026-12-24, the board shows only the month): the Nómina board's strip (Día,
+  Semana, Mes, Año) and arrows, opening on this month. The reports open on the same period; the unpaid note is this
+  month's only; the stock's value doesn't change with it.
 
 ## What the server gives (read 2026-12-24)
 - `GET /inventory/reports/dashboard`, by default this month so far. `operatingExpenses` and `netProfit` only for owner
@@ -42,7 +44,7 @@ Board: `docs/design/boards/Inicio.dc.html`. Screen: `DashboardView`. Part of S32
   instead of the grid. Reports open on the current month, so their figures match Inicio's, with quick periods in "Periodo".
 - [ ] 2. Configurar: the owner's four-item setup card and its screen (`GET /store-setup/checklist`).
 - [ ] 3. The boards behind the links: Resultados, ResultadosDetalle, Valuacion, Recepciones, HorasPico.
-- [x] Cashier: the month's sales and number of sales, never costs or profit (Fredy, 2026-12-24).
+- [x] Cashier: the period's sales and number of sales, never costs or profit (Fredy, 2026-12-24).
 - [x] Ops: `shrinkage` on the dashboard, live on production (ebb5b76).
 - After the review of f1fa94d: every section of the profit report adds up to its total (general expenses, returns and
   Yastás have rows, `ProfitLossStatement`), and any figure that fails to refresh sets the note (`RefreshState`).

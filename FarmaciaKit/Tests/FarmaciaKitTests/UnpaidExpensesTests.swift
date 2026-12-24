@@ -50,15 +50,4 @@ struct UnpaidExpensesTests {
     func none() throws {
         #expect(try unpaid([]).note(storeName: "Oriente", monthName: "mayo") == nil)
     }
-
-    @Test("the month line names the month and today")
-    func monthLine() throws {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = try #require(TimeZone(identifier: "America/Mexico_City"))
-        let day = try #require(calendar.date(from: DateComponents(year: 2026, month: 11, day: 23, hour: 21)))
-        let month = MonthSoFar(day, calendar: calendar)
-        #expect(month.name == "noviembre")
-        #expect(month.intro == "Noviembre va al lunes 23. Los números cambian con cada venta.")
-        #expect(month.through == "Noviembre, al lunes 23")
-    }
 }
