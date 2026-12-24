@@ -175,6 +175,7 @@ enum APIEndpoint {
     case sendTransfers
     /// This store's stock for a saved list's products, in one call (TransferStockRequest).
     case transferStock
+    case transferPositions
     /// `?locationId=&status=`: shipments where the store is either side.
     case listShipments
     case transferSuggestions
@@ -347,6 +348,7 @@ enum APIEndpoint {
         case .listLooseLinks: return "/products/loose-links"
         case .sendTransfers: return "/transfers/batch"
         case .transferStock: return "/transfers/stock"
+        case .transferPositions: return "/transfers/positions"
         case .listShipments: return "/transfers/shipments"
         case .transferSuggestions: return "/transfers/suggestions"
         case .breakBulk: return "/inventory/break-bulk"
@@ -475,7 +477,7 @@ enum APIEndpoint {
             return .post
         case .resumeProduct:
             return .delete
-        case .sendTransfers, .transferStock, .receiveShipment, .retryTransferSquareSync, .breakBulk:
+        case .sendTransfers, .transferStock, .transferPositions, .receiveShipment, .retryTransferSquareSync, .breakBulk:
             return .post
         case .listShipments, .transferSuggestions, .automaticOpenings:
             return .get

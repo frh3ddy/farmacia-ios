@@ -10,6 +10,10 @@ public struct TransferSuggestion: Decodable, Equatable, Identifiable, Sendable {
     public struct Note: Equatable, Sendable {
         public let text: String
         public let tone: Tone
+
+        static func atRisk(_ units: Int, of quantity: Int, store: String, days: Int) -> Note {
+            Note(text: "Con \(quantity), \(units) \(units == 1 ? "podría" : "podrían") vencer en \(store) antes de venderse (vencen en \(days) d).", tone: .critical)
+        }
     }
 
     public let product: Item
@@ -46,7 +50,7 @@ public struct TransferSuggestion: Decodable, Equatable, Identifiable, Sendable {
             // The lot's size isn't sent: over the suggestion, every unit counts as if it left from it.
             let sellsBefore = Int(destRatePerWeek / 7 * Double(days)), atRisk = quantity - max(sellsBefore, suggested)
             if atRisk > 0 {
-                return Note(text: "Con \(quantity), \(atRisk) \(atRisk == 1 ? "podría" : "podrían") vencer en \(store) antes de venderse (vencen en \(days) d).", tone: .critical)
+                return .atRisk(atRisk, of: quantity, store: store, days: days)
             }
             if let originalSuggested, quantity == suggested {
                 lines.append("Enviamos \(suggested) en lugar de \(originalSuggested): las que salen primero vencen en \(days) d y \(store) vende \(rateText).")
@@ -80,6 +84,8 @@ public struct TransferPicks: Sendable {
     /// Replaced when the list loads again; what was edited stays.
     public var rows: [TransferSuggestion] = []
     public var skipped: [TransferSkip] = []
+    /// The listed products' stock and dates, by product id: newer than the suggestions, so they win.
+    public var positions: [String: TransferPosition] = [:]
     private var quantities: [String: Int] = [:]
     /// What the list already has of each product.
     private var listed: [String: Int] = [:]
@@ -180,20 +186,27 @@ public struct TransferPicks: Sendable {
         return "\(left.count) \(left.count == 1 ? "producto sugerido" : "productos sugeridos") · \(units) \(units == 1 ? "ud" : "uds") · Revisar"
     }
 
-    /// Listed products whose first lot out is expired: they aren't sent. Only suggestions tell.
-    public func blockedIds(in draft: TransferDraft) -> Set<String> { Set(listed(in: draft).filter(\.isBlocked).map(\.product.id)) }
+    /// Listed products whose first lot out is expired: they aren't sent.
+    public func blockedIds(in draft: TransferDraft) -> Set<String> { Set(draft.lines.map(\.productId).filter(isBlocked)) }
 
-    public func expiredUnits(productId: String) -> Int { rows.first { $0.product.id == productId }?.expiredUnits ?? 0 }
+    /// Units to write off before it can be sent; 0 when it can.
+    public func expiredUnits(productId: String) -> Int {
+        isBlocked(productId) ? positions[productId]?.expired ?? row(productId)?.expiredUnits ?? 0 : 0
+    }
 
-    private func listed(in draft: TransferDraft) -> [TransferSuggestion] {
-        draft.lines.compactMap { line in rows.first { $0.product.id == line.productId } }
+    private func row(_ productId: String) -> TransferSuggestion? { rows.first { $0.product.id == productId } }
+
+    private func isBlocked(_ productId: String) -> Bool { positions[productId]?.isBlocked ?? row(productId)?.isBlocked ?? false }
+
+    private func isSoon(_ productId: String) -> Bool {
+        !isBlocked(productId) && (positions[productId]?.isSoon ?? (row(productId)?.firstLotDaysToExpiry != nil))
     }
 
     /// Over the list: what to look at before sending.
     public func expiryWarning(in draft: TransferDraft) -> String? {
-        let rows = listed(in: draft), blocked = rows.filter(\.isBlocked), soon = rows.count { !$0.isBlocked && $0.firstLotDaysToExpiry != nil }
+        let blocked = draft.lines.filter { isBlocked($0.productId) }, soon = draft.lines.count { isSoon($0.productId) }
         let parts = [
-            blocked.isEmpty ? nil : blocked.count == 1 ? "\(name(blocked[0], in: draft)) tiene vencidas que saldrían primero: no se envía"
+            blocked.isEmpty ? nil : blocked.count == 1 ? "\(blocked[0].name) tiene vencidas que saldrían primero: no se envía"
                 : "\(blocked.count) productos tienen vencidas que saldrían primero: no se envían",
             soon == 0 ? nil : soon == 1 ? "1 sale de un lote por vencer" : "\(soon) salen de lotes por vencer",
         ].compactMap { $0 }
@@ -202,25 +215,30 @@ public struct TransferPicks: Sendable {
 
     /// In the confirmation: what stays, what leaves from a lot that expires soon, and how it arrives.
     public func sendNotes(in draft: TransferDraft, from origin: String, to destination: String, receiveOnSend: Bool) -> [TransferSuggestion.Note] {
-        let rows = listed(in: draft), blocked = rows.filter(\.isBlocked), soon = rows.filter { !$0.isBlocked && $0.firstLotDaysToExpiry != nil }
-        func names(_ rows: [TransferSuggestion]) -> String { rows.map { name($0, in: draft) }.joined(separator: ", ") }
+        let blocked = draft.lines.filter { isBlocked($0.productId) }, soon = draft.lines.filter { isSoon($0.productId) }
+        let undated = draft.lines.count { positions[$0.productId]?.isUndated == true }
+        func names(_ lines: [TransferDraft.Line]) -> String { lines.map(\.name).joined(separator: ", ") }
         return [
             blocked.isEmpty ? nil : .init(text: "\(names(blocked)) \(blocked.count == 1 ? "se queda" : "se quedan") en la lista hasta que registres la merma.", tone: .critical),
             soon.isEmpty ? nil : .init(text: "\(names(soon)): salen de un lote por vencer.", tone: .caution),
+            // Said once: most of the stock has no date.
+            undated == 0 ? nil : .init(text: undated == 1 ? "1 producto sin caducidad registrada: viaja sin fecha."
+                : "\(undated) productos sin caducidad registrada: viajan sin fecha.", tone: .neutral),
             .init(text: receiveOnSend ? "Salen de \(origin) y entran a \(destination) en cuanto envíes."
                 : "Quedan en camino hasta que \(destination) confirme lo que llegó.", tone: .neutral),
         ].compactMap { $0 }
     }
 
-    private func name(_ row: TransferSuggestion, in draft: TransferDraft) -> String {
-        draft.lines.first { $0.productId == row.product.id }?.name ?? row.product.name
-    }
-
-    /// The expiry note of a listed product. Only suggestions carry lot dates, so others have none.
+    /// The expiry note of a listed product.
     public func note(for line: TransferDraft.Line, store: String) -> TransferSuggestion.Note? {
-        guard let row = rows.first(where: { $0.product.id == line.productId }) else { return nil }
-        guard row.isBlocked else { return row.note(quantity: line.quantity, store: store) }
-        let units = row.expiredUnits == 1 ? "1 ud vencida aquí y saldría primero. Regístrala" : "\(row.expiredUnits) uds vencidas aquí y saldrían primero. Regístralas"
-        return .init(text: "Hay \(units) como merma para poder enviarlo.", tone: .critical)
+        let expired = expiredUnits(productId: line.productId), position = positions[line.productId]
+        if isBlocked(line.productId) {
+            let units = expired == 1 ? "1 ud vencida aquí y saldría primero. Regístrala" : "\(expired) uds vencidas aquí y saldrían primero. Regístralas"
+            return .init(text: "Hay \(units) como merma para poder enviarlo.", tone: .critical)
+        }
+        // The suggestion says more (what was cut, the other store's expired), unless it's out of date.
+        if let row = row(line.productId), !row.isBlocked, position?.hasLaterExpired(quantity: line.quantity) != true,
+           let note = row.note(quantity: line.quantity, store: store) { return note }
+        return position?.note(quantity: line.quantity, store: store)
     }
 }

@@ -52,6 +52,9 @@ struct TransfersView: View {
     @State private var suggestions: TransferPicks?
     /// From and to: the stores of `suggestions`.
     @State private var suggestionsPair: [String] = []
+    /// The listed products' stock and dates, and the stores they're for.
+    @State private var positions: [String: TransferPosition] = [:]
+    @State private var positionsPair: [String] = []
 
     @FocusState private var focusedField: TransferField?
 
@@ -150,13 +153,18 @@ struct TransfersView: View {
         .task { await loadStores() }
         .task { await loadShipments() }
         .task(id: destinationId) { await loadSuggestions() }
+        // Back from registering a merma, "Hay N aquí" counts what's left. The first load does its own.
+        .task { if let loadedKey, loadedKey == draftKey { await refreshStock() } }
+        // Also on the way back.
+        .task(id: positionsKey) { await loadPositions() }
         .pullToRefresh {
             await loadShipments()
             await loadSuggestions()
+            await loadPositions()
         }
         .sheet(isPresented: $confirmSend) {
             TransferConfirmSheet(destination: destination?.name ?? "la otra sucursal", lines: sendable.lines,
-                                 notes: (suggestions ?? TransferPicks()).sendNotes(
+                                 notes: picks.sendNotes(
                                     in: draft, from: PayrollEntry.shortStore(authManager.currentLocation?.name ?? "esta sucursal"),
                                     to: destination?.name ?? "la otra sucursal", receiveOnSend: receiveOnSend),
                                  warning: draft.sendWarning, sendTitle: draft.sendTitle(store: storeName, without: blockedIds)) {
@@ -181,7 +189,17 @@ struct TransfersView: View {
     }
 
     /// They stay in the list: their first lot out is expired.
-    private var blockedIds: Set<String> { suggestions?.blockedIds(in: draft) ?? [] }
+    private var blockedIds: Set<String> { picks.blockedIds(in: draft) }
+
+    /// The suggestions with the listed products' own dates.
+    private var picks: TransferPicks {
+        var picks = suggestions ?? TransferPicks()
+        if positionsPair == [currentId, destinationId] { picks.positions = positions }
+        return picks
+    }
+
+    /// Reloads the dates: another product, another store.
+    private var positionsKey: [String] { [currentId ?? "", destinationId ?? ""] + draft.lines.map(\.productId).sorted() }
     private var sendable: TransferDraft { draft.without(blockedIds) }
 
     // MARK: Sections
@@ -308,7 +326,7 @@ struct TransfersView: View {
                     }
             }
         }
-        if let warning = suggestions?.expiryWarning(in: draft) {
+        if let warning = picks.expiryWarning(in: draft) {
             ResultCard(title: "Revisa caducidades antes de enviar", detail: warning, tone: .caution).padding(.bottom, DS.Space.s4)
         }
         listNotes
@@ -324,8 +342,8 @@ struct TransfersView: View {
             VStack(spacing: 0) {
                 ForEach(draft.lines) { line in
                     if line.id != draft.lines.first?.id { CardRule() }
-                    TransferLineRow(line: line, note: suggestions?.note(for: line, store: storeName ?? ""),
-                                    expiredUnits: suggestions?.expiredUnits(productId: line.productId) ?? 0) {
+                    TransferLineRow(line: line, note: picks.note(for: line, store: storeName ?? ""),
+                                    expiredUnits: picks.expiredUnits(productId: line.productId)) {
                         draft.step(to: $0, for: line.productId)
                         errorMessage = nil
                     }
@@ -480,9 +498,10 @@ struct TransfersView: View {
             let name = refusal.productId.flatMap { id in draft.lines.first { $0.productId == id }?.name }
             errorMessage = TransferError.message(code: refusal.code, productName: name, available: refusal.available,
                                                  destination: destination.name, fallback: refusal.message)
-            // The stock changed: each row says what can still go.
+            // The stock changed, or something expired: each row says what can still go.
             isSending = false
             await refreshStock()
+            await loadPositions()
         } catch where NetworkError.isCancellation(error) {
             updateSentList(sentKey) { $0.markMayHaveSent() }
         } catch where NetworkError.mayHaveCommitted(error) {
@@ -545,7 +564,9 @@ struct TransfersView: View {
                 endpoint: .transferStock, body: request)
             // A store switch while waiting: these numbers are the other store's.
             guard currentId == locationId else { return }
-            stockNotice = TransferStockChange.notice(draft.refreshAvailable(response.data ?? [:]))
+            stockStale = false
+            // Nothing new keeps the last notice: it may not have been read yet.
+            if let notice = TransferStockChange.notice(draft.refreshAvailable(response.data ?? [:])) { stockNotice = notice }
         } catch {
             guard !NetworkError.isCancellation(error), currentId == locationId else { return }
             stockStale = true
@@ -560,6 +581,14 @@ struct TransfersView: View {
             endpoint: .transferSuggestions, queryParams: ["fromLocationId": currentId, "toLocationId": destinationId])
         guard !Task.isCancelled, self.currentId == currentId, self.destinationId == destinationId, let answer else { return }
         suggestions = TransferPicks(rows: answer.data.suggestions, skipped: answer.data.skipped)
+    }
+
+    /// A failure keeps what's known: the server refuses a send with expired units anyway.
+    private func loadPositions() async {
+        guard let currentId, let destinationId, let request = draft.positionsRequest(toLocationId: destinationId) else { return }
+        let answer: TransferPositionsResponse? = try? await APIClient.shared.request(endpoint: .transferPositions, body: request)
+        guard !Task.isCancelled, self.currentId == currentId, self.destinationId == destinationId, let answer else { return }
+        (positions, positionsPair) = (answer.data, [currentId, destinationId])
     }
 
     private func loadStores() async {

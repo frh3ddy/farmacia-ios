@@ -63,8 +63,11 @@ The API already serves everything the boards need, as far as read (2026-12-24, o
 - What stays after a send is what the server's shipment doesn't have: a retry returns the first shipment.
 - Not as the board: a result opens the quantity sheet (the board adds 1); the notes go above the products in the confirmation.
 - Design: the boards have no loading, failure, no answer, or third store; those are ours.
-- [ ] Expiry is known only for suggested products. OPS proposed `POST /transfers/positions` (any product, up to 100).
-- [ ] The server sends expired lots. OPS proposed refusing them (409 `EXPIRED_STOCK`): Fredy decides.
+- [x] Expiry of every listed product (`POST /transfers/positions`, `TransferPosition`); it wins over the suggestions, which are older.
+- [x] The server refuses a send with expired units (409 `EXPIRED_STOCK`; Fredy, 2026-12-24). The app leaves out what it knows is expired;
+  a refusal reloads the dates. Ops 9c5b2ee, not deployed.
+- "Sin caducidad" is said once in the confirmation, not on each row as on the board: most of the stock has no date.
+- An expired lot after the first: only the first lot's size is known, so the row warns past it.
 - Not tested: a real transfer or opening, the failures on screen, and a product that can't go (none in the local data).
 - After the review of 40d1f5e: a server error or unreadable answer also reads "No hubo respuesta" (it may have been sent); the loose total
   comes from the server; one send at a time; the result says when something wasn't sent; the notes say how lots really leave (oldest received first).
