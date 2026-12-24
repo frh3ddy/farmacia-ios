@@ -3,8 +3,8 @@ import FarmaciaKit
 
 // MARK: - Corregir costo (board `Movimientos`, owner): a receiving saved with the wrong unit cost
 
-/// Two steps: the new cost, then Revisar cambios. The server has no preview of what the correction does to past
-/// sales, so the review shows the receiving's own numbers and says in words what else is recalculated.
+/// Two steps: the new cost, then Revisar cambios with what the server says it would change. Without that preview
+/// (an older server, no connection) it shows the receiving's own numbers and says the rest in words.
 struct FixReceivingCostView: View {
     let receiving: InventoryReceiving
     /// Today's price, for the margin with the new cost.
@@ -16,6 +16,8 @@ struct FixReceivingCostView: View {
     @State private var typedCost: Double?
     @State private var isReviewing = false
     @State private var isSaving = false
+    @State private var preview: ReceivingCostFix.Preview?
+    @State private var isLoadingPreview = false
     @State private var errorMessage: String?
 
     private enum Field: Hashable { case cost }
@@ -31,7 +33,7 @@ struct FixReceivingCostView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: DS.Spacing.m) {
-                    if let errorMessage { errorCard(errorMessage) }
+                    if let errorMessage { errorCard("No se guardó el costo", errorMessage) }
                     if isReviewing, let change, let newCost {
                         review(change, newCost: newCost)
                     } else {
@@ -46,6 +48,7 @@ struct FixReceivingCostView: View {
             .navigationBarTitleDisplayMode(.inline)
             .formKeyboard(focus: $focusedField, order: FocusOrder([.cost]))
             .task { focusedField = .cost }
+            .task(id: isReviewing) { await loadPreview() }
             .interactiveDismissDisabled(isSaving)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -63,6 +66,7 @@ struct FixReceivingCostView: View {
                     if !isReviewing {
                         Button("Revisar") {
                             focusedField = nil
+                            isLoadingPreview = true
                             isReviewing = true
                         }
                         .disabled(change == nil)
@@ -149,26 +153,48 @@ struct FixReceivingCostView: View {
                 .foregroundStyle(Color.ds.ink)
             CapLabel("Cambiará")
             Divider()
-            LabeledContent {
-                Text(change.totalText)
-                    .font(.subheadline.monospaced())
-                    .foregroundStyle(Color.ds.ink)
-            } label: {
-                Text("Esta recepción")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.ds.ink)
-                Text("\(units) · \(receiving.formattedDate)")
+            impact("Esta recepción", "\(units) · \(receiving.formattedDate)", change.totalText)
+            if let preview {
+                ForEach(preview.lines) { line in
+                    Divider()
+                    impact(line.title, line.detail, line.value)
+                }
+            } else if isLoadingPreview {
+                Divider()
+                ProgressView().frame(maxWidth: .infinity, minHeight: DS.minTapSize)
+            } else {
+                Divider()
+                Text("También se recalculan las ventas y mermas que ya salieron de esta recepción y, si es la más reciente de \(receiving.supplier?.name ?? "su proveedor"), su costo actual.")
                     .font(.caption)
                     .foregroundStyle(Color.ds.muted)
             }
-            .accessibilityElement(children: .combine)
-            Divider()
-            Text("También se recalculan las ventas y mermas que ya salieron de esta recepción y, si es la más reciente de \(receiving.supplier?.name ?? "su proveedor"), su costo actual.")
-                .font(.caption)
-                .foregroundStyle(Color.ds.muted)
         }
         .card()
 
+        if let refusal = preview?.refusal {
+            errorCard("No se puede corregir", refusal)
+        } else {
+            saveButton
+        }
+    }
+
+    private func impact(_ title: String, _ detail: String, _ value: String) -> some View {
+        LabeledContent {
+            Text(value)
+                .font(.subheadline.monospaced())
+                .foregroundStyle(Color.ds.ink)
+        } label: {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.ds.ink)
+            Text(detail)
+                .font(.caption)
+                .foregroundStyle(Color.ds.muted)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var saveButton: some View {
         Button { Task { await submit() } } label: {
             Group {
                 if isSaving {
@@ -183,11 +209,13 @@ struct FixReceivingCostView: View {
             .background(Color.ds.ink, in: .rect(cornerRadius: DS.Radius.card))
         }
         .buttonStyle(.plain)
+        .disabled(isLoadingPreview)
+        .opacity(isLoadingPreview ? 0.35 : 1)
     }
 
-    private func errorCard(_ message: String) -> some View {
+    private func errorCard(_ title: String, _ message: String) -> some View {
         VStack(alignment: .leading, spacing: DS.Space.s1) {
-            Text("No se guardó el costo")
+            Text(title)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Tone.critical.color)
             Text(message)
@@ -209,6 +237,17 @@ struct FixReceivingCostView: View {
         .font(.subheadline)
         .accessibilityElement(children: .combine)
     }
+
+    private func loadPreview() async {
+        preview = nil
+        guard isReviewing, let newCost else { return }
+        let response: PreviewResponse? = try? await APIClient.shared.request(endpoint: .receivingCostPreview(receivingId: receiving.id), queryParams: ["unitCost": "\(newCost)"])
+        guard !Task.isCancelled else { return } // back to editing: this was another cost
+        preview = response?.data
+        isLoadingPreview = false
+    }
+
+    private struct PreviewResponse: Decodable { let data: ReceivingCostFix.Preview }
 
     private func submit() async {
         guard let newCost else { return }

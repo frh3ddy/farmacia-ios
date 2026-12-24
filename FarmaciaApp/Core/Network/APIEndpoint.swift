@@ -49,6 +49,7 @@ enum APIEndpoint {
     case receivingSummary(locationId: String)
     case retrySquareSync(receivingId: String)
     case fixReceivingCost(receivingId: String)
+    case receivingCostPreview(receivingId: String)
     /// "Deshacer" a receiving made in the last hour (ReceivingReversalResponse).
     case reverseReceiving(receivingId: String)
     
@@ -240,6 +241,7 @@ enum APIEndpoint {
         case .receivingSummary(let locationId): return "/inventory/receive/location/\(locationId)/summary"
         case .retrySquareSync(let id): return "/inventory/receive/\(id)/retry-square-sync"
         case .fixReceivingCost(let id): return "/inventory/receive/\(id)/cost"
+        case .receivingCostPreview(let id): return "/inventory/receive/\(id)/cost-preview"
         case .reverseReceiving(let id): return "/inventory/receive/\(id)/reverse"
             
         // Adjustments
@@ -391,7 +393,7 @@ enum APIEndpoint {
         // Inventory Receiving
         case .receiveInventory, .retrySquareSync, .fixReceivingCost, .reverseReceiving:
             return .post
-        case .getReceiving, .listReceivingsByLocation, .listReceivingsByProduct, .receivingSummary:
+        case .getReceiving, .receivingCostPreview, .listReceivingsByLocation, .listReceivingsByProduct, .receivingSummary:
             return .get
             
         // Adjustments

@@ -36,10 +36,10 @@ missing states and the `MovTienda` board; steps marked (design) wait for that an
    opens its receiving's sheet, or Recepciones when that receiving isn't in the loaded list.
 4. [x] Corregir costo to the board (`FixReceivingCostView`, `ReceivingCostFix.Change`): cents field that starts empty,
    difference, value, margin, a warning past 30%, then Revisar cambios. A refusal (409) shows its message on top.
-5. [ ] Revisar cambios' other figures (sales made, traspasos, supplier cost, margin before and after) need a server
-   preview. Today the review shows the receiving's own numbers and says in words what else is recalculated.
-   Asked OPS on 2026-12-24 (Fredy's OK) for a read-only preview: sales, adjustments, supplier cost, product cost, and
-   whether it would be refused. Waiting for the route and its shape.
+5. [x] Revisar cambios' other figures, from OPS's `GET /inventory/receive/:id/cost-preview?unitCost=`
+   (`ReceivingCostFix.Preview`): sales already made, losses, the supplier's cost, the product's margin, and a correction the
+   server would refuse, with no save button then. Without the route (production until OPS deploys it) it says the rest in
+   words. The board's Traspasos line isn't there: the server refuses once units were transferred.
 6. [x] The store's Movimientos (`MovTienda`, `StoreMovements` + `GlobalActivityHistoryView`): search, kinds, Hoy / 7 / 30
    días, days with sums, 30-minute groups, traspasos as one row. Opens from the Inventario tab and Productos' clock.
    It reads every page of the last 30 days. Not built: EN CAMINO / RECIBIDO and "Traspaso de X", because the received
@@ -60,3 +60,5 @@ missing states and the `MovTienda` board; steps marked (design) wait for that an
 - `reviewer` approved `32b6018` (all LOW); its B to E are fixed. Its A (group arrivals by the id in "Transfer <id> receive")
   isn't used: that id is one per product (`Transfer.productId`), so a shipment would split into single rows. Rows count
   distinct products: one product from two lots arrives as two lines.
+- Revisar cambios on the simulator (Tesalon, $140.89 → $120.00, not saved): supplier's cost and margin. Not seen: a
+  receiving with sales or losses, and a refused one.

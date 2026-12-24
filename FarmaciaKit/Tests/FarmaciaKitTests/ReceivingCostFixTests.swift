@@ -73,4 +73,42 @@ struct ReceivingCostFixTests {
     func notQueuedOffline() {
         #expect(!OfflineReplay.isReplaySafe(method: "POST", path: "/inventory/receive/r1/cost"))
     }
+
+    private func preview(sales: String = #"{"units":0,"salesCount":0,"costDelta":0}"#, adjustments: String = #"{"units":0,"count":0,"costDelta":0}"#,
+                         supplier: String = "null", product: String = #"{"sellingPrice":null,"oldCost":null,"newCost":null}"#, blocked: String = "null") throws -> ReceivingCostFix.Preview {
+        let json = #"{"receiving":{"quantity":10,"oldUnitCost":30,"newUnitCost":26.71,"oldTotal":300,"newTotal":267.1},"sales":\#(sales),"adjustments":\#(adjustments),"supplier":\#(supplier),"product":\#(product),"blocked":\#(blocked)}"#
+        return try JSONDecoder().decode(ReceivingCostFix.Preview.self, from: Data(json.utf8))
+    }
+
+    @Test("given a preview, should list sales, losses, the supplier's cost and the margin")
+    func previewLines() throws {
+        let all = try preview(sales: #"{"units":6,"salesCount":4,"costDelta":-19.74}"#, adjustments: #"{"units":1,"count":1,"costDelta":3.29}"#,
+                              supplier: #"{"id":"s","name":"Moscoso","oldCost":30,"newCost":26.71,"changes":true}"#, product: #"{"sellingPrice":50,"oldCost":30,"newCost":25}"#)
+        #expect(all.lines == [
+            .init(title: "Ventas ya hechas", detail: "6 uds vendidas · la ganancia sube $19.74", value: "−$19.74"),
+            .init(title: "Mermas y ajustes", detail: "1 ud", value: "+$3.29"),
+            .init(title: "Costo actual de Moscoso", detail: "es su recepción más reciente", value: "$30.00 → $26.71"),
+            .init(title: "Margen del producto", detail: "con el precio de $50.00", value: "40% → 50%"),
+        ])
+        #expect(all.refusal == nil)
+        #expect(try preview(sales: #"{"units":1,"salesCount":1,"costDelta":5}"#).lines == [.init(title: "Ventas ya hechas", detail: "1 ud vendida · la ganancia baja $5.00", value: "+$5.00")])
+    }
+
+    @Test("given nothing sold, no supplier and no stock, should list nothing")
+    func previewEmpty() throws {
+        #expect(try preview().lines.isEmpty)
+        #expect(try preview(product: #"{"sellingPrice":50,"oldCost":30,"newCost":30}"#).lines.isEmpty)
+    }
+
+    @Test("given a later receiving, should say the supplier's cost stays; with none on file, should show only the new one")
+    func previewSupplier() throws {
+        #expect(try preview(supplier: #"{"id":"s","name":"Moscoso","oldCost":28,"newCost":28,"changes":false}"#).lines == [
+            .init(title: "Costo actual de Moscoso", detail: "no cambia · hay una recepción más reciente", value: "—")])
+        #expect(try preview(supplier: #"{"id":"s","name":"Moscoso","oldCost":null,"newCost":26.71,"changes":true}"#).lines.map(\.value) == ["$26.71"])
+    }
+
+    @Test("given a correction the server would refuse, should give its message")
+    func previewBlocked() throws {
+        #expect(try preview(blocked: #"{"code":"RECEIVING_COST_LOCKED","message":"No se puede corregir"}"#).refusal == "No se puede corregir")
+    }
 }
