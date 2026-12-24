@@ -25,13 +25,15 @@ public struct StockAlert: Codable, Hashable, Sendable {
     public let rate: Double?
     /// The last sale at this store, from the same nightly stats.
     public let lastSoldAt: Date?
+    /// The product's normal on-hand at this store (the level the low-stock rule compares to); nil without stats.
+    public let typicalOnHand: Int?
 
     private enum CodingKeys: String, CodingKey {
-        case level, priority, paused, pauseReason, zeroSince, rate, lastSoldAt
+        case level, priority, paused, pauseReason, zeroSince, rate, lastSoldAt, typicalOnHand
     }
 
     public init(level: Level, priority: Double = 0, paused: Bool = false, pauseReason: PauseReason? = nil,
-                zeroSince: Date? = nil, rate: Double? = nil, lastSoldAt: Date? = nil) {
+                zeroSince: Date? = nil, rate: Double? = nil, lastSoldAt: Date? = nil, typicalOnHand: Int? = nil) {
         self.level = level
         self.priority = priority
         self.paused = paused
@@ -39,6 +41,7 @@ public struct StockAlert: Codable, Hashable, Sendable {
         self.zeroSince = zeroSince
         self.rate = rate
         self.lastSoldAt = lastSoldAt
+        self.typicalOnHand = typicalOnHand
     }
 
     // Unknown level or reason values decode as none / nil: a new server value
@@ -52,6 +55,7 @@ public struct StockAlert: Codable, Hashable, Sendable {
         zeroSince = try c.decodeIfPresent(Date.self, forKey: .zeroSince)
         rate = try c.decodeIfPresent(Double.self, forKey: .rate)
         lastSoldAt = try c.decodeIfPresent(Date.self, forKey: .lastSoldAt)
+        typicalOnHand = try c.decodeIfPresent(Double.self, forKey: .typicalOnHand).map { Int($0.rounded()) }
     }
 }
 

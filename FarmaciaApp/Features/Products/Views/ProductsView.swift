@@ -13,6 +13,7 @@ extension ProductFilter {
         case .inStock: return "checkmark.circle"
         case .atRisk: return "exclamationmark.octagon"
         case .expiringSoon: return "clock.badge.exclamationmark"
+        case .expired: return "exclamationmark.triangle"
         case .lowMargin: return "percent"
         case .paused: return "pause.circle"
         case .archived: return "archivebox"
@@ -56,7 +57,7 @@ private enum ProductsSheet: Identifiable {
 // Search-first (ProductsScreen): staff search or scan, they don't scroll the
 // catalog. The start screen shows the chips with counts and the products opened
 // recently on this phone; a chip opens its short list; Ver todo opens the full
-// catalog with its sort options and layout switch.
+// catalog with its sort options.
 
 struct ProductsView: View {
     @EnvironmentObject var authManager: AuthManager
@@ -66,10 +67,23 @@ struct ProductsView: View {
     @State private var sheet: ProductsSheet?
     @State private var offlineQueue = OfflineQueueManager.shared
     @State private var searchText = ""
+    /// The last list that finished loading: until it is the one on screen, an empty list isn't "no results" yet.
+    @State private var settledKey: ListLoadKey?
+    /// The search field lives in two different lists (start screen / results); a swap rebuilds it and drops the keyboard, so focus is restored.
+    @FocusState private var searchFocused: Bool
     /// nil: the start screen. `.all` is Ver todo (the full catalog).
     @State private var activeFilter: ProductFilter?
     @State private var sortOption: ProductSortOption = .name
-    @AppStorage("productsLayout") private var layout: ProductsLayout = .cards
+    @State private var facets = FacetSelection()
+    @State private var showFilters = false
+    // The quick sheet: the list it pages through (frozen when opened), the product on it, its detent,
+    // and the product to push once it has closed ("Abrir producto completo").
+    @State private var quickList: [Product] = []
+    @State private var quickId: String?
+    @State private var quickDetent: PresentationDetent = .quickOpen
+    @State private var fullProduct: Product?
+    @StateObject private var startFacets = ProductFacetsModel()
+    @StateObject private var outside = OutsideChipModel()
 
     // A scanned product opens here (the scan flow closes its sheet first)
     @State private var scannedProduct: Product? = nil
@@ -87,6 +101,23 @@ struct ProductsView: View {
         let refresh: UUID
     }
 
+    /// The board's row lines for this product, from the chip on or the row's own worst state; nil for a healthy row.
+    private func rowLines(for product: Product) -> RowLines? {
+        let build = ProductRowFactsBuilder.build(.init(
+            stock: product.totalInventory ?? 0,
+            price: product.sellingPrice ?? 0,
+            cost: authManager.canViewCosts ? product.averageCost : nil,
+            alert: product.stockAlert,
+            lots: expiringViewModel.lots[product.id] ?? [],
+            now: Date()))
+        let state = ProductRowState.shown(for: activeFilter, active: build.active)
+            ?? (activeFilter == nil || activeFilter == .all
+                ? ProductRowState.top(active: build.active, alertsWhenOut: build.facts.alertsWhenOut,
+                                      canViewCosts: authManager.canViewCosts)
+                : nil)
+        return ProductRowLine.lines(state, build.facts, canViewCosts: authManager.canViewCosts)
+    }
+
     private var listLoadKey: ListLoadKey {
         let locationId = authManager.currentLocation?.id
         return ListLoadKey(
@@ -98,7 +129,8 @@ struct ProductsView: View {
                 locationId: locationId,
                 search: searchText,
                 filter: activeFilter.map { .coerced($0, canViewCosts: authManager.canViewCosts, showsPaused: true,
-                                                    showsArchived: authManager.isOwner) }
+                                                    showsArchived: authManager.isOwner) },
+                facets: facets
             ),
             refresh: refreshTrigger
         )
@@ -114,6 +146,7 @@ struct ProductsView: View {
         switch filter {
         case .atRisk: return agingViewModel.atRisk
         case .expiringSoon: return expiringViewModel.expiring
+        case .expired: return expiringViewModel.expiring
         default: return .loading
         }
     }
@@ -140,14 +173,16 @@ struct ProductsView: View {
             Group {
                 // Whole-screen states are for the plain catalog; a search or chip
                 // with no matches keeps the list (and its chips) on screen.
-                if listLoadKey.query == nil {
-                    homeList
-                } else if viewModel.isCatalog && viewModel.isLoading && viewModel.products.isEmpty {
+                // Whole-screen states are only for "Ver todo" (the catalog). The first character of a search used to
+                // hit the loading branch (the view model still held the start screen's empty catalog), which tore the
+                // List down, search field and keyboard with it, until the results arrived.
+                // `mainList` sits in the last branch for both the start screen and the results, one identity.
+                if listLoadKey.query?.isCatalog == true && viewModel.isCatalog && viewModel.isLoading && viewModel.products.isEmpty {
                     loadingView
-                } else if viewModel.isCatalog && viewModel.products.isEmpty && !viewModel.loadFailed {
+                } else if listLoadKey.query?.isCatalog == true && viewModel.isCatalog && viewModel.products.isEmpty && !viewModel.loadFailed {
                     emptyStateView
                 } else {
-                    productsList
+                    mainList
                 }
             }
             .navigationTitle("Productos")
@@ -201,7 +236,6 @@ struct ProductsView: View {
                     }
                 }
             }
-            .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Nombre, SKU o últimos dígitos")
             .onChange(of: sortOption) { _, newSort in
                 viewModel.setSort(newSort)
             }
@@ -234,6 +268,7 @@ struct ProductsView: View {
                     Task { await loadProducts() }
                 }
             }
+            .scrollDismissesKeyboard(.immediately)
             .refreshable {
                 async let products: () = loadProducts()
                 async let aging: () = loadAgingData()
@@ -258,6 +293,47 @@ struct ProductsView: View {
                     )
                 }
             }
+            // The list stays usable at the resting height, so the system adds no dim there: a light one that doesn't catch touches.
+            .overlay {
+                Color.black.opacity(quickId != nil && quickDetent != .large ? 0.22 : 0)
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+                    .animation(.easeInOut(duration: 0.2), value: quickId)
+            }
+            .sheet(isPresented: Binding(get: { quickId != nil }, set: { if !$0 { quickId = nil } })) {
+                ProductQuickSheet(
+                    products: quickList,
+                    selection: $quickId,
+                    detent: $quickDetent,
+                    storeName: StoreShortName.of(authManager.currentLocation?.name ?? ""),
+                    currentLocationId: authManager.currentLocation?.id,
+                    canViewCosts: authManager.canViewCosts,
+                    canSeeLots: authManager.isOwner || authManager.isManager,
+                    onOpenFull: { product in
+                        quickId = nil
+                        Task { try? await Task.sleep(for: .milliseconds(350)); fullProduct = product }
+                    },
+                    onProductUpdated: { viewModel.updateProduct($0) })
+                .compactProductText()
+                .presentationDetents([.quickOpen], selection: $quickDetent)
+                .presentationBackgroundInteraction(.enabled(upThrough: .quickOpen))
+                .presentationDragIndicator(.visible)
+            }
+            .navigationDestination(item: $fullProduct) { productDetail($0) }
+            .sheet(isPresented: $showFilters) {
+                ProductFiltersSheet(
+                    storeName: StoreShortName.of(authManager.currentLocation?.name ?? "la sucursal"),
+                    states: ProductFilter.stateList(canViewCosts: authManager.canViewCosts,
+                                                    showsPaused: viewModel.counts.paused != nil,
+                                                    showsArchived: authManager.isOwner),
+                    stateCount: { filterCount(for: $0) },
+                    locationId: authManager.currentLocation?.id,
+                    search: searchText,
+                    filter: $activeFilter,
+                    facetSelection: $facets)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+            }
             .navigationDestination(isPresented: $navigateToScannedProduct) {
                 if let product = scannedProduct {
                     ProductDetailView(
@@ -270,17 +346,29 @@ struct ProductsView: View {
                     )
                 }
             }
+            .task(id: OutsideKey(search: searchText.trimmingCharacters(in: .whitespaces), hasChip: activeStateFilter != nil,
+                                 locationId: authManager.currentLocation?.id, facets: facets)) {
+                let search = searchText.trimmingCharacters(in: .whitespaces)
+                guard activeStateFilter != nil, !search.isEmpty else { await outside.load(nil); return }
+                do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
+                await outside.load(ProductsScreen.query(locationId: authManager.currentLocation?.id, search: search,
+                                                        filter: nil, facets: facets))
+            }
             .task(id: listLoadKey) {
                 if listLoadKey.query?.search != nil {
                     // Debounce typing: the next keystroke cancels this task during the sleep.
                     do { try await Task.sleep(for: .milliseconds(400)) } catch { return }
                 }
+                let key = listLoadKey
                 await loadProducts()
+                if !Task.isCancelled { settledKey = key }
             }
             .onChange(of: authManager.currentLocation?.id) {
                 // Nothing from the previous store (or role) shows while this one loads.
                 agingViewModel.reset()
                 expiringViewModel.reset()
+                startFacets.reset()
+                facets = FacetSelection()
             }
             .task(id: authManager.currentLocation?.id) {
                 await loadAgingData()
@@ -290,12 +378,15 @@ struct ProductsView: View {
             // below it and producing a visible jump each time cache warm-up
             // toggled on/off, e.g. right after popping back from ProductDetailView.
             .safeAreaInset(edge: .bottom) {
-                if showSyncBanner {
-                    syncBanner
+                if let dockStatus {
+                    CatalogSyncDock(status: dockStatus, onRetry: viewModel.retrySync)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
-            .animation(.easeInOut(duration: 0.25), value: showSyncBanner)
+            .animation(.easeInOut(duration: 0.25), value: dockStatus)
+            .onChange(of: NetworkMonitor.shared.isConnected) { _, isConnected in
+                if isConnected, viewModel.syncFailed { viewModel.retrySync() }
+            }
             .overlay(alignment: .bottom) { ToastBanner(text: viewModel.toast, dismiss: viewModel.dismissToast) }
             .animation(.easeInOut(duration: 0.25), value: viewModel.toast)
             .alert("Sincronización Square", isPresented: $showSyncResult) {
@@ -349,19 +440,22 @@ struct ProductsView: View {
     
     // MARK: - Products List
     
-    private var productsList: some View {
-        List {
-            if !isSearching {
-                chipsSection(showsLayout: true)
-            }
+    /// The rows on screen: Vencidos is the server's expiring list narrowed to products with an expired lot.
+    private var listProducts: [Product] {
+        guard activeFilter == .expired else { return viewModel.filteredProducts }
+        let expired = ExpiredProducts.ids(lots: expiringViewModel.lots)
+        return viewModel.filteredProducts.filter { expired.contains($0.id) }
+    }
 
+    @ViewBuilder private var productsSections: some View {
+            if listProducts.isEmpty { outsideSection }
             // Products Section
             Section {
-                if viewModel.filteredProducts.isEmpty && viewModel.isLoading {
+                if listProducts.isEmpty && (viewModel.isLoading || settledKey != listLoadKey) {
                     ProgressView("Cargando productos...")
                         .frame(maxWidth: .infinity, minHeight: 240)
                         .listRowBackground(Color.clear)
-                } else if viewModel.filteredProducts.isEmpty && viewModel.loadFailed {
+                } else if listProducts.isEmpty && viewModel.loadFailed {
                     // Not "no matches": this list didn't load.
                     AppEmptyStateView(
                         title: "No Disponible",
@@ -371,47 +465,27 @@ struct ProductsView: View {
                     .frame(minHeight: 240)
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
-                } else if viewModel.filteredProducts.isEmpty {
-                    // Distinct from the catalog-wide empty state above this
-                    // Group's other branch — this is "no results for the
-                    // current search/filter", not "no products at all".
-                    AppEmptyStateView(
-                        title: "Sin Resultados",
-                        systemImage: "magnifyingglass",
-                        message: "Ningún producto coincide con tu búsqueda o filtro."
-                    )
-                    .frame(minHeight: 240)
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
+                } else if listProducts.isEmpty {
+                    noResultsCard
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
                 } else {
-                    ForEach(viewModel.filteredProducts) { product in
+                    ForEach(listProducts) { product in
                         Group {
                             if activeFilter == .archived {
                                 archivedRow(product)
                             } else {
-                                NavigationLink {
-                                    productDetail(product)
-                                } label: {
-                                    switch layout {
-                                    case .cards:
-                                        ProductCard(
-                                            product: product,
-                                            riskLevel: agingViewModel.productRiskLevels[product.id],
-                                            canViewCosts: authManager.canViewCosts
-                                        )
-                                    case .list:
-                                        ProductRow(
-                                            product: product,
-                                            riskLevel: agingViewModel.productRiskLevels[product.id],
-                                            showsMargin: authManager.canViewCosts
-                                        )
-                                    }
+                                Button { openQuick(product, in: listProducts) } label: {
+                                    boardRow(product)
                                 }
+                                .buttonStyle(.plain)
+                                .listRowInsets(EdgeInsets())
                             }
                         }
                         .onAppear {
                             // Infinite scroll: trigger load-more when near the end
-                            if product.id == viewModel.filteredProducts.last?.id && viewModel.hasMore {
+                            if product.id == listProducts.last?.id && viewModel.hasMore {
                                 Task {
                                     await viewModel.loadMoreProducts()
                                 }
@@ -437,9 +511,9 @@ struct ProductsView: View {
                 if (activeFilter != nil && activeFilter != .all) || !searchText.isEmpty || sortOption != .name {
                     HStack {
                         if let activeFilter, activeFilter != .all {
-                            Text("\(viewModel.filteredProducts.count) \(activeFilter.rawValue)")
+                            Text("\(listProducts.count) \(activeFilter.rawValue)")
                         } else if !searchText.isEmpty {
-                            Text("\(viewModel.filteredProducts.count) resultados")
+                            Text("\(listProducts.count) resultados")
                         }
 
                         Spacer()
@@ -452,54 +526,249 @@ struct ProductsView: View {
                     }
                 }
             } footer: {
-                if viewModel.totalCount > 0 {
+                // A state's list isn't the catalog: its own count is in the header, `totalCount` is the unfiltered one.
+                if viewModel.totalCount > 0, activeStateFilter == nil {
                     Text("Mostrando \(viewModel.products.count) de \(viewModel.totalCount) productos")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
             }
-        }
-        .listStyle(.insetGrouped)
-        // insetGrouped adds its own gap between Sections on top of row insets —
-        // that's what was creating the large empty band above the product
-        // cards. Compact it so the info block sits close to the list.
-        .listSectionSpacing(.compact)
-        // Cards: a gap between rows, so each product sits in its own rounded cell.
-        .listRowSpacing(layout == .cards ? DS.Spacing.m : nil)
+
+            if !listProducts.isEmpty { outsideSection }
     }
 
-    // MARK: - Start Screen
-    // No search, no chip: the chips with counts and the products opened recently on
-    // this phone (from the cache, so it works offline). No list request.
-
-    private var homeList: some View {
-        List {
-            chipsSection(showsLayout: false)
-
-            Section("Recientes") {
-                if viewModel.recents.isEmpty {
-                    Text("Busca o escanea un producto. Los que abras aparecerán aquí.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                } else {
-                    ForEach(viewModel.recents) { product in
-                        NavigationLink {
-                            productDetail(product)
-                        } label: {
-                            ProductRow(
-                                product: product,
-                                riskLevel: agingViewModel.productRiskLevels[product.id],
-                                showsMargin: authManager.canViewCosts
-                            )
-                        }
+    @ViewBuilder private var outsideSection: some View {
+        if let note = outsideNote {
+            Section {
+                Button { withAnimation { activeFilter = nil } } label: {
+                    HStack {
+                        Text(note).font(.subheadline)
+                        Spacer()
+                        Text("Ver").font(.subheadline.weight(.semibold))
+                        Image(systemName: "chevron.right").font(.caption.weight(.semibold))
                     }
+                    .foregroundStyle(Color.ds.ink)
+                    .frame(minHeight: DS.minTapSize)
                 }
             }
         }
+    }
+
+    /// Nothing matches the search or the filters (board `Productos`). Not the empty catalog (`emptyStateView`) nor a
+    /// list that didn't load.
+    private var noResultsCard: some View {
+        VStack(spacing: DS.Spacing.s) {
+            Text(NoResults.title(search: searchText))
+                .font(.headline)
+                .foregroundStyle(Color.ds.ink)
+            Text("Revisa la ortografía, busca por sustancia activa o escanea el código.")
+                .font(.subheadline)
+                .foregroundStyle(Color.ds.muted)
+            HStack(spacing: DS.Spacing.s) {
+                Button {
+                    // Everything, the search included, as on the board: back to the start screen.
+                    searchText = ""
+                    activeFilter = nil
+                    facets = FacetSelection()
+                } label: {
+                    noResultsButton("Quitar filtros", ink: Color.ds.ink, fill: Color.ds.paper)
+                }
+                if authManager.isOwner || authManager.isManager {
+                    Button {
+                        searchFocused = false
+                        sheet = .newProduct
+                    } label: {
+                        noResultsButton("Dar de alta", ink: Color.ds.card, fill: Color.ds.ink)
+                    }
+                }
+            }
+            .buttonStyle(.plain)
+            .padding(.top, DS.Spacing.xs)
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .padding(DS.Space.s5)
+        .dsCardBackground()
+    }
+
+    private func noResultsButton(_ title: String, ink: Color, fill: Color) -> some View {
+        Text(title)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(ink)
+            .padding(.horizontal, DS.Spacing.m)
+            .frame(minHeight: DS.minTapSize)
+            .background(fill, in: .rect(cornerRadius: DS.Radius.card))
+    }
+
+    // MARK: - Start Screen
+    // No search, no state: the products opened recently on this phone (from the cache, so it works
+    // offline), the categories to explore, and Ver todo. No list request.
+
+    @ViewBuilder private var homeSections: some View {
+            Section {
+                if viewModel.recents.isEmpty {
+                    Text("Busca o escanea un producto. Los que abras aparecerán aquí.")
+                        .font(.subheadline)
+                        .foregroundStyle(Color.ds.muted)
+                } else {
+                    ForEach(viewModel.recents) { product in
+                        Button { openQuick(product, in: viewModel.recents) } label: {
+                            boardRow(product)
+                        }
+                        .buttonStyle(.plain)
+                        .listRowInsets(EdgeInsets())
+                    }
+                }
+            } header: {
+                SectionHeader("Recientes")
+            }
+
+            categoriesSection
+            verTodoRow
+    }
+
+    private var isHome: Bool { listLoadKey.query == nil }
+
+    /// One List for the start screen and the results. Swapping two Lists tore down the scroll view and dropped the
+    /// keyboard on the first character, so the sections change inside a single List instead.
+    private var mainList: some View {
+        List {
+            headerSection
+            if isHome { homeSections } else { productsSections }
+        }
         .listStyle(.insetGrouped)
         .listSectionSpacing(.compact)
+        .scrollContentBackground(.hidden)
+        .background(Color.ds.paper)
+        // Vencidos narrows the server's expiring list on the phone, so it needs every page, not just the visible ones.
+        .task(id: viewModel.filteredProducts.count) {
+            if activeFilter == .expired, viewModel.hasMore { await viewModel.loadMoreProducts() }
+        }
         // Coming back from a product: it's now the most recent.
         .onAppear { viewModel.refreshRecents() }
+        .task(id: authManager.currentLocation?.id) {
+            await startFacets.load(locationId: authManager.currentLocation?.id, search: "", filter: nil, selection: FacetSelection())
+        }
+    }
+
+    // MARK: - Board header: search, filters, active pills
+
+    private var activeStateFilter: ProductFilter? {
+        activeFilter.flatMap { $0 == .all ? nil : $0 }
+    }
+
+    /// With a search and a state on: how many matches the state hides (the second count comes from `outside`).
+    private var outsideNote: String? {
+        guard let state = activeStateFilter, let without = outside.matchesWithoutChip else { return nil }
+        return OutsideChipNote.make(search: searchText, chipLabel: state.boardTitle,
+                                    matchesWithoutChip: without, matchesWithChip: listProducts.count)
+    }
+
+    private struct OutsideKey: Hashable { let search: String; let hasChip: Bool; let locationId: String?; let facets: FacetSelection }
+
+    private var activeFilterCount: Int {
+        (activeStateFilter == nil ? 0 : 1) + (facets.categoryId == nil ? 0 : 1) + (facets.supplierId == nil ? 0 : 1) + facets.attributes.count
+    }
+
+    private var headerSection: some View {
+        Section {
+            VStack(alignment: .leading, spacing: DS.Space.s5) {
+                ProductsSearchBar(text: $searchText, activeFilters: activeFilterCount, focus: $searchFocused) { showFilters = true }
+                if activeFilter != nil || !facets.isEmpty {
+                    activePills
+                }
+                if viewModel.counts.local > 0 {
+                    localSyncRow
+                }
+            }
+        }
+        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+        .listRowBackground(Color.clear)
+    }
+
+    private var activePills: some View {
+        FlowLayout(spacing: DS.Space.s3) {
+            if let state = activeStateFilter {
+                ActiveFilterPill(title: state.boardTitle) { activeFilter = nil }
+            } else if activeFilter == .all {
+                ActiveFilterPill(title: "Todo el catálogo", showsDot: false) { activeFilter = nil }
+            }
+            if let id = facets.categoryId {
+                ActiveFilterPill(title: startFacets.facets?.categories.first { $0.id == id }?.name ?? "Categoría",
+                                 showsDot: false) { facets = FacetSelection(supplierId: facets.supplierId) }
+            }
+            if facets.supplierId != nil {
+                ActiveFilterPill(title: "Proveedor", showsDot: false) { facets.supplierId = nil }
+            }
+            ForEach(facets.attributes, id: \.self) { attribute in
+                ActiveFilterPill(title: attribute.value, showsDot: false) {
+                    facets.toggleAttribute(key: attribute.key, value: attribute.value)
+                }
+            }
+        }
+    }
+
+    private var categoriesSection: some View {
+        Section {
+            if let categories = startFacets.facets?.categories, !categories.isEmpty {
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: DS.Space.s4), GridItem(.flexible())], spacing: DS.Space.s4) {
+                    ForEach(categories) { category in
+                        Button {
+                            facets.selectCategory(category.id)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(category.name).font(.headline.weight(.medium)).foregroundStyle(Color.ds.ink)
+                                Text("\(category.count) producto\(category.count == 1 ? "" : "s")")
+                                    .font(.subheadline).foregroundStyle(Color.ds.muted)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+                            .padding(.horizontal, DS.Space.s5)
+                            .dsCardBackground()
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .listRowInsets(EdgeInsets(top: DS.Space.s3, leading: 16, bottom: DS.Space.s3, trailing: 16))
+                .listRowBackground(Color.clear)
+            }
+        } header: {
+            if startFacets.facets?.categories.isEmpty == false { SectionHeader("Explorar por categoría") }
+        }
+    }
+
+    private var verTodoRow: some View {
+        Section {
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) { activeFilter = .all }
+            } label: {
+                let total = viewModel.counts.total
+                HStack(spacing: DS.Space.s3) {
+                    Text(total > 0 ? "Ver todo el catálogo · \(total.formatted())" : "Ver todo el catálogo")
+                    Image(systemName: "chevron.right").font(.caption.weight(.semibold))
+                }
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.ds.ink)
+                .frame(maxWidth: .infinity, minHeight: DS.minTapSize)
+            }
+            .listRowBackground(Color.clear)
+        }
+    }
+
+    /// A product as the board draws it. The headline and context lines show only once a state is chosen.
+    private func boardRow(_ product: Product) -> some View {
+        ProductBoardRow(
+            product: product,
+            canViewCosts: authManager.canViewCosts,
+            lines: rowLines(for: product),
+            showsStateLines: activeStateFilter != nil)
+    }
+
+    private func openQuick(_ product: Product, in list: [Product]) {
+        searchFocused = false // the keyboard would cover the sheet
+        quickList = list
+        quickDetent = .quickOpen
+        quickId = product.id
     }
 
     private func productDetail(_ product: Product) -> some View {
@@ -517,7 +786,7 @@ struct ProductsView: View {
     /// catalog (and the phone's cache) with the next sync.
     private func archivedRow(_ product: Product) -> some View {
         HStack {
-            ProductRow(product: product, showsMargin: authManager.canViewCosts)
+            boardRow(product)
             Button("Desarchivar") {
                 Task { await viewModel.unarchive(product) }
             }
@@ -528,21 +797,11 @@ struct ProductsView: View {
 
     // MARK: - Catalog Warm-Up Banner
 
-    /// Non-blocking background sync indicator. The scanner's level-2 server
-    /// exact search covers products not yet cached, so the user can keep
-    /// working normally while this runs.
-    private var syncBanner: some View {
-        HStack(spacing: 6) {
-            ProgressView()
-                .scaleEffect(0.7)
-            Text("Sincronizando catálogo... (\(viewModel.warmUpProgress) de \(viewModel.totalCount))")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-            Spacer()
-        }
-        .padding(.horizontal)
-        .padding(.vertical, DS.Spacing.s)
-        .background(.bar)
+    /// Non-blocking: scanning still finds uncached products through the server's exact search.
+    /// The download shows only after 1 s, so a quick one doesn't flash.
+    private var dockStatus: CatalogSyncStatus? {
+        let status = viewModel.syncStatus(isConnected: NetworkMonitor.shared.isConnected)
+        return status?.kind == .syncing && !showSyncBanner ? nil : status
     }
 
     // MARK: - Filter Chips
@@ -550,117 +809,16 @@ struct ProductsView: View {
     // the list body (each chip's badge count/color mirrors what a separate
     // attention banner used to spell out). Dashboard owns cross-tab alerting.
 
-    /// Chips, stats, the local-sync row and Ver todo share one Section —
-    /// insetGrouped List style adds its own gap *between* Sections, so
-    /// splitting these into separate Sections was stacking that gap.
-    private func chipsSection(showsLayout: Bool) -> some View {
-        Section {
-            VStack(alignment: .leading, spacing: 0) {
-                if showsLayout {
-                    Picker("Vista", selection: $layout) {
-                        ForEach(ProductsLayout.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    .padding(.bottom, DS.Spacing.m)
-                }
-
-                filterChips
-                    .padding(.bottom, DS.Spacing.s)
-
-                verTodoButton
-                    .padding(.bottom, DS.Spacing.xs)
-
-                if let summary = viewModel.syncSummary {
-                    statsRow(summary)
-                }
-
-                if viewModel.counts.local > 0 {
-                    localSyncRow
-                        .padding(.top, 6)
-                }
-            }
-        }
-        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
-        .listRowBackground(Color.clear)
-    }
-
-    /// Opens the full catalog (rare: shelf counts); tapping again goes back to the start screen.
-    private var verTodoButton: some View {
-        let showsAll = activeFilter == .all
-        let total = viewModel.counts.total
-        return Button {
-            withAnimation(.easeInOut(duration: 0.2)) {
-                activeFilter = showsAll ? nil : .all
-            }
-        } label: {
-            Label(showsAll ? "Ocultar lista completa" : (total > 0 ? "Ver todo (\(total))" : "Ver todo"),
-                  systemImage: showsAll ? "chevron.up" : "list.bullet")
-                .font(.subheadline)
-                .frame(minHeight: DS.minTapSize)
-        }
-        .buttonStyle(.borderless)
-    }
-
-    private var filterChips: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                ForEach(ProductFilter.chips(canViewCosts: authManager.canViewCosts,
-                                            showsPaused: viewModel.counts.paused != nil,
-                                            showsArchived: authManager.isOwner), id: \.self) { filter in
-                    filterChip(filter)
-                }
-            }
-            .padding(.vertical, DS.Spacing.xxs)
-        }
-    }
-
-    private func filterChip(_ filter: ProductFilter) -> some View {
-        let isActive = activeFilter == filter
-        let count = filterCount(for: filter)
-
-        return Button {
-            // Tapping the open chip again goes back to the start screen.
-            withAnimation(.easeInOut(duration: 0.2)) {
-                activeFilter = isActive ? nil : filter
-            }
-        } label: {
-            HStack(spacing: DS.Spacing.xs) {
-                Image(systemName: filter.icon)
-                Text(filter.rawValue)
-                    .fontWeight(.medium)
-
-                if filter.showsCount {
-                    Text(count.map(String.init) ?? "—")
-                        .fontWeight(.bold)
-                        .padding(.horizontal, DS.Spacing.xs)
-                        .padding(.vertical, 1)
-                        .background(
-                            isActive ? Color.white.opacity(0.3) : filter.tone.color.opacity(0.15),
-                            in: .rect(cornerRadius: DS.Radius.s)
-                        )
-                }
-            }
-            .font(.caption2)
-            .padding(.horizontal, 9)
-            .padding(.vertical, 5)
-            .background(isActive ? filter.tone.color : Color(.systemGray6), in: .capsule)
-            .foregroundStyle(isActive ? Color.white : Color.primary)
-            // Looks compact; still a full-size tap target.
-            .frame(minHeight: DS.minTapSize)
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-    }
-
     /// nil while the chip's ids or counts are loading or failed to load (shown as "—").
     private func filterCount(for filter: ProductFilter) -> Int? {
-        if filter != .atRisk && filter != .expiringSoon && !viewModel.countsKnown { return nil }
+        if filter != .atRisk && filter != .expiringSoon && filter != .expired && !viewModel.countsKnown { return nil }
         switch filter {
         case .all: return viewModel.totalCount
         case .lowStock: return viewModel.counts.lowStock
         case .outOfStock: return viewModel.counts.outOfStock
         case .inStock: return viewModel.counts.inStock
         case .atRisk, .expiringSoon: return riskSet(for: filter).count
+        case .expired: return riskSet(for: filter).count == nil ? nil : ExpiredProducts.ids(lots: expiringViewModel.lots).count
         case .lowMargin: return viewModel.counts.lowMargin
         case .paused: return viewModel.counts.paused
         case .archived: return nil
@@ -671,13 +829,6 @@ struct ProductsView: View {
     // Replaces the old 3-column summary card. Sits right below the filter
     // chips (not the footer) so it's visible without scrolling past the
     // whole product list.
-
-    private func statsRow(_ summary: String) -> some View {
-        Text(summary)
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
 
     // MARK: - Local Sync Row
     // Only appears when there's actually something unsynced to act on.
@@ -721,7 +872,7 @@ struct ProductsView: View {
         if let query = listLoadKey.query {
             await viewModel.loadProducts(query)
         } else if let locationId = listLoadKey.locationId {
-            await viewModel.loadHome(locationId: locationId)
+            await viewModel.loadHome(locationId: locationId, withCosts: authManager.canViewCosts)
         }
     }
     

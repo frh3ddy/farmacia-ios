@@ -32,6 +32,7 @@
 		37E697362F32AC3200F6CB5D /* ExpenseDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37E6972F2F32AC3200F6CB5D /* ExpenseDetailView.swift */; };
 		37E6973C2F32F2A400F6CB5D /* ProductDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37E697382F32F2A400F6CB5D /* ProductDetailView.swift */; };
 		37E6973D2F32F2A400F6CB5D /* ProductsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37E697392F32F2A400F6CB5D /* ProductsView.swift */; };
+		B748D5226B8001853AC49955 /* CatalogSyncDock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4390890C83B0D6C669E9B46D /* CatalogSyncDock.swift */; };
 		SC00000100000001 /* CameraController.swift in Sources */ = {isa = PBXBuildFile; fileRef = SC00000200000001 /* CameraController.swift */; };
 		SC00000100000002 /* BarcodeScannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = SC00000200000002 /* BarcodeScannerView.swift */; };
 		SC00000100000003 /* ScannerDebugView.swift in Sources */ = {isa = PBXBuildFile; fileRef = SC00000200000003 /* ScannerDebugView.swift */; };
@@ -43,7 +44,13 @@
 		37E697422F3408EF00F6CB5D /* Setup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37E697412F3408EF00F6CB5D /* Setup.swift */; };
 		60F1A074105F42A169FD4F72 /* ProductActivityModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE1BABB646D2A0D186E009DB /* ProductActivityModels.swift */; };
 		6251561FA87E93ECDA322277 /* ProductRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B554D9AF0B85104FDC78630 /* ProductRow.swift */; };
-		1CC8E0BA2B6C4966B77D1951 /* ProductCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C003E1536E46E7A7E549C6 /* ProductCard.swift */; };
+		97B4322BA491DDB4777735D7 /* ProductTagChips.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F0B3E26A326241AC675A0E9 /* ProductTagChips.swift */; };
+		C1127555D7D025F01D555959 /* OutsideChipModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73A23757D47A7D8C8777A2EB /* OutsideChipModel.swift */; };
+		F21B6ED587636E73A27B280B /* ProductQuickSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A62AB77665D9D144F1CEB893 /* ProductQuickSheet.swift */; };
+		583C96DD4B9EA54BBF46051D /* ProductFiltersSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 621BE99B1DBD75734A79AB20 /* ProductFiltersSheet.swift */; };
+		6F022332B7DE38148E8BF587 /* ProductsSearchBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 925F667C1A17198917A38720 /* ProductsSearchBar.swift */; };
+		7F2FD5CC1752487F4794C27C /* ProductFacetsModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 746D1B829B60A2D288578F80 /* ProductFacetsModel.swift */; };
+		6E1CFA449E6788E5B0BB8C9A /* ProductBoardRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9D076066E08A4A79F6F8F8F /* ProductBoardRow.swift */; };
 		9E25ADFE9081EC5831439365 /* ExpiringProductsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F15BF3D21F89E5EBF003160 /* ExpiringProductsViewModel.swift */; };
 		A72617238F43931DC3C57629 /* EditPriceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 551F6878C658EA6406F8A5A7 /* EditPriceView.swift */; };
 		E5D7A0010000000000000001 /* EditProductView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5D7A0010000000000000002 /* EditProductView.swift */; };
@@ -59,6 +66,8 @@
 		C0883B5F88AEF7BCE8E2C867 /* ProductDetailsCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = F170C85D3F3561FEF335AA86 /* ProductDetailsCard.swift */; };
 		79AC81C90B042E6CE13C6798 /* ProductRecentActivitySection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A9A19E514612078DB1D01CD /* ProductRecentActivitySection.swift */; };
 		FB22D13AAC6D4F181B00F0E0 /* ProductLotsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4116A55AEC45B1014E016A3 /* ProductLotsSection.swift */; };
+		571319F75A9D9FE5857A63C0 /* LotPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 766D49FA66151C80D75F6FCC /* LotPanel.swift */; };
+		ED4C14DD2516574A2931DA59 /* LotExpirySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 849FCA54EF21891B7B30B799 /* LotExpirySheet.swift */; };
 		CA681D9A64EA5951D4DC32AD /* ProductInventoryCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EC4012C8E1EB745167B0E40 /* ProductInventoryCard.swift */; };
 		C79FF061AB7FE60F28A9D47A /* ProductEconomicsBox.swift in Sources */ = {isa = PBXBuildFile; fileRef = F25F2CEF5F26C7B75E2CBD2B /* ProductEconomicsBox.swift */; };
 		A7C3E1F2B4D5469788990002 /* ProductSearchPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C3E1F2B4D5469788990001 /* ProductSearchPicker.swift */; };
@@ -191,6 +200,7 @@
 		DD00000200000005 /* CreateProductViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreateProductViewModel.swift; sourceTree = "<group>"; };
 		37E697382F32F2A400F6CB5D /* ProductDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductDetailView.swift; sourceTree = "<group>"; };
 		37E697392F32F2A400F6CB5D /* ProductsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductsView.swift; sourceTree = "<group>"; };
+		4390890C83B0D6C669E9B46D /* CatalogSyncDock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogSyncDock.swift; sourceTree = "<group>"; };
 		SC00000200000001 /* CameraController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraController.swift; sourceTree = "<group>"; };
 		SC00000200000002 /* BarcodeScannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarcodeScannerView.swift; sourceTree = "<group>"; };
 		SC00000200000003 /* ScannerDebugView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScannerDebugView.swift; sourceTree = "<group>"; };
@@ -198,7 +208,13 @@
 		37E6973F2F34065A00F6CB5D /* InitialSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InitialSetupView.swift; sourceTree = "<group>"; };
 		37E697412F3408EF00F6CB5D /* Setup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Setup.swift; sourceTree = "<group>"; };
 		3B554D9AF0B85104FDC78630 /* ProductRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductRow.swift; sourceTree = "<group>"; };
-		D0C003E1536E46E7A7E549C6 /* ProductCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductCard.swift; sourceTree = "<group>"; };
+		8F0B3E26A326241AC675A0E9 /* ProductTagChips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductTagChips.swift; sourceTree = "<group>"; };
+		73A23757D47A7D8C8777A2EB /* OutsideChipModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutsideChipModel.swift; sourceTree = "<group>"; };
+		A62AB77665D9D144F1CEB893 /* ProductQuickSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductQuickSheet.swift; sourceTree = "<group>"; };
+		621BE99B1DBD75734A79AB20 /* ProductFiltersSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductFiltersSheet.swift; sourceTree = "<group>"; };
+		925F667C1A17198917A38720 /* ProductsSearchBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductsSearchBar.swift; sourceTree = "<group>"; };
+		746D1B829B60A2D288578F80 /* ProductFacetsModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductFacetsModel.swift; sourceTree = "<group>"; };
+		C9D076066E08A4A79F6F8F8F /* ProductBoardRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductBoardRow.swift; sourceTree = "<group>"; };
 		551F6878C658EA6406F8A5A7 /* EditPriceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditPriceView.swift; sourceTree = "<group>"; };
 		E5D7A0010000000000000002 /* EditProductView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditProductView.swift; sourceTree = "<group>"; };
 		E5D7A0040000000000000002 /* EditBarcodesSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditBarcodesSection.swift; sourceTree = "<group>"; };
@@ -213,6 +229,8 @@
 		F170C85D3F3561FEF335AA86 /* ProductDetailsCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductDetailsCard.swift; sourceTree = "<group>"; };
 		3A9A19E514612078DB1D01CD /* ProductRecentActivitySection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductRecentActivitySection.swift; sourceTree = "<group>"; };
 		C4116A55AEC45B1014E016A3 /* ProductLotsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductLotsSection.swift; sourceTree = "<group>"; };
+		766D49FA66151C80D75F6FCC /* LotPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LotPanel.swift; sourceTree = "<group>"; };
+		849FCA54EF21891B7B30B799 /* LotExpirySheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LotExpirySheet.swift; sourceTree = "<group>"; };
 		0EC4012C8E1EB745167B0E40 /* ProductInventoryCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductInventoryCard.swift; sourceTree = "<group>"; };
 		F25F2CEF5F26C7B75E2CBD2B /* ProductEconomicsBox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductEconomicsBox.swift; sourceTree = "<group>"; };
 		A7C3E1F2B4D5469788990001 /* ProductSearchPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductSearchPicker.swift; sourceTree = "<group>"; };
@@ -398,17 +416,26 @@
 				F170C85D3F3561FEF335AA86 /* ProductDetailsCard.swift */,
 				3A9A19E514612078DB1D01CD /* ProductRecentActivitySection.swift */,
 				C4116A55AEC45B1014E016A3 /* ProductLotsSection.swift */,
+				766D49FA66151C80D75F6FCC /* LotPanel.swift */,
+				849FCA54EF21891B7B30B799 /* LotExpirySheet.swift */,
 				0EC4012C8E1EB745167B0E40 /* ProductInventoryCard.swift */,
 				F25F2CEF5F26C7B75E2CBD2B /* ProductEconomicsBox.swift */,
 				A7C3E1F2B4D5469788990001 /* ProductSearchPicker.swift */,
 				5B36C1CAC70495EFA1EEFDC2 /* CostSupplierViewModel.swift */,
 				37E697392F32F2A400F6CB5D /* ProductsView.swift */,
+				4390890C83B0D6C669E9B46D /* CatalogSyncDock.swift */,
 				SC00000200000001 /* CameraController.swift */,
 				SC00000200000002 /* BarcodeScannerView.swift */,
 				SC00000200000003 /* ScannerDebugView.swift */,
 				DD00000200000010 /* ScanFlowSheet.swift */,
 				3B554D9AF0B85104FDC78630 /* ProductRow.swift */,
-				D0C003E1536E46E7A7E549C6 /* ProductCard.swift */,
+				8F0B3E26A326241AC675A0E9 /* ProductTagChips.swift */,
+				73A23757D47A7D8C8777A2EB /* OutsideChipModel.swift */,
+				A62AB77665D9D144F1CEB893 /* ProductQuickSheet.swift */,
+				621BE99B1DBD75734A79AB20 /* ProductFiltersSheet.swift */,
+				925F667C1A17198917A38720 /* ProductsSearchBar.swift */,
+				746D1B829B60A2D288578F80 /* ProductFacetsModel.swift */,
+				C9D076066E08A4A79F6F8F8F /* ProductBoardRow.swift */,
 				67DB948B9C5055D67639955A /* ProductsViewModel.swift */,
 				2F07F452947561CD91FFF44E /* ProductsAgingViewModel.swift */,
 				0F15BF3D21F89E5EBF003160 /* ExpiringProductsViewModel.swift */,
@@ -836,17 +863,26 @@
 				C0883B5F88AEF7BCE8E2C867 /* ProductDetailsCard.swift in Sources */,
 				79AC81C90B042E6CE13C6798 /* ProductRecentActivitySection.swift in Sources */,
 				FB22D13AAC6D4F181B00F0E0 /* ProductLotsSection.swift in Sources */,
+				571319F75A9D9FE5857A63C0 /* LotPanel.swift in Sources */,
+				ED4C14DD2516574A2931DA59 /* LotExpirySheet.swift in Sources */,
 				CA681D9A64EA5951D4DC32AD /* ProductInventoryCard.swift in Sources */,
 				C79FF061AB7FE60F28A9D47A /* ProductEconomicsBox.swift in Sources */,
 				A7C3E1F2B4D5469788990002 /* ProductSearchPicker.swift in Sources */,
 				D419F61DEDDF944288D2F152 /* CostSupplierViewModel.swift in Sources */,
 				37E6973D2F32F2A400F6CB5D /* ProductsView.swift in Sources */,
+				B748D5226B8001853AC49955 /* CatalogSyncDock.swift in Sources */,
 				SC00000100000001 /* CameraController.swift in Sources */,
 				SC00000100000002 /* BarcodeScannerView.swift in Sources */,
 				SC00000100000003 /* ScannerDebugView.swift in Sources */,
 				DD00000100000010 /* ScanFlowSheet.swift in Sources */,
 				6251561FA87E93ECDA322277 /* ProductRow.swift in Sources */,
-				1CC8E0BA2B6C4966B77D1951 /* ProductCard.swift in Sources */,
+				97B4322BA491DDB4777735D7 /* ProductTagChips.swift in Sources */,
+				C1127555D7D025F01D555959 /* OutsideChipModel.swift in Sources */,
+				F21B6ED587636E73A27B280B /* ProductQuickSheet.swift in Sources */,
+				583C96DD4B9EA54BBF46051D /* ProductFiltersSheet.swift in Sources */,
+				6F022332B7DE38148E8BF587 /* ProductsSearchBar.swift in Sources */,
+				7F2FD5CC1752487F4794C27C /* ProductFacetsModel.swift in Sources */,
+				6E1CFA449E6788E5B0BB8C9A /* ProductBoardRow.swift in Sources */,
 				ED472745D3529AF20E11A7A3 /* ProductsViewModel.swift in Sources */,
 				F54D97249C9261EDD5DE1FF9 /* ProductsAgingViewModel.swift in Sources */,
 				9E25ADFE9081EC5831439365 /* ExpiringProductsViewModel.swift in Sources */,

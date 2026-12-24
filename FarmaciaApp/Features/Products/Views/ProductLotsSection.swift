@@ -7,12 +7,15 @@ import FarmaciaKit
 struct ProductLotsSection: View {
     let batches: [BatchValuation]
     let isLoading: Bool
-    let productAging: ProductAgingAnalysis?
-    let cashAtRisk: Double
-    let stockHere: Int
     let onSelectBatch: (String) -> Void
+    let onEditExpiry: (BatchValuation) -> Void
+    var onCorrectCost: (() -> Void)?
+    /// Merma is taken FIFO, so it's offered only on the lot that leaves next.
+    var onShrinkage: ((BatchValuation) -> Void)?
 
     @State private var showAllBatches = false
+    /// The lot the user tapped open; every lot starts collapsed.
+    @State private var openedLot: String?
 
     var body: some View {
         fifoBatchSection
@@ -21,67 +24,53 @@ struct ProductLotsSection: View {
     private var fifoBatchSection: some View {
         let batches = batches
         return VStack(alignment: .leading, spacing: DS.Spacing.m) {
-            HStack {
-                Label("Lotes (FIFO)", systemImage: "square.stack.3d.up")
-                    .font(.headline)
-
-                Spacer()
-
+            CardHeader(title: "Lotes · FIFO") {
                 if isLoading {
                     ProgressView()
                         .controlSize(.small)
                 } else if !batches.isEmpty {
                     Text("\(batches.count) lote\(batches.count == 1 ? "" : "s")")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.ds.muted)
                 }
             }
 
             if batches.isEmpty && !isLoading {
                 Text("Sin lotes de inventario")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.ds.muted)
             } else if !batches.isEmpty {
                 // One chip, neutral unless something needs attention; shelf age in words.
-                let alert = ProductAlert.worst(
-                    lots: LotSummary(lots: batches),
-                    stockHere: stockHere,
-                    risk: productAging?.riskLevel
-                )
-                HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.s) {
-                    ToneBadge(alert.label, tone: alert.tone, systemImage: alert.systemImage)
-                    if let sentence = AgingSentence.text(lots: batches) {
-                        Text(sentence)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
+                if let sentence = AgingSentence.text(lots: batches) {
+                    Text(sentence)
+                        .font(.subheadline)
+                        .foregroundStyle(Color.ds.muted)
                 }
 
-                if let aging = productAging, !aging.bucketDistribution.isEmpty {
-                    agingBar(aging)
-                }
-
-                // Cash at risk callout (if any >90d inventory)
-                let atRiskCash = cashAtRisk
-                if atRiskCash > 0 {
-                    StatusLabel("\(ReportFormat.currency(atRiskCash)) con más de 90 días", tone: .critical)
-                        .font(.caption)
-                        .fontWeight(.medium)
-                }
-
-                // Lots in the order FIFO sells them (first 3 = next to sell, expand for all)
                 let sortedBatches = BatchValuation.fifoOrder(batches)
                 let nextOutId = BatchValuation.nextOut(batches)?.id
                 if case .list(let shown, let hasMore) = ListPreview(count: sortedBatches.count, limit: 3) {
                     let batchesToShow = showAllBatches ? sortedBatches : Array(sortedBatches.prefix(shown))
                     ForEach(batchesToShow) { batch in
                         Divider()
+                        let isOpen = openedLot == batch.id
                         Button {
-                            onSelectBatch(batch.batchId)
+                            openedLot = isOpen ? nil : batch.id
                         } label: {
-                            batchRow(batch, isNextOut: batch.id == nextOutId)
+                            batchRow(batch, isNextOut: batch.id == nextOutId, isOpen: isOpen,
+                                         delta: costDelta(of: batch, in: sortedBatches))
                         }
                         .buttonStyle(.plain)
+
+                        if isOpen {
+                            LotPanel(
+                                batch: batch,
+                                onEditExpiry: { onEditExpiry(batch) },
+                                onCorrectCost: batch.source == "PURCHASE" ? onCorrectCost : nil,
+                                onShrinkage: batch.id == nextOutId ? onShrinkage.map { action in { action(batch) } } : nil,
+                                onDetail: { onSelectBatch(batch.batchId) }
+                            )
+                        }
                     }
 
                     if hasMore {
@@ -95,6 +84,8 @@ struct ProductLotsSection: View {
                                 Image(systemName: showAllBatches ? "chevron.up" : "chevron.down")
                                     .font(.caption)
                             }
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Color.ds.ink)
                             .frame(minHeight: DS.minTapSize)
                             .contentShape(.rect)
                         }
@@ -107,159 +98,82 @@ struct ProductLotsSection: View {
     }
 
     /// The aging service's buckets as a bar, with text labels so it isn't color alone.
-    private func agingBar(_ aging: ProductAgingAnalysis) -> some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-            SegmentedBar(fractions: aging.bucketDistribution.map { $0.percentageOfTotal / 100 },
-                         spacing: 1, minimum: 2) {
-                ForEach(aging.bucketDistribution) { bucket in
-                    Rectangle()
-                        .fill(BatchAge.tone(days: bucket.bucket.min).color)
-                }
-            }
-            .frame(height: 6)
-            .clipShape(.rect(cornerRadius: 3))
-            .accessibilityHidden(true)
-
-            HStack(spacing: DS.Spacing.s) {
-                ForEach(aging.bucketDistribution) { bucket in
-                    HStack(spacing: 3) {
-                        Text("\(bucket.unitCount)")
-                            .fontWeight(.bold)
-                            .foregroundStyle(.primary)
-                        Text(bucket.bucket.label)
-                    }
-                }
-                Spacer()
-            }
-            .font(.caption2)
-            .monospacedDigit()
-            .foregroundStyle(.secondary)
-        }
-    }
-
-    /// "2 uds × $98.00 · Sale siguiente … $196.00 valor del lote", received line, metadata, expiry row.
-    private func batchRow(_ batch: BatchValuation, isNextOut: Bool) -> some View {
+    private func batchRow(_ batch: BatchValuation, isNextOut: Bool, isOpen: Bool,
+                          delta: LotCostDelta?) -> some View {
         VStack(alignment: .leading, spacing: DS.Spacing.xs) {
             HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xs) {
-                Text("\(batch.quantity) uds × \(ReportFormat.currency(batch.unitCost))")
-                    .font(.subheadline)
-                    .fontWeight(.medium)
-                    .monospacedDigit()
+                Text("\(batch.quantity) \(batch.quantity == 1 ? "ud" : "uds") × \(ReportFormat.currency(batch.unitCost))")
+                    .font(.subheadline.weight(.medium))
+                    .monospaced()
+                if let delta {
+                    Text(delta.text)
+                        .font(.caption.weight(.medium))
+                        .monospaced()
+                        .foregroundStyle(delta.tone.color)
+                }
                 if isNextOut {
-                    ToneBadge("Sale siguiente", tone: .info)
+                    Text("SALE SIGUIENTE")
+                        .font(.caption2.bold())
+                        .padding(.horizontal, DS.Spacing.s)
+                        .padding(.vertical, DS.Spacing.xxs)
+                        .background(Color.ds.paper, in: .rect(cornerRadius: DS.Radius.m))
                 }
                 Spacer(minLength: DS.Spacing.s)
-                VStack(alignment: .trailing, spacing: 0) {
-                    Text(ReportFormat.currency(batch.value))
-                        .font(.subheadline)
-                        .fontWeight(.semibold)
-                        .monospacedDigit()
-                    Text("valor del lote")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                }
+                Text(ReportFormat.currency(batch.value))
+                    .font(.subheadline.weight(.semibold))
+                    .monospaced()
+                Image(systemName: isOpen ? "chevron.up" : "chevron.down")
+                    .font(.caption)
+                    .foregroundStyle(Color.ds.muted)
             }
 
-            Text(receivedLine(batch))
-                .font(.caption)
-                .foregroundStyle(.secondary)
-
-            let pills = batchMetadataPills(batch)
-            if !pills.isEmpty {
-                ScrollView(.horizontal) {
-                    HStack(spacing: DS.Spacing.xs) {
-                        ForEach(pills, id: \.label) { pill in
-                            ToneBadge(pill.label, color: pill.color, systemImage: pill.icon)
-                        }
-                    }
-                }
-                .scrollIndicators(.hidden)
+            HStack(alignment: .firstTextBaseline) {
+                Text(receivedLine(batch))
+                Spacer(minLength: DS.Spacing.s)
+                Text("valor del lote")
             }
+            .font(.caption)
+            .foregroundStyle(Color.ds.muted)
 
-            expiryRow(batch)
+            expiryLine(batch)
         }
         .padding(.vertical, DS.Spacing.xxs)
         .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(isOpen ? "Contraer" : "Mostrar movimientos y acciones")
     }
 
-    /// "Recibido 1 nov · saldo inicial · hace 2 días".
+    /// Against the lot that leaves just before this one.
+    private func costDelta(of batch: BatchValuation, in ordered: [BatchValuation]) -> LotCostDelta? {
+        guard let index = ordered.firstIndex(where: { $0.id == batch.id }), index > 0 else { return nil }
+        return LotCostDelta.between(previous: ordered[index - 1].unitCost, cost: batch.unitCost)
+    }
+
     private func receivedLine(_ batch: BatchValuation) -> String {
-        var parts = ["Recibido \(DisplayDate.shortDay(batch.receivedAt))"]
-        if batch.source != nil {
-            parts.append(batch.sourceLabel.lowercased())
-        }
-        parts.append(batch.age == 1 ? "hace 1 día" : "hace \(batch.age) días")
-        return parts.joined(separator: " · ")
+        [
+            "Recibido \(DisplayDate.shortDay(batch.receivedAt))",
+            batch.source == nil ? nil : batch.sourceLabel.lowercased(),
+            batch.supplierName,
+            batch.batchNumber.map { "lote \($0)" },
+            batch.invoiceNumber.map { "factura \($0)" },
+        ]
+        .compactMap { $0 }
+        .filter { !$0.isEmpty && $0 != "lote " && $0 != "factura " }
+        .joined(separator: " · ")
     }
 
-    /// The caducidad is the field that matters most for a medicine: always a row, tinted by `Expiry.tone`.
     @ViewBuilder
-    private func expiryRow(_ batch: BatchValuation) -> some View {
+    private func expiryLine(_ batch: BatchValuation) -> some View {
         if let expiry = batch.expiryDate {
             let days = Expiry.daysUntil(expiry)
             let tone = Expiry.tone(daysUntil: days)
-            let text = days < 0
-                ? "\(Expiry.display(expiry)) · \(Expiry.countdown(daysUntil: days))"
-                : "Vence \(Expiry.display(expiry)) · \(Expiry.countdown(daysUntil: days))"
-            Label(text, systemImage: tone.systemImage)
-                .font(.caption)
-                .fontWeight(.medium)
-                .foregroundStyle(tone == .neutral ? .primary : tone.color)
-                .padding(.horizontal, DS.Spacing.s)
-                .padding(.vertical, DS.Spacing.xs)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background((tone == .neutral ? Color(.systemGray5) : tone.color.opacity(0.12)), in: .rect(cornerRadius: DS.Radius.m))
+            Text("\(days < 0 ? "Caducó" : "Caduca") \(Expiry.display(expiry)) · \(Expiry.countdown(daysUntil: days))")
+                .font(.caption.weight(.medium))
+                .foregroundStyle(tone == .neutral ? Color.ds.ink : tone.color)
         } else {
-            Label("Sin caducidad registrada", systemImage: "calendar")
+            Text("Sin caducidad")
                 .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    private struct BatchPill: Hashable {
-        let icon: String
-        let label: String
-        let color: Color
-    }
-
-    /// Lot number, supplier, invoice. The expiry has its own row.
-    private func batchMetadataPills(_ batch: BatchValuation) -> [BatchPill] {
-        var pills: [BatchPill] = []
-
-        if let lot = batch.batchNumber, !lot.isEmpty {
-            pills.append(BatchPill(icon: "number", label: lot, color: .purple))
-        }
-
-        if let supplier = batch.supplierName, !supplier.isEmpty {
-            pills.append(BatchPill(icon: "building.2", label: supplier, color: .blue))
-        }
-
-        if let invoice = batch.invoiceNumber, !invoice.isEmpty {
-            pills.append(BatchPill(icon: "doc.text", label: invoice, color: .gray))
-        }
-
-        return pills
-    }
-}
-
-/// The aging bar's segments, sized by `BarSegments`: every bucket with units visible,
-/// the whole bar exactly the available width.
-private struct SegmentedBar: Layout {
-    let fractions: [Double]
-    let spacing: CGFloat
-    let minimum: CGFloat
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        CGSize(width: proposal.width ?? 0, height: proposal.height ?? 0)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let widths = BarSegments.widths(fractions: fractions, total: bounds.width, spacing: spacing, minimum: minimum)
-        var x = bounds.minX
-        for (subview, width) in zip(subviews, widths) {
-            // Empty buckets are placed at zero width: an unplaced subview would be centered.
-            subview.place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(width: width, height: bounds.height))
-            if width > 0 { x += width + spacing }
+                .foregroundStyle(Color.ds.muted)
         }
     }
 }

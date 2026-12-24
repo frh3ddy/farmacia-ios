@@ -12,21 +12,35 @@ struct ProductDetailsCard: View {
 
     private var detailsCard: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.s) {
-            Text("Detalles")
-                .font(.headline)
+            CardHeader(title: "Detalles") { EmptyView() }
 
             // The Square description only when it says something the name doesn't.
             if let description = product.squareDescription, !description.isEmpty,
                description != product.displayName {
                 detailRow(title: "Descripción", value: description)
+                Divider()
             }
 
             if let category = product.category {
                 detailRow(title: "Categoría", value: category.name)
+                Divider()
+            }
+
+            if product.rowTags != nil {
+                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                    Text("Nombre en ticket y Square")
+                        .font(.subheadline)
+                        .foregroundStyle(Color.ds.muted)
+                    Text(product.displayName)
+                        .font(.subheadline)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Divider()
             }
 
             if let createdAt = product.createdAt {
                 detailRow(title: "Creado", value: DisplayDate.day(createdAt))
+                Divider()
             }
 
             squareSyncLine
@@ -36,9 +50,12 @@ struct ProductDetailsCard: View {
     }
 
     private func detailRow(title: String, value: String) -> some View {
-        LabeledContent(title) {
+        LabeledContent {
             Text(value)
                 .multilineTextAlignment(.trailing)
+        } label: {
+            Text(title)
+                .foregroundStyle(Color.ds.muted)
         }
         .font(.subheadline)
     }
@@ -48,15 +65,19 @@ struct ProductDetailsCard: View {
         let synced = product.hasSquareSync == true
         let tone: Tone = synced ? .positive : .caution
         let detail = synced
-            ? product.squareDataSyncedAt.map { "sincronizado \(DisplayDate.relative($0))" } ?? "sincronizado"
-            : "solo local, no visible en Square"
-        return HStack(spacing: DS.Spacing.xs) {
-            Image(systemName: synced ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                .foregroundStyle(tone.color)
-            Text("Square POS")
-                .fontWeight(.medium)
-            Text(detail)
-                .foregroundStyle(.secondary)
+            ? product.squareDataSyncedAt.map { "Sincronizado · \(DisplayDate.relative($0))" } ?? "Sincronizado"
+            : "Solo local, no visible"
+        return LabeledContent {
+            HStack(spacing: DS.Spacing.xs) {
+                Image(systemName: synced ? "circle.fill" : "exclamationmark.triangle.fill")
+                    .font(.caption2)
+                    .foregroundStyle(tone.color)
+                Text(detail)
+                    .foregroundStyle(Color.ds.ink)
+            }
+        } label: {
+            Text("Square")
+                .foregroundStyle(Color.ds.muted)
         }
         .font(.subheadline)
         .accessibilityElement(children: .combine)

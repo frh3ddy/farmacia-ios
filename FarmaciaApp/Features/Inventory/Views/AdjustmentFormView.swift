@@ -7,7 +7,8 @@ import FarmaciaKit
 // .formKeyboard, Guardar → spinner while saving.
 
 struct AdjustmentFormView: View {
-    let adjustmentType: AdjustmentType
+    /// Where the sheet opens; "¿Qué pasó?" and "Motivo" change it.
+    @State var adjustmentType: AdjustmentType
     @ObservedObject var viewModel: InventoryViewModel
 
     /// The product being adjusted (from its detail screen, or the scanner's Contar).
@@ -20,6 +21,13 @@ struct AdjustmentFormView: View {
     var onClose: (() -> Void)? = nil
     /// A reminder shown under the product (the scanner's "Ya contaste…").
     var note: String? = nil
+    /// Units in lots already past their date, when the caller has the lots: the "Vencidas · N" chip.
+    var expiredUnits: Int? = nil
+    /// false for a product sold only in another store: no "Agregar" here.
+    var canAddStock = true
+
+    private var mode: AdjustMode { AdjustMode(adjustmentType) }
+    private var isCount: Bool { mode == .contar }
 
     private func close() {
         if let onClose { onClose() } else { dismiss() }
@@ -28,7 +36,7 @@ struct AdjustmentFormView: View {
     /// A count that agrees with the stock: Guardar becomes "Sin cambios" and just closes,
     /// except in a Conteo inicial, where saving it marks the product counted.
     private var countMatches: Bool {
-        adjustmentType.isVariable && CountCorrection.matches(counted: newCount, current: liveStock)
+        isCount && CountCorrection.matches(counted: newCount, current: liveStock)
     }
 
     /// The store's open Conteo inicial. While there is one, a count goes to it
@@ -77,14 +85,14 @@ struct AdjustmentFormView: View {
     @State private var costRequired = false
     @State private var reason = ""
     @State private var notes = ""
-    private enum Field: Hashable { case quantity, newCount, unitCost, reason, notes, lotQuantity(UUID) }
+    private enum Field: Hashable { case quantity, newCount, unitCost, notes, lotQuantity(UUID) }
     @FocusState private var focusedField: Field?
 
     /// Top to bottom, skipping rows that aren't shown.
     private var focusOrder: FocusOrder<Field> {
-        FocusOrder([adjustmentType.isVariable ? .newCount : .quantity]
+        FocusOrder([isCount ? .newCount : .quantity]
             + (asksForCost ? [.unitCost] : [])
-            + [.reason, .notes])
+            + [.notes])
     }
     /// One per adjustment being entered: a retry (or the offline queue's replay) reuses it.
     @State private var clientRequestId = UUID().uuidString
@@ -100,8 +108,8 @@ struct AdjustmentFormView: View {
 
     private var asksForCost: Bool {
         AdjustmentCost.asksForCost(
-            isNegative: adjustmentType.isNegative,
-            isVariable: adjustmentType.isVariable,
+            isNegative: mode == .sacar,
+            isVariable: isCount,
             countChange: countChange,
             costRequired: costRequired
         )
@@ -112,160 +120,49 @@ struct AdjustmentFormView: View {
     /// when it has loaded, else the product's last known stock — so a removal
     /// past it only warns. The API checks against its own stock.
     private var stockImpact: StockImpact? {
-        if adjustmentType.isVariable {
-            return StockImpact(before: liveStock, change: countChange)
-        }
-        guard let quantity else { return nil }
-        let change = adjustmentType.isNegative ? -abs(quantity) : abs(quantity)
-        return StockImpact(before: currentStock, change: change)
+        if isCount { return StockImpact(before: liveStock, change: countChange) }
+        guard let quantity, quantity > 0 else { return nil }
+        return StockImpact(before: currentStock, change: mode == .sacar ? -quantity : quantity)
     }
 
-    private var isValid: Bool {
-        if adjustmentType.isVariable {
-            return network.isConnected
-                && CountSave.canSave(change: countChange, matches: countMatches, inOpeningCount: session != nil)
-                && !lotsBlock
-                && notesProblem == nil
+    private var submit: AdjustSheet.Submit {
+        guard isCount else {
+            return AdjustSheet.submit(adjustmentType, quantity: quantity ?? 0, stock: currentStock, note: notes)
         }
-        return (quantity ?? 0) != 0
+        if countSave == .closeWithoutSaving { return .ready("Sin cambios") }
+        guard let change = countChange else { return .blocked("Indica la cantidad") }
+        let ready = network.isConnected
+            && CountSave.canSave(change: countChange, matches: countMatches, inOpeningCount: session != nil)
+            && !lotsBlock
+            && notesProblem == nil
+        let title = "Guardar conteo · \(change > 0 ? "+" : change < 0 ? "−" : "±")\(abs(change))"
+        return ready ? .ready(title) : .blocked(title)
     }
 
-    /// This store's stock: the live fetch when it's in, else the cached product's.
     private var currentStock: Int? { liveStock ?? product.totalInventory }
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    ProductSummaryRow(product: product, stock: adjustmentType.isVariable ? nil : currentStock)
-                } footer: {
-                    VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-                        if let note {
-                            Label(note, systemImage: "info.circle")
-                        }
-                        if let countedEntry {
-                            Label(countedEntry.note(), systemImage: "checkmark.circle")
-                            if let remarks = countedEntry.remarks {
-                                Text(remarks)
-                            }
-                        }
-                    }
+            ScrollView {
+                VStack(alignment: .leading, spacing: DS.Space.s3) {
+                    productCard
+                    CapLabel("¿Qué pasó?")
+                    modePicker
+                    if !mode.reasons.isEmpty { reasonCard }
+                    CapLabel(quantityTitle)
+                    quantityCard
+                    if isCount && lotsAvailable { lotsSection }
+                    if asksForCost { costCard }
+                    noteCard
                 }
-
-                Section {
-                    if adjustmentType.isVariable {
-                        LabeledContent("Cantidad actual") {
-                            if let liveStock {
-                                Text("\(liveStock)")
-                            } else if !network.isConnected {
-                                Text("Requiere conexión")
-                                    .foregroundStyle(Tone.caution.color)
-                            } else if liveStockFailed {
-                                Button("Reintentar") {
-                                    reloadID += 1
-                                }
-                            } else {
-                                ProgressView()
-                            }
-                        }
-
-                        if adjustmentType == .countCorrection {
-                            // The receiving form's hero stepper: counting is mostly ± from the shelf.
-                            // Only the counter's changes split the count over the lots; the stock loading
-                            // and "Sin cambios" set `newCount` directly, so pre-filled lots stay as they are.
-                            QuantityStepper(value: Binding { newCount } set: {
-                                lotSplit.countChanged(from: newCount, to: $0)
-                                newCount = $0
-                            }, unit: "unidades", focus: $focusedField, field: .newCount)
-                            if let stock = CountSave.quickMatch(liveStock: liveStock, inOpeningCount: session != nil) {
-                                Button {
-                                    saveUnchanged(stock)
-                                } label: {
-                                    Label("Sin cambios: hay \(stock)", systemImage: "checkmark.circle")
-                                        .frame(maxWidth: .infinity)
-                                }
-                                .buttonStyle(.bordered)
-                                .disabled(viewModel.isSubmitting || !network.isConnected
-                                          || countLots.quickMatchBlocker(stock: stock) != nil || notesProblem != nil)
-                            }
-                        } else {
-                            AmountField(
-                                "Nueva cantidad",
-                                unit: "UDS",
-                                value: $newCount,
-                                focus: $focusedField,
-                                field: .newCount
-                            )
-                        }
-                    } else {
-                        AmountField(
-                            "Cantidad",
-                            unit: "UDS",
-                            value: $quantity,
-                            focus: $focusedField,
-                            field: .quantity
-                        )
-                    }
-                } footer: {
-                    if session != nil {
-                        Label("Conteo inicial: corrige existencias de la migración, no cuenta como merma.", systemImage: "checklist")
-                    }
-                    if let impact = stockImpact {
-                        VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-                            StatusLabel(
-                                [authManager.currentLocation?.name, impact.summary]
-                                    .compactMap { $0 }.joined(separator: " · "),
-                                tone: impact.tone,
-                                systemImage: impact.change > 0 ? "arrow.up.circle.fill" : "arrow.down.circle.fill"
-                            )
-                            .monospacedDigit()
-                            if impact.exceedsStock {
-                                StatusLabel("Es más de lo que hay en existencia.", tone: .caution)
-                            }
-                        }
-                    }
-                }
-
-                if lotsAvailable {
-                    lotsSection
-                }
-
-                if asksForCost {
-                    Section {
-                        AmountField(
-                            "Costo unitario",
-                            unit: "MXN",
-                            value: $unitCost,
-                            focus: $focusedField,
-                            field: .unitCost
-                        )
-                    } footer: {
-                        Text("Este producto no tiene un costo anterior registrado.")
-                    }
-                }
-
-                Section {
-                    LabeledContent("Razón") {
-                        TextField("Razón", text: $reason, prompt: Text("Opcional"))
-                            .multilineTextAlignment(.trailing)
-                            .formField(.reason, focus: $focusedField)
-                    }
-                    // Row-level id: .formKeyboard scrolls to it (see .fieldError).
-                    .id(Field.reason)
-                    TextField("Notas", text: $notes, axis: .vertical)
-                        .lineLimit(1...4)
-                        .formField(.notes, focus: $focusedField)
-                } footer: {
-                    if let notesProblem {
-                        StatusLabel(notesProblem, tone: .caution)
-                    }
-                }
+                .padding(DS.Space.gutterDetail)
             }
-            // No edits while a save is in flight.
+            .background(Color.ds.paper)
             .disabled(viewModel.isSubmitting)
-            .storeStrip()
-            .navigationTitle(session != nil ? AdjustmentType.openingCount.displayName : adjustmentType.displayName)
+            .safeAreaInset(edge: .bottom, spacing: 0) { submitBar }
+            .navigationTitle(session != nil ? AdjustmentType.openingCount.displayName : "Ajustar inventario")
             .navigationBarTitleDisplayMode(.inline)
+            .presentationDragIndicator(.visible)
             .formKeyboard(focus: $focusedField, order: focusOrder)
             .interactiveDismissDisabled(viewModel.isSubmitting)
             .toolbar {
@@ -275,30 +172,7 @@ struct AdjustmentFormView: View {
                     }
                     .disabled(viewModel.isSubmitting)
                 }
-
-                ToolbarItem(placement: .confirmationAction) {
-                    // While saving, the button becomes a spinner in its place.
-                    if viewModel.isSubmitting {
-                        ProgressView()
-                            .accessibilityLabel("Guardando")
-                    } else if countSave == .closeWithoutSaving, let newCount {
-                        Button("Sin cambios") {
-                            onCounted?(liveStock, newCount)
-                            close()
-                        }
-                    } else {
-                        Button("Guardar") {
-                            // Set before the Task runs, so a second tap can't slip in first
-                            guard !viewModel.isSubmitting else { return }
-                            viewModel.isSubmitting = true
-                            Task { await saveAdjustment() }
-                        }
-                        .disabled(!isValid)
-                    }
-                }
             }
-            // At the form's level, not on the lots section: presented from a Form cell it closed
-            // right away and took the sheet with it (see ReceiveInventoryFormView).
             .fullScreenCover(isPresented: $showLotScanner) {
                 LotScannerView { scan in
                     guard let id = scanningLotId, let index = lots.firstIndex(where: { $0.id == id }) else { return }
@@ -311,10 +185,253 @@ struct AdjustmentFormView: View {
                 Text(viewModel.saveError ?? "")
             }
             // Reloads when the location changes or the connection comes back
-            .task(id: [authManager.currentLocation?.id, String(network.isConnected), String(reloadID)]) {
+            .task(id: [authManager.currentLocation?.id, String(network.isConnected), String(reloadID), String(isCount)]) {
                 await loadLiveStock()
             }
         }
+    }
+
+    private var productCard: some View {
+        VStack(alignment: .leading, spacing: DS.Space.s3) {
+            ProductSummaryRow(product: product, stock: nil)
+            countNotes
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+    }
+
+    /// Who counted it and why the sheet is here; only shown when there is something to say.
+    @ViewBuilder private var countNotes: some View {
+        Group {
+            if let note {
+                Label(note, systemImage: "info.circle")
+            }
+            if let countedEntry, isCount {
+                Label(countedEntry.note(), systemImage: "checkmark.circle")
+                if let remarks = countedEntry.remarks { Text(remarks) }
+            }
+        }
+        .font(.footnote)
+        .foregroundStyle(Color.ds.muted)
+    }
+
+    private var modePicker: some View {
+        HStack(spacing: DS.Space.s1) {
+            ForEach(AdjustMode.allCases.filter { canAddStock || $0 != .agregar }, id: \.self) { item in
+                Button { select(item.defaultType) } label: {
+                    VStack(spacing: 2) {
+                        Text(item.title).font(.subheadline.weight(.semibold))
+                        Text(item.subtitle).font(.caption).foregroundStyle(Color.ds.muted)
+                    }
+                    .foregroundStyle(item == mode ? Color.ds.ink : Color.ds.muted)
+                    .frame(maxWidth: .infinity, minHeight: DS.minTapSize)
+                    .padding(.vertical, DS.Space.s1)
+                    .background(item == mode ? Color.ds.card : .clear, in: .rect(cornerRadius: DS.Radius.card))
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(item == mode ? .isSelected : [])
+            }
+        }
+        .padding(DS.Space.s1)
+        .background(Color.ds.line.opacity(0.6), in: .rect(cornerRadius: DS.Radius.card))
+    }
+
+    private var reasonCard: some View {
+        VStack(alignment: .leading, spacing: DS.Space.s3) {
+            CapLabel("Motivo")
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: mode == .sacar ? 4 : 2)) {
+                ForEach(mode.reasons) { reason in
+                    let isOn = reason == adjustmentType
+                    Button { select(reason) } label: {
+                        chip(AdjustSheet.label(reason), isOn: isOn)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(isOn ? .isSelected : [])
+                }
+            }
+            Text(AdjustSheet.hint(adjustmentType))
+                .font(.footnote)
+                .foregroundStyle(Color.ds.muted)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+    }
+
+    private func chip(_ title: String, isOn: Bool = false) -> some View {
+        Text(title)
+            .font(.subheadline.weight(.semibold))
+            .multilineTextAlignment(.center)
+            .foregroundStyle(isOn ? Color.ds.card : Color.ds.ink)
+            .frame(maxWidth: .infinity, minHeight: DS.minTapSize)
+            .background(isOn ? Color.ds.ink : Color.ds.card, in: .rect(cornerRadius: DS.Radius.card))
+            .overlay {
+                if !isOn { RoundedRectangle(cornerRadius: DS.Radius.card).stroke(Color.ds.line) }
+            }
+            .contentShape(.rect)
+    }
+
+    private var quantityTitle: String {
+        switch mode {
+        case .sacar: "Cantidad que sale"
+        case .agregar: "Cantidad que entra"
+        case .contar: "¿Cuántas contaste?"
+        }
+    }
+
+    private var quantityCard: some View {
+        VStack(spacing: DS.Space.s3) {
+            if isCount {
+                QuantityStepper(value: Binding { newCount } set: {
+                    lotSplit.countChanged(from: newCount, to: $0)
+                    newCount = $0
+                }, unit: "unidades", focus: $focusedField, field: .newCount, board: true)
+                if let stock = CountSave.quickMatch(liveStock: liveStock, inOpeningCount: session != nil) {
+                    Button { saveUnchanged(stock) } label: { chip("Sin cambios: hay \(stock)") }
+                        .buttonStyle(.plain)
+                        .disabled(viewModel.isSubmitting || !network.isConnected
+                                  || countLots.quickMatchBlocker(stock: stock) != nil || notesProblem != nil)
+                }
+            } else {
+                QuantityStepper(value: $quantity, unit: "unidades", focus: $focusedField, field: .quantity,
+                                maximum: mode == .sacar ? currentStock : nil, board: true)
+                HStack {
+                    ForEach(mode == .agregar ? [1, 2, 5, 10] : [1, 2, 5], id: \.self) { step in
+                        Button { quantity = (quantity ?? 0) + step } label: { chip("+\(step)") }
+                            .buttonStyle(.plain)
+                    }
+                    if let fill = AdjustSheet.fillChip(adjustmentType, stock: currentStock, expired: expiredUnits) {
+                        Button { quantity = fill.quantity } label: { chip(fill.label) }
+                            .buttonStyle(.plain)
+                    }
+                }
+            }
+            Divider()
+            HStack {
+                // The store is named once, in the chip above the button.
+                Text("Existencias").foregroundStyle(Color.ds.muted)
+                Spacer()
+                stockLine
+            }
+            .font(.subheadline)
+            warnings
+        }
+        .card()
+    }
+
+    @ViewBuilder private var stockLine: some View {
+        if let impact = stockImpact {
+            Text(impact.summary).monospacedDigit().foregroundStyle(impact.tone.color)
+        } else if let stock = isCount ? liveStock : currentStock {
+            Text("\(stock) uds").monospacedDigit()
+        } else if !network.isConnected {
+            Text("Requiere conexión").foregroundStyle(Tone.caution.color)
+        } else if liveStockFailed {
+            Button("Reintentar") { reloadID += 1 }
+        } else {
+            ProgressView()
+        }
+    }
+
+    @ViewBuilder private var warnings: some View {
+        let warning: String? = if isCount {
+            countChange.flatMap { change in liveStock.flatMap { AdjustSheet.countWarning(change: change, stock: $0) } }
+        } else {
+            AdjustSheet.expiredWarning(adjustmentType, quantity: quantity ?? 0, expired: expiredUnits)
+        }
+        if let warning {
+            StatusLabel(warning, tone: .caution).frame(maxWidth: .infinity, alignment: .leading)
+        }
+        if session != nil && isCount {
+            Label("Conteo inicial: corrige existencias de la migración, no cuenta como merma.", systemImage: "checklist")
+                .font(.footnote)
+                .foregroundStyle(Color.ds.muted)
+        }
+    }
+
+    private var costCard: some View {
+        VStack(alignment: .leading, spacing: DS.Space.s2) {
+            CapLabel("Costo unitario")
+            BoardMoneyField(title: "Costo unitario", value: $unitCost, focus: $focusedField, field: .unitCost)
+            Text("Este producto no tiene un costo anterior registrado.")
+                .font(.footnote)
+                .foregroundStyle(Color.ds.muted)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+    }
+
+    private var noteCard: some View {
+        VStack(alignment: .leading, spacing: DS.Space.s2) {
+            CapLabel(adjustmentType == .other ? "Nota" : "Nota · opcional")
+            TextField("Algo que deba saber el equipo", text: $notes, axis: .vertical)
+                .lineLimit(2...4)
+                .formField(.notes, focus: $focusedField)
+            if let notesProblem, isCount {
+                StatusLabel(notesProblem, tone: .caution)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+    }
+
+    private var submitBar: some View {
+        let (title, isReady) = switch submit {
+        case .ready(let title): (title, true)
+        case .blocked(let title): (title, false)
+        }
+        return VStack(spacing: DS.Space.s2) {
+            if let name = authManager.currentLocation?.name {
+                HStack(spacing: DS.Spacing.xs) {
+                    Image(systemName: "mappin.and.ellipse")
+                    Text("En \(Text(name).bold())")
+                    Spacer(minLength: 0)
+                }
+                .font(.subheadline)
+                .foregroundStyle(Color.ds.muted)
+                .padding(DS.Spacing.s)
+                .background(Color.ds.paper, in: .rect(cornerRadius: DS.Radius.card))
+                .accessibilityElement(children: .combine)
+            }
+            Button {
+            if isCount, countSave == .closeWithoutSaving, let newCount {
+                onCounted?(liveStock, newCount)
+                close()
+                return
+            }
+            guard !viewModel.isSubmitting else { return }
+            focusedField = nil
+            viewModel.isSubmitting = true
+            Task { await saveAdjustment() }
+        } label: {
+            Group {
+                if viewModel.isSubmitting {
+                    ProgressView().accessibilityLabel("Guardando")
+                } else {
+                    Text(title).font(.headline)
+                }
+            }
+            .foregroundStyle(Color.ds.card)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(Color.ds.ink.opacity(isReady ? 1 : 0.6), in: .rect(cornerRadius: DS.Radius.card))
+        }
+        .buttonStyle(.plain)
+        .disabled(!isReady || viewModel.isSubmitting)
+        }
+        .padding(.horizontal, DS.Space.gutterDetail)
+        .padding(.vertical, DS.Space.s2)
+        .background(Color.ds.card)
+    }
+
+    private func select(_ type: AdjustmentType) {
+        guard type != adjustmentType else { return }
+        if AdjustMode(type) != mode {
+            quantity = nil
+            newCount = nil
+        }
+        costRequired = false
+        focusedField = nil
+        adjustmentType = type
     }
 
     private func loadLiveStock() async {
@@ -394,7 +511,8 @@ struct AdjustmentFormView: View {
     /// Caducidad is what matters; the lote is optional. Lots may cover less than the count (the rest
     /// stays without lot info), never more.
     private var lotsSection: some View {
-        Section {
+        VStack(alignment: .leading, spacing: DS.Space.s3) {
+            CapLabel("Lotes y caducidad")
             ForEach($lotSplit.rows) { $lot in
                 VStack(spacing: DS.Spacing.s) {
                     MonthYearPicker(title: "Vence", value: $lot.expiry)
@@ -419,13 +537,19 @@ struct AdjustmentFormView: View {
                             }
                         }
                     }
+                    Button("Quitar lote", role: .destructive) {
+                        if let index = lots.firstIndex(where: { $0.id == lot.id }) {
+                            lotSplit.remove(atOffsets: IndexSet(integer: index), count: newCount)
+                        }
+                    }
+                    .font(.footnote)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
                     if let hint = lot.ignoredHint {
                         StatusLabel(hint, tone: .caution)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
             }
-            .onDelete { lotSplit.remove(atOffsets: $0, count: newCount) }
             Button("Agregar lote", systemImage: "plus") { lotSplit.add(CountLot(), count: newCount) }
                 .disabled(!CountLots.canAdd(to: lots))
             if LotScannerView.isSupported {
@@ -437,18 +561,21 @@ struct AdjustmentFormView: View {
                 }
                 .disabled(!CountLots.canAdd(to: lots))
             }
-        } header: {
-            Text("Lotes y caducidad")
-        } footer: {
             switch lotsCheck {
             case .mismatch(let reason):
                 StatusLabel(reason, tone: .caution)
             case .partial(let rest):
-                Text(rest)
+                Text(rest).font(.footnote).foregroundStyle(Color.ds.muted)
             case .none, .matches:
-                if lots.isEmpty { Text("Opcional. Basta con la caducidad; el lote puede quedar vacío.") }
+                if lots.isEmpty {
+                    Text("Opcional. Basta con la caducidad; el lote puede quedar vacío.")
+                        .font(.footnote)
+                        .foregroundStyle(Color.ds.muted)
+                }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
     }
 
     private func scanLot(into id: UUID) {
@@ -491,10 +618,10 @@ struct AdjustmentFormView: View {
         // Fixed-sign types only ever collect a magnitude — the server
         // re-derives the correct sign for those, so plain abs() is enough.
         let adjustedQty: Int?
-        if adjustmentType.isVariable {
+        if isCount {
             adjustedQty = countChange
         } else {
-            adjustedQty = quantity.map(abs)
+            adjustedQty = quantity.map { AdjustSheet.sentQuantity(adjustmentType, $0) }
         }
         guard let locationId = authManager.currentLocation?.id,
               let adjustedQty else {

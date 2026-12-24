@@ -48,12 +48,14 @@ final class APIClient {
     func request<T: Decodable>(
         endpoint: APIEndpoint,
         body: Encodable? = nil,
-        queryParams: [String: String]? = nil
+        queryParams: [String: String]? = nil,
+        extraQueryItems: [URLQueryItem] = []
     ) async throws -> T {
         let request = try buildRequest(
             endpoint: endpoint,
             body: body,
-            queryParams: queryParams
+            queryParams: queryParams,
+            extraQueryItems: extraQueryItems
         )
         
         return try await perform(request)
@@ -150,14 +152,16 @@ final class APIClient {
     private func buildRequest(
         endpoint: APIEndpoint,
         body: Encodable?,
-        queryParams: [String: String]?
+        queryParams: [String: String]?,
+        extraQueryItems: [URLQueryItem] = []
     ) throws -> URLRequest {
         // Build URL
         var urlString = AppConfiguration.apiBaseURL + endpoint.path
         
-        if let queryParams = queryParams, !queryParams.isEmpty {
+        if !(queryParams ?? [:]).isEmpty || !extraQueryItems.isEmpty {
             var components = URLComponents(string: urlString)
-            components?.queryItems = queryParams.map { URLQueryItem(name: $0.key, value: $0.value) }
+            // `extraQueryItems` carries repeated params (attr=Key:Value) a dictionary can't hold.
+            components?.queryItems = (queryParams ?? [:]).map { URLQueryItem(name: $0.key, value: $0.value) } + extraQueryItems
             urlString = components?.url?.absoluteString ?? urlString
         }
         

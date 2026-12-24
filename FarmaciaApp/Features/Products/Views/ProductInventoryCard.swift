@@ -4,7 +4,7 @@ import FarmaciaKit
 // MARK: - Product Inventory Card
 // Stock here, its alert or pause, and the other stores' stock.
 
-struct ProductInventoryCard<Activity: View>: View {
+struct ProductInventoryCard: View {
     let product: Product
     let locationName: String?
     let currentLocationId: String?
@@ -12,8 +12,9 @@ struct ProductInventoryCard<Activity: View>: View {
     let storeStockLoaded: Bool
     /// Stores this employee can see: how many placeholder rows to show while loading.
     let knownLocations: Int
+    /// Units past their date here; 0 when unknown.
+    var expiredUnits = 0
     /// Where "Movimientos" leads.
-    @ViewBuilder let activity: () -> Activity
 
     private var expectsStoreStock: Bool {
         StoreStock.isExpected(tracksInventory: product.tracksInventory,
@@ -27,37 +28,34 @@ struct ProductInventoryCard<Activity: View>: View {
     private var inventoryCard: some View {
         let here = product.totalInventory ?? 0
         return VStack(alignment: .leading, spacing: DS.Spacing.s) {
-            HStack {
-                Label("Inventario", systemImage: "shippingbox")
-                    .font(.headline)
-                Spacer()
-                NavigationLink {
-                    activity()
-                } label: {
-                    HStack(spacing: DS.Spacing.xxs) {
-                        Text("Movimientos")
-                        Image(systemName: "chevron.right")
-                            .font(.caption)
-                    }
-                    .font(.subheadline)
-                    .frame(minHeight: DS.minTapSize)
-                }
+            CardHeader(title: locationName.map { "Inventario · \($0)" } ?? "Inventario") {
+                Text("AQUÍ")
+                    .font(.caption2.bold())
+                    .padding(.horizontal, DS.Spacing.s)
+                    .padding(.vertical, DS.Spacing.xxs)
+                    .background(Color.ds.paper, in: .rect(cornerRadius: DS.Radius.m))
+                    .accessibilityLabel("Sucursal actual")
             }
 
-            HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xs) {
-                Text("\(here)")
-                    .font(.largeTitle)
-                    .fontWeight(.bold)
-                    .monospacedDigit()
-                Text("uds en esta tienda")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                Spacer(minLength: 0)
-                if let name = locationName {
-                    Text(name)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+            // Rate and days of cover beside the number (under it only when they don't fit).
+            let pace = StockPace.text(stock: here, perDay: product.stockAlert?.rate, expired: expiredUnits)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.s) {
+                    stockNumber(here)
+                    Spacer(minLength: DS.Spacing.m)
+                    if let pace { paceText(pace).fixedSize() }
                 }
+                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                    stockNumber(here)
+                    if let pace { paceText(pace) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            if let sales = product.stockAlert?.salesLine() {
+                // Amber when there is stock and nothing has sold in over 30 days.
+                paceText(sales, tone: StaleStock.isStale(quantity: here, lastSoldAt: product.stockAlert?.lastSoldAt)
+                         ? .caution : .neutral)
             }
 
             let level = StockLevel(quantity: here, alert: product.stockAlert)
@@ -69,17 +67,11 @@ struct ProductInventoryCard<Activity: View>: View {
                 if isPaused {
                     Text("Se reanuda solo cuando recibas inventario.")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.ds.muted)
                 }
             }
 
             // The alerts' own rate (StockAlert.salesLine), so it matches Alertas' reason.
-            if let sales = product.stockAlert?.salesLine() {
-                Label(sales, systemImage: "chart.line.uptrend.xyaxis")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-
             otherStoresRows
         }
         .card()
@@ -88,6 +80,25 @@ struct ProductInventoryCard<Activity: View>: View {
     /// The other stores' stock (tasks/other-stores-stock-epic.md). Hidden when
     /// there's none to show: offline, failed fetch, untracked, or sold only here.
     /// A store without it is a neutral "0 uds", not an alarm.
+    private func stockNumber(_ quantity: Int) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xs) {
+            Text("\(quantity)")
+                .font(.largeTitle)
+                .bold()
+                .monospacedDigit()
+                .foregroundStyle(quantity <= 0 ? Tone.critical.color : Color.ds.ink)
+            Text(quantity == 1 ? "ud" : "uds")
+                .font(.subheadline)
+                .foregroundStyle(Color.ds.muted)
+        }
+    }
+
+    private func paceText(_ text: String, tone: Tone = .neutral) -> some View {
+        Text(text)
+            .font(.subheadline)
+            .foregroundStyle(tone == .neutral ? Color.ds.muted : tone.color)
+    }
+
     @ViewBuilder
     private var otherStoresRows: some View {
         let stores = StoreStock.others(storeStock, currentLocationId: currentLocationId)
@@ -107,13 +118,14 @@ struct ProductInventoryCard<Activity: View>: View {
             ForEach(stores) { store in
                 let standsOut = store.standsOut(hereQuantity: here)
                 LabeledContent {
+                    // Sold everywhere and none there: say so. A one-store product's zeros aren't news.
+                    if store.quantity <= 0 && expectsStoreStock { ToneBadge("Agotado", tone: .critical) }
                     Text("\(store.quantity) uds")
                         .monospacedDigit()
                         .fontWeight(standsOut ? .bold : .regular)
                         .foregroundStyle(standsOut ? Tone.positive.color : (store.quantity > 0 ? .primary : .secondary))
                 } label: {
-                    Label(store.locationName, systemImage: "building.2")
-                        .foregroundStyle(.secondary)
+                    Text(store.locationName)
                 }
                 .font(.subheadline)
             }

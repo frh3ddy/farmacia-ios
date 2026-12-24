@@ -26,3 +26,6 @@ API: `POST /inventory/receive/:id/cost` `{ unitCost }`, OWNER only (farmacia-ops
 - **A 409 in the UI:** covered by a unit test only. No local receiving with moved units was handy.
 - **Global Historial de Actividad** (receivings by store) has no Corregir costo. Add it there if the owner looks for it.
 - **Pre-existing:** Recepciones rows in product activity say "Producto Desconocido". The by-product list doesn't include `product`. Use the screen's product name instead.
+
+## Empty by default (2026-12-21, Fredy)
+The unit cost in Recibir no longer fills with the supplier's last cost: the price usually changed, so it had to be cleared first. "Usar" on the Última compra chip fills it. A cost typed in Nuevo producto is still carried in. "Nuevo precio" also opens with an empty price (no keep-the-margin preselection); the margin chips are one tap. `ReceivingCost.offerSupplierCost` and its tests are deleted. Built and `ReceivingCost` / `SelectedSupplierCost` tests pass; not checked on screen (local Postgres down).

@@ -280,6 +280,8 @@ struct BatchDetail: Decodable {
     let totalConsumed: Int
     let remainingPercent: String
     
+    /// The lot's own date (editable); `receiving.expiryDate` is what was typed when it came in.
+    let expiryDate: Date?
     let receiving: BatchReceivingDetail?
     let adjustment: BatchAdjustmentDetail?
     let consumptions: [BatchConsumption]

@@ -11,91 +11,92 @@ struct EditPriceView: View {
     @Environment(\.dismiss) var dismiss
     let product: Product
     var onUpdate: ((Product) -> Void)?
+    /// Promoción: the price the field starts on (`PromotionPrice`); nil starts it empty.
+    var suggestedPrice: Double?
+    /// The detail's cost and when it was bought; falls back to the average cost.
+    var cost: Double?
+    var costDate: Date?
 
+    // Starts on the suggested price (Promoción): the amount field reads its text once, from the starting value.
     @State private var newPrice: Double?
-    @State private var syncToSquare = true
     /// The owner's "every store" switch: on unless turned off (tasks/price-all-locations-epic.md).
-    @State private var everyStore = true
     @State private var isSubmitting = false
     @State private var showError = false
     @State private var errorMessage = ""
+
+    init(product: Product, onUpdate: ((Product) -> Void)? = nil, suggestedPrice: Double? = nil,
+         cost: Double? = nil, costDate: Date? = nil) {
+        self.cost = cost
+        self.costDate = costDate
+        self.product = product
+        self.onUpdate = onUpdate
+        self.suggestedPrice = suggestedPrice
+        _newPrice = State(initialValue: suggestedPrice)
+    }
 
     private enum Field: Hashable { case price }
     @FocusState private var focusedField: Field?
 
     /// Owner, and a product sold at more than one store: the switch shows, starting on.
-    private var canChooseStores: Bool {
+    /// Every store, always, for whoever may (the API refuses it from a manager).
+    private var applyToAllLocations: Bool {
         PriceEditing.appliesToAllLocations(isOwner: authManager.isOwner,
                                            soldOnlyAtLocationId: product.soldOnlyAtLocationId)
     }
-
-    private var applyToAllLocations: Bool { canChooseStores && everyStore }
 
     private var canSave: Bool {
         PriceEditing.canSave(newPrice: newPrice, currentPrice: product.sellingPrice)
     }
 
+    private var currentCost: Double? {
+        authManager.canViewCosts ? cost ?? product.averageCost : nil
+    }
+
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    LabeledContent("Precio actual") {
-                        Text(product.sellingPrice.map { String(format: "$%.2f MXN", $0) } ?? "Sin precio")
+            ScrollView {
+                VStack(alignment: .leading, spacing: DS.Spacing.m) {
+                    priceCard
+                    if let guardCase = PriceGuard.check(new: newPrice, current: product.sellingPrice, cost: currentCost) {
+                        guardNote(guardCase)
                     }
-
-                    AmountField(
-                        "Nuevo precio",
-                        prefix: "$",
-                        unit: "MXN",
-                        value: $newPrice,
-                        focus: $focusedField,
-                        field: .price
-                    )
-                } footer: {
-                    Text(PriceEditing.scopeNote(allLocations: applyToAllLocations, syncToSquare: syncToSquare,
+                    if currentCost != nil {
+                        costCard
+                    }
+                    if canSave, let newPrice {
+                        resultCard(newPrice)
+                    }
+                    Text(PriceEditing.scopeNote(allLocations: applyToAllLocations,
                                                 inSquare: product.hasSquareSync == true,
                                                 storeName: authManager.currentLocation?.name ?? "esta sucursal",
                                                 isOwner: authManager.isOwner))
+                        .font(.caption)
+                        .foregroundStyle(Color.ds.muted)
+                        .padding(.horizontal, DS.Spacing.xs)
                 }
-
-                if canChooseStores || product.hasSquareSync == true {
-                    Section {
-                        if canChooseStores {
-                            Toggle("Aplicar en todas las sucursales", isOn: $everyStore)
-                        }
-                        if product.hasSquareSync == true {
-                            Toggle("Actualizar en Square", isOn: $syncToSquare)
-                        }
-                    }
-                }
-
-                if canSave, let newPrice {
-                    Section("Vista previa") {
-                        let change = newPrice - (product.sellingPrice ?? 0)
-                        LabeledContent("Cambio de precio") {
-                            Text(change >= 0 ? "+\(formatCurrency(change))" : formatCurrency(change))
-                                .foregroundStyle((change >= 0 ? Tone.positive : .critical).color)
-                        }
-
-                        if let cost = product.averageCost,
-                           let margin = Margin.percent(price: newPrice, cost: cost) {
-                            LabeledContent("Nuevo margen") {
-                                Text(String(format: "%.1f%%", margin))
-                                    .foregroundStyle(Margin.tone(forPercent: margin).color)
-                            }
-                        }
-                    }
-                }
+                .padding(DS.Space.gutterDetail)
             }
-            // No edits while a save is in flight.
+            .background(Color.ds.paper)
             .disabled(isSubmitting)
-            .navigationTitle("Editar Precio")
+            .navigationTitle("Editar precio")
             .navigationBarTitleDisplayMode(.inline)
             .formKeyboard(focus: $focusedField, order: FocusOrder([.price]))
             // The one thing to type: focus it as the sheet opens.
             .task { focusedField = .price }
             .interactiveDismissDisabled(isSubmitting)
             .toolbar {
+                ToolbarItem(placement: .principal) {
+                    VStack(spacing: 0) {
+                        Text("Editar precio")
+                            .font(.headline)
+                        Text(product.displayName)
+                            .font(.caption)
+                            .foregroundStyle(Color.ds.muted)
+                            .lineLimit(1)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancelar") {
                         dismiss()
@@ -136,7 +137,7 @@ struct EditPriceView: View {
             let request = UpdatePriceRequest(
                 sellingPrice: price,
                 locationId: locationId,
-                syncToSquare: syncToSquare,
+                syncToSquare: true,
                 applyToAllLocations: applyToAllLocations
             )
             
@@ -148,7 +149,7 @@ struct EditPriceView: View {
             let data = try response.requireData()
             onUpdate?(data.product)
             // Write-through: update cache with new price
-            ProductCacheManager.shared.saveProduct(data.product)
+            ProductCacheManager.shared.saveProduct(data.product, from: locationId)
             
             dismiss()
         } catch let error as NetworkError {
@@ -161,12 +162,94 @@ struct EditPriceView: View {
         
         isSubmitting = false
     }
-    
-    private func formatCurrency(_ value: Double) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .currency
-        formatter.currencyCode = "MXN"
-        formatter.locale = Locale(identifier: "es_MX")
-        return formatter.string(from: NSNumber(value: value)) ?? "$\(value)"
+
+    // MARK: - Cards
+
+    private var priceCard: some View {
+        HStack(alignment: .top, spacing: DS.Spacing.m) {
+            VStack(alignment: .leading, spacing: DS.Spacing.s) {
+                CapLabel("Precio actual")
+                Text(product.sellingPrice.map { ReportFormat.currency($0) } ?? "Sin precio")
+                    .font(.title3.weight(.medium))
+                    .monospaced()
+                    .foregroundStyle(Color.ds.muted)
+                    .frame(minHeight: DS.minTapSize)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Divider()
+
+            VStack(alignment: .leading, spacing: DS.Spacing.s) {
+                CapLabel("Nuevo precio · \(product.currency ?? "MXN")")
+                BoardMoneyField(title: "Precio", value: $newPrice, focus: $focusedField, field: Field.price)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .card()
+    }
+
+    private func guardNote(_ guardCase: PriceGuard) -> some View {
+        let tone: Tone
+        let title: String
+        let detail: String
+        switch guardCase {
+        case .belowCost(let cost):
+            tone = .critical
+            title = "Debajo del costo vigente (\(ReportFormat.currency(cost)))"
+            detail = "venderías con pérdida"
+        case .farFromCurrent(let times, let higher):
+            tone = .caution
+            title = "\(ReportFormat.currency(newPrice ?? 0)) es \(times.formatted())× \(higher ? "el" : "menos que el") precio actual"
+            detail = "revisa los decimales"
+        }
+        return Text("\(Text(title).bold()) · \(detail)")
+            .font(.caption)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(DS.Spacing.m)
+            .background(tone.color.opacity(0.1), in: .rect(cornerRadius: DS.Radius.card))
+    }
+
+    private var costCard: some View {
+        VStack(spacing: DS.Spacing.s) {
+            if let cost = currentCost {
+                row("Costo vigente",
+                    [ReportFormat.currency(cost), costDate.map { DisplayDate.shortDay($0) }].compactMap { $0 }.joined(separator: " · "))
+                if let price = product.sellingPrice, let margin = PriceMargin(price: price, cost: cost) {
+                    Divider()
+                    row("Margen actual", marginText(margin), tone: margin.tone)
+                }
+            }
+        }
+        .card()
+    }
+
+    private func resultCard(_ price: Double) -> some View {
+        VStack(spacing: DS.Spacing.s) {
+            if let cost = currentCost, let margin = PriceMargin(price: price, cost: cost) {
+                row("Margen nuevo", "\(marginText(margin)) por unidad", tone: margin.tone)
+                Divider()
+            }
+            let change = price - (product.sellingPrice ?? 0)
+            row("Cambio", (change >= 0 ? "+" : "−") + ReportFormat.currency(abs(change)))
+        }
+        .card()
+    }
+
+    private func marginText(_ margin: PriceMargin) -> String {
+        "\(Int(margin.percent.rounded()))% · \(ReportFormat.currency(margin.perUnit))"
+    }
+
+    private func row(_ title: String, _ value: String, tone: Tone = .neutral) -> some View {
+        LabeledContent {
+            Text(value)
+                .monospaced()
+                .foregroundStyle(tone == .caution || tone == .critical ? tone.color : Color.ds.ink)
+        } label: {
+            Text(title)
+                .foregroundStyle(Color.ds.muted)
+        }
+        .font(.subheadline)
+        .accessibilityElement(children: .combine)
     }
 }

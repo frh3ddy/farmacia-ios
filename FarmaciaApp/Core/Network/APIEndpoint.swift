@@ -118,6 +118,7 @@ enum APIEndpoint {
     case saleItemConsumption(saleItemId: String)
     case verifyFIFO(saleId: String)
     case batchDetail(batchId: String)
+    case setLotExpiry(batchId: String)
     
     // MARK: - Location Endpoints
     case listLocations
@@ -180,6 +181,7 @@ enum APIEndpoint {
     case supplierCatalog(supplierId: String)
     case syncProductsToSquare
     case productCounts
+    case productFacets
     /// Delta sync: the store's products changed since an opaque cursor (ProductSync).
     case productDeltaSync
     
@@ -294,6 +296,7 @@ enum APIEndpoint {
         case .consumptionSummary(let productId): return "/inventory/reconciliation/consumption/\(productId)"
         case .saleItemConsumption(let saleItemId): return "/inventory/reconciliation/sale-item/\(saleItemId)"
         case .batchDetail(let batchId): return "/inventory/reports/batch/\(batchId)"
+        case .setLotExpiry(let batchId): return "/inventory/lots/\(batchId)"
         case .verifyFIFO(let saleId): return "/inventory/reconciliation/verify-fifo/\(saleId)"
             
         // Locations
@@ -336,6 +339,7 @@ enum APIEndpoint {
         case .supplierCatalog(let supplierId): return "/products/supplier-catalog/\(supplierId)"
         case .syncProductsToSquare: return "/products/sync-to-square"
         case .productCounts: return "/products/counts"
+        case .productFacets: return "/products/facets"
         case .productDeltaSync: return "/products/sync"
             
         // Suppliers
@@ -431,7 +435,7 @@ enum APIEndpoint {
             
         // Products
         case .listProducts, .getProduct, .productSuppliers, .productCostHistory, .supplierCatalog,
-             .productCounts, .productDeltaSync, .productStock, .listLooseLinks, .productCategories, .productBarcodes,
+             .productCounts, .productFacets, .productDeltaSync, .productStock, .listLooseLinks, .productCategories, .productBarcodes,
              .mergePreview, .productAttributeKeys, .medicationOptions, .activeIngredients, .medicationSuggestion:
             return .get
         case .archiveProduct, .unarchiveProduct, .createCategory, .mergeProduct, .linkMedication, .matchMedicationDefinition,
@@ -441,7 +445,7 @@ enum APIEndpoint {
             return .put
         case .createProduct, .syncProductsToSquare, .createSupplier:
             return .post
-        case .updateProductPrice, .setLooseLink, .updateProduct, .setSearchAliases:
+        case .updateProductPrice, .setLooseLink, .updateProduct, .setSearchAliases, .setLotExpiry:
             return .patch
         case .pauseProduct:
             return .post

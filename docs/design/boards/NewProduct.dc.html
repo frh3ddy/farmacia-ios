@@ -558,7 +558,7 @@ class Component extends DCLogic {
     if (cost >= 0 && price > 0) {
       var unit = price - cost, pct = Math.round(unit / price * 100);
       marginText = pct + '% · ' + money(unit) + ' por unidad';
-      marginStyle = 'color: ' + (unit < 0 ? 'var(--out)' : pct < 25 ? 'var(--low)' : 'var(--ink)');
+      marginStyle = 'color: ' + (unit < 0 ? 'var(--out)' : pct < 20 ? 'var(--low)' : 'var(--ink)');
     }
     var lotValue = (hasInv && cost >= 0) ? money(qty * cost) : 'falta costo';
 

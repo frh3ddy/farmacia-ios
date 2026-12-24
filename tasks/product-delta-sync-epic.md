@@ -45,3 +45,13 @@ Every time the Productos tab opened, the app walked the whole catalog 50 product
   - The barcode scanner finds a product from the cache.
 - [x] Cashier counts bug (fixed in `ae59fef`; `ProductCountsResponse` moved to FarmaciaKit, `ProductCountsTests`), found during this work: for a cashier, `GET /products/counts` leaves out `lowMargin`, but `ProductCountsResponse` requires it. Decoding fails, and the counts fall back to the 50 loaded rows ("50 sincronizados"). Fix: make `lowMargin` optional, with a decoding test in FarmaciaKit.
 - [x] The stats row compares two different queries (fixed in `7687c05`: it now reads "X de Y sincronizados con Square", both numbers from the counts, and is hidden when there are no counts; `ProductCountsResponse.syncSummary`). Still open: which products the list shows but the counts leave out, and whether they belong in Productos. "N productos" is the list's total, which includes discontinued products and items that don't track stock. "sincronizados" comes from the counts, which leave those out. That's why the owner sees 3,356 vs 3,351. Take both numbers from the same query.
+
+## Follow-ups (2026-12-23)
+
+- ✅ **The cache survives logout and session expiry** (Fredy). It was erased with every session, so each login walked the whole catalog. Only deactivating the device, or logging in at another store, erases it.
+- ✅ **One cache file per store** (`ProductCacheFolders`, `ProductCacheManager.prepare`): switching back is a delta. Late responses from the other store are dropped; a damaged file starts over; if it can't open (disk full) the app asks the server; unused for 30 days it is erased; deactivation erases all.
+- ✅ **A full download once a week per store** (`needsFullWalk`): deltas never repair a row they missed.
+- [ ] **Server bug, reported to OPS 2026-12-23:** `GET /products/sync` orders the stamp as text, so a walk crossing stamps of different lengths skips products (19 of 3,399 locally). Phones heal with the weekly download once it's deployed.
+- [ ] The cache edge cases ran in a throwaway package (10 tests, real SwiftData files); the app has no test target to keep them in.
+- [ ] Save a first walk page by page, so an interrupted one resumes instead of starting over.
+- **Server fixes live (2026-12-24, reported by farmacia-ops):** 925ce03 (lot expiry endpoint) and 2a7d5f8 (sync order) are deployed. Production had 2 products a full download skipped ("Rosuvastatina 20 mg 30 Tab", "Silk air uva"). No forced repair needed: this version's per-store catalogs start empty, so each phone does a full download per store on first open.

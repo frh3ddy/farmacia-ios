@@ -18,6 +18,7 @@ public enum ProductFilter: String, CaseIterable, Sendable {
     case inStock = "In Stock"
     case atRisk = "En Riesgo"
     case expiringSoon = "Por Vencer"
+    case expired = "Vencidos"
     case lowMargin = "Margen Bajo"
     case paused = "Pausados"
     case archived = "Archivados"
@@ -30,7 +31,7 @@ public enum ProductFilter: String, CaseIterable, Sendable {
         case .outOfStock: return "outOfStock"
         case .inStock: return "inStock"
         case .atRisk: return "atRisk"
-        case .expiringSoon: return "expiring"
+        case .expiringSoon, .expired: return "expiring"
         case .lowMargin: return "lowMargin"
         case .paused: return "paused"
         case .archived: return "archived"
@@ -41,7 +42,7 @@ public enum ProductFilter: String, CaseIterable, Sendable {
     public var tone: Tone {
         switch self {
         case .all: .info
-        case .outOfStock, .atRisk: .critical
+        case .outOfStock, .atRisk, .expired: .critical
         case .lowStock, .expiringSoon, .lowMargin: .caution
         case .inStock: .positive
         case .paused, .archived: .neutral

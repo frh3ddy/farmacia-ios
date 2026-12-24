@@ -60,12 +60,10 @@ struct EditProductView: View {
     @State private var detectNote: String?
     /// The match found another definition for the card: "Ya existe" + "Usar el existente".
     @State private var existing: MedicationDefinitionSummary?
-    /// Precio (Editar precio's rules) and its two switches.
+    /// Precio (Editar precio's rules).
     @State private var price: Double?
     /// The price on the server (Precio saved and a later step failed: not sent again).
     @State private var currentPrice: Double?
-    @State private var everyStore = true
-    @State private var syncToSquare = true
     @State private var availabilityExpanded = false
     @State private var isSubmitting = false
     @State private var attempts = 0
@@ -125,8 +123,8 @@ struct EditProductView: View {
                              tracksInventory: product.tracksInventory)
     }
 
-    /// Owner, and a product sold at more than one store: "Aplicar en todas las sucursales" shows, starting on.
-    private var canChooseStores: Bool {
+    /// Every store, always, for the owner (unless it's sold at one).
+    private var applyToAllLocations: Bool {
         PriceEditing.appliesToAllLocations(isOwner: authManager.isOwner, soldOnlyAtLocationId: product.soldOnlyAtLocationId)
     }
 
@@ -560,16 +558,8 @@ struct EditProductView: View {
             CardRule()
             marginLine
             if plan.price != nil {
-                if canChooseStores {
-                    CardRule()
-                    switchRow("Aplicar en todas las sucursales", isOn: $everyStore)
-                }
-                if product.hasSquareSync == true {
-                    CardRule()
-                    switchRow("Actualizar en Square", isOn: $syncToSquare)
-                }
                 CardRule()
-                Text(PriceEditing.scopeNote(allLocations: canChooseStores && everyStore, syncToSquare: syncToSquare,
+                Text(PriceEditing.scopeNote(allLocations: applyToAllLocations,
                                             inSquare: product.hasSquareSync == true,
                                             storeName: authManager.currentLocation?.name ?? "esta sucursal",
                                             isOwner: authManager.isOwner))
@@ -846,12 +836,13 @@ struct EditProductView: View {
             }
             step = .price
             if let newPrice = plan.price {
+                let locationId = authManager.currentLocation?.id
                 let response: APIResponse<UpdatePriceResponse> = try await api.request(
                     endpoint: .updateProductPrice(id: product.id),
-                    body: UpdatePriceRequest(sellingPrice: newPrice, locationId: authManager.currentLocation?.id,
-                                             syncToSquare: syncToSquare, applyToAllLocations: canChooseStores && everyStore))
+                    body: UpdatePriceRequest(sellingPrice: newPrice, locationId: locationId,
+                                             syncToSquare: true, applyToAllLocations: applyToAllLocations))
                 let updated = try response.requireData().product
-                ProductCacheManager.shared.saveProduct(updated)
+                ProductCacheManager.shared.saveProduct(updated, from: locationId)
                 currentPrice = updated.sellingPrice
                 done(.price)
             }

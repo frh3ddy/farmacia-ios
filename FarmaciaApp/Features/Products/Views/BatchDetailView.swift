@@ -24,7 +24,7 @@ struct BatchDetailView: View {
                         VStack(spacing: DS.Spacing.l) {
                             overviewCard(detail)
                             if let receiving = detail.receiving {
-                                receivingCard(receiving)
+                                receivingCard(receiving, expiry: detail.expiryDate)
                             }
                             if let adjustment = detail.adjustment {
                                 adjustmentCard(adjustment)
@@ -34,6 +34,7 @@ struct BatchDetailView: View {
                         }
                         .padding()
                     }
+                    .background(Color.ds.paper)
                 } else if let error = viewModel.errorMessage {
                     ContentUnavailableView {
                         Label("No se pudo cargar el lote", systemImage: "exclamationmark.triangle")
@@ -105,7 +106,7 @@ struct BatchDetailView: View {
 
     // MARK: - Receipt
 
-    private func receivingCard(_ receiving: BatchReceivingDetail) -> some View {
+    private func receivingCard(_ receiving: BatchReceivingDetail, expiry: Date?) -> some View {
         VStack(alignment: .leading, spacing: DS.Spacing.m) {
             cardTitle("Recepción", systemImage: "arrow.down.doc.fill", color: .green)
 
@@ -118,7 +119,7 @@ struct BatchDetailView: View {
                 if let lot = receiving.batchNumber, !lot.isEmpty {
                     infoRow(icon: "number", label: "Lote", value: lot)
                 }
-                if let expiry = receiving.expiryDate {
+                if let expiry {
                     let tone = Expiry.tone(daysUntil: Expiry.daysUntil(expiry))
                     infoRow(
                         icon: tone.systemImage,

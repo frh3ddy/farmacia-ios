@@ -18,6 +18,7 @@ struct CostSupplierSheet: View {
                 costSupplierHistorySection
                     .padding()
             }
+            .background(Color.ds.paper)
             .navigationTitle("Costos y proveedores")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

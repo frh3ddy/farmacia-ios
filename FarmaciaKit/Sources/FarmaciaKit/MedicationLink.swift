@@ -33,6 +33,20 @@ public struct MedicationDefinitionSummary: Codable, Identifiable, Equatable, Has
         public let name: String
         public let concentrationValue: Double?
         public let concentrationUnit: String?
+
+        public init(name: String, concentrationValue: Double?, concentrationUnit: String?) {
+            self.name = name
+            self.concentrationValue = concentrationValue
+            self.concentrationUnit = concentrationUnit
+        }
+
+        /// "500 mg", "0.005%"; nil when the definition has no amount.
+        public var dose: String? {
+            guard let value = concentrationValue else { return nil }
+            let amount = value.formatted(.number.grouping(.never).precision(.fractionLength(0...4)).locale(Locale(identifier: "en_US")))
+            let unit = concentrationUnit ?? ""
+            return unit.isEmpty || unit.hasPrefix("%") ? amount + unit : "\(amount) \(unit)"
+        }
     }
 
     public let id: String

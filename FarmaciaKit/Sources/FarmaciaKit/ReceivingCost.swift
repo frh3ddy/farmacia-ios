@@ -3,9 +3,8 @@ import Foundation
 // MARK: - Receiving Cost
 //
 // The receive form's unit cost and the product it belongs to. A cost is per
-// product, so picking another product clears it; a supplier's cost fills it in
-// only for the product still selected, so a slow response for the previous
-// product can't record a receiving at that product's cost.
+// product, so picking another product clears it. The field starts empty (the price
+// usually changed); "Usar" on the Última compra chip brings the last cost back.
 
 public struct ReceivingCost: Equatable, Sendable {
     public var value: Double?
@@ -37,21 +36,11 @@ public struct ReceivingCost: Equatable, Sendable {
                 previous.receivedAt.map { DisplayDate.shortDay($0, now: now, timeZone: timeZone) }]
             .compactMap { $0 }.joined(separator: " · ")
     }
-    /// Fills in a supplier's cost (`SelectedSupplierCost.lastCost`): only a positive cost, only into an empty
-    /// field, only for the selected product. Returns whether it filled.
-    @discardableResult
-    public mutating func offerSupplierCost(_ cost: Double, forProductId productId: String) -> Bool {
-        guard productId == self.productId, value == nil, cost > 0 else { return false }
-        value = cost
-        return true
-    }
 }
 
 /// The selected supplier's last cost for this product, whichever arrives first: the
 /// selection (a run supplier, or a tap while loading) or the product's supplier costs.
-/// Each event returns the cost to offer (`ReceivingCost.offerSupplierCost`), so a supplier
-/// picked before the costs load still gets its cost (and the "Anterior" hint shows it, not
-/// the average). Not discardable: ignoring it was the bug.
+/// It drives the "Última compra" chip and never fills the field.
 public struct SelectedSupplierCost: Equatable, Sendable {
     public private(set) var selectedId: String?
     private var costs: [String: Double] = [:]

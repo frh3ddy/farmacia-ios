@@ -20,7 +20,7 @@ struct ProductDetailView: View {
     /// (with `.sheet(isPresented:)` the content was built before a Menu
     /// action's state landed — the adjustment sheet showed the wrong type).
     @State private var sheet: DetailSheet?
-    @State private var isRefreshing = false
+    @State private var showMovements = false
     @State private var currentProduct: Product?
     
     
@@ -71,11 +71,19 @@ struct ProductDetailView: View {
         currentProduct ?? product
     }
     
-    var body: some View {
+    var body: some View { mainContent.compactProductText() }
+
+    private var mainContent: some View {
+        ScrollViewReader { proxy in
         ScrollView {
             VStack(spacing: DS.Spacing.m) {
-                // Identity + price, cost, margin and where the cost comes from
+                // Identity
                 headerCard
+
+                if let notice = ExpiryNotice.make(lots: batchViewModel.batches, canViewCosts: authManager.canViewCosts) {
+                    expiryBanner(notice, showLots: { withAnimation { proxy.scrollTo("lotes", anchor: .top) } },
+                                 primary: bannerAction(for: notice))
+                }
 
                 if displayProduct.tracksInventory != false {
                     ProductInventoryCard(
@@ -84,37 +92,51 @@ struct ProductDetailView: View {
                         currentLocationId: authManager.currentLocation?.id,
                         storeStock: storeStock,
                         storeStockLoaded: storeStockLoaded,
-                        knownLocations: authManager.availableLocations.count
-                    ) { activityFullView }
-                }
-
-                // FIFO lots
-                if authManager.isOwner || authManager.isManager {
-                    ProductLotsSection(
-                        batches: batchViewModel.batches,
-                        isLoading: batchViewModel.isLoading,
-                        productAging: batchViewModel.productAging,
-                        cashAtRisk: batchViewModel.cashAtRisk,
-                        stockHere: displayProduct.totalInventory ?? 0,
-                        onSelectBatch: { sheet = .batch($0) }
+                        knownLocations: authManager.availableLocations.count,
+                        expiredUnits: expiredUnits ?? 0
                     )
                 }
 
-                // Recent Activity (product-scoped)
+                // Price, cost, margin and where the cost comes from
+                ProductEconomicsBox(
+                    product: displayProduct,
+                    canViewCosts: authManager.canViewCosts,
+                    isCostLoading: isCostLoading,
+                    unitCost: unitCost,
+                    supplierCount: costSupplierViewModel.suppliers.count,
+                    onShowSuppliers: { sheet = .suppliers },
+                    onEditCost: CostPencil.isVisible(isManagerOrOwner: authManager.isManager, tracksInventory: displayProduct.tracksInventory)
+                        ? { showMovements = true } : nil,
+                    onEditPrice: canEditPrice ? { sheet = .editPrice(suggested: nil) } : nil,
+                    nextLotMargin: authManager.canViewCosts
+                        ? NextLotMargin.make(price: displayProduct.sellingPrice, shownCost: unitCost?.cost, lots: batchViewModel.batches) : nil,
+                    costWarning: costRiseWarning
+                )
+
+                // FIFO lots
+                lotsSection
+
                 ProductRecentActivitySection(
+                    locationName: authManager.currentLocation?.name,
                     items: activityViewModel.combinedActivity,
                     isLoading: activityViewModel.isLoading
                 ) { activityFullView }
 
                 ProductDetailsCard(product: displayProduct)
+
+                pauseRow
             }
-            .padding()
+            .padding(.horizontal, DS.Space.gutterDetail)
+            .padding(.vertical, DS.Spacing.m)
         }
+        }
+        .background(Color.ds.paper)
         .safeAreaInset(edge: .bottom) {
             actionBar
         }
         .overlay(alignment: .bottom) { ToastBanner(text: mergeToast) { mergeToast = nil } }
         .animation(.easeInOut(duration: 0.25), value: mergeToast)
+        .navigationDestination(isPresented: $showMovements) { activityFullView }
         .navigationTitle("Producto")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -130,7 +152,7 @@ struct ProductDetailView: View {
             } else if canEditPrice {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Editar precio", systemImage: "pencil") {
-                        sheet = .editPrice
+                        sheet = .editPrice(suggested: nil)
                     }
                 }
             }
@@ -170,8 +192,8 @@ struct ProductDetailView: View {
         }
         .sheet(item: $sheet, onDismiss: afterPresentation) { sheet in
             switch sheet {
-            case .editPrice:
-                EditPriceView(product: displayProduct) { updatedProduct in
+            case .editPrice(let suggested):
+                EditPriceView(product: displayProduct, onUpdate: { updatedProduct in
                     currentProduct = updatedProduct
                     // Propagate the new price to the products list + SwiftData cache
                     onProductUpdated?(updatedProduct)
@@ -180,7 +202,7 @@ struct ProductDetailView: View {
                     Task {
                         await refreshProduct()
                     }
-                }
+                }, suggestedPrice: suggested, cost: unitCost?.cost, costDate: unitCostDate)
             case .adjust(let type):
                 AdjustmentFormView(
                     adjustmentType: type,
@@ -188,10 +210,16 @@ struct ProductDetailView: View {
                     product: displayProduct,
                     onComplete: {
                         Task { await refreshDependentData() }
-                    }
+                    },
+                    expiredUnits: expiredUnits,
+                    canAddStock: canAddStock
                 )
             case .pause:
                 PauseProductView(product: displayProduct) { applyPauseChange($0) }
+            case .expiry(let batch):
+                LotExpirySheet(batch: batch) {
+                    Task { await refreshDependentData() }
+                }
             case .batch(let batchId):
                 BatchDetailView(batchId: batchId, productName: displayProduct.displayName)
             case .suppliers:
@@ -224,7 +252,9 @@ struct ProductDetailView: View {
             await loadActivity()
         }
         .refreshable {
-            await refreshDependentData()
+            // Its own task: the new product re-renders this screen, which cancels the pull's task halfway
+            // (the other stores' stock went blank and the spinner's gap could stay).
+            await Task { await refreshDependentData() }.value
         }
         .onChange(of: offlineQueue.pendingCount) { oldValue, newValue in
             // A queued write for this product may have just synced (or been
@@ -268,24 +298,20 @@ struct ProductDetailView: View {
                 VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                     // Never truncated: pharmacy names run long (strength, form, count);
                     // the card grows instead.
-                    Text(displayProduct.displayName)
+                    let tags = displayProduct.rowTags
+                    Text(tags?.title ?? displayProduct.displayName)
                         .font(.title3)
-                        .fontWeight(.bold)
+                        .bold()
                         .fixedSize(horizontal: false, vertical: true)
+                    if let tags, !tags.tags.isEmpty { ProductTagChips(tags: tags.tags) }
                     codesLine
+                    if let here = displayProduct.totalInventory, here <= 0, displayProduct.tracksInventory != false {
+                        ToneBadge("Agotado", tone: .critical)
+                    }
                 }
 
                 Spacer(minLength: 0)
             }
-
-            ProductEconomicsBox(
-                product: displayProduct,
-                canViewCosts: authManager.canViewCosts,
-                isCostLoading: isCostLoading,
-                unitCost: unitCost,
-                supplierCount: costSupplierViewModel.suppliers.count,
-                onShowSuppliers: { sheet = .suppliers }
-            )
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .card()
@@ -379,28 +405,21 @@ struct ProductDetailView: View {
         }
     }
 
-    /// SKU · barcode on one line, monospaced: scannable, never decorative.
+    /// Laboratory · barcode · SKU (board Main): the laboratory in the text font, the codes monospaced to scan by eye.
     @ViewBuilder
     private var codesLine: some View {
-        let sku = displayProduct.sku
+        let sku = displayProduct.sku.flatMap { $0.isEmpty ? nil : $0 }
         let gtin = displayProduct.gtin.flatMap { $0.isEmpty ? nil : $0 }
-        if sku != nil || gtin != nil {
-            HStack(spacing: DS.Spacing.xs) {
-                if let sku {
-                    Text(sku)
-                        .accessibilityLabel("SKU \(sku)")
-                }
-                if sku != nil, gtin != nil {
-                    Text("·")
-                        .accessibilityHidden(true)
-                }
-                if let gtin {
-                    Label(gtin, systemImage: "barcode")
-                        .accessibilityLabel("Código de barras \(gtin)")
-                }
-            }
-            .font(.caption.monospaced())
-            .foregroundStyle(.secondary)
+        let lab = displayProduct.laboratory?.name
+        let codes = [gtin, sku.map { "SKU \($0)" }].compactMap { $0 }.joined(separator: " · ")
+        if lab != nil || !codes.isEmpty {
+            // One text, so a long laboratory wraps instead of squeezing the codes.
+            (Text(lab ?? "") + Text(lab != nil && !codes.isEmpty ? " · " : "") + Text(codes).monospaced())
+                .font(.caption)
+                .foregroundStyle(Color.ds.muted)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityLabel([lab.map { "Laboratorio \($0)" }, gtin.map { "Código de barras \($0)" }, sku.map { "SKU \($0)" }]
+                    .compactMap { $0 }.joined(separator: ", "))
         }
     }
 
@@ -412,7 +431,7 @@ struct ProductDetailView: View {
 
             Image(systemName: "shippingbox.fill")
                 .font(.title2)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.ds.muted)
         }
     }
 
@@ -420,6 +439,54 @@ struct ProductDetailView: View {
 
     /// The one cost this screen shows, and its margin uses: the latest supplier
     /// cost (preferred, else first), or the average cost without a supplier.
+    /// "El costo subió con la compra del 16 dic · margen bajo (menos de 20%)": the shown supplier's last purchase cost more
+    /// than the one before, and the margin is under the threshold (`CostRiseWarning`).
+    /// The banner's one action, as the board has it: Promoción while the lot is still sellable (for who may edit the
+    /// price, with a price to suggest), Registrar merma once it expired (the Vencido adjustment).
+    private func bannerAction(for notice: ExpiryNotice) -> (title: String, run: () -> Void)? {
+        if notice.tone == .critical {
+            return ("Registrar merma", { sheet = .adjust(.expired) })
+        }
+        guard canEditPrice,
+              let price = PromotionPrice.suggested(price: displayProduct.sellingPrice,
+                                                   cost: authManager.canViewCosts ? unitCost?.cost : nil)
+        else { return nil }
+        return ("Promoción", { sheet = .editPrice(suggested: price) })
+    }
+
+    private func expiryBanner(_ notice: ExpiryNotice, showLots: @escaping () -> Void,
+                              primary: (title: String, run: () -> Void)?) -> some View {
+        HStack(spacing: DS.Spacing.s) {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(notice.tone.color)
+            VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                Text(notice.title).font(.subheadline.weight(.semibold))
+                Text(notice.subtitle).font(.caption).foregroundStyle(Color.ds.muted).monospacedDigit()
+            }
+            Spacer(minLength: 0)
+            if let primary {
+                Button(primary.title, action: primary.run)
+                    .font(.subheadline.weight(.semibold))
+                    .frame(minHeight: DS.minTapSize)
+            }
+            Button("Ver lotes", action: showLots)
+                .font(.subheadline.weight(.semibold))
+                .frame(minHeight: DS.minTapSize)
+        }
+        .padding(.horizontal, DS.Spacing.m)
+        .background(notice.tone.color.opacity(0.1), in: .rect(cornerRadius: DS.Radius.l))
+        .accessibilityElement(children: .combine)
+    }
+
+    private var costRiseWarning: String? {
+        guard authManager.canViewCosts, let unitCost, case .supplier(let name, let last) = unitCost.source,
+              let history = costSupplierViewModel.costHistory.first(where: { $0.supplierName == name }),
+              let previous = history.costHistory.dropFirst().first?.costDouble,
+              CostRiseWarning.isActive(price: displayProduct.sellingPrice, cost: unitCost.cost, previousCost: previous)
+        else { return nil }
+        let when = last.map { " con la compra del \(DisplayDate.shortDay($0))" } ?? ""
+        return "El costo subió\(when) · margen bajo (menos de \(Int(CostRiseWarning.defaultLowMarginPct))%)"
+    }
+
     private var unitCost: UnitCost? {
         let lastPurchase = Dictionary(
             costSupplierViewModel.costHistory.map { ($0.supplierId, $0.currentCost?.effectiveAt) },
@@ -464,39 +531,30 @@ struct ProductDetailView: View {
     @ViewBuilder
     private var actionBar: some View {
         if authManager.canManageInventory {
-            VStack(spacing: DS.Spacing.xs) {
+            VStack(spacing: DS.Spacing.s) {
+                if let name = authManager.currentLocation?.name {
+                    HStack(spacing: DS.Spacing.xs) {
+                        Image(systemName: "mappin.and.ellipse")
+                        Text("En \(Text(name).bold())")
+                        Spacer(minLength: 0)
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(Color.ds.muted)
+                    .padding(DS.Spacing.s)
+                    .background(Color.ds.paper, in: .rect(cornerRadius: DS.Radius.card))
+                    .accessibilityElement(children: .combine)
+                }
                 if !canAddStock {
                     Label("Este producto se vende solo en otra tienda", systemImage: "info.circle")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.ds.muted)
                 }
                 HStack(spacing: DS.Spacing.m) {
-                    Menu {
-                        // Static buttons — avoids SwiftUI Menu+ForEach first-item bug (FB13164795)
-                        Button { selectAdjustment(.damage) } label: { Label("Daño", systemImage: "exclamationmark.triangle") }
-                        Button { selectAdjustment(.expired) } label: { Label("Vencido", systemImage: "calendar.badge.exclamationmark") }
-                        // Adding stock only where the product is sold; removals stay available
-                        if canAddStock {
-                            Button { selectAdjustment(.found) } label: { Label("Encontrado", systemImage: "magnifyingglass") }
-                            Button { selectAdjustment(.returnType) } label: { Label("Devolución", systemImage: "arrow.uturn.backward") }
-                        }
-                        Button { selectAdjustment(.countCorrection) } label: { Label("Corrección de Conteo", systemImage: "number") }
-                        Button { selectAdjustment(.theft) } label: { Label("Robo", systemImage: "lock.slash") }
-                        Button { selectAdjustment(.writeOff) } label: { Label("Baja", systemImage: "xmark.circle") }
-                        switch pauseAction {
-                        case .pause:
-                            Divider()
-                            Button { sheet = .pause } label: { Label("Pausar", systemImage: "pause.circle") }
-                        case .resume:
-                            Divider()
-                            Button { Task { await resume() } } label: { Label("Reanudar", systemImage: "play.circle") }
-                        case nil:
-                            EmptyView()
-                        }
-                    } label: {
+                    Button { selectAdjustment(.expired) } label: {
                         Label("Ajustar", systemImage: "slider.horizontal.3")
                     }
                     .buttonStyle(.bordered)
+                    .tint(Color.ds.ink)
 
                     if canAddStock {
                         Button {
@@ -506,18 +564,72 @@ struct ProductDetailView: View {
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.borderedProminent)
+                        .tint(Color.ds.ink)
+                        .foregroundStyle(Color.ds.card)
                     }
                 }
                 .controlSize(.large)
+                .buttonBorderShape(.roundedRectangle(radius: DS.Radius.card))
                 .fontWeight(.semibold)
             }
             .padding(.horizontal)
             .padding(.vertical, DS.Spacing.s)
-            .background(.bar)
+            .background(Color.ds.card)
         }
     }
     
     
+    @ViewBuilder
+    private var lotsSection: some View {
+        if authManager.isOwner || authManager.isManager {
+            ProductLotsSection(
+                batches: batchViewModel.batches,
+                isLoading: batchViewModel.isLoading,
+                onSelectBatch: { sheet = .batch($0) },
+                onEditExpiry: { sheet = .expiry($0) },
+                onCorrectCost: { showMovements = true },
+                onShrinkage: shrinkageAction
+            )
+            .id("lotes")
+        }
+
+        // Recent Activity (product-scoped)
+    }
+
+    private var unitCostDate: Date? {
+        if case .supplier(_, let last) = unitCost?.source { return last }
+        return nil
+    }
+
+    private var shrinkageAction: ((BatchValuation) -> Void)? {
+        guard authManager.canManageInventory else { return nil }
+        return { batch in
+            let expired = batch.expiryDate.map { Expiry.daysUntil($0) < 0 } ?? false
+            selectAdjustment(expired ? .expired : .damage)
+        }
+    }
+
+    /// Units in lots past their date; nil when no lot has one, so Ajustar doesn't claim "0 vencidas".
+    private var expiredUnits: Int? {
+        let dated = batchViewModel.batches.filter { $0.expiryDate != nil }
+        guard !dated.isEmpty else { return nil }
+        return dated.filter { Expiry.daysUntil($0.expiryDate!) < 0 }.reduce(0) { $0 + $1.quantity }
+    }
+
+    /// Pausar / Reanudar: was in the Ajustar menu, which is now the sheet.
+    @ViewBuilder private var pauseRow: some View {
+        switch pauseAction {
+        case .pause:
+            Button("Pausar producto", systemImage: "pause.circle") { sheet = .pause }
+                .frame(minHeight: DS.minTapSize)
+        case .resume:
+            Button("Reanudar producto", systemImage: "play.circle") { Task { await resume() } }
+                .frame(minHeight: DS.minTapSize)
+        case nil:
+            EmptyView()
+        }
+    }
+
     private func selectAdjustment(_ type: AdjustmentType) {
         sheet = .adjust(type)
     }
@@ -537,7 +649,7 @@ struct ProductDetailView: View {
     private func applyPauseChange(_ updated: Product) {
         currentProduct = updated
         onProductUpdated?(updated)
-        ProductCacheManager.shared.saveProduct(updated)
+        ProductCacheManager.shared.saveProduct(updated, from: authManager.currentLocation?.id)
     }
 
     private func resume() async {
@@ -545,7 +657,7 @@ struct ProductDetailView: View {
         do {
             let response: ProductDetailResponse = try await APIClient.shared.request(
                 endpoint: .resumeProduct(id: product.id), queryParams: ["locationId": locationId])
-            applyPauseChange(response.data)
+            if locationId == authManager.currentLocation?.id { applyPauseChange(response.data) }
         } catch NetworkError.cancelled {
         } catch {
             refreshErrorMessage = (error as? NetworkError)?.errorDescription ?? "No se pudo reanudar el producto."
@@ -575,7 +687,9 @@ struct ProductDetailView: View {
 
     private func loadStoreStock() async {
         guard expectsStoreStock else { return }
-        storeStock = await APIClient.shared.storeStock(productId: product.id)
+        let fresh = await APIClient.shared.storeStock(productId: product.id)
+        // Empty is also what a failed request gives: keep the rows already on screen.
+        if !fresh.isEmpty { storeStock = fresh }
         storeStockLoaded = true
     }
 
@@ -600,17 +714,18 @@ struct ProductDetailView: View {
 
     private func refreshProduct() async {
         guard let locationId = authManager.currentLocation?.id else { return }
-        isRefreshing = true
-        
         do {
             let response: ProductDetailResponse = try await APIClient.shared.request(
                 endpoint: .getProduct(id: product.id),
                 queryParams: ["locationId": locationId]
             )
-            currentProduct = response.data
-            onProductUpdated?(response.data)
-            // Write-through: update cache with fresh product data
-            ProductCacheManager.shared.saveProduct(response.data)
+            // Switched store meanwhile: this is the other one's stock and price.
+            if locationId == authManager.currentLocation?.id {
+                currentProduct = response.data
+                onProductUpdated?(response.data)
+                // Write-through: update cache with fresh product data
+                ProductCacheManager.shared.saveProduct(response.data, from: locationId)
+            }
         } catch NetworkError.cancelled {
             // A newer refresh (or the view going away) superseded this one —
             // not a real failure, nothing to show the user.
@@ -621,8 +736,6 @@ struct ProductDetailView: View {
             refreshErrorMessage = "No se pudieron cargar los datos más recientes del producto."
             showRefreshError = true
         }
-        
-        isRefreshing = false
     }
     
     private func loadActivity() async {
@@ -779,9 +892,11 @@ struct ProductDetailResponse: Decodable {
 
 /// What `ProductDetailView`'s single sheet shows.
 private enum DetailSheet: Identifiable {
-    case editPrice
+    /// `suggested`: Promoción starts the price field on it.
+    case editPrice(suggested: Double?)
     case adjust(AdjustmentType)
     case batch(String)
+    case expiry(BatchValuation)
     case suppliers
     case pause
 
@@ -790,6 +905,7 @@ private enum DetailSheet: Identifiable {
         case .editPrice: "editPrice"
         case .adjust(let type): "adjust-\(type.id)"
         case .batch(let batchId): "batch-\(batchId)"
+        case .expiry(let batch): "expiry-\(batch.batchId)"
         case .suppliers: "suppliers"
         case .pause: "pause"
         }
