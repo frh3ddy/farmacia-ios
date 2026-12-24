@@ -5,7 +5,11 @@ import FarmaciaKit
 
 struct AdjustmentImpactReportView: View {
     @EnvironmentObject var authManager: AuthManager
-    @StateObject private var viewModel = ReportsViewModel()
+    @StateObject private var viewModel: ReportsViewModel
+
+    init(period: DashboardPeriod = .thisMonth) {
+        _viewModel = StateObject(wrappedValue: ReportsViewModel(period: period))
+    }
 
     var body: some View {
         ScrollView {

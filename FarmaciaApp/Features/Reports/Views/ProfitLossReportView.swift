@@ -5,9 +5,14 @@ import FarmaciaKit
 
 struct ProfitLossReportView: View {
     /// Every store after general expenses, instead of the session's store.
-    var isWholeBusiness = false
+    let isWholeBusiness: Bool
     @EnvironmentObject var authManager: AuthManager
-    @StateObject private var viewModel = ReportsViewModel()
+    @StateObject private var viewModel: ReportsViewModel
+
+    init(isWholeBusiness: Bool = false, period: DashboardPeriod = .thisMonth) {
+        self.isWholeBusiness = isWholeBusiness
+        _viewModel = StateObject(wrappedValue: ReportsViewModel(period: period))
+    }
 
     private func rows(_ lines: [StatementLine]) -> some View {
         ForEach(lines, id: \.label) { line in
