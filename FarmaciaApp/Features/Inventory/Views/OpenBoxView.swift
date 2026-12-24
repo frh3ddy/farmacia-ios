@@ -8,6 +8,8 @@ struct OpenBoxView: View {
     @EnvironmentObject private var authManager: AuthManager
     @State private var links: AlertLoad<[LooseLinkPair]> = .loading
     @State private var automatic: [AutomaticOpening] = []
+    /// Boxes sent to open from this phone with no answer yet.
+    @State private var pending: Set<String> = []
     /// The search's pick; it goes to `opening` or `unlinked`, and the field clears.
     @State private var found: Product?
     @State private var opening: LooseLinkPair?
@@ -19,12 +21,7 @@ struct OpenBoxView: View {
     private var locationId: String { authManager.currentLocation?.id ?? "" }
     private var storeName: String { authManager.currentLocation?.name ?? "esta tienda" }
 
-    /// Boxes sent to open from this phone with no answer yet.
-    private var pending: Set<String> {
-        PendingBoxOpening.boxes(.standard, locationId: locationId, among: links.value?.map(\.box.id) ?? [])
-    }
-
-    private func ordered(_ pairs: [LooseLinkPair], pending: Set<String>) -> [LooseLinkPair] {
+    private func ordered(_ pairs: [LooseLinkPair]) -> [LooseLinkPair] {
         let groups = Dictionary(grouping: pairs) { BoxOpening.order(boxes: $0.box.totalInventory ?? 0, isPending: pending.contains($0.box.id)) }
         return groups.keys.sorted().flatMap { groups[$0] ?? [] }
     }
@@ -59,8 +56,7 @@ struct OpenBoxView: View {
                 if pairs.isEmpty {
                     Text(LooseLinkForm.linkedEmptyText(store: storeName)).font(.caption).foregroundStyle(Color.ds.muted)
                 } else {
-                    let pending = pending
-                    let pairs = ordered(pairs, pending: pending)
+                    let pairs = ordered(pairs)
                     LazyVStack(spacing: 0) {
                         ForEach(pairs) { pair in
                             if pair.id != pairs.first?.id { CardRule() }
@@ -91,7 +87,9 @@ struct OpenBoxView: View {
             opening = links.value?.first { $0.box.id == product.id || $0.loose.id == product.id }
             unlinked = opening == nil ? product : nil
         }
-        .onChange(of: locationId) { (links, automatic, unlinked) = (.loading, [], nil) }
+        .onChange(of: locationId) { (links, automatic, unlinked, pending) = (.loading, [], nil, []) }
+        // Back from a box: it may have been answered, or left without an answer.
+        .onChange(of: opening) { readPending() }
         .sheet(isPresented: $isLinking) {
             LooseLinkSheet(box: unlinked, links: links.value ?? []) { _ in
                 unlinked = nil
@@ -152,6 +150,10 @@ struct OpenBoxView: View {
             .padding(.top, DS.Space.s3)
     }
 
+    private func readPending() {
+        pending = PendingBoxOpening.boxes(.standard, locationId: locationId, among: links.value?.map(\.box.id) ?? [])
+    }
+
     private func load() async {
         let locationId = locationId
         let since = LocalDay.string(from: Calendar.current.date(byAdding: .day, value: -7, to: Date()) ?? Date())
@@ -161,6 +163,7 @@ struct OpenBoxView: View {
             let answer: LooseLinkListResponse = try await APIClient.shared.request(endpoint: .listLooseLinks)
             guard locationId == self.locationId else { return }
             links = .loaded(answer.data)
+            readPending()
         } catch {
             if locationId == self.locationId, links.value == nil { links = links.after(failure: error) }
         }
