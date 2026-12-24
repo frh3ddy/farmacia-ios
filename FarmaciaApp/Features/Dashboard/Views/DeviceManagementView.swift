@@ -58,7 +58,7 @@ struct DeviceManagementView: View {
         .task {
             await viewModel.loadDevices(authManager: authManager)
         }
-        .refreshable {
+        .pullToRefresh {
             await viewModel.loadDevices(authManager: authManager)
         }
         .alert("Desactivar Dispositivo", isPresented: $viewModel.showConfirm) {

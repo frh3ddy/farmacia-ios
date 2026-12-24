@@ -38,7 +38,7 @@ struct EmployeesView: View {
         .sheet(item: $viewModel.selectedEmployee) { employee in
             EmployeeDetailView(employee: employee, viewModel: viewModel)
         }
-        .refreshable {
+        .pullToRefresh {
             await viewModel.loadEmployees()
         }
         .task {

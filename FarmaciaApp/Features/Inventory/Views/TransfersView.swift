@@ -144,7 +144,7 @@ struct TransfersView: View {
         .task(id: draftKey) { await loadDraft() }
         .task { await loadStores() }
         .task { await loadShipments() }
-        .refreshable { await loadShipments() }
+        .pullToRefresh { await loadShipments() }
         .confirmationDialog(confirmTitle, isPresented: $confirmSend, titleVisibility: .visible) {
             Button("Enviar") { Task { await send() } }
         } message: {

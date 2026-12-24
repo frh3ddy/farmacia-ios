@@ -94,6 +94,7 @@
 		DD0000010000000A /* StatusLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD0000020000000A /* StatusLabel.swift */; };
 		DD000001000000F7 /* StoreStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD000002000000F7 /* StoreStrip.swift */; };
 		DD0000010000000B /* ToneBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD0000020000000B /* ToneBadge.swift */; };
+		0FA6F16D2D39286C3F5AAF19 /* PullToRefresh.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FA595AB6AD2BECD62102DB4 /* PullToRefresh.swift */; };
 		DD00000100000009 /* ProductSummaryRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD00000200000009 /* ProductSummaryRow.swift */; };
 		DD00000100000002 /* AmountField.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD00000200000002 /* AmountField.swift */; };
 		DD0000010000F001 /* BoardMoneyField.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD0000020000F001 /* BoardMoneyField.swift */; };
@@ -263,6 +264,7 @@
 		DD0000020000000A /* StatusLabel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusLabel.swift; sourceTree = "<group>"; };
 		DD000002000000F7 /* StoreStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreStrip.swift; sourceTree = "<group>"; };
 		DD0000020000000B /* ToneBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToneBadge.swift; sourceTree = "<group>"; };
+		4FA595AB6AD2BECD62102DB4 /* PullToRefresh.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PullToRefresh.swift; sourceTree = "<group>"; };
 		DD00000200000009 /* ProductSummaryRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductSummaryRow.swift; sourceTree = "<group>"; };
 		DD00000200000002 /* AmountField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmountField.swift; sourceTree = "<group>"; };
 		DD0000020000F001 /* BoardMoneyField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardMoneyField.swift; sourceTree = "<group>"; };
@@ -526,6 +528,7 @@
 				DD0000020000000A /* StatusLabel.swift */,
 				DD000002000000F7 /* StoreStrip.swift */,
 				DD0000020000000B /* ToneBadge.swift */,
+				4FA595AB6AD2BECD62102DB4 /* PullToRefresh.swift */,
 				DD00000200000AC1 /* StoreSwitcher.swift */,
 				DD00000200000AC0 /* CanvasComponents.swift */,
 				DD00000200000009 /* ProductSummaryRow.swift */,
@@ -966,6 +969,7 @@
 				DD0000010000000A /* StatusLabel.swift in Sources */,
 				DD000001000000F7 /* StoreStrip.swift in Sources */,
 				DD0000010000000B /* ToneBadge.swift in Sources */,
+				0FA6F16D2D39286C3F5AAF19 /* PullToRefresh.swift in Sources */,
 				DD00000100000009 /* ProductSummaryRow.swift in Sources */,
 				DD00000100000002 /* AmountField.swift in Sources */,
 				DD0000010000F001 /* BoardMoneyField.swift in Sources */,

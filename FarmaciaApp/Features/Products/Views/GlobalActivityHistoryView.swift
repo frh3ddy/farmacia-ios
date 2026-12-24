@@ -39,7 +39,7 @@ struct GlobalActivityHistoryView: View {
                 }
             }
             .listStyle(.insetGrouped)
-            .refreshable {
+            .pullToRefresh {
                 if let locationId = authManager.currentLocation?.id {
                     await viewModel.loadAll(locationId: locationId)
                 }
