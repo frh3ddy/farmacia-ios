@@ -9,11 +9,13 @@ struct RowStepper: View {
     /// The product, for VoiceOver.
     let name: String
     var color = Color.ds.ink
+    /// − at 1 takes the row off the list: a trash can says so.
+    var removes = false
     let set: (Int) -> Void
 
     var body: some View {
         HStack(spacing: DS.Space.s1) {
-            button("minus", to: value - 1)
+            button(removes && value <= 1 ? "trash" : "minus", to: value - 1)
             VStack(spacing: 0) {
                 Text("\(value)")
                     .font(.body.weight(.medium).monospacedDigit())
@@ -39,7 +41,7 @@ struct RowStepper: View {
         Button { set(next) } label: {
             Image(systemName: icon)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color.ds.ink)
+                .foregroundStyle(icon == "trash" ? Tone.critical.color : Color.ds.ink)
                 .frame(width: 34, height: 34)
                 .background(Color.ds.line2, in: .rect(cornerRadius: DS.Radius.chip))
                 .frame(width: DS.minTapSize, height: DS.minTapSize)

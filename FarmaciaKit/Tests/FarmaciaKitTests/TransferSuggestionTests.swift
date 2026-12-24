@@ -141,4 +141,51 @@ struct TransferPicksTests {
         #expect(draft.lines.map(\.quantity) == [8, 3, 1])
         #expect(draft.lines[0].available == 18)
     }
+
+    @Test("given the list on screen, should count only the suggestions not in it")
+    func link() throws {
+        let picks = TransferPicks(rows: [try row("a", 8), try row("b", 3), try row("c", 2, expired)])
+        #expect(picks.linkText(in: TransferDraft()) == "2 productos sugeridos · 11 uds · Revisar")
+        var draft = TransferDraft()
+        draft.set(productId: "a", name: "A", available: 18, quantity: 2)
+        #expect(picks.linkText(in: draft) == "1 sugerencia más sin agregar · Revisar")
+        draft.set(productId: "b", name: "B", available: 18, quantity: 2)
+        #expect(picks.linkText(in: draft) == "Ya están en la lista")
+        #expect(TransferPicks().linkText(in: draft) == "Nada que sugerir por ahora")
+    }
+
+    @Test("given a listed product that was suggested, should give its expiry note for the listed quantity")
+    func lineNote() throws {
+        let picks = TransferPicks(rows: [try row("b", 3, #","firstLotDaysToExpiry":20"#)])
+        var draft = TransferDraft()
+        draft.set(productId: "b", name: "B", available: 13, quantity: 13)
+        draft.set(productId: "z", name: "Z", available: 13, quantity: 1)
+        #expect(picks.note(for: draft.lines[1], store: "Lolita")?.tone == .critical)
+        #expect(picks.note(for: draft.lines[0], store: "Lolita") == nil)
+    }
+
+    @Test("should say what stays here, and what Enviar sends")
+    func listText() {
+        var draft = TransferDraft()
+        #expect(draft.sendTitle(store: "Lolita") == "Enviar")
+        draft.set(productId: "a", name: "A", available: 11, quantity: 1)
+        #expect(draft.lines[0].facts == "Hay 11 aquí · quedan 10")
+        #expect(draft.sendTitle(store: "Lolita") == "Enviar 1 ud a Lolita")
+        #expect(draft.sendTitle(store: nil) == "Enviar 1 ud")
+        draft.setQuantity(12, for: "a")
+        #expect(draft.lines[0].facts == "Hay 11 aquí")
+        #expect(draft.sendTitle(store: "Lolita") == "Enviar 12 uds a Lolita")
+        draft.set(productId: "a", name: "A", available: 0, quantity: 1)
+        #expect(draft.lines[0].facts == "Sin existencias aquí")
+    }
+
+    @Test("given minus at 1, should take the product off the list")
+    func minus() {
+        var draft = TransferDraft()
+        draft.set(productId: "a", name: "A", available: 11, quantity: 2)
+        draft.step(to: 1, for: "a")
+        #expect(draft.lines[0].quantity == 1)
+        draft.step(to: 0, for: "a")
+        #expect(draft.lines.isEmpty)
+    }
 }

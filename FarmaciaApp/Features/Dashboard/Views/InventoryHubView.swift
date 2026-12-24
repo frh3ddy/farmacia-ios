@@ -27,7 +27,7 @@ struct InventoryHubView: View {
                     NavigationLink {
                         TransfersView()
                     } label: {
-                        Label("Transferencias", systemImage: "arrow.left.arrow.right")
+                        Label("Traspasar", systemImage: "arrow.left.arrow.right")
                     }
 
                     NavigationLink {

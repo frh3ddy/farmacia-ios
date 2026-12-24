@@ -18,7 +18,7 @@ The API already serves everything the boards need, as far as read (2026-12-24, o
 ## Steps
 1. [x] Rules for suggestions (`TransferSuggestion`): facts, expiry notes, edited quantity, totals.
 2. [x] Para traspasar (`TransferPicks`, `TransferSuggestionsView`): choose, edit, add to the saved list. Opens from Transferencias. The list has no photos: the suggestions don't bring them.
-3. [ ] Traspasar to the board, keeping `TransferDraft`'s rules.
+3. [x] Traspasar (`TransfersView`) to the board, keeping `TransferDraft`'s rules, the quantity sheet and Recientes (the "may have been sent" warning points there; the board has a clock instead). − at 1 removes a product. Expiry notes show only on suggested products: no other call brings lot dates.
 4. [ ] En camino: count what arrived, missing units, Square failures.
 5. [ ] Abrir caja and Sueltos to their boards.
 6. [ ] The tab: tiles, Pendiente, Hoy, Movimientos recientes (`StoreMovements`).

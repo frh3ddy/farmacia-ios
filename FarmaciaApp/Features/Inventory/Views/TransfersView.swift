@@ -1,9 +1,9 @@
 import SwiftUI
 import FarmaciaKit
 
-// MARK: - Transferencias
+// MARK: - Traspasar (board `Traspasar`)
 //
-// Más → Transferencias (OWNER/MANAGER): pick the store to send to, add products by
+// Inventario → Traspasar (OWNER/MANAGER): pick the store to send to, add products by
 // name or scan, and send them all in one shipment (POST /transfers/batch, all or
 // nothing). By default the other store gets them at once; "Confirmar al llegar"
 // leaves them in transit until that store counts them in "Por recibir".
@@ -48,6 +48,8 @@ struct TransfersView: View {
     @State private var draftLost = false
     /// The key whose saved list is on screen; nil until the first load.
     @State private var loadedKey: String?
+    /// What this store could send there; nil until it loads (or if it fails: the link still opens).
+    @State private var suggestions: TransferPicks?
 
     @FocusState private var focusedField: TransferField?
 
@@ -88,46 +90,44 @@ struct TransfersView: View {
     private var recent: [Shipment] { ShipmentList.recent((shipments ?? []).filter { !isToReceive($0) }) }
 
     var body: some View {
-        Form {
-            if let errorMessage {
-                Section { StatusLabel(errorMessage, tone: .critical) }
-            }
-            if let sentMessage {
-                Section {
-                    StatusLabel(sentMessage, tone: .positive)
-                    ForEach(squareNotes, id: \.self) { StatusLabel($0, tone: .caution) }
-                }
-            }
-
-            destinationSection
-            if let destination {
-                Section {
-                    NavigationLink {
-                        TransferSuggestionsView(destination: destination) { picks in
-                            picks.add(to: &draft)
-                            sentMessage = nil
-                            errorMessage = nil
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                if errorMessage != nil || sentMessage != nil {
+                    VStack(alignment: .leading, spacing: DS.Space.s3) {
+                        if let errorMessage { StatusLabel(errorMessage, tone: .critical) }
+                        if let sentMessage {
+                            StatusLabel(sentMessage, tone: .positive)
+                            ForEach(squareNotes, id: \.self) { StatusLabel($0, tone: .caution) }
                         }
-                    } label: {
-                        Label("Para traspasar a \(PayrollEntry.shortStore(destination.name))", systemImage: "sparkles")
                     }
+                    .transferCard()
+                    .padding(.bottom, DS.Space.s4)
                 }
+                destinationSection
+                productsSection
+                optionsSection
+                toReceiveSection
+                recentSection
             }
-            productsSection
-            optionsSection
-            toReceiveSection
-            recentSection
+            .padding(.horizontal, DS.Space.s6)
+            .padding(.top, DS.Space.s5)
+            .padding(.bottom, DS.Space.s7)
         }
+        .background(Color.ds.paper)
+        .scrollDismissesKeyboard(.immediately)
         .primaryActionBar(PrimaryActionBar(
-            title: "Enviar",
+            title: draft.sendTitle(store: storeName),
             doneTitle: "Enviado",
             summary: draft.lines.isEmpty ? nil : barSummary,
             isSubmitting: isSending,
-            isDone: false
+            isDone: false,
+            isReady: !draft.lines.isEmpty,
+            ink: true
         ) { tappedSend() })
         .formKeyboard(focus: $focusedField,
                       order: FocusOrder([.search]))
-        .navigationTitle("Transferencias")
+        .navigationTitle("Traspasar")
+        .navigationBarTitleDisplayMode(.inline)
         .storeStrip()
         .onChange(of: picked) { _, product in
             guard let product else { return }
@@ -157,7 +157,11 @@ struct TransfersView: View {
         .task(id: draftKey) { await loadDraft() }
         .task { await loadStores() }
         .task { await loadShipments() }
-        .pullToRefresh { await loadShipments() }
+        .task(id: destinationId) { await loadSuggestions() }
+        .pullToRefresh {
+            await loadShipments()
+            await loadSuggestions()
+        }
         .confirmationDialog(confirmTitle, isPresented: $confirmSend, titleVisibility: .visible) {
             Button("Enviar") { Task { await send() } }
         } message: {
@@ -193,121 +197,189 @@ struct TransfersView: View {
 
     // MARK: Sections
 
+    private var storeName: String? { destination.map { PayrollEntry.shortStore($0.name) } }
+
     @ViewBuilder
     private var destinationSection: some View {
-        Section("Para") {
-            if storesFailed {
-                StatusLabel("No se pudieron cargar las sucursales. Revisa la conexión.", tone: .critical)
-            } else if destinations.count > 1 {
+        if storesFailed {
+            StatusLabel("No se pudieron cargar las sucursales. Revisa la conexión.", tone: .critical).transferCard()
+        } else if destinations.count > 1 {
+            LabeledContent("Para") {
                 Picker("Sucursal", selection: $destinationId) {
                     Text("Elegir").tag(String?.none)
                     ForEach(destinations) { Text($0.name).tag(Optional($0.id)) }
                 }
-            } else if let only = destinations.first {
-                LabeledContent("Sucursal", value: only.name)
-            } else if stores.isEmpty {
-                ProgressView().frame(maxWidth: .infinity)
-            } else {
-                Text("No hay otra sucursal a la cual enviar.").foregroundStyle(.secondary)
             }
+            .transferCard()
+        } else if stores.isEmpty {
+            ProgressView().frame(maxWidth: .infinity)
+        } else if destinations.isEmpty {
+            Text("No hay otra sucursal a la cual enviar.").foregroundStyle(Color.ds.muted).transferCard()
+        }
+        if let destination, let storeName {
+            NavigationLink {
+                TransferSuggestionsView(destination: destination) { picks in
+                    picks.add(to: &draft)
+                    sentMessage = nil
+                    errorMessage = nil
+                }
+            } label: {
+                HStack(spacing: DS.Space.s4) {
+                    Image(systemName: "star")
+                        .font(.footnote.weight(.semibold))
+                        .frame(width: 30, height: 30)
+                        .background(Color.ds.line2, in: .rect(cornerRadius: DS.Radius.chip))
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: DS.Space.s1) {
+                        Text("Para traspasar a \(storeName)").font(.subheadline.weight(.semibold))
+                        if let suggestions {
+                            Text(suggestions.linkText(in: draft))
+                                .font(.caption)
+                                .monospacedDigit()
+                                .foregroundStyle(Color.ds.muted)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Color.ds.faint)
+                        .accessibilityHidden(true)
+                }
+                .foregroundStyle(Color.ds.ink)
+                .transferCard()
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .disabled(isSending)
+            .padding(.top, destinations.count > 1 ? DS.Space.s4 : 0)
         }
     }
 
+    @ViewBuilder
     private var productsSection: some View {
-        Section {
-            if let warning = draft.sendWarning {
-                StatusLabel(warning, tone: .caution)
+        VStack(alignment: .leading, spacing: DS.Space.s4) {
+            ProductSearchPicker(selected: $picked, placeholder: "Agregar: nombre, SKU o escanea",
+                                field: .search, focus: $focusedField, scanLabel: "Escanear producto",
+                                subtitle: { TransferDraft.pickerSubtitle(sku: $0.sku, available: $0.totalInventory) })
+        }
+        .transferCard()
+        .padding(.top, DS.Space.s4)
+
+        HStack {
+            SectionHeader("En este traspaso")
+            if !draft.lines.isEmpty {
+                Button("Vaciar") { confirmClear = true }
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Tone.critical.color)
+                    .frame(minHeight: DS.minTapSize)
+                    .disabled(isSending)
+                    .confirmationDialog("¿Vaciar la lista?", isPresented: $confirmClear, titleVisibility: .visible) {
+                        Button("Vaciar", role: .destructive) { clearList() }
+                    }
             }
-            if draftLost {
-                StatusLabel("No se pudo recuperar la lista guardada.", tone: .caution)
+        }
+        listNotes
+        if draft.lines.isEmpty {
+            VStack(spacing: DS.Space.s2) {
+                Text("La lista está vacía").font(.subheadline.weight(.semibold)).foregroundStyle(Color.ds.ink)
+                Text("Busca o escanea arriba para agregar productos.").font(.caption).foregroundStyle(Color.ds.muted)
             }
-            if refreshingStock {
-                Label {
-                    Text("Actualizando existencias…")
-                } icon: {
-                    ProgressView()
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, DS.Space.s5)
+            .transferCard()
+        } else {
+            VStack(spacing: 0) {
+                ForEach(draft.lines) { line in
+                    if line.id != draft.lines.first?.id { CardRule() }
+                    TransferLineRow(line: line, note: suggestions?.note(for: line, store: storeName ?? "")) {
+                        draft.step(to: $0, for: line.productId)
+                        errorMessage = nil
+                    }
                 }
-                .foregroundStyle(.secondary)
+            }
+            .disabled(isSending)
+            .dsCardBackground()
+        }
+        Text("La lista se guarda en este teléfono. Las unidades salen de los lotes que vencen primero.")
+            .font(.caption)
+            .foregroundStyle(Color.ds.muted)
+            .padding(.top, DS.Space.s3)
+    }
+
+    @ViewBuilder
+    private var listNotes: some View {
+        VStack(alignment: .leading, spacing: DS.Space.s3) {
+            if let capIssue = draft.capIssue { StatusLabel(capIssue, tone: .critical) }
+            if let warning = draft.sendWarning { StatusLabel(warning, tone: .caution) }
+            if draftLost { StatusLabel("No se pudo recuperar la lista guardada.", tone: .caution) }
+            if refreshingStock {
+                Label { Text("Actualizando existencias…") } icon: { ProgressView() }
+                    .foregroundStyle(Color.ds.muted)
             } else if let stockNotice {
                 StatusLabel(stockNotice, tone: .caution)
             } else if stockStale {
                 StatusLabel("No se pudieron actualizar las existencias: son de cuando agregaste los productos.", tone: .caution)
             }
-            ProductSearchPicker(selected: $picked, placeholder: "Nombre, SKU o escanea…",
-                                field: .search, focus: $focusedField, scanLabel: "Escanear producto",
-                                subtitle: { TransferDraft.pickerSubtitle(sku: $0.sku, available: $0.totalInventory) })
-            ForEach(draft.lines) { line in
-                TransferLineRow(
-                    line: line,
-                    quantity: Binding(
-                        get: { line.quantity },
-                        set: { draft.setQuantity($0, for: line.productId) }
-                    )
-                )
-            }
-            .onDelete { offsets in
-                for index in offsets { draft.remove(productId: draft.lines[index].productId) }
-                errorMessage = nil
-            }
-            if !draft.lines.isEmpty {
-                Button("Vaciar lista", role: .destructive) { confirmClear = true }
-                    .confirmationDialog("¿Vaciar la lista?", isPresented: $confirmClear, titleVisibility: .visible) {
-                        Button("Vaciar", role: .destructive) { clearList() }
-                    }
-            }
-        } header: {
-            Text("Productos")
-        } footer: {
-            if let capIssue = draft.capIssue {
-                Text(capIssue).foregroundStyle(.red)
-            } else if !draft.lines.isEmpty {
-                Text("Desliza un producto a la izquierda para quitarlo.")
-            }
         }
+        .padding(.bottom, DS.Space.s3)
     }
 
+    @ViewBuilder
     private var optionsSection: some View {
-        Section {
-            Toggle("Confirmar al llegar", isOn: receiveOnSendAllowed ? $confirmOnArrival : .constant(true))
-                .disabled(!receiveOnSendAllowed)
-        } footer: {
-            if !receiveOnSendAllowed {
-                Text("No tienes acceso a \(destination?.name ?? "esa sucursal"): ellos confirmarán al recibir.")
-            } else if confirmOnArrival {
-                Text("Quedan en tránsito hasta que \(destination?.name ?? "la otra sucursal") las reciba en Por recibir.")
-            } else {
-                Text("Las existencias pasan a \(destination?.name ?? "la otra sucursal") al enviar.")
+        SectionHeader("Cómo llega")
+        Toggle(isOn: receiveOnSendAllowed ? $confirmOnArrival : .constant(true)) {
+            VStack(alignment: .leading, spacing: DS.Space.s1) {
+                Text("Confirmar al llegar").font(.subheadline.weight(.semibold)).foregroundStyle(Color.ds.ink)
+                Text(arrivalText).font(.caption).foregroundStyle(Color.ds.muted)
             }
         }
+        .tint(Tone.positive.color)
+        .disabled(!receiveOnSendAllowed || isSending)
+        .transferCard()
+    }
+
+    private var arrivalText: String {
+        let store = destination?.name ?? "la otra sucursal"
+        if !receiveOnSendAllowed { return "No tienes acceso a \(store): ellos confirmarán al recibir." }
+        return confirmOnArrival
+            ? "Quedan en camino hasta que \(store) confirme lo que llegó."
+            : "Pasan al inventario de \(store) al enviar. Actívalo si alguien allá debe contar lo que llega."
     }
 
     @ViewBuilder
     private var toReceiveSection: some View {
         if !toReceive.isEmpty {
-            Section("Por recibir") {
-                ForEach(toReceive) { shipment in
-                    Button { receiving = shipment } label: {
-                        ShipmentRow(shipment: shipment, currentId: currentId)
-                    }
-                    .tint(.primary)
-                }
+            SectionHeader("Por recibir")
+            shipmentCard(toReceive) { shipment, row in
+                Button { receiving = shipment } label: { row }.buttonStyle(.plain)
             }
         }
     }
 
+    @ViewBuilder
     private var recentSection: some View {
-        Section("Recientes") {
-            if shipmentsFailed {
-                StatusLabel("No se pudieron cargar las transferencias. Revisa la conexión.", tone: .critical)
-            } else if let shipments {
-                if shipments.isEmpty {
-                    Text("Aún no hay transferencias.").foregroundStyle(.secondary)
-                }
-                ForEach(recent) { ShipmentRow(shipment: $0, currentId: currentId) }
-            } else {
-                ProgressView().frame(maxWidth: .infinity)
+        SectionHeader("Recientes")
+        if shipmentsFailed {
+            StatusLabel("No se pudieron cargar los traspasos. Revisa la conexión.", tone: .critical).transferCard()
+        } else if let shipments {
+            if shipments.isEmpty {
+                Text("Aún no hay traspasos.").font(.caption).foregroundStyle(Color.ds.muted).transferCard()
+            } else if !recent.isEmpty {
+                shipmentCard(recent) { _, row in row }
+            }
+        } else {
+            ProgressView().frame(maxWidth: .infinity)
+        }
+    }
+
+    private func shipmentCard(_ list: [Shipment], @ViewBuilder row: @escaping (Shipment, ShipmentRow) -> some View) -> some View {
+        VStack(spacing: 0) {
+            ForEach(list) { shipment in
+                if shipment.id != list.first?.id { CardRule() }
+                row(shipment, ShipmentRow(shipment: shipment, currentId: currentId))
             }
         }
+        .dsCardBackground()
     }
 
     // MARK: Actions
@@ -435,6 +507,15 @@ struct TransfersView: View {
         }
     }
 
+    private func loadSuggestions() async {
+        suggestions = nil
+        guard let currentId, let destinationId else { return }
+        let answer: TransferSuggestionsResponse? = try? await APIClient.shared.request(
+            endpoint: .transferSuggestions, queryParams: ["fromLocationId": currentId, "toLocationId": destinationId])
+        guard !Task.isCancelled, self.currentId == currentId, self.destinationId == destinationId, let answer else { return }
+        suggestions = TransferPicks(rows: answer.data.suggestions, skipped: answer.data.skipped)
+    }
+
     private func loadStores() async {
         do {
             let all: LocationListResponse = try await APIClient.shared.request(endpoint: .listLocations)
@@ -468,32 +549,40 @@ struct TransfersView: View {
 
 private struct TransferLineRow: View {
     let line: TransferDraft.Line
-    @Binding var quantity: Int
+    let note: TransferSuggestion.Note?
+    let set: (Int) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-            HStack(spacing: DS.Spacing.m) {
+        VStack(alignment: .leading, spacing: DS.Space.s3) {
+            HStack(spacing: DS.Space.s4) {
                 ProductThumbnail(url: line.imageUrl)
-                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                    Text(line.name)
-                    Text(line.available > 0 ? "Hay \(line.available) aquí" : "Sin existencias aquí")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: DS.Space.s1) {
+                    Text(line.name).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ds.ink)
+                    Text(line.facts).font(.caption).monospacedDigit().foregroundStyle(Color.ds.muted)
                 }
-                Spacer()
-                Text("\(line.quantity)")
-                    .font(.body.monospacedDigit().weight(.semibold))
-                    .accessibilityHidden(true)
-                // −/+ in place: the row keeps its spot. Typing a big number: pick it again (the sheet).
-                Stepper("Cantidad de \(line.name)", value: $quantity,
-                        in: TransferDraft.stepRange(available: line.available))
-                    .labelsHidden()
-                    .accessibilityValue("\(line.quantity)")
+                Spacer(minLength: 0)
+                // Typing a big number: pick it again (the sheet).
+                RowStepper(value: line.quantity, range: 0...max(line.available, line.quantity), caption: "enviar",
+                           name: line.name, removes: true, set: set)
             }
             if let issue = TransferDraft.lineIssue(quantity: line.quantity, available: line.available) {
                 StatusLabel(issue, tone: .critical)
+            } else if let note {
+                RowNote(text: note.text, tone: note.tone)
             }
         }
+        .padding(.leading, DS.Space.s5)
+        .padding(.trailing, DS.Space.s4)
+        .padding(.vertical, DS.Space.s4)
+    }
+}
+
+private extension View {
+    /// One card of this screen, across the full width.
+    func transferCard() -> some View {
+        frame(maxWidth: .infinity, alignment: .leading)
+            .padding(DS.Space.s5)
+            .dsCardBackground()
     }
 }
 
@@ -508,20 +597,23 @@ private struct ShipmentRow: View {
             HStack {
                 Text(TransferDraft.direction(from: shipment.fromLocation.name, to: shipment.toLocation.name,
                                              outgoing: shipment.fromLocationId == currentId))
-                    .font(.headline)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.ds.ink)
                 Spacer()
-                Text(TransferStatus.title(raw: shipment.status))
-                    .font(.caption)
-                    .foregroundStyle(shipment.isInTransit ? .orange : .secondary)
+                ToneBadge(TransferStatus.title(raw: shipment.status), tone: shipment.isInTransit ? .caution : .neutral)
             }
             Text(TransferDraft.summary(products: shipment.transfers.count, pieces: pieces))
-                .font(.subheadline)
+                .font(.caption)
+                .monospacedDigit()
+                .foregroundStyle(Color.ds.ink2)
             if let shippedAt = shipment.shippedAt {
                 Text(shippedAt, format: .dateTime.day().month().hour().minute())
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.ds.muted)
             }
         }
+        .padding(DS.Space.s5)
+        .contentShape(.rect)
         .accessibilityElement(children: .combine)
     }
 }

@@ -15,6 +15,12 @@ public struct TransferDraft: Equatable, Sendable, Codable {
         public let imageUrl: String?
         public var id: String { productId }
 
+        /// Under its name. More than there is shows `lineIssue` instead of a negative.
+        public var facts: String {
+            if available <= 0 { return "Sin existencias aquí" }
+            return quantity > available ? "Hay \(available) aquí" : "Hay \(available) aquí · quedan \(available - quantity)"
+        }
+
         public init(productId: String, name: String, available: Int, quantity: Int, imageUrl: String? = nil) {
             self.productId = productId
             self.name = name
@@ -86,6 +92,17 @@ public struct TransferDraft: Equatable, Sendable, Codable {
         guard let index = lines.firstIndex(where: { $0.productId == productId }) else { return }
         edited()
         lines[index].quantity = quantity
+    }
+
+    /// The row's −/+: − at 1 takes the product off the list.
+    public mutating func step(to quantity: Int, for productId: String) {
+        if quantity < 1 { remove(productId: productId) } else { setQuantity(quantity, for: productId) }
+    }
+
+    public func sendTitle(store: String?) -> String {
+        let units = lines.reduce(0) { $0 + $1.quantity }
+        guard units > 0 else { return "Enviar" }
+        return "Enviar \(units) \(units == 1 ? "ud" : "uds")" + (store.map { " a \($0)" } ?? "")
     }
 
     // MARK: Enviar timed out

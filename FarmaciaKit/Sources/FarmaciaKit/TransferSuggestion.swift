@@ -148,4 +148,24 @@ public struct TransferPicks: Sendable {
             draft.set(productId: row.product.id, name: row.product.name, available: row.maxQuantity, quantity: quantity(row))
         }
     }
+
+    // MARK: In Traspasar
+
+    /// Under "Para traspasar a X": what's suggested, then only what the list still lacks.
+    public func linkText(in draft: TransferDraft) -> String {
+        let listed = Set(draft.lines.map(\.productId)), sendable = rows.filter { !$0.isBlocked }
+        let left = sendable.filter { !listed.contains($0.product.id) }
+        if sendable.isEmpty { return "Nada que sugerir por ahora" }
+        if left.isEmpty { return "Ya están en la lista" }
+        if left.count < sendable.count {
+            return "\(left.count) \(left.count == 1 ? "sugerencia" : "sugerencias") más sin agregar · Revisar"
+        }
+        let units = left.reduce(0) { $0 + $1.suggested }
+        return "\(left.count) \(left.count == 1 ? "producto sugerido" : "productos sugeridos") · \(units) \(units == 1 ? "ud" : "uds") · Revisar"
+    }
+
+    /// The expiry note of a listed product. Only suggestions carry lot dates, so others have none.
+    public func note(for line: TransferDraft.Line, store: String) -> TransferSuggestion.Note? {
+        rows.first { $0.product.id == line.productId }?.note(quantity: line.quantity, store: store)
+    }
 }
