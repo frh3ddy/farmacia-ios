@@ -47,4 +47,12 @@ struct SueltoStockTests {
     func cache() {
         #expect(ProductCacheScope(locationId: "centro").needsClear(storedKey: "store:centro|gtin|codes"))
     }
+
+    @Test("given another store at 0 with boxes, should say so there too; without the field, as before")
+    func otherStore() throws {
+        let json = Data(#"{"data":[{"locationId":"o","locationName":"Oriente","quantity":0,"boxesAvailable":5},{"locationId":"l","locationName":"Lolita","quantity":0}]}"#.utf8)
+        let stores = try JSONDecoder().decode(StoreStockResponse.self, from: json).data
+        #expect(stores.map(\.boxesText) == ["Sin piezas · 5 cajas", nil])
+        #expect(StoreStock.rows(stores, currentLocationId: "l").map(\.boxesText) == [nil, "Sin piezas · 5 cajas"])
+    }
 }

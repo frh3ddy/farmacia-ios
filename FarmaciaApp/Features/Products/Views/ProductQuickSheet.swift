@@ -244,11 +244,13 @@ struct ProductQuickSheet: View {
             }
             .padding(DS.Space.s5)
             if rows.isEmpty {
-                storeRow(name: storeName, quantity: product.totalInventory ?? 0, pace: pace(product), current: true)
+                storeRow(name: storeName, quantity: product.totalInventory ?? 0, pace: pace(product),
+                         boxesText: boxesText(product), current: true)
             } else {
                 ForEach(rows) { row in
                     Divider().overlay(Color.ds.line2)
-                    storeRow(name: row.name, quantity: row.quantity, pace: row.isCurrent ? pace(product) : nil, current: row.isCurrent)
+                    storeRow(name: row.name, quantity: row.quantity, pace: row.isCurrent ? pace(product) : nil,
+                             boxesText: row.isCurrent ? boxesText(product) : row.boxesText, current: row.isCurrent)
                 }
             }
         }
@@ -259,13 +261,17 @@ struct ProductQuickSheet: View {
         StorePace.text(typical: product.stockAlert?.typicalOnHand, perDay: product.stockAlert?.rate)
     }
 
-    private func storeRow(name: String, quantity: Int, pace: String?, current: Bool) -> some View {
+    private func boxesText(_ product: Product) -> String? {
+        StockLevel(quantity: product.totalInventory ?? 0, alert: product.stockAlert, boxes: product.boxesAvailable).boxesText
+    }
+
+    private func storeRow(name: String, quantity: Int, pace: String?, boxesText: String?, current: Bool) -> some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(name).font(.headline).foregroundStyle(Color.ds.ink)
                 if let pace { Text(pace).font(.subheadline).foregroundStyle(Color.ds.muted) }
-                if current, let text = StockLevel(quantity: quantity, alert: product?.stockAlert, boxes: product?.boxesAvailable).boxesText {
-                    Text(text).font(.subheadline).foregroundStyle(Color.ds.muted)
+                if let boxesText {
+                    Text(boxesText).font(.subheadline).foregroundStyle(Color.ds.muted)
                 }
             }
             Spacer()

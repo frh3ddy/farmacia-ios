@@ -126,8 +126,8 @@ struct ProductInventoryCard: View {
                 let standsOut = store.standsOut(hereQuantity: here)
                 LabeledContent {
                     // Sold everywhere and none there: say so. A one-store product's zeros aren't news.
-                    if store.quantity <= 0 && expectsStoreStock { ToneBadge("Agotado", tone: .critical) }
-                    Text("\(store.quantity) uds")
+                    if store.quantity <= 0 && store.boxesText == nil && expectsStoreStock { ToneBadge("Agotado", tone: .critical) }
+                    Text(store.boxesText ?? "\(store.quantity) uds")
                         .monospacedDigit()
                         .fontWeight(standsOut ? .bold : .regular)
                         .foregroundStyle(standsOut ? Tone.positive.color : (store.quantity > 0 ? .primary : .secondary))
