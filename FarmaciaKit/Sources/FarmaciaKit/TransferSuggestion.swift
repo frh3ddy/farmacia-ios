@@ -1,0 +1,187 @@
+import Foundation
+
+// MARK: - Para traspasar (board `ParaTraspasar`)
+
+/// GET /transfers/suggestions: what this store can send another one. The server works out how much; this says why.
+public struct TransferSuggestion: Decodable, Equatable, Identifiable, Sendable {
+    public struct Item: Decodable, Equatable, Sendable { public let id: String, name: String }
+    struct Blocked: Decodable, Equatable, Sendable { let expiredUnits: Int }
+
+    public struct Note: Equatable, Sendable {
+        public let text: String
+        public let tone: Tone
+    }
+
+    public let product: Item
+    public let toLocationId: String
+    public let suggested: Int
+    let originalSuggested: Int?
+    let destSellable: Int, destExpired: Int, destRatePerWeek: Double
+    let originSellable: Int, originAfter: Int
+    let firstLotDaysToExpiry: Int?
+    let blocked: Blocked?
+
+    public var id: String { "\(product.id)|\(toLocationId)" }
+    /// The first lot out is expired and would ship first: the loss is recorded before it can be sent.
+    public var isBlocked: Bool { blocked != nil }
+    public var expiredUnits: Int { blocked?.expiredUnits ?? 0 }
+    /// What's here for this store: units suggested to a store before it aren't.
+    public var maxQuantity: Int { originAfter + suggested }
+
+    public func facts(quantity: Int, store: String) -> String {
+        [
+            "\(store) tiene \(destSellable)\(destExpired > 0 ? " vendibles" : "")",
+            "vende \(rateText)",
+            isBlocked ? "aquí: \(originSellable) vendibles y \(expiredUnits) vencidas" : "aquí quedan \(maxQuantity - quantity)",
+        ].joined(separator: " · ")
+    }
+
+    public func note(quantity: Int, store: String) -> Note? {
+        if isBlocked {
+            let units = expiredUnits == 1 ? "1 ud vencida aquí y saldría primero. Regístrala" : "\(expiredUnits) uds vencidas aquí y saldrían primero. Regístralas"
+            return Note(text: "Hay \(units) como merma y la sugerencia vuelve sola.", tone: .critical)
+        }
+        var lines: [String] = []
+        if let days = firstLotDaysToExpiry {
+            // The lot's size isn't sent: over the suggestion, every unit counts as if it left from it.
+            let sellsBefore = Int(destRatePerWeek / 7 * Double(days)), atRisk = quantity - max(sellsBefore, suggested)
+            if atRisk > 0 {
+                return Note(text: "Con \(quantity), \(atRisk) \(atRisk == 1 ? "podría" : "podrían") vencer en \(store) antes de venderse (vencen en \(days) d).", tone: .critical)
+            }
+            if let originalSuggested, quantity == suggested {
+                lines.append("Enviamos \(suggested) en lugar de \(originalSuggested): las que salen primero vencen en \(days) d y \(store) vende \(rateText).")
+            } else {
+                lines.append("Salen del lote que vence en \(days) d. \(store) vende \(rateText): alcanza a venderlas a tiempo.")
+            }
+        }
+        if destExpired > 0 {
+            let expired = destExpired == 1 ? "1 está vencida: contamos \(destSellable). Que la registre" : "\(destExpired) están vencidas: contamos \(destSellable). Que las registre"
+            lines.append("\(store) tiene \(destSellable + destExpired), pero \(expired) como merma.")
+        }
+        return lines.isEmpty ? nil : Note(text: lines.joined(separator: " "), tone: .caution)
+    }
+
+    private var rateText: String { destRatePerWeek >= 1 ? "~\(Int(destRatePerWeek.rounded()))/sem" : "<1/sem" }
+}
+
+/// GET /transfers/suggestions: a product with stock here that isn't suggested, and why.
+public struct TransferSkip: Decodable, Equatable, Sendable {
+    let product: TransferSuggestion.Item
+    let reason: String
+}
+
+public struct TransferSuggestionsResponse: Decodable, Sendable {
+    public struct Lists: Decodable, Sendable { public let suggestions: [TransferSuggestion], skipped: [TransferSkip] }
+    public let data: Lists
+}
+
+/// What's chosen on the screen: every suggestion that can be sent, until it's unchecked or edited.
+public struct TransferPicks: Sendable {
+    /// Replaced when the list loads again; what was edited stays.
+    public var rows: [TransferSuggestion] = []
+    public var skipped: [TransferSkip] = []
+    private var quantities: [String: Int] = [:]
+    /// What the list already has of each product.
+    private var listed: [String: Int] = [:]
+    private var off: Set<String> = []
+
+    public init(rows: [TransferSuggestion] = [], skipped: [TransferSkip] = []) {
+        self.rows = rows
+        self.skipped = skipped
+    }
+
+    public func quantity(_ row: TransferSuggestion) -> Int { min(quantities[row.id] ?? listed[row.product.id] ?? row.suggested, row.maxQuantity) }
+
+    /// A product already in the list starts at the quantity it has there.
+    public mutating func start(from draft: TransferDraft) {
+        listed = Dictionary(draft.lines.map { ($0.productId, $0.quantity) }) { first, _ in first }
+    }
+
+    public func isOn(_ row: TransferSuggestion) -> Bool { !row.isBlocked && !off.contains(row.id) && quantity(row) > 0 }
+
+    public mutating func toggle(_ row: TransferSuggestion) {
+        if isOn(row) {
+            off.insert(row.id)
+        } else {
+            off.remove(row.id)
+            if quantity(row) == 0 { quantities[row.id] = nil }
+        }
+    }
+
+    public mutating func setQuantity(_ quantity: Int, of row: TransferSuggestion) {
+        quantities[row.id] = min(max(quantity, 0), row.maxQuantity)
+    }
+
+    public var picked: [TransferSuggestion] { rows.filter(isOn) }
+
+    public var countText: String { "\(picked.count) de \(rows.count)" }
+
+    public var totalText: String {
+        let units = picked.reduce(0) { $0 + quantity($1) }
+        return picked.isEmpty ? "Nada elegido" : "\(units) \(units == 1 ? "ud" : "uds") · \(picked.count) \(picked.count == 1 ? "producto" : "productos")"
+    }
+
+    public var buttonTitle: String { picked.isEmpty ? "Elige qué enviar" : "Agregar \(picked.count) al traspaso" }
+
+    /// Over the list, before anything else.
+    public func warning(store: String) -> String? {
+        let blocked = rows.count(where: \.isBlocked), soon = rows.count { !$0.isBlocked && $0.firstLotDaysToExpiry != nil }
+        let there = rows.count { !$0.isBlocked && $0.destExpired > 0 }
+        let parts = [
+            blocked == 0 ? nil : blocked == 1 ? "1 producto tiene vencidas que saldrían primero" : "\(blocked) productos tienen vencidas que saldrían primero",
+            soon == 0 ? nil : soon == 1 ? "1 sale de un lote por vencer" : "\(soon) salen de lotes por vencer",
+            there == 0 ? nil : "\(store) tiene vencidas en \(there) \(there == 1 ? "producto" : "productos")",
+        ].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ") + "."
+    }
+
+    /// One line per reason: it can be most of the catalog, so three names and how many more.
+    public func skippedText(store: String) -> String? {
+        let titles = [
+            ("PAUSED_AT_DESTINATION", "Pausados en \(store)"), ("NO_STATS_AT_DESTINATION", "Sin historial de ventas en \(store) todavía"),
+            ("SOLD_AT_ONE_STORE", "Solo se venden en una sucursal"), ("DISCONTINUED", "Descontinuados"), ("NOT_TRACKED", "Sin control de existencias"),
+        ]
+        let known = Set(titles.map(\.0))
+        let groups = titles.map { reason, title in (title, skipped.filter { $0.reason == reason }) } + [("Por otra razón", skipped.filter { !known.contains($0.reason) })]
+        let lines = groups.filter { !$0.1.isEmpty }.map { title, items in
+            "\(title): \(items.prefix(3).map(\.product.name).joined(separator: ", "))\(items.count > 3 ? " y \(items.count - 3) más" : "")."
+        }
+        return lines.isEmpty ? nil : lines.joined(separator: "\n")
+    }
+
+    /// On top of the saved list, in this order. A product already there takes this quantity;
+    /// with the same one its line isn't touched.
+    public func add(to draft: inout TransferDraft) {
+        for row in picked.reversed() {
+            let line = draft.lines.first { $0.productId == row.product.id }
+            guard line?.quantity != quantity(row) else { continue }
+            draft.set(productId: row.product.id, name: row.product.name, available: row.maxQuantity, quantity: quantity(row),
+                      imageUrl: line?.imageUrl)
+        }
+    }
+
+    // MARK: In Traspasar
+
+    /// Those that can be sent and aren't in the list yet.
+    public func left(in draft: TransferDraft) -> [TransferSuggestion] {
+        let listed = Set(draft.lines.map(\.productId))
+        return rows.filter { !$0.isBlocked && !listed.contains($0.product.id) }
+    }
+
+    /// Under "Para traspasar a X": what's suggested, then only what the list still lacks.
+    public func linkText(in draft: TransferDraft) -> String {
+        let sendable = rows.filter { !$0.isBlocked }, left = left(in: draft)
+        if sendable.isEmpty { return "Nada que sugerir por ahora" }
+        if left.isEmpty { return "Ya están en la lista" }
+        if left.count < sendable.count {
+            return "\(left.count) \(left.count == 1 ? "sugerencia" : "sugerencias") más sin agregar · Revisar"
+        }
+        let units = left.reduce(0) { $0 + $1.suggested }
+        return "\(left.count) \(left.count == 1 ? "producto sugerido" : "productos sugeridos") · \(units) \(units == 1 ? "ud" : "uds") · Revisar"
+    }
+
+    /// The expiry note of a listed product. Only suggestions carry lot dates, so others have none.
+    public func note(for line: TransferDraft.Line, store: String) -> TransferSuggestion.Note? {
+        rows.first { $0.product.id == line.productId }?.note(quantity: line.quantity, store: store)
+    }
+}

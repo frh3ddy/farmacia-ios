@@ -1,17 +1,17 @@
 import Foundation
 
-// MARK: - Conteo inicial
+// MARK: - Conteo general
 //
 // A store-wide recount of the stock the migration loaded (tasks/opening-count-epic.md).
 // While a session is open, counts at the store go to it instead of Corrección de Conteo.
 
-/// The store's open Conteo inicial (`GET /inventory/stock-counts/active`).
+/// The store's open Conteo general (`GET /inventory/stock-counts/active`).
 public struct StockCountSession: Decodable, Equatable, Sendable {
     public let id: String
     public let startedAt: Date
     public let countedProducts: Int
 
-    /// An API from before Conteo inicial answers the active-count read with 404: no count can be
+    /// An API from before Conteo general answers the active-count read with 404: no count can be
     /// open there, so counts go on as Corrección de Conteo instead of being blocked.
     public static func noCountOnServer(_ error: Error) -> Bool {
         if case NetworkError.httpError(statusCode: 404, _) = error { return true }
@@ -23,13 +23,13 @@ public struct StockCountSession: Decodable, Equatable, Sendable {
 public enum CountSave: Equatable, Sendable {
     case save, closeWithoutSaving
 
-    /// A count equal to the stock is saved in a Conteo inicial: that's how the
+    /// A count equal to the stock is saved in a Conteo general: that's how the
     /// product counts as counted. A correction has nothing to save.
     public static func action(matches: Bool, inOpeningCount: Bool) -> CountSave {
         matches && !inOpeningCount ? .closeWithoutSaving : .save
     }
 
-    /// Guardar is enabled: a count that changes the stock, or, in a Conteo inicial, one that matches it.
+    /// Guardar is enabled: a count that changes the stock, or, in a Conteo general, one that matches it.
     public static func canSave(change: Int?, matches: Bool, inOpeningCount: Bool) -> Bool {
         change != nil || (inOpeningCount && matches)
     }
@@ -40,7 +40,7 @@ public enum CountSave: Equatable, Sendable {
         typed ?? liveStock
     }
 
-    /// The one-tap "Sin cambios" of a Conteo inicial: the stock to save as the count, once it has loaded.
+    /// The one-tap "Sin cambios" of a Conteo general: the stock to save as the count, once it has loaded.
     public static func quickMatch(liveStock: Int?, inOpeningCount: Bool) -> Int? {
         inOpeningCount ? liveStock : nil
     }
@@ -82,7 +82,7 @@ public struct ZeroAll: Equatable, Sendable {
         let zeroed = rows.filter { $0.receivedAt == nil }
         let kept = rows.count - zeroed.count
         productIds = zeroed.map(\.productId)
-        var message = "\(UncountedSummary(zeroed).text). Quedarán en 0 como Conteo inicial; no cuenta como merma."
+        var message = "\(UncountedSummary(zeroed).text). Quedarán en 0 como Conteo general; no cuenta como merma."
         if kept > 0 {
             message += kept == 1
                 ? "\n1 producto con entradas durante el conteo no se pondrá en 0: cuéntalo."
@@ -120,7 +120,7 @@ public struct StockCountEntryRequest: Encodable, Sendable {
     public let unitCost: Double?
     /// The form's, kept across retries: a retry after the count committed returns the first result.
     public let clientRequestId: String
-    /// The counted lots (Conteo inicial); nil leaves the product's lots as they are.
+    /// The counted lots (Conteo general); nil leaves the product's lots as they are.
     public let lots: [StockCountLot]?
     /// The store the form shows, so the count never lands on the session's store if they differ.
     public let locationId: String?
@@ -245,7 +245,7 @@ public struct StockCountEntryResult: Decodable, Sendable {
     }
 }
 
-// MARK: - Lots in a Conteo inicial
+// MARK: - Lots in a Conteo general
 //
 // Optional rows of quantity + caducidad (month) + lote. When any is entered they can't add up to more
 // than the count (the rest stays without lot info); the API then replaces the product's lots at the store with them (tasks/opening-count-lots-epic.md).
@@ -334,7 +334,7 @@ public struct LotSplit: Sendable {
     }
 }
 
-/// When the count form reads the product's lots: once per store and Conteo inicial, so a reload
+/// When the count form reads the product's lots: once per store and Conteo general, so a reload
 /// (connection back) keeps what was edited, while another store or count never shows stale lots.
 public struct CountLotsLoad: Equatable, Sendable {
     private var loadedFor: String?
@@ -480,7 +480,7 @@ public struct CurrentLot: Decodable, Sendable {
     }
 }
 
-/// A product already counted in the open Conteo inicial (`GET …/entries?productId=`), so a recount
+/// A product already counted in the open Conteo general (`GET …/entries?productId=`), so a recount
 /// across days is a choice, not a surprise.
 public struct CountedEntry: Decodable, Equatable, Sendable {
     public let countedQuantity: Int
@@ -507,12 +507,12 @@ public struct CountedEntry: Decodable, Equatable, Sendable {
     }
 }
 
-/// Receiving into a product the open Conteo inicial hasn't counted: "Poner en 0" would zero the
+/// Receiving into a product the open Conteo general hasn't counted: "Poner en 0" would zero the
 /// received units with the rest, so the form says to count it. `counted` nil = the read failed; no warning.
 public enum ReceiveCountWarning {
     public static func text(countOpen: Bool, counted: Bool?) -> String? {
         countOpen && counted == false
-            ? "Este producto aún no se cuenta en el conteo inicial: cuéntalo para que «Poner en 0» no lo deje en cero."
+            ? "Este producto aún no se cuenta en el conteo general: cuéntalo para que «Poner en 0» no lo deje en cero."
             : nil
     }
 }

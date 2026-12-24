@@ -136,12 +136,12 @@ struct GlobalActivityHistoryView: View {
         let isOpen = openRow == row.id
         VStack(alignment: .leading, spacing: DS.Space.s4) {
             if row.isGroup {
-                Button { withAnimation(.easeInOut(duration: 0.2)) { openRow = isOpen ? nil : row.id } } label: { summary(row, isOpen: isOpen) }
+                Button { withAnimation(.easeInOut(duration: 0.2)) { openRow = isOpen ? nil : row.id } } label: { MovementSummary(row: row, isOpen: isOpen) }
                     .buttonStyle(.plain)
                     .accessibilityHint(isOpen ? "Contraer" : "Mostrar los productos")
                 if isOpen { lines(row) }
             } else {
-                NavigationLink { detail(row.entries[0]) } label: { summary(row, isOpen: false) }
+                NavigationLink { detail(row.entries[0]) } label: { MovementSummary(row: row) }
                     .buttonStyle(.plain)
                 if row.failedCount > 0, authManager.isOwner {
                     retry(row.entries[0]).padding(.leading, 28 + DS.Space.s4) // under the text, past the icon
@@ -150,46 +150,6 @@ struct GlobalActivityHistoryView: View {
         }
         .padding(.horizontal, DS.Space.s5)
         .padding(.vertical, DS.Space.s4 + 1)
-    }
-
-    private func summary(_ row: StoreMovements.Row, isOpen: Bool) -> some View {
-        let color = StockChange(quantity: row.quantity).tone.color
-        return HStack(alignment: .top, spacing: DS.Space.s4) {
-            Image(systemName: icon(row))
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(color)
-                .frame(width: 28, height: 28)
-                .background(color.opacity(0.1), in: .rect(cornerRadius: DS.Radius.chip))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: DS.Space.s1) {
-                Text(row.title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.ds.ink)
-                if let tag = row.squareTag {
-                    ToneBadge(row.isGroup ? tag : "Sin enviar a Square", tone: .caution)
-                }
-                Text(row.subtitle)
-                    .font(.caption)
-                    .foregroundStyle(Color.ds.ink2)
-                Text(row.meta())
-                    .font(.caption)
-                    .foregroundStyle(Color.ds.muted)
-            }
-            Spacer(minLength: 0)
-            VStack(alignment: .trailing, spacing: DS.Space.s3) {
-                Text(signed(row.quantity))
-                    .font(.headline.weight(.medium).monospacedDigit())
-                    .foregroundStyle(color)
-                if row.isGroup {
-                    Image(systemName: "chevron.down")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(Color.ds.muted)
-                        .rotationEffect(.degrees(isOpen ? 180 : 0))
-                }
-            }
-        }
-        .contentShape(.rect)
-        .accessibilityElement(children: .combine)
     }
 
     private func lines(_ row: StoreMovements.Row) -> some View {
@@ -266,6 +226,59 @@ struct GlobalActivityHistoryView: View {
         Movement(id: "", kind: .receiving, quantity: quantity, date: .now).quantityText
     }
 
+}
+
+/// One movement, or several grouped: also the Inventario tab's Movimientos recientes.
+struct MovementSummary: View {
+    let row: StoreMovements.Row
+    var isOpen = false
+    /// Outside a list by day: "ayer · Dolores · 10:12 a.m.".
+    var showsDay = false
+
+    var body: some View {
+        let color = StockChange(quantity: row.quantity).tone.color
+        return HStack(alignment: .top, spacing: DS.Space.s4) {
+            Image(systemName: icon(row))
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(color)
+                .frame(width: 28, height: 28)
+                .background(color.opacity(0.1), in: .rect(cornerRadius: DS.Radius.chip))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: DS.Space.s1) {
+                Text(row.title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.ds.ink)
+                if let tag = row.squareTag {
+                    ToneBadge(row.isGroup ? tag : "Sin enviar a Square", tone: .caution)
+                }
+                Text(row.subtitle)
+                    .font(.caption)
+                    .foregroundStyle(Color.ds.ink2)
+                Text(showsDay ? "\(DisplayDate.relative(row.entries[0].date)) · \(row.meta())" : row.meta())
+                    .font(.caption)
+                    .foregroundStyle(Color.ds.muted)
+            }
+            Spacer(minLength: 0)
+            VStack(alignment: .trailing, spacing: DS.Space.s3) {
+                Text(signed(row.quantity))
+                    .font(.headline.weight(.medium).monospacedDigit())
+                    .foregroundStyle(color)
+                if row.isGroup {
+                    Image(systemName: "chevron.down")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Color.ds.muted)
+                        .rotationEffect(.degrees(isOpen ? 180 : 0))
+                }
+            }
+        }
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func signed(_ quantity: Int) -> String {
+        Movement(id: "", kind: .receiving, quantity: quantity, date: .now).quantityText
+    }
+
     private func icon(_ row: StoreMovements.Row) -> String {
         switch row.kind {
         case .receivings: "arrow.down"
@@ -280,7 +293,7 @@ struct GlobalActivityHistoryView: View {
 
 @MainActor
 final class StoreMovementsViewModel: ObservableObject {
-    /// The last 30 days, grouped.
+    /// The last 30 days, or the period asked for, grouped.
     @Published private(set) var rows: [StoreMovements.Row] = []
     @Published private(set) var isLoading = false
     /// What couldn't load; what did stays on screen.
@@ -290,10 +303,12 @@ final class StoreMovementsViewModel: ObservableObject {
     private(set) var products: [String: Product] = [:]
 
     private var locationId: String?
+    private var period = StoreMovements.Period.month
     private var receivings: [InventoryReceiving]?
     private var adjustments: [InventoryAdjustment]?
 
-    func load(locationId: String) async {
+    func load(locationId: String, period: StoreMovements.Period = .month) async {
+        self.period = period
         if self.locationId != locationId {
             self.locationId = locationId
             (receivings, adjustments, rows, failure) = (nil, nil, [], nil)
@@ -315,17 +330,17 @@ final class StoreMovementsViewModel: ObservableObject {
     func retry(_ entry: StoreMovements.Entry) async {
         guard retrying == nil, let locationId else { return }
         retrying = entry.id
-        retryMessage = await SquareSyncRetry.run(entry.kind == .receiving ? .retrySquareSync(receivingId: entry.id) : .retryAdjustmentSquareSync(adjustmentId: entry.id))
+        retryMessage = await SquareSyncRetry.run(entry.kind == .receiving ? .retrySquareSync(receivingId: entry.id) : .retryAdjustmentSquareSync(adjustmentId: entry.id)).message
         // The store changed meanwhile: the list is already the other one's.
-        if self.locationId == locationId { await load(locationId: locationId) }
+        if self.locationId == locationId { await load(locationId: locationId, period: period) }
         retrying = nil
     }
 
-    /// Every page of the last 30 days; nil if one fails.
+    /// Every page of the period; nil if one fails.
     private func all<Page: Decodable, Item>(_ read: (Page) -> ([Item], String?), from endpoint: () -> APIEndpoint) async -> [Item]? {
         var items: [Item] = [], cursor: String?
         repeat {
-            var query = ["limit": "500", "startDate": LocalDay.string(from: StoreMovements.Period.month.start())]
+            var query = ["limit": "500", "startDate": LocalDay.string(from: period.start())]
             query["cursor"] = cursor
             guard let page: Page = try? await APIClient.shared.request(endpoint: endpoint(), queryParams: query) else { return nil }
             let (data, next) = read(page)

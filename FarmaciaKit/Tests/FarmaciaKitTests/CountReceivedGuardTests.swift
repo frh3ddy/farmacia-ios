@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import FarmaciaKit
 
-/// Stock that came in during an open Conteo inicial (a receiving, a return, an opened box,
+/// Stock that came in during an open Conteo general (a receiving, a return, an opened box,
 /// a transfer, Encontrado): marked in No contados, and "Poner todos en 0" leaves it alone
 /// (tasks/count-received-guard-epic.md; farmacia-ops 117b834).
 struct CountReceivedGuardTests {
@@ -62,13 +62,13 @@ struct CountReceivedGuardTests {
         let rows = [row("a", units: 5, value: "50"), row("b", units: 2, value: "20", receivedAt: now), row("c", units: 1, value: "10")]
         let all = ZeroAll(rows)
         #expect(all.productIds == ["a", "c"])
-        #expect(all.message == "2 productos · 6 unidades · $60.00. Quedarán en 0 como Conteo inicial; no cuenta como merma.\n1 producto con entradas durante el conteo no se pondrá en 0: cuéntalo.")
+        #expect(all.message == "2 productos · 6 unidades · $60.00. Quedarán en 0 como Conteo general; no cuenta como merma.\n1 producto con entradas durante el conteo no se pondrá en 0: cuéntalo.")
     }
 
     @Test("given no rows with stock in during the count, should read as before")
     func zeroAllPlain() {
         #expect(ZeroAll([row("a", units: 5, value: "50")]).message
-                == "1 producto · 5 unidades · $50.00. Quedarán en 0 como Conteo inicial; no cuenta como merma.")
+                == "1 producto · 5 unidades · $50.00. Quedarán en 0 como Conteo general; no cuenta como merma.")
     }
 
     @Test("given only rows with stock in during the count, there should be nothing to zero (the button is off)")

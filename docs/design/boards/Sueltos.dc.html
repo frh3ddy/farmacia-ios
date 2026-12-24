@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<title>Sueltos vinculados</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{opacity:.8}
+.tnum{font-variant-numeric:tabular-nums}
+.num{font-family:'Geist Mono',ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+.cap{font-size:11px;line-height:1.1;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.card{background:var(--card);border-radius:12px;box-shadow:0 0 0 .5px var(--line)}
+.scroll::-webkit-scrollbar{display:none}
+.scroll>*{flex-shrink:0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+input::placeholder{color:var(--faint)}
+.step{width:38px;height:38px;border-radius:10px;background:var(--line2);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:600;color:var(--ink)}
+.note{padding:7px 9px;border-radius:8px;font-size:11px;line-height:1.4;display:flex;gap:7px;align-items:flex-start}
+.tag{height:17px;padding:0 6px;border-radius:5px;font-size:11px;font-weight:650;display:inline-flex;align-items:center}
+</style>
+</helmet>
+<div style="{{themeVars}}; width: 402px; height: 874px; overflow: hidden; position: relative; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font-family: -apple-system, 'SF Pro Text', BlinkMacSystemFont, 'Instrument Sans', 'Helvetica Neue', system-ui, sans-serif; -webkit-font-smoothing: antialiased">
+
+<!-- Nav -->
+<div style="flex: none; padding: 54px 12px 4px 8px; display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 4px">
+<a href="AbrirCaja.dc.html" aria-label="Volver a Abrir caja" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">
+<span style="width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; background: var(--card); border-radius: 999px; box-shadow: 0 0 0 .5px var(--line); color: var(--ink)">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></span></a>
+<span></span>
+<button onClick="{{startNew}}" style="min-height: 44px; padding: 0 6px; display: flex; align-items: center">
+<span style="height: 34px; padding: 0 12px; display: flex; align-items: center; gap: 5px; background: var(--ink); color: var(--card); border-radius: 999px; font-size: 12.5px; font-weight: 600">
+<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Vincular</span></button>
+</div>
+
+<div class="scroll" style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 0 16px 110px; display: flex; flex-direction: column">
+<h1 style="margin: 0; font-size: 26px; line-height: 1.1; font-weight: 700; letter-spacing: -0.035em">Sueltos vinculados</h1>
+<p style="margin: 4px 0 0; font-size: 12.5px; line-height: 1.4; font-weight: 600; color: var(--ink2)">En {{store}} · qué suelto sale de cada caja</p>
+<p style="margin: 4px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--muted)">Cada sucursal vincula su propio suelto. Las piezas por caja son de la caja y valen para las dos sucursales.</p>
+
+<sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: color-mix(in oklab, var(--ok) 10%, var(--card)); box-shadow: inset 0 0 0 .5px color-mix(in oklab, var(--ok) 30%, var(--line)); display: flex; gap: 9px; align-items: flex-start">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px; color: var(--ok)"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+<span style="flex: 1; font-size: 12.5px; line-height: 1.4; color: var(--ink2)">{{toast}}</span>
+</div>
+</sc-if>
+
+<div class="card" style="margin-top: 12px; height: 46px; padding: 0 12px; display: flex; align-items: center; gap: 8px">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="flex: none; color: var(--faint)"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+<input aria-label="Buscar caja o suelto" type="search" value="{{q}}" onInput="{{setQ}}" placeholder="Buscar caja o suelto" style="flex: 1; min-width: 0; border: 0; outline: none; background: transparent; padding: 0; font-size: 14px; color: var(--ink)">
+</div>
+
+<div style="padding: 16px 4px 7px; display: flex; align-items: center; gap: 8px"><span class="cap">Vinculadas en {{store}}</span><span style="flex: 1; height: .5px; background: var(--line)"></span><span class="num" style="font-size: 11px; color: var(--muted)">{{count}}</span></div>
+<div class="card" style="display: flex; flex-direction: column">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+<button onClick="{{r.edit}}" aria-label="{{r.aria}}" style="{{r.sep}}; min-height: 60px; padding: 9px 12px; display: flex; align-items: center; gap: 10px">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 14px; line-height: 1.25; font-weight: 600; letter-spacing: -0.012em">{{r.box}}</span>
+<span style="display: flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--ink2)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; color: var(--muted)"><path d="M5 5v6a3 3 0 0 0 3 3h11M15 10l4 4-4 4"></path></svg>{{r.loose}}</span>
+<span class="tnum" style="font-size: 11px; color: var(--muted)">{{r.facts}}</span>
+</span>
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; color: var(--faint)"><path d="M9 18l6-6-6-6"></path></svg>
+</button>
+</sc-for>
+</div>
+<sc-if value="{{noRows}}" hint-placeholder-val="{{ false }}">
+<p style="margin: 8px 4px 0; font-size: 12px; line-height: 1.45; color: var(--muted)">Nada vinculado con «{{q}}» en {{store}}. Toca Vincular para agregarlo.</p>
+</sc-if>
+</div>
+
+<!-- Sheet -->
+<sc-if value="{{hasSheet}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 20; background: rgba(0,0,0,.32); display: flex; flex-direction: column; justify-content: flex-end">
+<div role="dialog" aria-label="{{sheetTitle}}" style="max-height: 760px; padding: 8px 16px 30px; border-radius: 16px 16px 0 0; background: var(--paper); display: flex; flex-direction: column; gap: 10px; overflow-y: auto">
+<span style="align-self: center; width: 36px; height: 5px; border-radius: 999px; background: var(--line)"></span>
+<span style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<button onClick="{{closeSheet}}" style="min-height: 36px; font-size: 14px; font-weight: 600; color: var(--muted)">Cancelar</button>
+<span style="font-size: 15px; font-weight: 700">{{sheetTitle}}</span>
+<span style="width: 56px"></span>
+</span>
+<span style="font-size: 11.5px; line-height: 1.4; color: var(--muted); text-align: center">{{sheetSub}}</span>
+
+<!-- Box -->
+<div class="card" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 6px">
+<span style="display: flex; align-items: center; gap: 8px"><span class="cap">1 · Caja</span><span style="flex: 1"></span>
+<sc-if value="{{canChangeBox}}" hint-placeholder-val="{{ false }}"><button onClick="{{changeBox}}" style="font-size: 12px; font-weight: 600; color: var(--sel)">Cambiar</button></sc-if></span>
+<sc-if value="{{boxChosen}}" hint-placeholder-val="{{ true }}"><span style="font-size: 14.5px; font-weight: 650">{{boxName}}</span><span class="tnum" style="font-size: 11px; color: var(--muted)">{{boxFacts}}</span></sc-if>
+<sc-if value="{{boxPicking}}" hint-placeholder-val="{{ false }}">
+<span style="height: 40px; padding: 0 10px; border-radius: 9px; background: var(--line2); display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--faint)">Busca o escanea la caja</span>
+<sc-for list="{{boxOptions}}" as="o" hint-placeholder-count="2">
+<button onClick="{{o.pick}}" style="{{o.sep}}; min-height: 46px; padding: 6px 0; display: flex; flex-direction: column; justify-content: center; gap: 2px"><span style="font-size: 13.5px; font-weight: 600">{{o.name}}</span><span class="tnum" style="font-size: 11px; color: var(--muted)">{{o.facts}}</span></button>
+</sc-for>
+</sc-if>
+</div>
+
+<!-- Suelto -->
+<sc-if value="{{boxChosen}}" hint-placeholder-val="{{ true }}">
+<div class="card" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 6px">
+<span style="display: flex; align-items: center; gap: 8px"><span class="cap">2 · Suelto en {{store}}</span><span style="flex: 1"></span>
+<sc-if value="{{looseChosen}}" hint-placeholder-val="{{ true }}"><button onClick="{{changeLoose}}" style="font-size: 12px; font-weight: 600; color: var(--sel)">Cambiar</button></sc-if></span>
+<sc-if value="{{looseChosen}}" hint-placeholder-val="{{ true }}"><span style="font-size: 14.5px; font-weight: 650">{{looseName}}</span><span class="tnum" style="font-size: 11px; color: var(--muted)">{{looseFacts}}</span></sc-if>
+<sc-if value="{{loosePicking}}" hint-placeholder-val="{{ false }}">
+<span style="height: 40px; padding: 0 10px; border-radius: 9px; background: var(--line2); display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--faint)">Busca el suelto</span>
+<sc-for list="{{looseOptions}}" as="o" hint-placeholder-count="3">
+<button onClick="{{o.pick}}" style="{{o.sep}}; min-height: 46px; padding: 6px 0; display: flex; align-items: center; gap: 8px">
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13.5px; font-weight: 600">{{o.name}}</span><span class="tnum" style="font-size: 11px; color: var(--muted)">{{o.facts}}</span></span>
+<sc-if value="{{o.sugg}}" hint-placeholder-val="{{ false }}"><span class="tag" style="background: color-mix(in oklab, var(--sel) 12%, var(--card)); color: var(--sel)">Sugerido</span></sc-if>
+</button>
+</sc-for>
+<span style="font-size: 11px; line-height: 1.4; color: var(--muted)">Solo aparecen productos que se venden en {{store}}.</span>
+</sc-if>
+<sc-if value="{{hasLoop}}" hint-placeholder-val="{{ false }}">
+<span class="note" style="background: color-mix(in oklab, var(--out) 8%, var(--card)); color: var(--ink2)"><span style="background: var(--out); width: 6px; height: 6px; flex: none; margin-top: 5px; border-radius: 999px"></span><span>{{loopText}}</span></span>
+</sc-if>
+</div>
+</sc-if>
+
+<!-- Pieces per box -->
+<sc-if value="{{looseChosen}}" hint-placeholder-val="{{ true }}">
+<div class="card" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 8px">
+<span class="cap">3 · Piezas por caja</span>
+<span style="display: flex; align-items: center; gap: 10px">
+<button onClick="{{ppbMinus}}" class="step" aria-label="Una pieza menos">−</button>
+<span style="flex: 1; display: flex; flex-direction: column; align-items: center"><input class="num" aria-label="Piezas por caja" inputmode="numeric" value="{{ppb}}" onInput="{{setPpb}}" placeholder="0" style="width: 90px; border: 0; outline: none; background: transparent; padding: 0; text-align: center; font-size: 24px; font-weight: 500; letter-spacing: -0.05em; line-height: 1.1; color: var(--ink)"><span style="font-size: 11px; color: var(--muted)">piezas</span></span>
+<button onClick="{{ppbPlus}}" class="step" aria-label="Una pieza más">+</button>
+</span>
+<sc-if value="{{ppbChanged}}" hint-placeholder-val="{{ false }}">
+<span class="note" style="background: color-mix(in oklab, var(--low) 10%, var(--card)); color: var(--ink2)"><span style="background: var(--low); width: 6px; height: 6px; flex: none; margin-top: 5px; border-radius: 999px"></span><span>{{ppbWarn}}</span></span>
+</sc-if>
+<sc-if value="{{ppbMissing}}" hint-placeholder-val="{{ false }}">
+<span class="note" style="background: color-mix(in oklab, var(--low) 10%, var(--card)); color: var(--ink2)"><span style="background: var(--low); width: 6px; height: 6px; flex: none; margin-top: 5px; border-radius: 999px"></span><span>Esta caja no tiene piezas por caja. Escríbelas: sin ellas no se puede abrir, ni a mano ni por una venta.</span></span>
+</sc-if>
+<sc-if value="{{ppbSame}}" hint-placeholder-val="{{ true }}">
+<span style="font-size: 11px; line-height: 1.4; color: var(--muted)">Es de la caja: vale para {{store}} y {{other}}.</span>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{looseChosen}}" hint-placeholder-val="{{ true }}">
+<button onClick="{{save}}" style="{{saveStyle}}; height: 48px; border-radius: 12px; background: var(--ink); color: var(--card); display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600">{{saveLabel}}</button>
+</sc-if>
+
+<!-- Unlink -->
+<sc-if value="{{isEdit}}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{askUnlink}}" hint-placeholder-val="{{ true }}">
+<button onClick="{{unlink}}" style="height: 44px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: var(--out)">Desvincular en {{store}}</button>
+</sc-if>
+<sc-if value="{{confirmUnlink}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; font-weight: 650">¿Desvincular en {{store}}?</span>
+<span style="font-size: 11.5px; line-height: 1.45; color: var(--ink2)">{{unlinkText}}</span>
+<span style="display: flex; gap: 8px">
+<button onClick="{{cancelUnlink}}" style="flex: 1; min-height: 40px; border-radius: 10px; background: var(--line2); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600">No</button>
+<button onClick="{{doUnlink}}" style="flex: 1; min-height: 40px; border-radius: 10px; background: var(--out); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600">Desvincular</button>
+</span>
+</div>
+</sc-if>
+</sc-if>
+</div>
+</div>
+</sc-if>
+
+
+<!-- Tab bar (dueño y encargado): on every tab root and pushed screen, never on sheets -->
+<div style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; padding: 0 16px 26px">
+<nav aria-label="Principal" style="height: 54px; border-radius: 20px; background: var(--glass); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.18), inset 0 0 0 0.5px rgba(0, 0, 0, 0.07); display: grid; {{tabCols}}">
+<a href="Inicio.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 20V12M10 20V5M15 20v-9M20 20V8"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Inicio</span></a>
+<a href="Productos.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"></path><path d="M3 8v8l9 5 9-5V8"></path><path d="M12 13v8"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Productos</span></a>
+<sc-if value="{{tabInv}}" hint-placeholder-val="{{ true }}">
+<a href="Inventario.dc.html" aria-current="page" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--ink)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"></path><path d="M18 15v6M15 18h6"></path></svg>
+<span style="font-size: 11px; font-weight: 650">Inventario</span></a>
+</sc-if>
+<a href="Alertas.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9.5 17h-19z"></path><path d="M12 10v4M12 17h.01"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Alertas</span></a>
+<a href="Mas.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg>
+<span style="font-size: 11px; font-weight: 550">Más</span></a>
+</nav>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["piedra","nieve","noche"],"default":"piedra"},"estado":{"editor":"enum","options":["lista","vincular · caja","vincular · suelto","editar","editar piezas","desvincular","suelto en ciclo"],"default":"lista"},"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    var e = props.estado, sh = null;
+    if (e === 'vincular · caja') sh = { mode: 'new', box: null, loose: null, ppb: null };
+    if (e === 'vincular · suelto') sh = { mode: 'new', box: 'par', loose: null, ppb: 20 };
+    if (e === 'editar') sh = { mode: 'edit', box: 'agin', loose: 'agin-s', origLoose: 'agin-s', ppb: 20 };
+    if (e === 'editar piezas') sh = { mode: 'edit', box: 'agin', loose: 'agin-s', origLoose: 'agin-s', ppb: 10 };
+    if (e === 'desvincular') sh = { mode: 'edit', box: 'agin', loose: 'agin-s', origLoose: 'agin-s', ppb: 20, confirm: true };
+    if (e === 'suelto en ciclo') sh = { mode: 'new', box: 'blis', loose: 'cajaG', ppb: 10 };
+    this.state = { q: '', sheet: sh, toast: '', gone: {} };
+  }
+  renderVals() { return Object.assign(this.renderBase(), this.tabVals()); }
+
+  // Tab bar: five tabs for dueño and encargado; cajero and contador don't get Inventario.
+  tabVals() {
+    var r = this.props.rol, noInv = r === 'cajero' || r === 'contador' || r === 'empleado';
+    return { tabInv: !noInv, tabCols: 'grid-template-columns: repeat(' + (noInv ? 4 : 5) + ', minmax(0, 1fr))' };
+  }
+  renderBase() {
+    var THEMES = {
+      piedra: { paper:'#eff0f2', card:'#ffffff', ink:'#101114', ink2:'#33363b', muted:'#6e7178', faint:'#9c9fa6', line:'#dfe0e3', line2:'#ecedef', ok:'#1a7a52', low:'#9a5f06', out:'#b02a17', sel:'#0a64d8', selInk:'#ffffff' },
+      nieve:  { paper:'#f4f3f0', card:'#ffffff', ink:'#17181a', ink2:'#3a3c3f', muted:'#74736f', faint:'#a3a19b', line:'#e3e1db', line2:'#eeede8', ok:'#22694b', low:'#9a5f06', out:'#ac2f1c', sel:'#17181a', selInk:'#ffffff' },
+      noche:  { paper:'#101113', card:'#1b1d20', ink:'#f2f3f4', ink2:'#d3d5d8', muted:'#96999f', faint:'#73767c', line:'#2c2f33', line2:'#232629', ok:'#57c297', low:'#e0a34a', out:'#ef7a63', sel:'#f2f3f4', selInk:'#101113' }
+    };
+    var t = THEMES[this.props.theme] || THEMES.piedra;
+    var themeVars = Object.keys(t).map(function (k) { return '--' + k + ':' + t[k]; }).join(';');
+    var self = this, s = this.state;
+    var STORE = 'Oriente', OTHER = 'Farmacia Lolita';
+    function set(o, k, v) { var c = Object.assign({}, o); c[k] = v; return c; }
+
+    // Products (this store's catalog). ppb = Product.quantity (piezas por caja), on the box, every store.
+    var P = {
+      adv: { name: 'Advil 400 mg ibuprofeno 10 cap', ppb: 10, here: 2 }, 'adv-s': { name: 'Advil ibuprofeno 400 mg', here: 4 },
+      agin: { name: 'Agin C / 20 Tab', ppb: 20, here: 3 }, 'agin-s': { name: 'Agin tab', here: 12 },
+      agr: { name: 'Agrifen C / 10 Tab', ppb: 10, here: 0 }, 'agr-s': { name: 'Agrifen', here: 6 },
+      alv: { name: 'Aliviax 550 mg C / 10 Tab', ppb: 10, here: 2 }, 'alv-s': { name: 'Aliviax 550', here: 0 },
+      flx: { name: 'Flanax 550 mg C / 12 Tab', ppb: 12, here: 0 }, 'flx-s': { name: 'Flanax 550 1pz', here: 11 },
+      par: { name: 'Paracetamol 500 mg c/20', ppb: 20, here: 4 }, 'par-s': { name: 'Paracetamol 500 mg suelto', here: 0 },
+      'par-j': { name: 'Paracetamol infantil jarabe 120 ml', here: 6 },
+      nap: { name: 'Naproxeno 250 mg c/30', ppb: null, here: 2 },
+      cajaG: { name: 'Gasa 10x10 c/100 (caja grande)', ppb: 10, here: 1 }, blis: { name: 'Gasa 10x10 c/10', ppb: 10, here: 26 }
+    };
+    // ProductLooseLink at this store (GET /products/loose-links), by box name.
+    var LINKS = [['adv', 'adv-s'], ['agin', 'agin-s'], ['agr', 'agr-s'], ['alv', 'alv-s'], ['flx', 'flx-s'], ['cajaG', 'blis']];
+    var linkOf = {}; LINKS.forEach(function (l) { if (!s.gone[l[0]]) linkOf[l[0]] = l[1]; });
+
+    var q = (s.q || '').trim().toLowerCase();
+    var rows = LINKS.filter(function (l) { return !s.gone[l[0]] && (!q || (P[l[0]].name + ' ' + P[l[1]].name).toLowerCase().indexOf(q) >= 0); }).map(function (l, i) {
+      var b = P[l[0]], lo = P[l[1]];
+      return {
+        box: b.name, loose: lo.name,
+        facts: b.ppb + ' piezas por caja · hay ' + b.here + (b.here === 1 ? ' caja' : ' cajas') + ' y ' + lo.here + ' sueltas',
+        aria: 'Editar ' + b.name + ', se vuelve ' + lo.name,
+        sep: i ? 'border-top: .5px solid var(--line2)' : 'border-top: 0',
+        edit: function () { self.setState({ sheet: { mode: 'edit', box: l[0], loose: l[1], origLoose: l[1], ppb: b.ppb }, toast: '' }); }
+      };
+    });
+
+    var sh = s.sheet, out = { isEdit: false, sheetTitle: '', sheetSub: '', canChangeBox: false, boxChosen: false, boxPicking: false, boxName: '', boxFacts: '', boxOptions: [], looseChosen: false, loosePicking: false, looseName: '', looseFacts: '', looseOptions: [], hasLoop: false, loopText: '', ppb: '', ppbChanged: false, ppbSame: false, ppbMissing: false, ppbWarn: '', saveLabel: '', saveStyle: '', askUnlink: false, confirmUnlink: false, unlinkText: '' };
+    if (sh) {
+      var box = sh.box ? P[sh.box] : null, loose = sh.loose ? P[sh.loose] : null;
+      var isEdit = sh.mode === 'edit';
+      var orig = box ? box.ppb : null;
+      var ppb = sh.ppb != null ? sh.ppb : orig;
+      var changed = box && ppb != null && orig != null && ppb !== orig;
+      // Loop: the suelto's own chain at this store leads back to the box (the API refuses it).
+      var loop = false;
+      if (sh.box && sh.loose) { var n = sh.loose, seen = {}; while (n && !seen[n]) { if (n === sh.box) { loop = true; break; } seen[n] = 1; n = linkOf[n]; } }
+      // Suggestions: same first word as the box, sold here, not the box itself.
+      var first = box ? box.name.split(' ')[0].toLowerCase() : '';
+      var looseIds = ['par-s', 'par-j', 'agin-s', 'adv-s', 'cajaG'].filter(function (id) { return id !== sh.box; });
+      looseIds.sort(function (a, b) { return (P[b].name.toLowerCase().indexOf(first) === 0) - (P[a].name.toLowerCase().indexOf(first) === 0); });
+      var unlinkedBoxes = ['par', 'nap'];
+      out = Object.assign(out, {
+        isEdit: isEdit,
+        sheetTitle: isEdit ? 'Editar vínculo' : 'Vincular suelto',
+        sheetSub: 'En ' + STORE + '. ' + OTHER + ' tiene sus propios vínculos.',
+        canChangeBox: !isEdit && !!box,
+        changeBox: function () { self.setState({ sheet: { mode: 'new', box: null, loose: null, ppb: null } }); },
+        boxChosen: !!box, boxPicking: !box,
+        boxName: box ? box.name : '',
+        boxFacts: box ? 'Hay ' + box.here + (box.here === 1 ? ' caja' : ' cajas') + ' en ' + STORE + (box.ppb ? ' · ' + box.ppb + ' piezas por caja' : ' · sin piezas por caja') : '',
+        boxOptions: unlinkedBoxes.map(function (id, i) {
+          var b = P[id];
+          return { name: b.name, facts: 'Sin suelto en ' + STORE + ' · ' + (b.ppb ? b.ppb + ' piezas por caja' : 'falta piezas por caja'), sep: i ? 'border-top: .5px solid var(--line2)' : 'border-top: 0',
+            pick: function () { self.setState({ sheet: { mode: 'new', box: id, loose: null, ppb: b.ppb } }); } };
+        }),
+        looseChosen: !!loose, loosePicking: !!box && !loose,
+        looseName: loose ? loose.name : '',
+        looseFacts: loose ? 'Hay ' + loose.here + ' sueltas en ' + STORE : '',
+        changeLoose: function () { self.setState({ sheet: set(self.state.sheet, 'loose', null) }); },
+        looseOptions: looseIds.map(function (id, i) {
+          var o = P[id], sugg = i === 0 && o.name.toLowerCase().indexOf(first) === 0;
+          return { name: o.name, facts: 'Hay ' + o.here + ' en ' + STORE + (linkOf[id] ? ' · también es caja' : ''), sugg: sugg, sep: i ? 'border-top: .5px solid var(--line2)' : 'border-top: 0',
+            pick: function () { self.setState({ sheet: set(self.state.sheet, 'loose', id) }); } };
+        }),
+        hasLoop: loop,
+        loopText: loop ? (loose ? loose.name : '') + ' ya se abre en ' + (box ? box.name : '') + ' en ' + STORE + ': vincularlos al revés haría un círculo. Elige otro suelto.' : '',
+        ppb: ppb == null ? '' : String(ppb), ppbMissing: ppb == null,
+        setPpb: function (e) { var v = parseInt(e.target.value, 10); self.setState({ sheet: set(self.state.sheet, 'ppb', v > 0 ? v : null) }); },
+        ppbMinus: function () { self.setState({ sheet: set(self.state.sheet, 'ppb', Math.max(1, (ppb || 1) - 1)) }); },
+        ppbPlus: function () { self.setState({ sheet: set(self.state.sheet, 'ppb', (ppb || 0) + 1) }); },
+        ppbChanged: !!changed, ppbSame: !changed && ppb != null,
+        ppbWarn: changed ? 'Cambia de ' + orig + ' a ' + ppb + ' en ' + STORE + ' y ' + OTHER + '. Desde ahora, cada caja que se abra (a mano o por una venta) da ' + ppb + ' piezas en las dos.' : '',
+        saveLabel: isEdit ? (changed ? 'Guardar · ' + ppb + ' piezas en las dos sucursales' : 'Guardar') : 'Vincular en ' + STORE,
+        saveStyle: (!loose || loop || ppb == null || (isEdit && !changed && sh.loose === sh.origLoose)) ? 'opacity: .4; pointer-events: none' : '',
+        save: function () {
+          self.setState({ sheet: null, toast: (box ? box.name : '') + ' → ' + (loose ? loose.name : '') + ' en ' + STORE + (changed ? '. Piezas por caja: ' + ppb + ' en las dos sucursales.' : '.') });
+        },
+        askUnlink: isEdit && !sh.confirm, confirmUnlink: isEdit && !!sh.confirm,
+        unlink: function () { self.setState({ sheet: set(self.state.sheet, 'confirm', true) }); },
+        cancelUnlink: function () { self.setState({ sheet: set(self.state.sheet, 'confirm', false) }); },
+        unlinkText: box && loose ? 'Las ventas de ' + loose.name + ' ya no abrirán ' + box.name + ' en ' + STORE + ', y no podrás abrirla a mano. ' + OTHER + ' conserva su propio vínculo.' : '',
+        doUnlink: function () { self.setState({ sheet: null, gone: set(self.state.gone, sh.box, 1), toast: 'Desvinculado en ' + STORE + ': ' + (box ? box.name : '') + '.' }); }
+      });
+    }
+
+    return Object.assign({
+      themeVars: themeVars, store: STORE, other: OTHER,
+      q: s.q, setQ: function (e) { self.setState({ q: e.target.value }); },
+      rows: rows, noRows: !rows.length, count: String(rows.length),
+      hasToast: !!s.toast, toast: s.toast,
+      startNew: function () { self.setState({ sheet: { mode: 'new', box: null, loose: null, ppb: null }, toast: '' }); },
+      hasSheet: !!sh, closeSheet: function () { self.setState({ sheet: null }); }
+    }, out);
+  }
+}
+</script>
+</body>
+</html>

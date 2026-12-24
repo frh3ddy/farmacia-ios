@@ -246,3 +246,15 @@ extension APIResponse {
         return data
     }
 }
+
+extension NetworkError {
+    /// A write that failed without a clear refusal: the server may have saved it before the answer was lost.
+    public static func mayHaveCommitted(_ error: Error) -> Bool {
+        guard let error = error as? NetworkError else { return true }
+        return switch error {
+        case .timeout, .networkUnavailable, .noData, .decodingError, .serverError, .unknown, .queuedForSync, .cancelled: true
+        case .httpError(let status, _): status == 408 || status >= 500
+        default: false
+        }
+    }
+}

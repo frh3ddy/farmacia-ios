@@ -49,8 +49,8 @@ public enum TransferError {
             guard let available else { return "\(name): no hay suficientes en esta tienda" }
             return "\(name): solo hay \(available) en esta tienda"
         case "PRODUCT_NOT_SOLD_AT_LOCATION": return "\(name) no se vende en \(destination)"
-        case "LOCATION_NOT_CUT_OVER": return "Esta tienda aún no ha hecho su conteo inicial"
-        case "DESTINATION_NOT_CUT_OVER": return "\(destination) aún no ha hecho su conteo inicial"
+        case "LOCATION_NOT_CUT_OVER": return "Esta tienda aún no ha hecho su corte"
+        case "DESTINATION_NOT_CUT_OVER": return "\(destination) aún no ha hecho su corte"
         case "CLIENT_REQUEST_ID_REUSED": return "No se pudo enviar. Toca Enviar de nuevo."
         case "RECEIVE_ON_SEND_NOT_ALLOWED": return "No tienes acceso a \(destination): envía con «Confirmar al llegar»"
         default: return fallback
@@ -138,7 +138,10 @@ public struct ShipmentReceipt: Equatable, Sendable {
         let sentQty = sent(for: transferId)
         if got < 0 { return "La cantidad no puede ser negativa" }
         if got > sentQty { return "No puede ser más de \(sentQty)" }
-        return got < sentQty ? "Faltan \(sentQty - got)" : nil
+        let short = sentQty - got
+        if short == 0 { return nil }
+        if got == 0 { return sentQty == 1 ? "No llegó: se registra como perdida en el camino." : "No llegó ninguna: las \(sentQty) se registran como perdidas en el camino." }
+        return short == 1 ? "Falta 1: se registra como perdida en el camino." : "Faltan \(short): se registran como perdidas en el camino."
     }
 
     public var canReceive: Bool {
@@ -157,5 +160,59 @@ public enum ShipmentList {
 
     public static func recent<T>(_ shipments: [T]) -> [T] {
         Array(shipments.prefix(recentLimit))
+    }
+}
+
+// MARK: - En camino (board `EnCamino`)
+
+public extension ShipmentReceipt {
+    var missing: Int { sentTotal - gotTotal }
+
+    var barText: String { 
+        if missing == 0 { return "Llegó todo lo enviado" }
+        let products = transfers.count { got($0) < sent(for: $0.id) }
+        return "\(missing == 1 ? "Falta" : "Faltan") \(Self.units(missing)) en \(products) \(products == 1 ? "producto" : "productos")"
+     }
+
+    var barFigure: String { "\(gotTotal) de \(sentTotal)" }
+
+    var confirmTitle: String { missing == 1 ? "¿Falta 1 unidad?" : "¿Faltan \(missing) unidades?" }
+
+    func receiveTitle(store: String) -> String { gotTotal == 0 ? "Registrar que no llegó nada" : "Recibir \(Self.units(gotTotal)) en \(store)" }
+
+    func doneText(store: String) -> String { 
+        let arrived = "\(Self.units(gotTotal)) \(gotTotal == 1 ? "ya está" : "ya están") en el inventario de \(store)."
+        let lost = "\(Self.units(missing)) \(missing == 1 ? "quedó como perdida" : "quedaron como perdidas") en el camino."
+        return [gotTotal > 0 ? arrived : nil, missing > 0 ? lost : nil].compactMap { $0 }.joined(separator: " ")
+     }
+
+    private func got(_ transfer: Transfer) -> Int { received[transfer.id] ?? sent(for: transfer.id) }
+    private var sentTotal: Int { transfers.reduce(0) { $0 + sent(for: $1.id) } }
+    private var gotTotal: Int { transfers.reduce(0) { $0 + got($1) } }
+    private static func units(_ count: Int) -> String { "\(count) \(count == 1 ? "ud" : "uds")" }
+}
+
+/// One lot of a shipment, as it left the other store.
+public struct ShippedLot: Sendable {
+    let quantity: Int, expiry: Date?, lotNumber: String?
+
+    public init(quantity: Int, expiry: Date?, lotNumber: String?) {
+        self.quantity = quantity
+        self.expiry = expiry
+        self.lotNumber = lotNumber
+    }
+
+    /// A line per lot; the quantity only when there are several.
+    public static func text(_ lots: [ShippedLot]) -> String {
+        lots.map { lot in
+            [lots.count > 1 ? "\(lot.quantity)" : nil,
+             lot.expiry.map { "vence \(Expiry.display($0))" } ?? "sin caducidad registrada",
+             lot.lotNumber.map { "lote \($0)" }].compactMap { $0 }.joined(separator: " · ")
+        }.joined(separator: "\n")
+    }
+
+    /// Days to the first expiry when it's close enough to put it at the front of the shelf (the board's 60 days).
+    public static func daysIfSoon(_ lots: [ShippedLot], now: Date = Date()) -> Int? {
+        lots.compactMap(\.expiry).map { Expiry.daysUntil($0, now: now) }.min().flatMap { $0 <= 60 ? $0 : nil }
     }
 }

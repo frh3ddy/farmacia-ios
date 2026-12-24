@@ -105,7 +105,7 @@ struct SettingsView: View {
                 }
             }
 
-            // Conteo inicial lives in the Inventario tab (S0 D4).
+            // Conteo general lives in the Inventario tab (S0 D4).
 
             // Session Info Section
             Section("Sesión") {

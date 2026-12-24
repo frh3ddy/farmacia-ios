@@ -3,7 +3,7 @@ import Testing
 @testable import FarmaciaKit
 
 struct CountSaveTests {
-    @Test("given a Conteo inicial and a count equal to stock, should save, since it marks the product counted")
+    @Test("given a Conteo general and a count equal to stock, should save, since it marks the product counted")
     func openingCountMatch() {
         #expect(CountSave.action(matches: true, inOpeningCount: true) == .save)
     }
@@ -30,7 +30,7 @@ struct StockCountSessionTests {
         #expect(session.countedProducts == 12)
     }
 
-    @Test("given an API from before Conteo inicial (404), should read as no count open, so counts aren't blocked")
+    @Test("given an API from before Conteo general (404), should read as no count open, so counts aren't blocked")
     func oldServer() {
         #expect(StockCountSession.noCountOnServer(NetworkError.httpError(statusCode: 404, message: nil)))
         #expect(!StockCountSession.noCountOnServer(NetworkError.serverError(message: "x")))
@@ -132,7 +132,7 @@ struct ZeroBatchTests {
 }
 
 struct CountSaveValidityTests {
-    @Test("given a Conteo inicial and a count equal to stock, should be savable; given a correction, not")
+    @Test("given a Conteo general and a count equal to stock, should be savable; given a correction, not")
     func matchSavableOnlyInOpeningCount() {
         #expect(CountSave.canSave(change: nil, matches: true, inOpeningCount: true))
         #expect(!CountSave.canSave(change: nil, matches: true, inOpeningCount: false))
@@ -144,7 +144,7 @@ struct CountSaveValidityTests {
         #expect(!CountSave.canSave(change: nil, matches: false, inOpeningCount: inOpeningCount))
     }
 
-    @Test("given a Conteo inicial and stock 12, the one-tap Sin cambios should save 12")
+    @Test("given a Conteo general and stock 12, the one-tap Sin cambios should save 12")
     func quickMatch() {
         #expect(CountSave.quickMatch(liveStock: 12, inOpeningCount: true) == 12)
     }
@@ -582,18 +582,18 @@ struct CountNotesLimitTests {
 }
 
 struct ReceiveCountWarningTests {
-    @Test("given an open Conteo inicial and the product not counted yet, should warn that Poner en 0 would zero it")
+    @Test("given an open Conteo general and the product not counted yet, should warn that Poner en 0 would zero it")
     func uncountedInOpenCount() {
         #expect(ReceiveCountWarning.text(countOpen: true, counted: false)
-                == "Este producto aún no se cuenta en el conteo inicial: cuéntalo para que «Poner en 0» no lo deje en cero.")
+                == "Este producto aún no se cuenta en el conteo general: cuéntalo para que «Poner en 0» no lo deje en cero.")
     }
 
-    @Test("given the product already counted in the open Conteo inicial, should not warn")
+    @Test("given the product already counted in the open Conteo general, should not warn")
     func alreadyCounted() {
         #expect(ReceiveCountWarning.text(countOpen: true, counted: true) == nil)
     }
 
-    @Test("given no open Conteo inicial, should not warn")
+    @Test("given no open Conteo general, should not warn")
     func noCount() {
         #expect(ReceiveCountWarning.text(countOpen: false, counted: false) == nil)
     }

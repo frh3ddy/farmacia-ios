@@ -7,7 +7,7 @@ public enum ScanEntry: String, Identifiable, Sendable {
     case productos
     /// Inventario › Recibir: a run of receivings.
     case recibir
-    /// Conteo inicial: a run of counts.
+    /// Conteo general: a run of counts.
     case conteo
 
     public var id: String { rawValue }

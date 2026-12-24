@@ -9,7 +9,7 @@ public enum AdjustmentType: String, Codable, Identifiable, Sendable {
     case theft = "THEFT"
     case expired = "EXPIRED"
     case countCorrection = "COUNT_CORRECTION"
-    /// Conteo inicial: fixes stock the migration loaded wrong; out of shrinkage and the P&L.
+    /// Conteo general: fixes stock the migration loaded wrong; out of shrinkage and the P&L.
     case openingCount = "OPENING_COUNT"
     case found = "FOUND"
     case returnType = "RETURN"
@@ -37,7 +37,7 @@ public enum AdjustmentType: String, Codable, Identifiable, Sendable {
         case .theft: "Robo"
         case .expired: "Vencido"
         case .countCorrection: "Corrección de Conteo"
-        case .openingCount: "Conteo inicial"
+        case .openingCount: "Conteo general"
         case .found: "Encontrado"
         case .returnType: "Devolución"
         case .transferOut: "Transferencia Salida"

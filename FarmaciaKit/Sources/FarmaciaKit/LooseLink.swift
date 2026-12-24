@@ -69,25 +69,86 @@ public enum LooseLinkForm {
         "\"\(box)\" desvinculado en \(store)."
     }
 
-    // The "Vinculados en <tienda>" list.
+    // The linked boxes' list.
 
-    public static func linkedRowDetail(quantity: Int?) -> String {
-        guard let quantity else { return "Sin cantidad" }
-        return quantity == 1 ? "1 pieza por caja" : "\(quantity) piezas por caja"
+    /// "10 piezas por caja · hay 2 cajas y 4 sueltas".
+    public static func rowText(quantity: Int?, boxes: Int, loose: Int) -> String {
+        let pieces = quantity.map { $0 == 1 ? "1 pieza por caja" : "\($0) piezas por caja" } ?? "Faltan las piezas por caja"
+        return "\(pieces) · hay \(BoxOpening.boxes(boxes)) y \(looseCount(loose))"
+    }
+
+    public static func looseCount(_ count: Int) -> String { count == 1 ? "1 suelta" : "\(count) sueltas" }
+
+    /// Every word typed is in the box's or the suelto's name.
+    public static func matches(_ query: String, names: [String]) -> Bool {
+        func fold(_ text: String) -> String { text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil) }
+        let name = fold(names.joined(separator: " "))
+        return fold(query).split(separator: " ").allSatisfy { name.contains($0) }
     }
 
     public static func linkedEmptyText(store: String) -> String {
         "Ningún producto vinculado en \(store)."
     }
+}
 
-    /// `count` is nil while the list loads.
-    public static func linkedHeader(store: String, count: Int?) -> String {
-        guard let count else { return "Vinculados en \(store)" }
-        return "Vinculados en \(store) (\(count))"
+/// One box's link at a store, being made or changed.
+public struct LooseLinkEdit: Equatable, Sendable {
+    let boxId: String?
+    let boxQuantity: Int?
+    let sueltoId: String?
+    /// The box's suelto today; nil for a new link.
+    let originalSueltoId: String?
+    let quantityText: String
+    /// The store's links, box to suelto.
+    let links: [String: String]
+
+    public init(boxId: String?, boxQuantity: Int?, sueltoId: String?, originalSueltoId: String?, quantityText: String, links: [String: String]) {
+        self.boxId = boxId
+        self.boxQuantity = boxQuantity
+        self.sueltoId = sueltoId
+        self.originalSueltoId = originalSueltoId
+        self.quantityText = quantityText
+        self.links = links
     }
 
-    /// The "Suelto actual" row: its name, still loading, or a failed load.
-    public static func currentSueltoText(name: String?, failed: Bool) -> String {
-        name ?? (failed ? "No se pudo cargar" : "…")
+    private var pieces: Int? {
+        Int(quantityText.trimmingCharacters(in: .whitespacesAndNewlines)).flatMap { $0 > 0 ? $0 : nil }
     }
+
+    /// Nil while there's nothing to save, or it can't be.
+    public var request: LooseLinkRequest? {
+        guard pieces != nil, !isLoop,
+              case .send(let request) = LooseLinkForm.validate(boxId: boxId, boxQuantity: boxQuantity, sueltoId: sueltoId, quantityText: quantityText),
+              sueltoId != originalSueltoId || request.quantity != nil
+        else { return nil }
+        return request
+    }
+
+    /// The suelto opens, itself or through others, back into this box: the server refuses it.
+    public var isLoop: Bool {
+        guard let boxId else { return false }
+        var next = sueltoId
+        var seen = Set<String>()
+        while let id = next, seen.insert(id).inserted {
+            if id == boxId { return true }
+            next = links[id]
+        }
+        return false
+    }
+
+    public var piecesNote: String? {
+        guard let boxQuantity else {
+            return pieces == nil ? "Esta caja no tiene piezas por caja. Escríbelas: sin ellas no se puede abrir, ni a mano ni por una venta." : nil
+        }
+        guard let pieces, pieces != boxQuantity else { return nil }
+        return "Cambia de \(boxQuantity) a \(pieces) en todas las sucursales. Desde ahora, cada caja que se abra, a mano o por una venta, da \(Self.count(pieces))."
+    }
+
+    public func title(store: String) -> String {
+        guard originalSueltoId != nil else { return "Vincular en \(store)" }
+        guard let boxQuantity, let pieces, pieces != boxQuantity else { return "Guardar" }
+        return "Guardar · \(Self.count(pieces)) en todas las sucursales"
+    }
+
+    private static func count(_ pieces: Int) -> String { pieces == 1 ? "1 pieza" : "\(pieces) piezas" }
 }

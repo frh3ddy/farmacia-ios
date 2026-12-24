@@ -771,7 +771,7 @@ struct ProductDetailView: View {
 
     /// Retries one record's Square sync, then reloads the activity so its warning clears.
     private func retrySync(_ endpoint: APIEndpoint) async -> String {
-        let message = await SquareSyncRetry.run(endpoint)
+        let message = await SquareSyncRetry.run(endpoint).message
         await loadActivity()
         return message
     }

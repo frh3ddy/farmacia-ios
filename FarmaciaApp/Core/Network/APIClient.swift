@@ -204,7 +204,8 @@ final class APIClient {
     /// as accepted and the write syncs automatically on reconnect.
     private func perform<T: Decodable>(_ request: URLRequest) async throws -> T {
         do {
-            return try await RetryPolicy.withBackoff {
+            return try await RetryPolicy.withBackoff(
+                maxAttempts: RetryPolicy.attempts(method: request.httpMethod ?? "GET", path: request.url?.path ?? "")) {
                 try await self.executeOnce(request)
             }
         } catch let error as NetworkError {

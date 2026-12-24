@@ -177,6 +177,10 @@ enum APIEndpoint {
     case transferStock
     /// `?locationId=&status=`: shipments where the store is either side.
     case listShipments
+    case transferSuggestions
+    case breakBulk
+    case automaticOpenings
+    case retryTransferSquareSync(transferId: String)
     case receiveShipment(id: String)
     case uploadProductImage(id: String)
     case productSuppliers(productId: String)
@@ -194,7 +198,7 @@ enum APIEndpoint {
     case listSuppliers
     case createSupplier
 
-    // MARK: - Conteo inicial (stock counts)
+    // MARK: - Conteo general (stock counts)
     case stockCountStart
     case stockCountActive
     case stockCountEnd(id: String)
@@ -341,6 +345,10 @@ enum APIEndpoint {
         case .sendTransfers: return "/transfers/batch"
         case .transferStock: return "/transfers/stock"
         case .listShipments: return "/transfers/shipments"
+        case .transferSuggestions: return "/transfers/suggestions"
+        case .breakBulk: return "/inventory/break-bulk"
+        case .automaticOpenings: return "/inventory/break-bulk/automatic"
+        case .retryTransferSquareSync(let id): return "/transfers/\(id)/retry-square-sync"
         case .receiveShipment(let id): return "/transfers/shipments/\(id)/receive"
         case .uploadProductImage(let id): return "/products/\(id)/image"
         case .productSuppliers(let productId): return "/products/\(productId)/suppliers"
@@ -355,7 +363,7 @@ enum APIEndpoint {
         // Suppliers
         case .listSuppliers, .createSupplier: return "/admin/inventory/cutover/suppliers"
 
-        // Conteo inicial
+        // Conteo general
         case .stockCountStart: return "/inventory/stock-counts"
         case .stockCountActive: return "/inventory/stock-counts/active"
         case .stockCountEnd(let id): return "/inventory/stock-counts/\(id)/end"
@@ -462,9 +470,9 @@ enum APIEndpoint {
             return .post
         case .resumeProduct:
             return .delete
-        case .sendTransfers, .transferStock, .receiveShipment:
+        case .sendTransfers, .transferStock, .receiveShipment, .retryTransferSquareSync, .breakBulk:
             return .post
-        case .listShipments:
+        case .listShipments, .transferSuggestions, .automaticOpenings:
             return .get
         case .uploadProductImage:
             return .post
@@ -473,7 +481,7 @@ enum APIEndpoint {
         case .listSuppliers:
             return .get
 
-        // Conteo inicial
+        // Conteo general
         case .stockCountActive, .stockCountUncounted, .inventoryLots, .stockCountProductEntry:
             return .get
         case .stockCountStart, .stockCountEnd, .stockCountEntry, .stockCountZero:

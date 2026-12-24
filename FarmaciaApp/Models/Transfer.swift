@@ -7,7 +7,7 @@ import FarmaciaKit
 // all answer with this Shipment. Statuses stay Strings (`TransferStatus.title(raw:)`), so
 // a value this app doesn't know doesn't fail the whole list.
 
-struct Shipment: Decodable, Identifiable, Equatable {
+struct Shipment: Decodable, Identifiable, Equatable, Hashable {
     struct Store: Decodable, Equatable {
         let id: String
         let name: String
@@ -19,12 +19,16 @@ struct Shipment: Decodable, Identifiable, Equatable {
     /// Received on send: nobody counted it on arrival.
     let receiveOnSend: Bool
     let shippedAt: Date?
+    let shippedByName: String?
     let status: String
     let fromLocation: Store
     let toLocation: Store
     let transfers: [ShipmentTransfer]
 
     var isInTransit: Bool { status == TransferStatus.inTransit.rawValue }
+
+    /// For `navigationDestination(item:)`.
+    func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
 
 struct ShipmentTransfer: Decodable, Identifiable, Equatable {
@@ -39,6 +43,18 @@ struct ShipmentTransfer: Decodable, Identifiable, Equatable {
         let id: String
         let quantity: Int
         let quantityReceived: Int?
+        /// The lot it left from; nil on a server that doesn't send it yet.
+        let sourceInventory: Lot?
+    }
+
+    struct Lot: Decodable, Equatable {
+        let expiryDate: Date?
+        let lotNumber: String?
+    }
+
+    /// Empty when the server didn't send them: no dates is not "sin caducidad".
+    var lots: [ShippedLot] {
+        lines.compactMap { line in line.sourceInventory.map { ShippedLot(quantity: line.quantity, expiry: $0.expiryDate, lotNumber: $0.lotNumber) } }
     }
 
     let id: String

@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<title>Traspaso en camino</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{opacity:.8}
+.tnum{font-variant-numeric:tabular-nums}
+.num{font-family:'Geist Mono',ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+.cap{font-size:11px;line-height:1.1;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.card{background:var(--card);border-radius:12px;box-shadow:0 0 0 .5px var(--line)}
+.scroll::-webkit-scrollbar{display:none}
+.scroll>*{flex-shrink:0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.step{width:34px;height:34px;border-radius:9px;background:var(--line2);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600;color:var(--ink)}
+.note{padding:7px 9px;border-radius:8px;font-size:11px;line-height:1.4;display:flex;gap:7px;align-items:flex-start}
+</style>
+</helmet>
+<div style="{{themeVars}}; width: 402px; height: 874px; overflow: hidden; position: relative; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font-family: -apple-system, 'SF Pro Text', BlinkMacSystemFont, 'Instrument Sans', 'Helvetica Neue', system-ui, sans-serif; -webkit-font-smoothing: antialiased">
+
+<!-- Nav -->
+<div style="flex: none; padding: 54px 12px 4px 8px; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 4px">
+<a href="Inventario.dc.html" aria-label="Volver a Inventario" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">
+<span style="width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; background: var(--card); border-radius: 999px; box-shadow: 0 0 0 .5px var(--line); color: var(--ink)">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></span></a>
+<span></span><span></span>
+</div>
+
+<div class="scroll" style="{{scrollPad}}; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding-left: 16px; padding-right: 16px; display: flex; flex-direction: column">
+<h1 style="margin: 0; font-size: 26px; line-height: 1.1; font-weight: 700; letter-spacing: -0.035em">{{title}}</h1>
+<div style="margin-top: 4px; display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--ink2)">
+<span>De {{fromName}}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--muted)"><path d="M5 12h14M13 6l6 6-6 6"></path></svg><span style="color: var(--ink)">{{hereName}} (aquí)</span>
+</div>
+<span class="tnum" style="margin-top: 4px; font-size: 11px; color: var(--muted)">{{meta}}</span>
+
+<!-- Done -->
+<sc-if value="{{done}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: color-mix(in oklab, var(--ok) 10%, var(--card)); box-shadow: inset 0 0 0 .5px color-mix(in oklab, var(--ok) 30%, var(--line)); display: flex; gap: 9px; align-items: flex-start">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px; color: var(--ok)"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 13px; font-weight: 650; color: var(--ink)">{{doneTitle}}</span>
+<span style="font-size: 11.5px; line-height: 1.4; color: var(--ink2)">{{doneSub}}</span>
+<a href="MovTienda.dc.html" style="margin-top: 2px; font-size: 12px; font-weight: 600; color: var(--sel); text-decoration: none">Ver en Movimientos</a>
+</span>
+</div>
+<sc-if value="{{squareFail}}" hint-placeholder-val="{{ false }}">
+<div style="margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: color-mix(in oklab, var(--low) 10%, var(--card)); box-shadow: inset 0 0 0 .5px color-mix(in oklab, var(--low) 30%, var(--line)); display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 13px; font-weight: 650">Square no se actualizó</span>
+<span style="font-size: 11.5px; line-height: 1.4; color: var(--ink2)">{{squareText}}</span>
+</div>
+</sc-if>
+</sc-if>
+
+<!-- How to -->
+<sc-if value="{{counting}}" hint-placeholder-val="{{ true }}">
+<div class="card" style="margin-top: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12.5px; line-height: 1.45; color: var(--ink2)">Cuenta lo que llegó. Cada cantidad ya trae lo que se envió: baja solo lo que falte.</span>
+<span style="display: flex; gap: 8px">
+<button onClick="{{allArrived}}" style="{{allStyle}}; flex: 1; min-height: 38px; padding: 0 10px; border-radius: 9px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12.5px; font-weight: 600">
+<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Llegó todo</button>
+<a href="Escanear.dc.html" style="flex: 1; min-height: 38px; padding: 0 10px; border-radius: 9px; background: var(--line2); display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12.5px; font-weight: 600; text-decoration: none">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9v6M11 9v6M14 9v6M17 9v6"></path></svg>Contar escaneando</a>
+</span>
+</div>
+</sc-if>
+
+<!-- Expiry heads-up for what arrives -->
+<sc-if value="{{hasExpWarn}}" hint-placeholder-val="{{ true }}">
+<div style="margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: color-mix(in oklab, var(--low) 10%, var(--card)); box-shadow: inset 0 0 0 .5px color-mix(in oklab, var(--low) 30%, var(--line)); display: flex; gap: 9px; align-items: flex-start">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px; color: var(--low)"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2 2M9 2h6"></path></svg>
+<span style="display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 13px; font-weight: 650; color: var(--ink)">{{expTitle}}</span>
+<span style="font-size: 11.5px; line-height: 1.4; color: var(--ink2)">{{expWarn}}</span>
+</span>
+</div>
+</sc-if>
+
+<div style="padding: 16px 4px 7px; display: flex; align-items: center; gap: 8px"><span class="cap">{{listCap}}</span><span style="flex: 1; height: .5px; background: var(--line)"></span><span class="tnum" style="font-size: 11px; color: var(--muted)">{{listCount}}</span></div>
+<div class="card" style="display: flex; flex-direction: column">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+<div style="{{r.sep}}; padding: 11px 12px; display: flex; flex-direction: column; gap: 6px">
+<span style="display: flex; align-items: flex-start; gap: 10px">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<a href="Main.dc.html" style="font-size: 14px; line-height: 1.25; font-weight: 600; letter-spacing: -0.012em; color: var(--ink); text-decoration: none">{{r.name}}</a>
+<span class="tnum" style="font-size: 11px; line-height: 1.4; color: var(--muted)">{{r.facts}}</span>
+<span class="tnum" style="{{r.lotStyle}}; font-size: 11px; line-height: 1.4">{{r.lots}}</span>
+</span>
+<sc-if value="{{r.edit}}" hint-placeholder-val="{{ true }}">
+<span style="flex: none; display: flex; align-items: center; gap: 6px">
+<button onClick="{{r.minus}}" class="step" aria-label="{{r.minusAria}}" style="{{r.minusStyle}}">−</button>
+<span style="min-width: 30px; display: flex; flex-direction: column; align-items: center"><span class="num" style="{{r.qtyStyle}}; font-size: 17px; font-weight: 500; letter-spacing: -0.04em">{{r.got}}</span><span style="font-size: 11px; color: var(--muted)">llegaron</span></span>
+<button onClick="{{r.plus}}" class="step" aria-label="{{r.plusAria}}" style="{{r.plusStyle}}">+</button>
+</span>
+</sc-if>
+<sc-if value="{{r.view}}" hint-placeholder-val="{{ false }}">
+<span class="num" style="{{r.qtyStyle}}; flex: none; font-size: 15px; font-weight: 500">{{r.viewQty}}</span>
+</sc-if>
+</span>
+<sc-if value="{{r.hasNote}}" hint-placeholder-val="{{ false }}">
+<span class="note" style="{{r.noteStyle}}"><span style="{{r.noteDot}}; width: 6px; height: 6px; flex: none; margin-top: 5px; border-radius: 999px"></span><span>{{r.note}}</span></span>
+</sc-if>
+</div>
+</sc-for>
+</div>
+<sc-if value="{{counting}}" hint-placeholder-val="{{ true }}">
+<p style="margin: 8px 4px 0; font-size: 11px; line-height: 1.45; color: var(--muted)">No puede llegar más de lo enviado. Si sobra algo, recíbelo aparte en Inventario › Recibir. Las caducidades y lotes llegan tal como salieron de {{fromName}}.</p>
+</sc-if>
+</div>
+
+<!-- Action bar -->
+<sc-if value="{{counting}}" hint-placeholder-val="{{ true }}">
+<div style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; padding: 8px 16px 90px; background: var(--card); box-shadow: 0 -.5px 0 var(--line); display: flex; flex-direction: column; gap: 8px">
+<div style="{{barStyle}}; min-height: 34px; padding: 0 10px; border-radius: 9px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--ink2)"><span>{{barText}}</span><span class="num" style="{{barFigStyle}}; font-size: 12.5px; font-weight: 600">{{barFig}}</span></div>
+<button onClick="{{askReceive}}" style="height: 48px; border-radius: 12px; background: var(--ink); color: var(--card); display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600">{{receiveLabel}}</button>
+</div>
+</sc-if>
+
+<!-- Confirm sheet: only when something is missing -->
+<sc-if value="{{confirm}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 20; background: rgba(0,0,0,.32); display: flex; flex-direction: column; justify-content: flex-end">
+<div role="dialog" aria-label="Confirmar faltantes" style="padding: 8px 16px 30px; border-radius: 16px 16px 0 0; background: var(--card); display: flex; flex-direction: column; gap: 10px">
+<span style="align-self: center; width: 36px; height: 5px; border-radius: 999px; background: var(--line)"></span>
+<span style="font-size: 18px; font-weight: 700; letter-spacing: -0.02em">{{confirmTitle}}</span>
+<div style="display: flex; flex-direction: column; border-radius: 12px; box-shadow: 0 0 0 .5px var(--line)">
+<sc-for list="{{shortRows}}" as="c" hint-placeholder-count="2">
+<span style="{{c.sep}}; min-height: 40px; padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px"><span style="color: var(--ink2)">{{c.name}}</span><span class="tnum" style="font-weight: 600; color: var(--out)">{{c.qty}}</span></span>
+</sc-for>
+</div>
+<span class="note" style="background: color-mix(in oklab, var(--out) 8%, var(--card)); color: var(--ink2)"><span style="background: var(--out); width: 6px; height: 6px; flex: none; margin-top: 5px; border-radius: 999px"></span><span>{{confirmText}}</span></span>
+<button onClick="{{doReceive}}" style="height: 48px; border-radius: 12px; background: var(--ink); color: var(--card); display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600">{{receiveLabel}}</button>
+<button onClick="{{cancel}}" style="height: 40px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: var(--muted)">Volver a contar</button>
+</div>
+</div>
+</sc-if>
+
+
+<!-- Tab bar (dueño y encargado): on every tab root and pushed screen, never on sheets -->
+<div style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; padding: 0 16px 26px">
+<nav aria-label="Principal" style="height: 54px; border-radius: 20px; background: var(--glass); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.18), inset 0 0 0 0.5px rgba(0, 0, 0, 0.07); display: grid; {{tabCols}}">
+<a href="Inicio.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 20V12M10 20V5M15 20v-9M20 20V8"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Inicio</span></a>
+<a href="Productos.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"></path><path d="M3 8v8l9 5 9-5V8"></path><path d="M12 13v8"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Productos</span></a>
+<sc-if value="{{tabInv}}" hint-placeholder-val="{{ true }}">
+<a href="Inventario.dc.html" aria-current="page" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--ink)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"></path><path d="M18 15v6M15 18h6"></path></svg>
+<span style="font-size: 11px; font-weight: 650">Inventario</span></a>
+</sc-if>
+<a href="Alertas.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9.5 17h-19z"></path><path d="M12 10v4M12 17h.01"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Alertas</span></a>
+<a href="Mas.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg>
+<span style="font-size: 11px; font-weight: 550">Más</span></a>
+</nav>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["piedra","nieve","noche"],"default":"piedra"},"estado":{"editor":"enum","options":["por contar","con faltantes","confirmar","recibido","square falló"],"default":"por contar"},"rol":{"editor":"enum","options":["encargado","dueño"],"default":"encargado"},"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    var e = props.estado;
+    var short = (e === 'con faltantes' || e === 'confirmar' || e === 'recibido' || e === 'square falló') ? { gasa: 4, ibu: 0 } : {};
+    this.state = { got: short, confirm: e === 'confirmar', done: e === 'recibido' || e === 'square falló' };
+  }
+  renderVals() { return Object.assign(this.renderBase(), this.tabVals()); }
+
+  // Tab bar: five tabs for dueño and encargado; cajero and contador don't get Inventario.
+  tabVals() {
+    var r = this.props.rol, noInv = r === 'cajero' || r === 'contador' || r === 'empleado';
+    return { tabInv: !noInv, tabCols: 'grid-template-columns: repeat(' + (noInv ? 4 : 5) + ', minmax(0, 1fr))' };
+  }
+  renderBase() {
+    var THEMES = {
+      piedra: { paper:'#eff0f2', card:'#ffffff', ink:'#101114', ink2:'#33363b', muted:'#6e7178', faint:'#9c9fa6', line:'#dfe0e3', line2:'#ecedef', ok:'#1a7a52', low:'#9a5f06', out:'#b02a17', sel:'#0a64d8', selInk:'#ffffff' },
+      nieve:  { paper:'#f4f3f0', card:'#ffffff', ink:'#17181a', ink2:'#3a3c3f', muted:'#74736f', faint:'#a3a19b', line:'#e3e1db', line2:'#eeede8', ok:'#22694b', low:'#9a5f06', out:'#ac2f1c', sel:'#17181a', selInk:'#ffffff' },
+      noche:  { paper:'#101113', card:'#1b1d20', ink:'#f2f3f4', ink2:'#d3d5d8', muted:'#96999f', faint:'#73767c', line:'#2c2f33', line2:'#232629', ok:'#57c297', low:'#e0a34a', out:'#ef7a63', sel:'#f2f3f4', selInk:'#101113' }
+    };
+    var t = THEMES[this.props.theme] || THEMES.piedra;
+    var themeVars = Object.keys(t).map(function (k) { return '--' + k + ':' + t[k]; }).join(';');
+    var self = this, s = this.state;
+    // Session store = the destination: only it confirms (assertActingAtOwnStore).
+    var HERE = 'Oriente', FROM = 'Farmacia Lolita';
+    var isOwner = this.props.rol === 'dueño';
+    function uds(n) { return n + (n === 1 ? ' ud' : ' uds'); }
+    function set(obj, k, v) { var o = Object.assign({}, obj); o[k] = v; return o; }
+
+    // Shipment IN_TRANSIT (sent with "Confirmar al llegar"). Lines carry their source lot's expiry and number (FIFO at the origin).
+    var LINES = [
+      { id: 'tempra', name: 'Tempra paracetamol 500 mg c/24', sent: 6, lots: [{ q: 6, exp: 'jun 2027', d: 210, lot: 'TP4412' }] },
+      { id: 'gasa', name: 'Gasa 10x10 c/10', sent: 6, lots: [{ q: 6, exp: 'may 2027', d: 180, lot: null }] },
+      { id: 'asp', name: 'Aspirina efervescente 500 mg c/10', sent: 4, lots: [{ q: 4, exp: '10 dic', d: 18, lot: 'AE091' }] },
+      { id: 'ibu', name: 'Ibuprofeno 400 mg c/10', sent: 2, lots: [{ q: 2, exp: null, d: null, lot: null }] },
+      { id: 'ome', name: 'Omeprazol 20 mg c/14', sent: 3, lots: [{ q: 1, exp: '28 ene', d: 67, lot: 'OM220' }, { q: 2, exp: 'nov 2027', d: 360, lot: 'OM301' }] },
+      { id: 'vitc', name: 'Vitamina C 1 g c/10', sent: 3, lots: [{ q: 3, exp: 'ago 2027', d: 270, lot: null }] }
+    ];
+
+    var sentTotal = 0, gotTotal = 0, shortRows = [], soon = [], rows = [];
+    LINES.forEach(function (p) {
+      var got = s.got[p.id] != null ? s.got[p.id] : p.sent;
+      var miss = p.sent - got;
+      sentTotal += p.sent; gotTotal += got;
+      if (miss > 0) shortRows.push({ name: p.name, qty: 'faltan ' + miss, sep: shortRows.length ? 'border-top: .5px solid var(--line2)' : 'border-top: 0' });
+      var lotTxt = p.lots.map(function (l) { return (p.lots.length > 1 ? l.q + ' · ' : '') + (l.exp ? 'vence ' + l.exp : 'sin caducidad registrada') + (l.lot ? ' · lote ' + l.lot : ''); }).join('  /  ');
+      var near = p.lots.filter(function (l) { return l.d !== null && l.d <= 60; });
+      if (near.length) soon.push(p.name.split(' ').slice(0, 2).join(' ') + ' (' + near[0].d + ' d)');
+      var note = '', tone = '';
+      if (miss > 0) {
+        note = got === 0 ? 'No llegó ninguna: las ' + p.sent + ' se registran como perdidas en el camino.' : 'Faltan ' + miss + ': se registran como perdidas en el camino.';
+        tone = 'out';
+      }
+      rows.push({
+        name: p.name,
+        facts: 'Enviadas ' + p.sent,
+        lots: lotTxt, lotStyle: near.length ? 'color: var(--low)' : 'color: var(--muted)',
+        edit: !s.done, view: s.done,
+        viewQty: miss > 0 ? got + ' de ' + p.sent : '+' + got,
+        got: String(got),
+        qtyStyle: miss > 0 ? 'color: var(--out)' : 'color: var(--ink)',
+        minusStyle: got <= 0 ? 'opacity: .35; pointer-events: none' : '',
+        plusStyle: got >= p.sent ? 'opacity: .35; pointer-events: none' : '',
+        minusAria: 'Una menos de ' + p.name, plusAria: 'Una más de ' + p.name,
+        hasNote: !!note, note: note,
+        noteStyle: 'background: color-mix(in oklab, var(--out) 8%, var(--card)); color: var(--ink2)', noteDot: 'background: var(--out)',
+        sep: rows.length ? 'border-top: .5px solid var(--line2)' : 'border-top: 0',
+        minus: function () { self.setState({ got: set(self.state.got, p.id, Math.max(0, got - 1)) }); },
+        plus: function () { self.setState({ got: set(self.state.got, p.id, Math.min(p.sent, got + 1)) }); }
+      });
+    });
+    var missing = sentTotal - gotTotal;
+    var isAll = missing === 0;
+    var squareFail = this.props.estado === 'square falló';
+
+    return {
+      themeVars: themeVars, fromName: FROM, hereName: HERE,
+      title: s.done ? 'Traspaso recibido' : 'Traspaso en camino',
+      meta: 'Salió ayer 6:40 p.m. · lo envió Fredy · ' + LINES.length + ' productos · ' + uds(sentTotal),
+      scrollPad: s.done ? 'padding-bottom: 110px' : 'padding-bottom: 230px',
+      counting: !s.done, done: s.done,
+      doneTitle: 'Recibido en ' + HERE,
+      doneSub: uds(gotTotal) + ' ya están en el inventario de ' + HERE + ', con sus caducidades.' + (missing ? ' ' + uds(missing) + ' quedaron como perdidas en el camino.' : ''),
+      squareFail: squareFail,
+      squareText: isOwner ? 'El inventario de la app ya cambió. Reintenta en la web para que Square cuadre.' : 'El inventario de la app ya cambió. Avisa al dueño para que lo reintente en la web.',
+      allArrived: function () { self.setState({ got: {} }); },
+      allStyle: isAll ? 'background: var(--ink); color: var(--card)' : 'background: var(--line2); color: var(--ink)',
+      hasExpWarn: soon.length > 0,
+      expTitle: soon.length === 1 ? '1 llega por vencer' : soon.length + ' llegan por vencer',
+      expWarn: soon.join(' · ') + (soon.length === 1 ? '. Acomódalo al frente para que se venda primero.' : '. Acomódalos al frente para que se vendan primero.'),
+      listCap: s.done ? 'Lo que llegó' : 'Cuenta lo que llegó',
+      listCount: s.done ? uds(gotTotal) + ' de ' + sentTotal : LINES.length + ' productos',
+      rows: rows,
+      barStyle: isAll ? 'background: var(--line2)' : 'background: color-mix(in oklab, var(--out) 8%, var(--card))',
+      barText: isAll ? 'Llegó todo lo enviado' : 'Faltan ' + uds(missing) + ' en ' + shortRows.length + (shortRows.length === 1 ? ' producto' : ' productos'),
+      barFig: gotTotal + ' de ' + sentTotal, barFigStyle: isAll ? 'color: var(--ink)' : 'color: var(--out)',
+      receiveLabel: 'Recibir ' + uds(gotTotal) + ' en ' + HERE,
+      askReceive: function () { if (isAll) self.setState({ done: true }); else self.setState({ confirm: true }); },
+      confirm: s.confirm,
+      confirmTitle: missing === 1 ? '¿Falta 1 unidad?' : '¿Faltan ' + missing + ' unidades?',
+      shortRows: shortRows,
+      confirmText: 'Se registran como perdidas en el camino: cuentan como merma de ' + FROM + ' (salieron de su inventario al enviarlas) y lo verá en sus Movimientos. No se puede deshacer.',
+      doReceive: function () { self.setState({ confirm: false, done: true }); },
+      cancel: function () { self.setState({ confirm: false }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

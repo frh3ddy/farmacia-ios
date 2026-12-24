@@ -34,15 +34,15 @@ struct AdjustmentFormView: View {
     }
 
     /// A count that agrees with the stock: Guardar becomes "Sin cambios" and just closes,
-    /// except in a Conteo inicial, where saving it marks the product counted.
+    /// except in a Conteo general, where saving it marks the product counted.
     private var countMatches: Bool {
         isCount && CountCorrection.matches(counted: newCount, current: liveStock)
     }
 
-    /// The store's open Conteo inicial. While there is one, a count goes to it
+    /// The store's open Conteo general. While there is one, a count goes to it
     /// instead of Corrección de Conteo, so it stays out of shrinkage.
     @State private var session: StockCountSession?
-    /// Lots in a Conteo inicial, pre-filled with the product's current ones. Shown only once that read
+    /// Lots in a Conteo general, pre-filled with the product's current ones. Shown only once that read
     /// succeeds, so lots are never typed against an API that would drop them.
     @State private var lotSplit = LotSplit()
     private var lots: [CountLot] { lotSplit.rows }
@@ -55,14 +55,14 @@ struct AdjustmentFormView: View {
     }
     /// Bumped to reload through `.task(id:)`, which cancels a load still running.
     @State private var reloadID = 0
-    /// This product's count earlier in the open Conteo inicial (counts span days).
+    /// This product's count earlier in the open Conteo general (counts span days).
     @State private var countedEntry: CountedEntry?
     /// The lot row a camera scan of the box fills (receiving's `LotScannerView`).
     @State private var scanningLotId: UUID?
     @State private var showLotScanner = false
     private var countLots: CountLots { CountLots(lots, original: originalLots) }
     private var lotsCheck: LotsCheck { countLots.check(counted: newCount) }
-    /// Only a Conteo inicial sends Razón/Notas to the endpoint that caps them.
+    /// Only a Conteo general sends Razón/Notas to the endpoint that caps them.
     private var notesProblem: String? {
         session != nil ? CountNotes.problem(reason: reason, notes: notes) : nil
     }
@@ -343,7 +343,7 @@ struct AdjustmentFormView: View {
             StatusLabel(warning, tone: .caution).frame(maxWidth: .infinity, alignment: .leading)
         }
         if session != nil && isCount {
-            Label("Conteo inicial: corrige existencias de la migración, no cuenta como merma.", systemImage: "checklist")
+            Label("Conteo general: corrige existencias, no cuenta como merma.", systemImage: "checklist")
                 .font(.footnote)
                 .foregroundStyle(Color.ds.muted)
         }
@@ -442,7 +442,7 @@ struct AdjustmentFormView: View {
               let locationId = authManager.currentLocation?.id else { return }
 
         do {
-            // A count can't be saved without knowing whether a Conteo inicial is open:
+            // A count can't be saved without knowing whether a Conteo general is open:
             // guessing "no" would book migration fixes as shrinkage.
             var open: StockCountSession?
             if adjustmentType == .countCorrection {
@@ -488,7 +488,7 @@ struct AdjustmentFormView: View {
         }
     }
 
-    /// This product's count earlier in the open Conteo inicial. Nothing shows if the read fails (an API without it).
+    /// This product's count earlier in the open Conteo general. Nothing shows if the read fails (an API without it).
     private func readCountedEntry(in session: StockCountSession?, locationId: String) async -> CountedEntry? {
         guard let session else { return nil }
         let entry: APIResponse<CountedEntry>? = try? await APIClient.shared.request(
@@ -584,7 +584,7 @@ struct AdjustmentFormView: View {
         showLotScanner = true
     }
 
-    /// Conteo inicial's one tap: the shelf matches the stock, so save it as the count.
+    /// Conteo general's one tap: the shelf matches the stock, so save it as the count.
     private func saveUnchanged(_ stock: Int) {
         guard !viewModel.isSubmitting else { return }
         newCount = stock
@@ -643,7 +643,7 @@ struct AdjustmentFormView: View {
         )
 
         finish(outcome)
-        // The API refuses a correction while a Conteo inicial is open (one may have started
+        // The API refuses a correction while a Conteo general is open (one may have started
         // since the form loaded): reload, so the next Guardar goes to the count.
         if case .failed = outcome, adjustmentType == .countCorrection { reloadID += 1 }
     }
