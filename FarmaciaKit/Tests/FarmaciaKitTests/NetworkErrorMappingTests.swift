@@ -105,6 +105,20 @@ struct NetworkErrorRefusalTests {
         return nil
     }
 
+    @Test("given a 409 EXPIRED_STOCK, should be a refusal that shows the server's text, which names every product")
+    func expiredStock() {
+        let text = "No se puede enviar, saldrían unidades caducadas: Bromuro (2), Dolac (1). Regístralas como caducadas antes de enviar."
+        let body = #"{"code":"EXPIRED_STOCK","message":"\#(text)","productId":"b","productName":"Bromuro","expiredUnits":2,"products":[]}"#
+        guard case .refused(let refusal) = NetworkError.from(statusCode: 409, body: Data(body.utf8)) else {
+            Issue.record("not a refusal")
+            return
+        }
+        #expect(refusal.code == "EXPIRED_STOCK" && refusal.productId == "b")
+        #expect(TransferError.message(code: refusal.code, productName: "Bromuro", available: nil, destination: "Oriente",
+                                      fallback: refusal.message) == text)
+        #expect(!TransferError.needsNewRequestId(code: refusal.code))
+    }
+
     @Test("given a 400 INSUFFICIENT_STOCK, should keep the code, product and what's available")
     func insufficientStock() throws {
         let body = #"{"success":false,"code":"INSUFFICIENT_STOCK","message":"No hay suficientes existencias","productId":"asp","requested":5,"available":4}"#

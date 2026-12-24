@@ -153,7 +153,9 @@ struct TransfersView: View {
         .task { await loadStores() }
         .task { await loadShipments() }
         .task(id: destinationId) { await loadSuggestions() }
-        // Also on the way back from registering a merma.
+        // Back from registering a merma, "Hay N aquí" counts what's left. The first load does its own.
+        .task { if let loadedKey, loadedKey == draftKey { await refreshStock() } }
+        // Also on the way back.
         .task(id: positionsKey) { await loadPositions() }
         .pullToRefresh {
             await loadShipments()
