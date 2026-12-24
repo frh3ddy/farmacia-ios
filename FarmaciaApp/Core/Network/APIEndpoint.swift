@@ -113,8 +113,8 @@ enum APIEndpoint {
     case agingExpiring
     case agingClearCache
     case purchaseNeeds
-    case stockAlertSettings
-    case updateStockAlertSettings
+    case receivingPlan
+    case updateReceivingPlan
     case storeSetup
     case pauseSuggestions
     case dismissPauseSuggestions
@@ -307,7 +307,7 @@ enum APIEndpoint {
         case .agingCategory: return "/inventory/aging/category"
         case .agingSignals: return "/inventory/aging/signals"
         case .purchaseNeeds: return "/inventory/purchase-needs"
-        case .stockAlertSettings, .updateStockAlertSettings: return "/inventory/stock-alert-settings"
+        case .receivingPlan, .updateReceivingPlan: return "/inventory/receiving-plan"
         case .storeSetup: return "/store-setup/checklist"
         case .pauseSuggestions: return "/inventory/pause-suggestions"
         case .dismissPauseSuggestions: return "/inventory/pause-suggestions/dismiss"
@@ -434,7 +434,7 @@ enum APIEndpoint {
             
         // Inventory Aging
         case .agingSummary, .agingProducts, .agingLocation, .agingCategory, .agingSignals, .agingExpiring,
-             .purchaseNeeds, .pauseSuggestions, .stockAlertSettings, .storeSetup:
+             .purchaseNeeds, .pauseSuggestions, .receivingPlan, .storeSetup:
             return .get
         case .agingClearCache, .dismissPauseSuggestions, .pauseProducts:
             return .post
@@ -474,11 +474,11 @@ enum APIEndpoint {
         case .archiveProduct, .unarchiveProduct, .createCategory, .mergeProduct, .linkMedication, .matchMedicationDefinition,
              .parseProductName:
             return .post
-        case .setProductBarcodes, .setProductAttributes, .relinkMedication:
+        case .setProductBarcodes, .setProductAttributes, .relinkMedication, .updateReceivingPlan:
             return .put
         case .createProduct, .syncProductsToSquare, .createSupplier:
             return .post
-        case .updateProductPrice, .setLooseLink, .updateProduct, .setSearchAliases, .setLotExpiry, .updateStockAlertSettings:
+        case .updateProductPrice, .setLooseLink, .updateProduct, .setSearchAliases, .setLotExpiry:
             return .patch
         case .pauseProduct:
             return .post

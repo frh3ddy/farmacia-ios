@@ -74,72 +74,36 @@ struct StoreSetupTests {
     }
 }
 
-/// Who receives from the suppliers: each store's `receivingLocationId`, saved one store at a time.
-@Suite("Changing who receives from the suppliers")
+/// Who receives from the suppliers: one choice for every store (/inventory/receiving-plan).
+@Suite("Who receives from the suppliers")
 struct ReceivingPlanTests {
-    private func store(_ id: String, _ via: String? = nil) -> StoreReceiving { StoreReceiving(locationId: id, receivingLocationId: via) }
-    private func changes(_ plan: ReceivingPlan, _ stores: [StoreReceiving]) -> [String] {
-        plan.changes(from: stores).map { "\($0.locationId)→\($0.receivingLocationId ?? "-")" }
+    private func stores(_ rows: [(String, String, String?)]) throws -> [StoreReceiving] {
+        let json = rows.map { #"{"locationId":"\#($0)","name":"\#($1)","receivingLocationId":\#($2.map { "\"\($0)\"" } ?? "null")}"# }.joined(separator: ",")
+        return try JSONDecoder().decode(StoresReceiving.self, from: Data(#"{"stores":[\#(json)]}"#.utf8)).stores
     }
 
-    /// The server's rules (updateStockAlertSettings), so a wrong order fails here and not in the store.
-    private func apply(_ plan: ReceivingPlan, to stores: [StoreReceiving]) -> ReceivingPlan? {
-        var via = Dictionary(uniqueKeysWithValues: stores.map { ($0.locationId, $0.receivingLocationId) })
-        for change in plan.changes(from: stores) {
-            if let to = change.receivingLocationId {
-                guard to != change.locationId, via[to]! == nil, !via.values.contains(change.locationId) else { return nil }
-            }
-            via[change.locationId] = .some(change.receivingLocationId)
-        }
-        return ReceivingPlan(stores.map { store($0.locationId, via[$0.locationId]!) })
+    @Test("reads the plan the stores have now; nil when they don't follow one")
+    func reads() throws {
+        #expect(ReceivingPlan(try stores([("o", "Oriente", nil), ("l", "Lolita", nil)])) == .each)
+        #expect(ReceivingPlan(try stores([("o", "Oriente", nil), ("l", "Lolita", "o")])) == .through("o"))
+        #expect(ReceivingPlan(try stores([("o", "Oriente", nil), ("l", "Lolita", "o"), ("n", "Norte", nil)])) == nil)
     }
 
-    @Test("reads the plan the stores have now")
-    func reads() {
-        #expect(ReceivingPlan([store("o"), store("l")]) == .each)
-        #expect(ReceivingPlan([store("o"), store("l", "o")]) == .through("o"))
-        #expect(ReceivingPlan([store("o"), store("l", "o"), store("n")]) == nil)
-    }
-
-    @Test("given the other store starts receiving, should undo the old way before setting the new one")
-    func swap() {
-        #expect(changes(.through("l"), [store("o"), store("l", "o")]) == ["l→-", "o→l"])
-        #expect(changes(.each, [store("o"), store("l", "o")]) == ["l→-"])
-        #expect(changes(.through("o"), [store("o"), store("l")]) == ["l→o"])
-    }
-
-    @Test("given the plan it already has, there's nothing to change, only to confirm")
-    func confirm() {
-        #expect(changes(.through("o"), [store("o"), store("l", "o")]).isEmpty)
-        #expect(changes(.each, [store("o"), store("l")]).isEmpty)
-    }
-
-    @Test("every change between plans is one the server takes, with two stores or three")
-    func serverTakesEvery() {
-        let twos = [[store("a"), store("b")], [store("a"), store("b", "a")], [store("a", "b"), store("b")]]
-        let threes = [[store("a"), store("b"), store("c")], [store("a"), store("b", "a"), store("c", "a")],
-                      [store("a", "c"), store("b", "c"), store("c")], [store("a"), store("b", "a"), store("c")]]
-        for stores in twos + threes {
-            for plan in [ReceivingPlan.each] + stores.map({ .through($0.locationId) }) {
-                #expect(apply(plan, to: stores) == plan)
-            }
-        }
-    }
-
-    @Test("a store that buys for itself is sent as null, not left out")
-    func encodesNull() throws {
-        let body = try JSONEncoder().encode(StoreReceiving(locationId: "l", receivingLocationId: nil))
-        #expect(String(decoding: body, as: UTF8.self).contains(#""receivingLocationId":null"#))
+    @Test("sends the receiving store, or an explicit null: the server refuses a missing field")
+    func body() throws {
+        func json(_ plan: ReceivingPlan) throws -> String { String(decoding: try JSONEncoder().encode(plan), as: UTF8.self) }
+        #expect(try json(.each) == #"{"receivingLocationId":null}"#)
+        #expect(try json(.through("o")) == #"{"receivingLocationId":"o"}"#)
     }
 
     @Test("names each option for the stores there are")
-    func titles() {
-        let names = ["o": "Oriente", "l": "Lolita"]
-        #expect(ReceivingPlan.options(storeIds: ["o", "l"]) == [.each, .through("o"), .through("l")])
-        #expect(ReceivingPlan.options(storeIds: ["o"]) == [.each])
-        #expect(ReceivingPlan.through("o").title(names: names) == "Oriente recibe para las dos")
-        #expect(ReceivingPlan.through("o").title(names: names.merging(["n": "Norte"]) { $1 }) == "Oriente recibe para todas")
-        #expect(ReceivingPlan.through("o").how(names: names)
+    func titles() throws {
+        let two = try stores([("l", "Lolita", nil), ("o", "Oriente", nil)])
+        #expect(ReceivingPlan.options(two) == [.each, .through("l"), .through("o")])
+        #expect(ReceivingPlan.options([two[0]]) == [.each])
+        #expect(ReceivingPlan.through("o").title(two) == "Oriente recibe para las dos")
+        #expect(ReceivingPlan.through("o").title(try stores([("l", "Lolita", nil), ("n", "Norte", nil), ("o", "Oriente", nil)])) == "Oriente recibe para todas")
+        #expect(ReceivingPlan.through("o").how(two)
             == "Oriente pide también lo que le falta a Lolita, y se lo envía. En Lolita, Por pedir dice «Oriente envía · pide», no se pide al proveedor.")
     }
 }

@@ -2,28 +2,22 @@ import Foundation
 
 // MARK: - Receiving Plan
 //
-// "Quién recibe a los proveedores": one choice for the whole business, but the server keeps it on
-// each store (`receivingLocationId`, null: it buys for itself) and saves one store per request.
+// "Quién recibe a los proveedores": one choice for every store. GET and PUT
+// /inventory/receiving-plan; the server changes them all together, or none.
 
-/// A store's part, as read from and sent to /inventory/stock-alert-settings.
-public struct StoreReceiving: Codable, Equatable, Sendable {
+/// A store's part. `receivingLocationId` nil: it buys for itself.
+public struct StoreReceiving: Decodable, Equatable, Sendable {
     public let locationId: String
+    public let name: String
     public let receivingLocationId: String?
-
-    public init(locationId: String, receivingLocationId: String?) {
-        self.locationId = locationId
-        self.receivingLocationId = receivingLocationId
-    }
-
-    /// Null is a value here ("buys for itself"); left out, the server would keep the old one.
-    public func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(locationId, forKey: .locationId)
-        try container.encode(receivingLocationId, forKey: .receivingLocationId)
-    }
 }
 
-public enum ReceivingPlan: Hashable, Sendable {
+/// Every active store, by name, whether or not the owner is assigned to it.
+public struct StoresReceiving: Decodable, Sendable {
+    public let stores: [StoreReceiving]
+}
+
+public enum ReceivingPlan: Hashable, Sendable, Encodable {
     /// Each store buys for itself.
     case each
     /// This store orders and receives for all.
@@ -37,38 +31,35 @@ public enum ReceivingPlan: Hashable, Sendable {
         self = .through(receiver)
     }
 
-    public static func options(storeIds: [String]) -> [ReceivingPlan] {
-        [.each] + (storeIds.count > 1 ? storeIds.map { .through($0) } : [])
-    }
+    private enum CodingKeys: String, CodingKey { case receivingLocationId }
 
-    /// In the order the server takes them: it refuses chains, so the new receiver first stops buying
-    /// through another, and the old one changes last, once nobody buys through it. Empty: only confirm.
-    public func changes(from stores: [StoreReceiving]) -> [StoreReceiving] {
-        let buying = stores.filter { $0.receivingLocationId != nil }
-        guard case .through(let receiver) = self else {
-            return buying.map { StoreReceiving(locationId: $0.locationId, receivingLocationId: nil) }
+    /// The PUT's body. Null is a choice here, so it's sent, never left out.
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        switch self {
+        case .each: try container.encodeNil(forKey: .receivingLocationId)
+        case .through(let id): try container.encode(id, forKey: .receivingLocationId)
         }
-        let clear = buying.filter { $0.locationId == receiver }.map { StoreReceiving(locationId: $0.locationId, receivingLocationId: nil) }
-        let own = stores.filter { $0.receivingLocationId == nil }
-        return clear + (buying + own)
-            .filter { $0.locationId != receiver && $0.receivingLocationId != receiver }
-            .map { StoreReceiving(locationId: $0.locationId, receivingLocationId: receiver) }
     }
 
-    /// `names`: every store's, by id.
-    public func title(names: [String: String]) -> String {
+    public static func options(_ stores: [StoreReceiving]) -> [ReceivingPlan] {
+        [.each] + (stores.count > 1 ? stores.map { .through($0.locationId) } : [])
+    }
+
+    public func title(_ stores: [StoreReceiving]) -> String {
         guard case .through(let id) = self else { return "Cada sucursal compra lo suyo" }
-        return "\(names[id] ?? "Otra sucursal") recibe para \(names.count > 2 ? "todas" : "las dos")"
+        let name = stores.first { $0.locationId == id }?.name ?? "Otra sucursal"
+        return "\(name) recibe para \(stores.count > 2 ? "todas" : "las dos")"
     }
 
-    public func how(names: [String: String]) -> String {
+    public func how(_ stores: [StoreReceiving]) -> String {
         guard case .through(let id) = self else {
-            return names.count > 1 ? "Cada una pide al proveedor lo que le falta. Lo que a una le sobra se sugiere en Para traspasar."
+            return stores.count > 1 ? "Cada una pide al proveedor lo que le falta. Lo que a una le sobra se sugiere en Para traspasar."
                 : "La sucursal pide al proveedor lo que le falta."
         }
-        let receiver = names[id] ?? "Esta sucursal"
-        let others = names.filter { $0.key != id }.values.sorted()
-        let other = others.count == 1 ? others[0] : "las demás"
+        let receiver = stores.first { $0.locationId == id }?.name ?? "Esta sucursal"
+        let others = stores.filter { $0.locationId != id }
+        let other = others.count == 1 ? others[0].name : "las demás"
         return "\(receiver) pide también lo que le falta a \(other), y se lo envía. En \(other), Por pedir dice «\(receiver) envía · pide», no se pide al proveedor."
     }
 }

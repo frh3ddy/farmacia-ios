@@ -6,7 +6,7 @@ struct StoreSetupView: View {
     @EnvironmentObject private var authManager: AuthManager
     @StateObject private var products = ProductsViewModel()
     @State private var setup: StoreSetup?
-    /// Every store's part of who receives; empty until it loads.
+    /// Who receives, for every store; empty until it loads.
     @State private var receiving: [StoreReceiving] = []
     @State private var hasFailed = false
     @State private var showsReceiving = false
@@ -15,9 +15,6 @@ struct StoreSetupView: View {
 
     private var locationId: String? { authManager.currentLocation?.id }
     private var storeName: String { authManager.currentLocation?.name ?? "la sucursal" }
-    private var names: [String: String] {
-        Dictionary(authManager.availableLocations.map { ($0.id, $0.name) }) { first, _ in first }
-    }
     private var plan: ReceivingPlan? { receiving.isEmpty ? nil : ReceivingPlan(receiving) }
 
     var body: some View {
@@ -34,7 +31,7 @@ struct StoreSetupView: View {
                     .padding(.top, DS.Space.s6)
                     .padding(.bottom, DS.Space.s3)
                 VStack(spacing: 0) {
-                    let rows = setup.rows(storeName: storeName, plan: plan?.title(names: names), storeCount: names.count)
+                    let rows = setup.rows(storeName: storeName, plan: plan?.title(receiving), storeCount: receiving.count)
                     ForEach(rows, id: \.kind) { row in
                         if row != rows.first { CardRule() }
                         SetupRow(row: row) { button(row) }
@@ -56,7 +53,7 @@ struct StoreSetupView: View {
         // Each time it shows: back from any of its screens, an item may be done.
         .task(id: locationId) { await load() }
         .sheet(isPresented: $showsReceiving) {
-            ReceivingPlanView(stores: receiving, names: names) { Task { await load() } }
+            ReceivingPlanView(stores: receiving) { Task { await load() } }
         }
         .fullScreenCover(item: $scanEntry, onDismiss: { Task { await load() } }) { entry in
             ScanFlowSheet(
@@ -80,7 +77,6 @@ struct StoreSetupView: View {
                 case .recurring: NavigationLink { RecurrentesView() } label: { label }
                 case .count: NavigationLink { OpeningCountView(isCounting: scanEntry != nil) { scanEntry = .conteo } } label: { label }
                 case .receiving:
-                    // Without every store's part, a change could leave them half set.
                     Button { showsReceiving = true } label: { label }.disabled(receiving.isEmpty)
                 }
             }
@@ -93,29 +89,14 @@ struct StoreSetupView: View {
         guard let locationId else { return }
         do {
             async let setup: ReportResponse<StoreSetup> = APIClient.shared.request(endpoint: .storeSetup, queryParams: ["locationId": locationId])
-            async let receiving = StoreReceiving.all(authManager.availableLocations.map(\.id))
+            async let receiving: ReportResponse<StoresReceiving> = APIClient.shared.request(endpoint: .receivingPlan)
             let answer = try await (setup, receiving)
             guard locationId == self.locationId else { return }
             self.setup = answer.0.data
-            self.receiving = answer.1
+            self.receiving = answer.1.data.stores
             hasFailed = false
         } catch {
             if locationId == self.locationId, !NetworkError.isCancellation(error) { hasFailed = true }
-        }
-    }
-}
-
-extension StoreReceiving {
-    /// Every store's part, one request each.
-    static func all(_ storeIds: [String]) async throws -> [StoreReceiving] {
-        try await withThrowingTaskGroup(of: StoreReceiving.self) { group in
-            for id in storeIds {
-                group.addTask {
-                    let answer: ReportResponse<StoreReceiving> = try await APIClient.shared.request(endpoint: .stockAlertSettings, queryParams: ["locationId": id])
-                    return answer.data
-                }
-            }
-            return try await group.reduce(into: []) { $0.append($1) }.sorted { $0.locationId < $1.locationId }
         }
     }
 }
