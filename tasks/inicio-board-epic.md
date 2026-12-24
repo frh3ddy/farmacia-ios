@@ -51,3 +51,5 @@ Board: `docs/design/boards/Inicio.dc.html`. Screen: `DashboardView`. Part of S32
   Yastás have rows, `ProfitLossStatement`), and any figure that fails to refresh sets the note (`RefreshState`).
 - [ ] Optional, needs ops: while Square is down, `/expenses/pending` also lists payroll weeks already paid and doesn't send
   `hasPayments`, so the note can name one that's settled.
+- [ ] "Quién recibe" for every store at once (review of 4939c46): asked ops for one request that changes all stores in a
+  transaction. Then `ReceivingPlan.changes` and the store-by-store saves go. Fine as is with today's two stores.
