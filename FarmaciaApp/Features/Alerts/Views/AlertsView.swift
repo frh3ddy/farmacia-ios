@@ -1,409 +1,147 @@
 import SwiftUI
 import FarmaciaKit
 
-// MARK: - Alerts View
-// Hosts all stock/inventory warnings (low stock, expiring products, actionable
-// signals) so the Dashboard tab can stay focused on sales and FIFO reporting.
-
+/// Alertas (board `Alertas`): what needs attention at this store. Each row pushes its list.
 struct AlertsView: View {
-    @EnvironmentObject var authManager: AuthManager
-    @StateObject private var stockAlertViewModel = StockAlertViewModel()
-    @StateObject private var signalsViewModel = ActionableSignalsViewModel()
-    @StateObject private var expiringViewModel = DashboardExpiringViewModel()
+    @EnvironmentObject private var authManager: AuthManager
+    @StateObject private var viewModel = AlertsViewModel()
+
+    private var locationId: String? { authManager.currentLocation?.id }
+    private var canViewCosts: Bool { authManager.canViewCosts }
 
     var body: some View {
         NavigationStack {
-            ScrollView(.vertical) {
-                VStack(spacing: 20) {
-                    if stockAlertViewModel.needsAttention {
-                        stockAlertCard
-                    }
-
-                    if expiringViewModel.hasExpiringProducts {
-                        expiringAlertCard
-                    }
-
-                    if !signalsViewModel.signals.isEmpty {
-                        actionableSignalsSection
-                    }
-
-                    if !stockAlertViewModel.needsAttention
-                        && !expiringViewModel.hasExpiringProducts
-                        && signalsViewModel.signals.isEmpty
-                        && !stockAlertViewModel.isLoading {
-                        emptyStateSection
-                    }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Lo que pide atención hoy. Los productos que se venden poco no alertan.")
+                        .font(.caption)
+                        .foregroundStyle(Color.ds.muted)
+                    attention
+                    if canViewCosts { stalledMoney }
+                    paused
                 }
-                .padding()
-                .containerRelativeFrame(.horizontal)
+                .padding(.horizontal, DS.Space.s6)
+                .padding(.bottom, DS.Space.s7)
             }
-            .pullToRefresh {
-                await loadAll()
-            }
+            .background(Color.ds.paper)
+            .pullToRefresh { await load() }
             .navigationTitle("Alertas")
             .storeSwitcherToolbar()
-            .task {
-                await loadAll()
+            .navigationDestination(for: AlertsOverview.List.self) { list in
+                switch list {
+                case .missing: AlertProductsView(title: list.title, intro: "Se venden seguido y se acabaron o están por acabarse. Primero los que más ventas pierden.", lists: [.out, .low])
+                case .lowMargin: AlertProductsView(title: list.title, intro: "Ganan menos de lo que pide la sucursal, con el costo promedio de lo que tienes. Cambia el precio desde el producto.", lists: [.lowMargin])
+                case .paused: AlertProductsView(title: list.title, intro: "No alertan en esta sucursal. Se reanudan solos al recibir mercancía, o desde el producto con Reanudar.", lists: [.paused])
+                case .expiry: ExpiryAlertsView(viewModel: viewModel, reload: load)
+                case .stalled: StalledMoneyView(viewModel: viewModel, reload: load)
+                }
             }
+            .task(id: locationId) { await load() }
         }
     }
 
-    private func loadAll() async {
-        async let alertsLoad: () = loadStockAlerts()
-        async let signalsLoad: () = loadSignals()
-        async let expiringLoad: () = loadExpiringData()
-        _ = await (alertsLoad, signalsLoad, expiringLoad)
+    private func load() async {
+        guard let locationId else { return }
+        await viewModel.load(locationId: locationId, canViewCosts: canViewCosts)
     }
 
-    private func loadStockAlerts() async {
-        guard let locationId = authManager.currentLocation?.id else { return }
-        await stockAlertViewModel.loadCounts(locationId: locationId)
-    }
+    // MARK: - Por atender
 
-    private func loadSignals() async {
-        guard let locationId = authManager.currentLocation?.id else { return }
-        await signalsViewModel.loadSignals(locationId: locationId)
-    }
-
-    private func loadExpiringData() async {
-        guard let locationId = authManager.currentLocation?.id else { return }
-        await expiringViewModel.loadExpiring(locationId: locationId)
-    }
-
-    // MARK: - Empty State
-
-    private var emptyStateSection: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 50))
-                .foregroundStyle(.green)
-
-            Text("Todo en orden")
-                .font(.headline)
-
-            Text("No hay alertas de inventario en este momento.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
+    @ViewBuilder
+    private var attention: some View {
+        let rows = AlertsOverview.rows(counts: viewModel.counts, expiry: viewModel.expiry, canViewCosts: canViewCosts)
+        if AlertsOverview.isAllClear(counts: viewModel.counts, expiry: viewModel.expiry, stalled: viewModel.stalled, canViewCosts: canViewCosts) {
+            ContentUnavailableView("Todo en orden", systemImage: "checkmark.circle", description: Text("No hay alertas de inventario en este momento."))
+                .padding(.vertical, DS.Space.s7)
+        } else if !rows.isEmpty {
+            SectionHeader("Por atender")
+            VStack(spacing: 0) {
+                ForEach(rows) { row in
+                    if row.id != rows.first?.id { Divider() }
+                    if row.opens {
+                        NavigationLink(value: row.list) { overviewRow(row) }
+                            .buttonStyle(.plain)
+                    } else {
+                        overviewRow(row)
+                    }
+                }
+            }
+            .dsCardBackground()
+        } else if case .loading = viewModel.counts {
+            ProgressView()
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, DS.Space.s7)
         }
-        .frame(maxWidth: .infinity)
-        .padding(60)
     }
 
-    // MARK: - Stock Alert Card
+    private func overviewRow(_ row: AlertsOverview.Row) -> some View {
+        AlertOverviewRow(title: row.list.title, detail: row.detail, figure: row.figure, dot: row.tone.color,
+                         figureColor: row.list == .missing ? row.tone.color : Color.ds.ink)
+    }
 
-    private var stockAlertCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.orange)
-                    .font(.title3)
+    // MARK: - Dinero detenido
 
-                Text("Alertas de Inventario")
-                    .font(.headline)
-
-                Spacer()
-
-                NavigationLink {
-                    StockAlertProductsView()
-                } label: {
-                    Text("Ver Productos")
+    @ViewBuilder
+    private var stalledMoney: some View {
+        if let money = viewModel.stalled.value, !money.items.isEmpty {
+            CardHeader(title: AlertsOverview.List.stalled.title) {
+                if let total = money.total {
+                    Text("\(ReportFormat.currency(total)) a costo")
                         .font(.caption)
-                        .fontWeight(.medium)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .background(Color.blue.opacity(0.1))
-                        .foregroundStyle(.blue)
-                        .clipShape(.rect(cornerRadius: 8))
+                        .monospacedDigit()
+                        .foregroundStyle(Color.ds.muted)
                 }
             }
-
-            Divider()
-
-            HStack(spacing: 16) {
-                if stockAlertViewModel.count(.out) > 0 {
-                    alertMetric(
-                        value: "\(stockAlertViewModel.count(.out))",
-                        label: "Sin Stock",
-                        color: .red
-                    )
+            .padding(.horizontal, DS.Space.s1 + 1)
+            .padding(.top, DS.Space.s6)
+            .padding(.bottom, DS.Space.s3)
+            VStack(spacing: 0) {
+                ForEach(money.items.prefix(2)) { item in
+                    if item.id != money.items.first?.id { Divider() }
+                    StalledMoneyRow(item: item)
                 }
-
-                if stockAlertViewModel.count(.low) > 0 {
-                    alertMetric(
-                        value: "\(stockAlertViewModel.count(.low))",
-                        label: "Stock Bajo",
-                        color: .orange
-                    )
-                }
-
-                if stockAlertViewModel.count(.lowMargin) > 0 {
-                    alertMetric(
-                        value: "\(stockAlertViewModel.count(.lowMargin))",
-                        label: "Margen Bajo",
-                        color: .purple
-                    )
-                }
-
-                Spacer()
-            }
-        }
-        .padding()
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(Color(.systemGray6))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16)
-                        .stroke(Color.orange.opacity(0.3), lineWidth: 1)
-                )
-        )
-    }
-
-    private func alertMetric(value: String, label: String, color: Color) -> some View {
-        VStack(spacing: 4) {
-            Text(value)
-                .font(.title2)
-                .fontWeight(.bold)
-                .foregroundStyle(color)
-            Text(label)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-        }
-        .frame(minWidth: 60)
-    }
-
-    // MARK: - Expiring Products Alert Card
-
-    private var expiringAlertCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Image(systemName: "clock.badge.exclamationmark")
-                    .foregroundStyle(.orange)
-                    .font(.title3)
-
-                Text("Productos por Vencer")
-                    .font(.headline)
-
-                Spacer()
-
-                if let cashAtRisk = expiringViewModel.summary?.totalCashAtRisk {
-                    Text("$\(String(format: "%.0f", cashAtRisk)) en riesgo")
-                        .font(.caption)
-                        .fontWeight(.semibold)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(Color.red.opacity(0.1))
-                        .foregroundStyle(.red)
-                        .clipShape(.rect(cornerRadius: 6))
-                }
-            }
-
-            Divider()
-
-            if let summary = expiringViewModel.summary {
-                HStack(spacing: 16) {
-                    if summary.totalExpiredBatches > 0 {
-                        alertMetric(
-                            value: "\(summary.totalExpiredBatches)",
-                            label: "Vencidos",
-                            color: .red
-                        )
-                    }
-                    if summary.criticalCount > 0 {
-                        alertMetric(
-                            value: "\(summary.criticalCount)",
-                            label: "Crítico",
-                            color: .red
-                        )
-                    }
-                    if summary.highCount > 0 {
-                        alertMetric(
-                            value: "\(summary.highCount)",
-                            label: "Por Vencer",
-                            color: .orange
-                        )
-                    }
-                    alertMetric(
-                        value: "\(summary.totalProducts)",
-                        label: "Productos",
-                        color: .secondary
-                    )
-                    Spacer()
-                }
-            }
-
-            // Top 3 expiring products
-            ForEach(expiringViewModel.products.prefix(3)) { product in
-                HStack(spacing: 8) {
-                    Image(systemName: product.severityIcon)
-                        .font(.caption)
-                        .foregroundStyle(product.severityColor)
-                        .frame(width: 16)
-
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(product.productName)
-                            .font(.caption)
-                            .fontWeight(.medium)
-                            .lineLimit(1)
-                        HStack(spacing: 4) {
-                            Text("\(product.totalUnits) unidades")
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                            if product.expiredCount > 0 {
-                                Text("\u{2022} \(product.expiredCount) vencidos")
-                                    .font(.caption2)
-                                    .foregroundStyle(.red)
-                            } else {
-                                Text("\u{2022} vence \(Expiry.display(product.soonestExpiryDate))")
-                                    .font(.caption2)
-                                    .foregroundStyle(.orange)
-                            }
-                        }
-                    }
-
-                    Spacer()
-
-                    if let cashAtRisk = product.formattedCashAtRisk {
-                        Text(cashAtRisk)
-                            .font(.caption)
-                            .fontWeight(.semibold)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-            }
-        }
-        .padding()
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(Color(.systemGray6))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16)
-                        .stroke(Color.orange.opacity(0.3), lineWidth: 1)
-                )
-        )
-    }
-
-    // MARK: - Actionable Signals Section
-
-    private var actionableSignalsSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Image(systemName: "lightbulb.fill")
-                    .foregroundStyle(.yellow)
-                    .font(.title3)
-
-                Text("Acción Requerida")
-                    .font(.headline)
-
-                Spacer()
-
-                if signalsViewModel.signals.count > 3 {
-                    NavigationLink {
-                        AllSignalsView(signals: signalsViewModel.signals)
-                    } label: {
-                        Text("Ver Todos (\(signalsViewModel.signals.count))")
-                            .font(.caption)
-                            .fontWeight(.medium)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 4)
-                            .background(Color.blue.opacity(0.1))
-                            .foregroundStyle(.blue)
-                            .clipShape(.rect(cornerRadius: 8))
-                    }
-                }
-            }
-
-            Divider()
-
-            // Show up to 3 signals
-            ForEach(signalsViewModel.signals.prefix(3)) { signal in
-                signalRow(signal)
-
-                if signal.id != signalsViewModel.signals.prefix(3).last?.id {
+                if money.items.count > 2 {
                     Divider()
+                    NavigationLink(value: AlertsOverview.List.stalled) {
+                        HStack {
+                            Text("Ver todas · \(money.items.count)")
+                                .font(.subheadline)
+                                .fontWeight(.semibold)
+                            Spacer()
+                            AlertChevron()
+                        }
+                        .padding(.horizontal, DS.Space.s5)
+                        .frame(minHeight: DS.minTapSize)
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
                 }
             }
+            .dsCardBackground()
+        } else if viewModel.stalled.hasFailed {
+            SectionHeader(AlertsOverview.List.stalled.title)
+            Text(AlertsOverview.failureText)
+                .font(.caption)
+                .foregroundStyle(Color.ds.muted)
+                .card()
         }
-        .padding()
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(Color(.systemGray6))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16)
-                        .stroke(Color.yellow.opacity(0.3), lineWidth: 1)
-                )
-        )
     }
 
-    private func signalRow(_ signal: ActionableSignal) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                // Signal type icon
-                Image(systemName: signal.type.icon)
-                    .font(.subheadline)
-                    .foregroundStyle(signal.severity.color)
-                    .frame(width: 28, height: 28)
-                    .background(signal.severity.color.opacity(0.12))
-                    .clipShape(.rect(cornerRadius: 6))
+    // MARK: - Pausados
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(signal.entityName)
-                        .font(.subheadline)
-                        .fontWeight(.semibold)
-                        .lineLimit(1)
-
-                    Text(signal.message)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                }
-
-                Spacer()
-
-                // Severity + cash badge
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text(signal.severity.displayName)
-                        .font(.system(size: 9, weight: .bold))
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(signal.severity.color.opacity(0.15))
-                        .foregroundStyle(signal.severity.color)
-                        .clipShape(.rect(cornerRadius: 4))
-
-                    if let cash = signal.formattedCashAtRisk {
-                        Text(cash)
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                    }
-                }
+    @ViewBuilder
+    private var paused: some View {
+        if let count = viewModel.counts.value?.paused, count > 0 {
+            SectionHeader("Sin alertas a propósito")
+            NavigationLink(value: AlertsOverview.List.paused) {
+                AlertOverviewRow(title: AlertsOverview.List.paused.title, detail: "Se reanudan solos al recibirlos.",
+                                 figure: count.formatted(), dot: Color.ds.faint, figureColor: Color.ds.muted)
             }
-
-            // Recommended actions (compact)
-            if !signal.recommendedActions.isEmpty {
-                HStack(spacing: 6) {
-                    ForEach(signal.recommendedActions.prefix(2), id: \.self) { action in
-                        Text(action)
-                            .font(.system(size: 9))
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 3)
-                            .background(Color(.systemGray5))
-                            .foregroundStyle(.secondary)
-                            .clipShape(.rect(cornerRadius: 4))
-                    }
-
-                    if signal.recommendedActions.count > 2 {
-                        Text("+\(signal.recommendedActions.count - 2)")
-                            .font(.system(size: 9))
-                            .foregroundStyle(.secondary)
-                    }
-                }
-            }
+            .buttonStyle(.plain)
+            .dsCardBackground()
         }
-        .padding(.vertical, 4)
     }
 }
-
-// MARK: - Preview
 
 #Preview {
     AlertsView()

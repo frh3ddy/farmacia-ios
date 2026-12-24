@@ -53,13 +53,6 @@ struct AlertListTests {
         #expect(load.needsFirstPage(ProductListQuery(locationId: "loc", alert: .low)))
     }
 
-    @Test("given Alertas' Sin Stock, should say it only counts regular sellers not paused (Productos' Sin Stock counts every 0)")
-    func notes() {
-        #expect(AlertList.out.note == "Solo productos que se venden seguido y no están pausados. Primero los que más ventas pierden.")
-        #expect(AlertList.low.note == "Solo productos que se venden seguido y no están pausados. Primero los que se acaban antes.")
-        #expect(AlertList.lowMargin.note == nil)
-    }
-
     @Test("given counts with outAlert, Sin Stock should count it, not every product at 0")
     func outCount() throws {
         let c = try counts(#"{"total":46,"outOfStock":6,"outAlert":2,"lowStock":3,"lowMargin":4,"synced":44,"local":2}"#)
@@ -84,12 +77,6 @@ struct AlertListTests {
         #expect(AlertList.low.keeps(StockAlert(level: .low)))
         #expect(!AlertList.low.keeps(nil))
         #expect(AlertList.lowMargin.keeps(paused))
-    }
-
-    @Test("given a cashier, should leave Margen Bajo out (it's worked out from cost)")
-    func visible() {
-        #expect(AlertList.visible(canViewCosts: false) == [.out, .low])
-        #expect(AlertList.visible(canViewCosts: true) == [.out, .low, .lowMargin])
     }
 }
 

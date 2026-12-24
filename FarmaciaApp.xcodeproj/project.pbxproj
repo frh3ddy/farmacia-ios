@@ -151,12 +151,13 @@
 		F000000100000046 /* AdjustmentFormView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000046 /* AdjustmentFormView.swift */; };
 		F000000100000048 /* StatCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000048 /* StatCard.swift */; };
 		F000000100000049 /* DashboardViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000049 /* DashboardViewModel.swift */; };
-		F000000100000050 /* StockAlertViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000050 /* StockAlertViewModel.swift */; };
-		F000000100000051 /* StockAlertProductsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000051 /* StockAlertProductsView.swift */; };
-		F000000100000052 /* AllSignalsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000052 /* AllSignalsView.swift */; };
-		F000000100000053 /* ActionableSignalsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000053 /* ActionableSignalsViewModel.swift */; };
-		F000000100000054 /* DashboardExpiringViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000054 /* DashboardExpiringViewModel.swift */; };
 		F000000100000055 /* AlertsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000055 /* AlertsView.swift */; };
+		053C9D5219B6AE76C625372E /* AlertProductDestination.swift in Sources */ = {isa = PBXBuildFile; fileRef = 505E17DEE6FADBC009E1ADFA /* AlertProductDestination.swift */; };
+		ED85FDFDBD75E2EEED292764 /* AlertProductsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61559AD53FDA095253077215 /* AlertProductsView.swift */; };
+		D127D24FE8987BA51EE06103 /* AlertDetailLists.swift in Sources */ = {isa = PBXBuildFile; fileRef = B04D12BE1E2058FA5354651C /* AlertDetailLists.swift */; };
+		D71806D85E44B2E4D92F386C /* AlertRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABF3E24ECC397D269FE13B7B /* AlertRows.swift */; };
+		24FEB40BB4FA7028A8951DFF /* AlertListViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68B4BE1E61AEEE443CB3721D /* AlertListViewModel.swift */; };
+		A4810FBD915F3D9561CF688C /* AlertsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3480835FC9FB34C82E258133 /* AlertsViewModel.swift */; };
 		F000000100000056 /* MoreView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000056 /* MoreView.swift */; };
 		F000000100000057 /* DeviceManagementView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000057 /* DeviceManagementView.swift */; };
 		F000000100000058 /* OpeningCountSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000058 /* OpeningCountSection.swift */; };
@@ -323,12 +324,13 @@
 		F100000100000046 /* AdjustmentFormView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdjustmentFormView.swift; sourceTree = "<group>"; };
 		F100000100000048 /* StatCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatCard.swift; sourceTree = "<group>"; };
 		F100000100000049 /* DashboardViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardViewModel.swift; sourceTree = "<group>"; };
-		F100000100000050 /* StockAlertViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockAlertViewModel.swift; sourceTree = "<group>"; };
-		F100000100000051 /* StockAlertProductsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockAlertProductsView.swift; sourceTree = "<group>"; };
-		F100000100000052 /* AllSignalsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AllSignalsView.swift; sourceTree = "<group>"; };
-		F100000100000053 /* ActionableSignalsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionableSignalsViewModel.swift; sourceTree = "<group>"; };
-		F100000100000054 /* DashboardExpiringViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardExpiringViewModel.swift; sourceTree = "<group>"; };
 		F100000100000055 /* AlertsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertsView.swift; sourceTree = "<group>"; };
+		505E17DEE6FADBC009E1ADFA /* AlertProductDestination.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertProductDestination.swift; sourceTree = "<group>"; };
+		61559AD53FDA095253077215 /* AlertProductsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertProductsView.swift; sourceTree = "<group>"; };
+		B04D12BE1E2058FA5354651C /* AlertDetailLists.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertDetailLists.swift; sourceTree = "<group>"; };
+		ABF3E24ECC397D269FE13B7B /* AlertRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertRows.swift; sourceTree = "<group>"; };
+		68B4BE1E61AEEE443CB3721D /* AlertListViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertListViewModel.swift; sourceTree = "<group>"; };
+		3480835FC9FB34C82E258133 /* AlertsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertsViewModel.swift; sourceTree = "<group>"; };
 		F100000100000056 /* MoreView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoreView.swift; sourceTree = "<group>"; };
 		F100000100000057 /* DeviceManagementView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceManagementView.swift; sourceTree = "<group>"; };
 		F100000100000058 /* OpeningCountSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpeningCountSection.swift; sourceTree = "<group>"; };
@@ -737,11 +739,12 @@
 			isa = PBXGroup;
 			children = (
 				F100000100000055 /* AlertsView.swift */,
-				F100000100000050 /* StockAlertViewModel.swift */,
-				F100000100000051 /* StockAlertProductsView.swift */,
-				F100000100000052 /* AllSignalsView.swift */,
-				F100000100000053 /* ActionableSignalsViewModel.swift */,
-				F100000100000054 /* DashboardExpiringViewModel.swift */,
+				505E17DEE6FADBC009E1ADFA /* AlertProductDestination.swift */,
+				61559AD53FDA095253077215 /* AlertProductsView.swift */,
+				B04D12BE1E2058FA5354651C /* AlertDetailLists.swift */,
+				ABF3E24ECC397D269FE13B7B /* AlertRows.swift */,
+				68B4BE1E61AEEE443CB3721D /* AlertListViewModel.swift */,
+				3480835FC9FB34C82E258133 /* AlertsViewModel.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -894,12 +897,13 @@
 				F000000100000012 /* DashboardView.swift in Sources */,
 				F000000100000048 /* StatCard.swift in Sources */,
 				F000000100000049 /* DashboardViewModel.swift in Sources */,
-				F000000100000050 /* StockAlertViewModel.swift in Sources */,
-				F000000100000051 /* StockAlertProductsView.swift in Sources */,
-				F000000100000052 /* AllSignalsView.swift in Sources */,
-				F000000100000053 /* ActionableSignalsViewModel.swift in Sources */,
-				F000000100000054 /* DashboardExpiringViewModel.swift in Sources */,
 				F000000100000055 /* AlertsView.swift in Sources */,
+				053C9D5219B6AE76C625372E /* AlertProductDestination.swift in Sources */,
+				ED85FDFDBD75E2EEED292764 /* AlertProductsView.swift in Sources */,
+				D127D24FE8987BA51EE06103 /* AlertDetailLists.swift in Sources */,
+				D71806D85E44B2E4D92F386C /* AlertRows.swift in Sources */,
+				24FEB40BB4FA7028A8951DFF /* AlertListViewModel.swift in Sources */,
+				A4810FBD915F3D9561CF688C /* AlertsViewModel.swift in Sources */,
 				F000000100000013 /* SettingsView.swift in Sources */,
 				F000000100000057 /* DeviceManagementView.swift in Sources */,
 				F000000100000058 /* OpeningCountSection.swift in Sources */,
