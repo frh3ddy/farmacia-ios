@@ -239,16 +239,11 @@ struct FixReceivingCostView: View {
     private func loadPreview() async {
         preview = nil
         guard isReviewing, let newCost else { return }
-        let request = Task { () -> PreviewResponse in
-            try await APIClient.shared.request(endpoint: .receivingCostPreview(receivingId: receiving.id), queryParams: ["unitCost": "\(newCost)"])
-        }
         // The button waits for this: on a bad connection, 5 s and then the words.
-        let limit = Task {
-            try await Task.sleep(for: .seconds(5))
-            request.cancel()
+        let id = receiving.id
+        let response: PreviewResponse? = await Deadline.within(.seconds(5)) {
+            try? await APIClient.shared.request(endpoint: .receivingCostPreview(receivingId: id), queryParams: ["unitCost": "\(newCost)"])
         }
-        let response = try? await request.value
-        limit.cancel()
         guard !Task.isCancelled else { return } // back to editing: this was another cost
         preview = response?.data
         isLoadingPreview = false
