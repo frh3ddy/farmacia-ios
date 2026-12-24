@@ -54,7 +54,7 @@ struct GastosView: View {
         .sheet(isPresented: Binding(get: { model.draft != nil }, set: { if !$0 { model.closePay() } })) {
             PaySheet(model: model)
         }
-        .refreshable { await model.reload() }
+        .pullToRefresh { await model.reload() }
         .task(id: authManager.currentLocation?.id) {
             _ = model.configure(role: authManager.currentEmployee?.role, store: authManager.currentLocation,
                                 locations: authManager.availableLocations)

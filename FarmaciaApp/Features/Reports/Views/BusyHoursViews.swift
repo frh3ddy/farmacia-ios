@@ -172,7 +172,7 @@ struct BusyHoursReportView: View {
         .task(id: "\(authManager.currentLocation?.id ?? "")-\(days)") {
             await loader.load(locationId: authManager.currentLocation?.id, days: days)
         }
-        .refreshable {
+        .pullToRefresh {
             await loader.load(locationId: authManager.currentLocation?.id, days: days)
         }
     }

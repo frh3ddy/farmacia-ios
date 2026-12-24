@@ -269,7 +269,7 @@ struct ProductsView: View {
                 }
             }
             .scrollDismissesKeyboard(.immediately)
-            .refreshable {
+            .pullToRefresh {
                 async let products: () = loadProducts()
                 async let aging: () = loadAgingData()
                 _ = await (products, aging)

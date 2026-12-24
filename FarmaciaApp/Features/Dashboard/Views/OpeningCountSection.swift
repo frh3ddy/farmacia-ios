@@ -201,7 +201,7 @@ struct UncountedListView: View {
             Text(error ?? "")
         }
         .task { await load() }
-        .refreshable { await load() }
+        .pullToRefresh { await load() }
     }
 
     private func load() async {

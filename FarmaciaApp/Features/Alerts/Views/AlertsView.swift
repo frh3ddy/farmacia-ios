@@ -37,7 +37,7 @@ struct AlertsView: View {
                 .padding()
                 .containerRelativeFrame(.horizontal)
             }
-            .refreshable {
+            .pullToRefresh {
                 await loadAll()
             }
             .navigationTitle("Alertas")

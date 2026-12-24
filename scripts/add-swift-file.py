@@ -17,8 +17,8 @@ def uid(text):
 def main(sibling, news):
     text = open(PBX).read()
     lines = text.split("\n")
-    ref = re.search(r"^\t\t(\w{24}) /\* %s \*/ = \{isa = PBXFileReference" % re.escape(sibling), text, re.M)
-    bf = re.search(r"^\t\t(\w{24}) /\* %s in Sources \*/ = \{isa = PBXBuildFile" % re.escape(sibling), text, re.M)
+    ref = re.search(r"^\t\t(\w{16,24}) /\* %s \*/ = \{isa = PBXFileReference" % re.escape(sibling), text, re.M)
+    bf = re.search(r"^\t\t(\w{16,24}) /\* %s in Sources \*/ = \{isa = PBXBuildFile" % re.escape(sibling), text, re.M)
     if not ref or not bf:
         sys.exit("sibling %s not found in the project" % sibling)
     for new in news:
