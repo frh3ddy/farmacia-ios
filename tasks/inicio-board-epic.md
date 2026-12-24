@@ -46,3 +46,5 @@ Board: `docs/design/boards/Inicio.dc.html`. Screen: `DashboardView`. Part of S32
 - [x] Ops: `shrinkage` on the dashboard, live on production (ebb5b76).
 - After the review of f1fa94d: every section of the profit report adds up to its total (general expenses, returns and
   Yastás have rows, `ProfitLossStatement`), and any figure that fails to refresh sets the note (`RefreshState`).
+- [ ] Optional, needs ops: while Square is down, `/expenses/pending` also lists payroll weeks already paid and doesn't send
+  `hasPayments`, so the note can name one that's settled.
