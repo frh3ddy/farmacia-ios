@@ -54,4 +54,11 @@ struct RetryPolicyTests {
         }
         #expect(counter.calls == 1)
     }
+
+    @Test("opening a box is sent once: a server error can come after it opened")
+    func sentOnce() {
+        #expect(RetryPolicy.attempts(method: "POST", path: "/inventory/break-bulk") == 1)
+        #expect(RetryPolicy.attempts(method: "GET", path: "/inventory/break-bulk/automatic") == 3)
+        #expect(RetryPolicy.attempts(method: "POST", path: "/inventory/receive") == 3)
+    }
 }

@@ -81,6 +81,8 @@ public struct TransferPicks: Sendable {
     public var rows: [TransferSuggestion] = []
     public var skipped: [TransferSkip] = []
     private var quantities: [String: Int] = [:]
+    /// What the list already has of each product.
+    private var listed: [String: Int] = [:]
     private var off: Set<String> = []
 
     public init(rows: [TransferSuggestion] = [], skipped: [TransferSkip] = []) {
@@ -88,7 +90,12 @@ public struct TransferPicks: Sendable {
         self.skipped = skipped
     }
 
-    public func quantity(_ row: TransferSuggestion) -> Int { min(quantities[row.id] ?? row.suggested, row.maxQuantity) }
+    public func quantity(_ row: TransferSuggestion) -> Int { min(quantities[row.id] ?? listed[row.product.id] ?? row.suggested, row.maxQuantity) }
+
+    /// A product already in the list starts at the quantity it has there.
+    public mutating func start(from draft: TransferDraft) {
+        listed = Dictionary(draft.lines.map { ($0.productId, $0.quantity) }) { first, _ in first }
+    }
 
     public func isOn(_ row: TransferSuggestion) -> Bool { !row.isBlocked && !off.contains(row.id) && quantity(row) > 0 }
 
@@ -142,10 +149,14 @@ public struct TransferPicks: Sendable {
         return lines.isEmpty ? nil : lines.joined(separator: "\n")
     }
 
-    /// On top of the saved list, in this order. A product already there takes this quantity.
+    /// On top of the saved list, in this order. A product already there takes this quantity;
+    /// with the same one its line isn't touched.
     public func add(to draft: inout TransferDraft) {
         for row in picked.reversed() {
-            draft.set(productId: row.product.id, name: row.product.name, available: row.maxQuantity, quantity: quantity(row))
+            let line = draft.lines.first { $0.productId == row.product.id }
+            guard line?.quantity != quantity(row) else { continue }
+            draft.set(productId: row.product.id, name: row.product.name, available: row.maxQuantity, quantity: quantity(row),
+                      imageUrl: line?.imageUrl)
         }
     }
 

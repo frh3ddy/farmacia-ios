@@ -49,3 +49,8 @@ The API already serves everything the boards need, as far as read (2026-12-24, o
 - A manager sees Conteo inicial while it's in progress.
 - The owner retries Square in the app.
 - Hoy's "Entraron" counts receivings and received transfers.
+
+## Review of 829ac1d (2026-12-24)
+- Opening a box is sent once (`RetryPolicy.attempts`): the app's automatic retry on a 5xx could open another. An opening is saved on the device before it's sent (`PendingBoxOpening`, by store and box); with no clear answer the screen asks whether it opened before it can be sent again, as the same opening.
+- What's left until OPS deploys the replay: answering "No se abrió" when it did opens another box, and another phone doesn't know about the first try.
+- Para traspasar starts from the quantities already in the list. En camino says when a receipt may be saved. −/+ can be held.

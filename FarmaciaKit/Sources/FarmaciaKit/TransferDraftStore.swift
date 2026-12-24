@@ -23,12 +23,10 @@ public enum TransferDraftStore {
 
     /// A saved list that isn't on screen: Enviar finished after a store switch, so its
     /// outcome goes to the list it sent. Unreadable data is left alone.
-    @discardableResult
-    public static func update(_ defaults: UserDefaults, key: String, _ change: (inout TransferDraft) -> Void) -> Bool {
-        guard var draft = try? load(defaults, key: key) else { return false }
+    public static func update(_ defaults: UserDefaults, key: String, _ change: (inout TransferDraft) -> Void) {
+        guard var draft = try? load(defaults, key: key) else { return }
         change(&draft)
         save(draft, to: defaults, key: key)
-        return true
     }
 
     /// An empty list (sent or cleared) removes the saved one.

@@ -3,18 +3,17 @@ import FarmaciaKit
 
 // MARK: - Para traspasar (board `ParaTraspasar`, owner and manager)
 
-/// What this store can send another one. Nothing is sent from here: it goes to the saved list of Traspasar.
+/// What this store can send another one. Nothing is sent from here: it goes to Traspasar's list.
 struct TransferSuggestionsView: View {
     let destination: Location
-    /// Set by Traspasar, whose list is on screen: it adds them itself. Else they go to the saved list.
-    var onAdd: ((TransferPicks) -> Void)?
+    /// Traspasar's list.
+    let draft: TransferDraft
+    let onAdd: (TransferPicks) -> Void
 
     @EnvironmentObject private var authManager: AuthManager
     @Environment(\.dismiss) private var dismiss
     @State private var picks = TransferPicks()
     @State private var load: AlertLoad<String> = .loading // the store it loaded for
-    @State private var added: String?
-    @State private var errorMessage: String?
 
     private var store: String { PayrollEntry.shortStore(destination.name) }
     private var locationId: String { authManager.currentLocation?.id ?? "" }
@@ -55,11 +54,6 @@ struct TransferSuggestionsView: View {
             if load.value == locationId, !picks.rows.isEmpty { bar }
         }
         .task(id: locationId) { await refresh() }
-        .alert("No se agregaron", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
-            Button("OK") {}
-        } message: {
-            Text(errorMessage ?? "")
-        }
     }
 
     private var intro: String {
@@ -90,7 +84,7 @@ struct TransferSuggestionsView: View {
     private func suggestion(_ row: TransferSuggestion) -> some View {
         let quantity = picks.quantity(row), isOn = picks.isOn(row)
         return HStack(alignment: .top, spacing: 0) {
-            Button { edit { $0.toggle(row) } } label: {
+            Button { picks.toggle(row) } label: {
                 Image(systemName: isOn ? "checkmark.square.fill" : "square")
                     .font(.title3)
                     .foregroundStyle(isOn ? Color.accentColor : Color.ds.faint)
@@ -121,7 +115,7 @@ struct TransferSuggestionsView: View {
                     .buttonStyle(.plain)
                     if !row.isBlocked {
                         RowStepper(value: quantity, range: 0...row.maxQuantity, caption: "enviar", name: row.product.name,
-                                   color: isOn ? Color.ds.ink : Color.ds.faint) { value in edit { $0.setQuantity(value, of: row) } }
+                                   color: isOn ? Color.ds.ink : Color.ds.faint) { value in picks.setQuantity(value, of: row) }
                     }
                 }
                 if let note = row.note(quantity: quantity, store: store) { RowNote(text: note.text, tone: note.tone) }
@@ -143,19 +137,14 @@ struct TransferSuggestionsView: View {
     private var bar: some View {
         VStack(spacing: DS.Space.s4) {
             HStack {
-                Text(added ?? "Para \(destination.name)")
-                    .foregroundStyle(added == nil ? Color.ds.muted : Tone.positive.color)
+                Text("Para \(destination.name)").foregroundStyle(Color.ds.muted)
                 Spacer()
-                if added == nil { Text(picks.totalText).fontWeight(.semibold).monospacedDigit() }
+                Text(picks.totalText).fontWeight(.semibold).monospacedDigit()
             }
             .font(.footnote)
-            if added == nil {
-                Button(action: add) { barLabel(picks.buttonTitle) }
-                    .disabled(picks.picked.isEmpty)
-                    .opacity(picks.picked.isEmpty ? 0.4 : 1)
-            } else {
-                NavigationLink { TransfersView() } label: { barLabel("Abrir el traspaso") }
-            }
+            Button { onAdd(picks); dismiss() } label: { barLabel(picks.buttonTitle) }
+                .disabled(picks.picked.isEmpty)
+                .opacity(picks.picked.isEmpty ? 0.4 : 1)
         }
         .buttonStyle(.plain)
         .padding(.horizontal, DS.Space.s6)
@@ -174,32 +163,14 @@ struct TransferSuggestionsView: View {
 
     // MARK: - Actions
 
-    private func edit(_ change: (inout TransferPicks) -> Void) {
-        change(&picks)
-        added = nil
-    }
-
-    private func add() {
-        if let onAdd {
-            onAdd(picks)
-            dismiss()
-            return
-        }
-        guard let key = TransferDraftStore.key(employeeId: authManager.currentEmployee?.id, locationId: authManager.currentLocation?.id),
-              TransferDraftStore.update(.standard, key: key, { picks.add(to: &$0) }) else {
-            errorMessage = "No se pudo leer la lista guardada. Ábrela en Traspasar e intenta de nuevo."
-            return
-        }
-        added = "\(picks.totalText) en el traspaso"
-    }
-
     private func refresh() async {
         let locationId = locationId
-        if load.value != locationId { (picks, added, load) = (TransferPicks(), nil, .loading) }
+        if load.value != locationId { (picks, load) = (TransferPicks(), .loading) }
         do {
             let answer: TransferSuggestionsResponse = try await APIClient.shared.request(
                 endpoint: .transferSuggestions, queryParams: ["fromLocationId": locationId, "toLocationId": destination.id])
             guard locationId == self.locationId else { return }
+            picks.start(from: draft)
             picks.rows = answer.data.suggestions
             picks.skipped = answer.data.skipped
             load = .loaded(locationId)

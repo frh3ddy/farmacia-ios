@@ -221,7 +221,7 @@ struct TransfersView: View {
         }
         if let destination, let storeName {
             NavigationLink {
-                TransferSuggestionsView(destination: destination) { picks in
+                TransferSuggestionsView(destination: destination, draft: draft) { picks in
                     picks.add(to: &draft)
                     sentMessage = nil
                     errorMessage = nil

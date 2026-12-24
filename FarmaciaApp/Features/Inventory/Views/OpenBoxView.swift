@@ -237,12 +237,20 @@ private struct BoxOpeningView: View {
     @ViewBuilder
     private func content(_ opening: BoxOpening) -> some View {
         if let errorMessage {
-            StackCard {
-                StatusLabel(errorMessage, tone: .critical)
-                if opening.mayHaveOpened { NavigationLink("Ver Movimientos") { GlobalActivityHistoryView() }.font(.subheadline.weight(.semibold)) }
-            }
+            StackCard { StatusLabel(errorMessage, tone: .critical) }
         }
-        if opening.canOpen {
+        if opening.needsAnswer {
+            StackCard {
+                RowNote(text: "Se mandó abrir \(BoxOpening.boxes(opening.count)) y no hubo respuesta: puede que ya se haya abierto. Revisa Movimientos antes de seguir.", tone: .critical)
+                Group {
+                    NavigationLink("Ver Movimientos") { GlobalActivityHistoryView() }
+                    Button("Sí se abrió", action: confirmOpened)
+                    Button("No se abrió: intentar de nuevo") { self.opening?.confirmNotOpened() }
+                }
+                .font(.subheadline.weight(.semibold))
+                .frame(minHeight: DS.minTapSize)
+            }
+        } else if opening.canOpen {
             StackCard {
                 HStack {
                     Text("Cajas por abrir").font(.subheadline.weight(.semibold)).foregroundStyle(Color.ds.ink)
@@ -316,7 +324,8 @@ private struct BoxOpeningView: View {
                 endpoint: .valuationReport, queryParams: ["locationId": locationId, "productId": pair.box.id])
             let count = opening?.count ?? 1
             opening = BoxOpening(boxId: pair.box.id, pieces: pair.box.quantity ?? 0, looseNow: pair.loose.totalInventory ?? 0,
-                                 lots: answer.data.byProduct.first?.batches ?? [])
+                                 lots: answer.data.byProduct.first?.batches ?? [],
+                                 pending: PendingBoxOpening.load(.standard, locationId: locationId, boxId: pair.box.id))
             opening?.setCount(count)
             loadFailed = false
         } catch {
@@ -325,7 +334,9 @@ private struct BoxOpeningView: View {
     }
 
     private func open() async {
-        guard let opening, !isOpening else { return }
+        guard let opening, opening.canOpen, !isOpening, let locationId = authManager.currentLocation?.id else { return }
+        // Before sending: leaving the screen or closing the app loses the answer, not this.
+        PendingBoxOpening.save(opening.request, to: .standard, locationId: locationId)
         isOpening = true
         defer { isOpening = false }
         errorMessage = nil
@@ -333,15 +344,31 @@ private struct BoxOpeningView: View {
             let answer: APIResponse<BreakBulkResult> = try await APIClient.shared.request(endpoint: .breakBulk, body: opening.request)
             squareFailures = [answer.data?.boxAdjustment, answer.data?.looseAdjustment].compactMap { $0 }
                 .filter { $0.squareSync?.isSuccess == false }.map(\.adjustment.id)
-            doneText = "Abriste \(BoxOpening.boxes(opening.count)): +\(opening.addedPieces) de \(pair.loose.displayName) en \(storeName)."
+            PendingBoxOpening.clear(.standard, locationId: locationId, boxId: pair.box.id)
+            let boxes = answer.data?.boxesOpened ?? opening.count
+            doneText = BoxOpening.doneText(boxes: boxes, pieces: answer.data?.looseUnitsCreated ?? boxes * (pair.box.quantity ?? 0),
+                                           loose: pair.loose.displayName, store: storeName)
             onOpened()
-        } catch let error as NetworkError where TransferError.mayHaveSent(error) {
-            self.opening?.markMayHaveOpened()
-            errorMessage = "No hubo respuesta: puede que la caja ya se haya abierto. Revisa Movimientos antes de intentar de nuevo."
         } catch {
-            guard !NetworkError.isCancellation(error) else { return }
+            if NetworkError.mayHaveCommitted(error) {
+                self.opening?.markMayHaveOpened()
+                return
+            }
             errorMessage = (error as? NetworkError)?.errorDescription ?? error.localizedDescription
+            if opening.mayHaveOpened {
+                // This try was refused, maybe because the first one did open.
+                self.opening?.markMayHaveOpened()
+            } else {
+                PendingBoxOpening.clear(.standard, locationId: locationId, boxId: pair.box.id)
+            }
         }
+    }
+
+    private func confirmOpened() {
+        guard let locationId = authManager.currentLocation?.id else { return }
+        PendingBoxOpening.clear(.standard, locationId: locationId, boxId: pair.box.id)
+        onOpened()
+        dismiss()
     }
 
     private func retry() async {
@@ -364,6 +391,8 @@ private struct BreakBulkResult: Decodable {
         let squareSync: SquareSyncResult?
     }
 
+    let boxesOpened: Int?
+    let looseUnitsCreated: Int?
     let boxAdjustment: Leg
     let looseAdjustment: Leg
 }

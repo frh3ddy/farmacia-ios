@@ -4,7 +4,7 @@ import Foundation
 //
 // Opening N boxes moves them to their suelto at the same cost (POST /inventory/break-bulk).
 
-public struct BreakBulkRequest: Encodable, Equatable, Sendable {
+public struct BreakBulkRequest: Codable, Equatable, Sendable {
     public let boxProductId: String
     public let boxQuantity: Int
     /// The same for every try of one opening, so a repeat doesn't open another box.
@@ -21,20 +21,27 @@ public struct BoxOpening: Equatable, Sendable {
     public private(set) var count = 1
     /// No answer came: it may be open already. The count stays, so a repeat is the same opening.
     public private(set) var mayHaveOpened = false
+    /// Someone must check whether it opened before it can be sent again.
+    public private(set) var needsAnswer = false
     public let maximum: Int
     private let boxId: String, pieces: Int, looseNow: Int
     /// Oldest received first: the order boxes are taken in.
     private let lots: [BatchValuation]
     private let now: Date
-    private let requestId = UUID().uuidString
+    private let requestId: String
 
-    public init(boxId: String, pieces: Int, looseNow: Int, lots: [BatchValuation], now: Date = Date()) {
+    public init(boxId: String, pieces: Int, looseNow: Int, lots: [BatchValuation], now: Date = Date(), pending: BreakBulkRequest? = nil) {
         self.boxId = boxId
         self.pieces = pieces
         self.looseNow = looseNow
         self.lots = BatchValuation.fifoOrder(lots).filter { $0.quantity > 0 }
         self.now = now
         maximum = self.lots.reduce(0) { $0 + $1.quantity }
+        requestId = pending?.clientRequestId ?? UUID().uuidString
+        if let pending {
+            count = pending.boxQuantity
+            markMayHaveOpened()
+        }
     }
 
     public mutating func setCount(_ value: Int) {
@@ -42,14 +49,20 @@ public struct BoxOpening: Equatable, Sendable {
         count = max(1, min(value, maximum))
     }
 
-    public mutating func markMayHaveOpened() { mayHaveOpened = true }
+    public mutating func markMayHaveOpened() { (mayHaveOpened, needsAnswer) = (true, true) }
+
+    /// Checked in Movimientos: it can be sent again, still as the same opening, so a server that saved it can tell.
+    public mutating func confirmNotOpened() {
+        needsAnswer = false
+        count = min(count, max(1, maximum))
+    }
 
     public var request: BreakBulkRequest { BreakBulkRequest(boxProductId: boxId, boxQuantity: count, clientRequestId: requestId) }
 
     /// The first box out is expired: its pieces would be too, so it's written off first.
     public var isBlocked: Bool { lots.first.map(isExpired) ?? false }
     public var expiredBoxes: Int { lots.filter(isExpired).reduce(0) { $0 + $1.quantity } }
-    public var canOpen: Bool { maximum > 0 && pieces > 0 && !isBlocked }
+    public var canOpen: Bool { maximum > 0 && pieces > 0 && !isBlocked && !needsAnswer }
 
     public var boxChange: String { "\(maximum) → \(maximum - count)" }
     public var looseChange: String { "\(looseNow) → \(looseNow + count * pieces)" }
@@ -71,6 +84,11 @@ public struct BoxOpening: Equatable, Sendable {
         return days <= 60
             ? Note(text: "Las piezas vencen en \(days) d (\(Expiry.display(soonest))): véndelas primero.", tone: .caution)
             : Note(text: "Las piezas vencen el \(Expiry.display(soonest)), como la caja más próxima a vencer de las que abres.", tone: .neutral)
+    }
+
+    /// The server's figures: a repeat answers with the first opening.
+    public static func doneText(boxes count: Int, pieces: Int, loose: String, store: String) -> String {
+        "Abriste \(boxes(count)): +\(plural(pieces, "pieza", "piezas")) de \(loose) en \(store)."
     }
 
     public static func rowText(boxes count: Int, pieces: Int?) -> String {
@@ -110,3 +128,20 @@ public struct AutomaticOpening: Decodable, Equatable, Sendable {
 }
 
 public struct AutomaticOpeningsResponse: Decodable, Sendable { public let data: [AutomaticOpening] }
+
+/// The opening sent from this device that has no answer yet, by store and box: it outlives the screen and the app.
+public enum PendingBoxOpening {
+    private static func key(_ locationId: String, _ boxId: String) -> String { "boxOpening.\(locationId).\(boxId)" }
+
+    public static func save(_ request: BreakBulkRequest, to defaults: UserDefaults, locationId: String) {
+        defaults.set(try? JSONEncoder().encode(request), forKey: key(locationId, request.boxProductId))
+    }
+
+    public static func load(_ defaults: UserDefaults, locationId: String, boxId: String) -> BreakBulkRequest? {
+        defaults.data(forKey: key(locationId, boxId)).flatMap { try? JSONDecoder().decode(BreakBulkRequest.self, from: $0) }
+    }
+
+    public static func clear(_ defaults: UserDefaults, locationId: String, boxId: String) {
+        defaults.removeObject(forKey: key(locationId, boxId))
+    }
+}

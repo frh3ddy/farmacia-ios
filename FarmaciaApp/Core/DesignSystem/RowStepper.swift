@@ -48,6 +48,8 @@ struct RowStepper: View {
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        // Hold to go faster; not where − ends in taking the row off.
+        .buttonRepeatBehavior(removes ? .disabled : .enabled)
         .disabled(!range.contains(next))
         .opacity(range.contains(next) ? 1 : 0.35)
     }

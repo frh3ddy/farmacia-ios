@@ -55,6 +55,58 @@ struct BoxOpeningTests {
         #expect(o.count == 2 && o.mayHaveOpened && o.request.clientRequestId == first)
     }
 
+    @Test("given no answer, should only allow the repeat after someone says it didn't open, and as the same opening")
+    func confirmed() {
+        var o = opening([lot(3, received: 1, expires: nil)])
+        o.setCount(2)
+        let request = o.request
+        o.markMayHaveOpened()
+        #expect(o.needsAnswer && !o.canOpen)
+        o.confirmNotOpened()
+        #expect(!o.needsAnswer && o.canOpen)
+        o.setCount(1)
+        #expect(o.request == request)
+        o.markMayHaveOpened()
+        #expect(o.needsAnswer)
+    }
+
+    @Test("given the screen opened again, should bring back the opening without an answer, per store and box")
+    func pending() throws {
+        let defaults = try #require(UserDefaults(suiteName: "BoxOpeningTests"))
+        defer { defaults.removePersistentDomain(forName: "BoxOpeningTests") }
+        var sent = opening([lot(3, received: 1, expires: nil)])
+        sent.setCount(2)
+        PendingBoxOpening.save(sent.request, to: defaults, locationId: "A")
+        #expect(PendingBoxOpening.load(defaults, locationId: "B", boxId: "b") == nil)
+        #expect(PendingBoxOpening.load(defaults, locationId: "A", boxId: "other") == nil)
+
+        let saved = try #require(PendingBoxOpening.load(defaults, locationId: "A", boxId: "b"))
+        var again = BoxOpening(boxId: "b", pieces: 20, looseNow: 12, lots: [lot(3, received: 1, expires: nil)], now: now, pending: saved)
+        #expect(again.needsAnswer && again.request == sent.request)
+        // It did open, so fewer are left: never more than the stock.
+        again = BoxOpening(boxId: "b", pieces: 20, looseNow: 52, lots: [lot(1, received: 1, expires: nil)], now: now, pending: saved)
+        again.confirmNotOpened()
+        #expect(again.count == 1 && again.request.clientRequestId == sent.request.clientRequestId)
+
+        PendingBoxOpening.clear(defaults, locationId: "A", boxId: "b")
+        #expect(PendingBoxOpening.load(defaults, locationId: "A", boxId: "b") == nil)
+    }
+
+    @Test("should say what the server opened, not what this screen shows")
+    func done() {
+        #expect(BoxOpening.doneText(boxes: 1, pieces: 20, loose: "Agin suelto", store: "Lolita") == "Abriste 1 caja: +20 piezas de Agin suelto en Lolita.")
+    }
+
+    @Test("given a write that failed, should tell a refusal from one that may be saved")
+    func mayHaveCommitted() {
+        let unsure: [NetworkError] = [.timeout, .networkUnavailable, .noData, .serverError(message: "502"), .cancelled, .queuedForSync,
+                                      .unknown(URLError(.badServerResponse)), .decodingError(URLError(.cannotParseResponse)), .httpError(statusCode: 408, message: nil)]
+        #expect(unsure.allSatisfy { NetworkError.mayHaveCommitted($0) })
+        #expect(NetworkError.mayHaveCommitted(CancellationError()))
+        let refused: [NetworkError] = [.httpError(statusCode: 409, message: "x"), .unauthorized(message: nil), .sessionExpired, .pinRequired, .invalidURL]
+        #expect(!refused.contains { NetworkError.mayHaveCommitted($0) })
+    }
+
     @Test("should word each box's row by what can be done")
     func rows() {
         #expect(BoxOpening.rowText(boxes: 3, pieces: 20) == "Hay 3 cajas · 20 piezas por caja")

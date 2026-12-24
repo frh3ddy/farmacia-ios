@@ -182,7 +182,10 @@ struct ShipmentReceiveView: View {
             onChanged()
         } catch {
             guard !NetworkError.isCancellation(error) else { return }
-            errorMessage = (error as? NetworkError)?.errorDescription ?? error.localizedDescription
+            errorMessage = NetworkError.mayHaveCommitted(error)
+                ? "No hubo respuesta: puede que ya se haya recibido. Revisa Movimientos antes de intentar de nuevo; no se recibe dos veces."
+                : (error as? NetworkError)?.errorDescription ?? error.localizedDescription
+            onChanged() // it may be received already, by this try or by someone else
         }
     }
 

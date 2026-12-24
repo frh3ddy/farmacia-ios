@@ -142,6 +142,22 @@ struct TransferPicksTests {
         #expect(draft.lines[0].available == 18)
     }
 
+    @Test("given a product already in the list, should start from its quantity and leave its line alone unless it's changed")
+    func addKeepsEdits() throws {
+        var draft = TransferDraft()
+        draft.set(productId: "b", name: "B", available: 13, quantity: 2, imageUrl: "b.jpg")
+        draft.markMayHaveSent()
+        let before = draft
+        var picks = TransferPicks(rows: [try row("b", 3)])
+        picks.start(from: draft)
+        #expect(picks.quantity(picks.rows[0]) == 2)
+        picks.add(to: &draft)
+        #expect(draft == before)
+        picks.setQuantity(4, of: picks.rows[0])
+        picks.add(to: &draft)
+        #expect(draft.lines.map(\.quantity) == [4] && draft.lines[0].imageUrl == "b.jpg")
+    }
+
     @Test("given the list on screen, should count only the suggestions not in it")
     func link() throws {
         let picks = TransferPicks(rows: [try row("a", 8), try row("b", 3), try row("c", 2, expired)])

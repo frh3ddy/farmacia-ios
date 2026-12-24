@@ -8,6 +8,12 @@ import Foundation
 // through OfflineQueueManager instead, replayed once the network returns.
 
 public enum RetryPolicy {
+    /// Once for opening a box: a 5xx can come after it was saved, and without the
+    /// server's replay (`clientRequestId`) each repeat opens another one.
+    public static func attempts(method: String, path: String) -> Int {
+        method == "POST" && path == "/inventory/break-bulk" ? 1 : 3
+    }
+
     public static func withBackoff<T>(
         maxAttempts: Int = 3,
         baseDelay: Double = 2,
