@@ -26,6 +26,12 @@ public enum DisplayDate {
     }
 
     /// "2:57 a.m.".
+    /// "Noviembre 2026", over a month's rows.
+    public static func month(_ date: Date, timeZone: TimeZone = .current) -> String {
+        let text = format(date, "LLLL yyyy", timeZone)
+        return text.prefix(1).uppercased() + text.dropFirst()
+    }
+
     public static func time(_ date: Date, timeZone: TimeZone = .current) -> String {
         format(date, "h:mm a", timeZone)
     }
