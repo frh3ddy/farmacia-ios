@@ -8,6 +8,7 @@ import FarmaciaKit
 
 struct ProductsSearchBar: View {
     @Binding var text: String
+    var prompt = "Nombre, sustancia, código o últimos dígitos"
     var activeFilters = 0
     var focus: FocusState<Bool>.Binding
     /// Nil: no filter icon.
@@ -16,7 +17,7 @@ struct ProductsSearchBar: View {
     var body: some View {
         HStack(spacing: DS.Space.s4) {
             Image(systemName: "magnifyingglass").foregroundStyle(Color.ds.muted)
-            TextField("Nombre, sustancia, código o últimos dígitos", text: $text)
+            TextField(prompt, text: $text)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .submitLabel(.search)

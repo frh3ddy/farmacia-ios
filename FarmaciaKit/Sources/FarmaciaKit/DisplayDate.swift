@@ -32,6 +32,9 @@ public enum DisplayDate {
         return text.prefix(1).uppercased() + text.dropFirst()
     }
 
+    /// "lun 23 nov"
+    public static func weekday(_ date: Date, timeZone: TimeZone = .current) -> String { format(date, "EEE d MMM", timeZone) }
+
     public static func time(_ date: Date, timeZone: TimeZone = .current) -> String {
         format(date, "h:mm a", timeZone)
     }

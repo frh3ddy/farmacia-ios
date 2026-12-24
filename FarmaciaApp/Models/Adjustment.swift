@@ -39,6 +39,8 @@ struct InventoryAdjustment: Codable, Identifiable {
     let reason: String?
     let notes: String?
     let adjustedBy: String?
+    /// Only in the lists.
+    var adjustedByName: String? = nil
     let adjustedAt: Date
     let effectiveDate: Date?
     let squareSynced: Bool?
@@ -106,6 +108,8 @@ struct AdjustmentResponse: Decodable {
 
 struct AdjustmentListResponse: Decodable {
     let success: Bool
+    /// By store: where the next page starts; nil on the last.
+    let nextCursor: String?
     let count: Int
     let data: [InventoryAdjustment]
 }

@@ -126,14 +126,25 @@ public struct MovementList: Equatable, Sendable {
         return months
     }
 
+    /// What couldn't load. Nil when both did.
+    public var failure: String? {
+        switch (receivings == nil, adjustments == nil) {
+        case (true, true): "No se pudieron cargar los movimientos."
+        case (true, false): Self.receivingsFailure
+        case (false, true): Self.adjustmentsFailure
+        case (false, false): nil
+        }
+    }
+
+    private static let receivingsFailure = "No se pudieron cargar las recepciones."
+    private static let adjustmentsFailure = "No se pudieron cargar los ajustes."
+
     /// What couldn't load, or that there's nothing yet. Shown along with the rows that did load.
     public func message(_ tab: Tab) -> String? {
-        let receivingsFailed = tab != .adjustments && receivings == nil, adjustmentsFailed = tab != .receivings && adjustments == nil
-        switch (receivingsFailed, adjustmentsFailed) {
-        case (true, true): return "No se pudieron cargar los movimientos."
-        case (true, false): return "No se pudieron cargar las recepciones."
-        case (false, true): return "No se pudieron cargar los ajustes."
-        case (false, false): break
+        switch tab {
+        case .all: if let failure { return failure }
+        case .receivings: if receivings == nil { return Self.receivingsFailure }
+        case .adjustments: if adjustments == nil { return Self.adjustmentsFailure }
         }
         guard items(tab).isEmpty else { return nil }
         switch tab {

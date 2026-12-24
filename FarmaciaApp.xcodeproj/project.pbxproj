@@ -15,8 +15,6 @@
 		EE07EDE4FB6C0C6646592E3C /* FixReceivingCostView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 401DB84BE48806AB293BE72A /* FixReceivingCostView.swift */; };
 		81F1A65B432049666628D345 /* SquareSyncRetry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F9FC2FE062800625B91B0BC /* SquareSyncRetry.swift */; };
 		1BF65B9A5EE3C1F2071746E1 /* SquareSyncStatusLine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53CFC80EDDE3F38D515DD6D0 /* SquareSyncStatusLine.swift */; };
-		EF2BA2F01F33EBE2E9F5403D /* AdjustmentRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 383E46FC29408F8852C796C3 /* AdjustmentRow.swift */; };
-		7BBE7156191797A1D07BEAE3 /* ReceivingRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D0C57A4A003A2A20B5377FE /* ReceivingRow.swift */; };
 		37E697342F32AC3200F6CB5D /* ExpenseFormView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37E697302F32AC3200F6CB5D /* ExpenseFormView.swift */; };
 		D21000000000000000000100 /* ExpensesViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000100 /* ExpensesViewModel.swift */; };
 		D21000000000000000000101 /* GastosView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000101 /* GastosView.swift */; };
@@ -247,8 +245,6 @@
 		401DB84BE48806AB293BE72A /* FixReceivingCostView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FixReceivingCostView.swift; sourceTree = "<group>"; };
 		3F9FC2FE062800625B91B0BC /* SquareSyncRetry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SquareSyncRetry.swift; sourceTree = "<group>"; };
 		53CFC80EDDE3F38D515DD6D0 /* SquareSyncStatusLine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SquareSyncStatusLine.swift; sourceTree = "<group>"; };
-		383E46FC29408F8852C796C3 /* AdjustmentRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdjustmentRow.swift; sourceTree = "<group>"; };
-		6D0C57A4A003A2A20B5377FE /* ReceivingRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceivingRow.swift; sourceTree = "<group>"; };
 		AA00000200000001 /* GlobalActivityHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlobalActivityHistoryView.swift; sourceTree = "<group>"; };
 		BE1BABB646D2A0D186E009DB /* ProductActivityModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductActivityModels.swift; sourceTree = "<group>"; };
 		C675966EAAE838142E37278B /* ProductBatchViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductBatchViewModel.swift; sourceTree = "<group>"; };
@@ -414,8 +410,6 @@
 				401DB84BE48806AB293BE72A /* FixReceivingCostView.swift */,
 				3F9FC2FE062800625B91B0BC /* SquareSyncRetry.swift */,
 				53CFC80EDDE3F38D515DD6D0 /* SquareSyncStatusLine.swift */,
-				383E46FC29408F8852C796C3 /* AdjustmentRow.swift */,
-				6D0C57A4A003A2A20B5377FE /* ReceivingRow.swift */,
 				C675966EAAE838142E37278B /* ProductBatchViewModel.swift */,
 				551F6878C658EA6406F8A5A7 /* EditPriceView.swift */,
 				E5D7A0010000000000000002 /* EditProductView.swift */,
@@ -868,8 +862,6 @@
 				EE07EDE4FB6C0C6646592E3C /* FixReceivingCostView.swift in Sources */,
 				81F1A65B432049666628D345 /* SquareSyncRetry.swift in Sources */,
 				1BF65B9A5EE3C1F2071746E1 /* SquareSyncStatusLine.swift in Sources */,
-				EF2BA2F01F33EBE2E9F5403D /* AdjustmentRow.swift in Sources */,
-				7BBE7156191797A1D07BEAE3 /* ReceivingRow.swift in Sources */,
 				B9E53ECCEE227AA469A1BEBC /* ProductBatchViewModel.swift in Sources */,
 				A72617238F43931DC3C57629 /* EditPriceView.swift in Sources */,
 				E5D7A0010000000000000001 /* EditProductView.swift in Sources */,

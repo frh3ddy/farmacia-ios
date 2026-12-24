@@ -196,7 +196,7 @@ struct ProductsView: View {
                         } label: {
                             Image(systemName: "clock.arrow.circlepath")
                         }
-                        .accessibilityLabel("Historial de Actividad")
+                        .accessibilityLabel("Movimientos de la sucursal")
                     }
                 }
 

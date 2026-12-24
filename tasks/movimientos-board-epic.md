@@ -38,7 +38,10 @@ missing states and the `MovTienda` board; steps marked (design) wait for that an
    difference, value, margin, a warning past 30%, then Revisar cambios. A refusal (409) shows its message on top.
 5. [ ] Revisar cambios' other figures (sales made, traspasos, supplier cost, margin before and after) need a server
    preview. Today the review shows the receiving's own numbers and says in words what else is recalculated.
-6. [ ] The store's Movimientos (`MovTienda`): search, kinds, Hoy / 7 / 30 días, days, 30-minute groups, traspasos.
+6. [x] The store's Movimientos (`MovTienda`, `StoreMovements` + `GlobalActivityHistoryView`): search, kinds, Hoy / 7 / 30
+   días, days with sums, 30-minute groups, traspasos as one row. Opens from the Inventario tab and Productos' clock.
+   It reads every page of the last 30 days. Not built: EN CAMINO / RECIBIDO and "Traspaso de X", because the received
+   adjustment doesn't say which shipment or store it came from; two arrivals by one person within 30 min are one row.
 7. [x] Square failure and retry: `MovTienda` has them, `Movimientos` doesn't; kept in both.
 
 ## Decided while building
@@ -50,3 +53,5 @@ missing states and the `MovTienda` board; steps marked (design) wait for that an
 ## Checked
 - Simulator, owner, local API: tabs, months, notes, the pencil, the sheet with $50.00 (warning) and the review. Not saved.
 - Not seen: a refusal, a failed load, the manager's view, a lot's Corregir costo, from Recibir.
+- Store's list on the simulator (owner, local data): 7 días empty, 30 días with 29 rows, a 5-product receiving opened, a
+  44-product traspaso as one row. Not seen: a failed load, the manager's view, Reintentar (it would write to Square).
