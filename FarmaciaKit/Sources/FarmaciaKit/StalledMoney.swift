@@ -41,15 +41,18 @@ public struct StalledMoney: Decodable, Equatable, Sendable {
 
     init(signals: [Signal], total: Int) {
         // The board's order: EN RIESGO, LENTO, then categories; the server's (severity, cash) inside each.
+        // A product with both signals shows once, with the larger amount: AT_RISK's covers only its old lots.
+        let cash = Dictionary(signals.compactMap { s in s.cashAtRisk.map { (s.entityId, $0) } }, uniquingKeysWith: max)
         var seen = Set<String>()
         items = ["AT_RISK", "SLOW_MOVING_EXPENSIVE", "OVERSTOCKED_CATEGORY"].flatMap { type in
-            signals.filter { $0.type == type && seen.insert($0.entityId).inserted }.map(Self.item)
+            signals.filter { $0.type == type && seen.insert($0.entityId).inserted }
+                .map { Self.item($0, cash: cash[$0.entityId]) }
         }
         let products = items.filter { $0.productId != nil }
         self.total = total > signals.count || products.isEmpty ? nil : products.compactMap(\.cash).reduce(0, +)
     }
 
-    private static func item(_ s: Signal) -> Item {
+    private static func item(_ s: Signal, cash: Double?) -> Item {
         let isCategory = s.type == "OVERSTOCKED_CATEGORY"
         let days = s.days.map { Int($0.rounded()) }.map { "\($0) \($0 == 1 ? "día" : "días") \(isCategory ? "en promedio" : "en anaquel")" }
         let detail = [days, s.units.map { $0 == 1 ? "1 ud" : "\($0) uds" }].compactMap { $0 }
@@ -57,7 +60,7 @@ public struct StalledMoney: Decodable, Equatable, Sendable {
                     tag: isCategory ? "SOBRESTOCK" : s.type == "AT_RISK" ? "EN RIESGO" : "LENTO",
                     tone: s.type == "AT_RISK" ? .critical : .caution,
                     detail: detail.isEmpty ? nil : detail.joined(separator: " · "),
-                    action: actionText(s.actionCodes ?? []), cash: s.cashAtRisk)
+                    action: actionText(s.actionCodes ?? []), cash: cash)
     }
 
     /// The first two things to do, e.g. "Baja el precio y deja de pedirlo". Moving it is an alternative ("o").

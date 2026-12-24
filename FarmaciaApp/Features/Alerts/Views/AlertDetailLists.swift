@@ -59,6 +59,8 @@ struct ExpiryAlertsView: View {
                 AlertFailure()
             }
         }
+        // Also on the way back from a product: a lot just written off must not still be listed.
+        .task { await reload() }
     }
 
     @ViewBuilder
@@ -103,6 +105,8 @@ struct StalledMoneyView: View {
                 AlertFailure()
             }
         }
+        // Also on the way back from a product: a lot just written off must not still be listed.
+        .task { await reload() }
     }
 }
 

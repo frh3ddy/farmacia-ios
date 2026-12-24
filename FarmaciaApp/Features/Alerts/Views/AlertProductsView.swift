@@ -57,8 +57,15 @@ private struct AlertProductsSection: View {
                 ProgressView()
                     .frame(maxWidth: .infinity)
                     .padding(DS.Space.s6)
-            } else if viewModel.rows.isEmpty && isOnlyList {
-                ContentUnavailableView("No hay productos en esta lista", systemImage: "checkmark.circle")
+            } else if viewModel.rows.isEmpty {
+                if isOnlyList {
+                    ContentUnavailableView("No hay productos en esta lista", systemImage: "checkmark.circle")
+                } else {
+                    SectionHeader(header)
+                    Text("Ninguno por ahora.")
+                        .font(.caption)
+                        .foregroundStyle(Color.ds.muted)
+                }
             }
         }
         .task(id: refreshes) {

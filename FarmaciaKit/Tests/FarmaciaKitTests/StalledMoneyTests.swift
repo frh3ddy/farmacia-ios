@@ -61,7 +61,9 @@ struct StalledMoneyTests {
         let m = try money(signal("SLOW_MOVING_EXPENSIVE", id: "a", cash: "6000"), signal(id: "b", cash: "300"), signal(id: "a", cash: "200"))
         #expect(m.items.map(\.name) == ["b", "a"])
         #expect(m.items.map(\.tag) == ["EN RIESGO", "EN RIESGO"])
-        #expect(m.total == 500)
+        // AT_RISK counts only the old lots' money; the row shows all its units, so all their cost.
+        #expect(m.items[1].cash == 6000)
+        #expect(m.total == 6300)
     }
 
     @Test("an overstocked category goes last, opens nothing and isn't added to the products' total")

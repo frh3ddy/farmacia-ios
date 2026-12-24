@@ -13,6 +13,12 @@ Board: `docs/design/boards/Alertas.dc.html` (+ `PorPedir`, `Sugerencias`). Logic
 - The store shows once, in the switcher. Pushed lists don't repeat it.
 - Margen bajo's row doesn't name the limit: `/products/counts` doesn't send it.
 
+## Review fixes
+- Vencidos and Dinero detenido reload on the way back from a product (a lot written off was still listed).
+- A row that leaves its list (Reanudar, received) goes when the list is back, so its detail doesn't close (`DeferredRemovals`).
+- A product with both stalled signals shows the larger amount. An empty Faltan section says so.
+
 ## Checked
 - Simulator, owner, Farmacia Lolita: root, the lists except Dinero detenido's own (it had one signal), a product opened from Vencidos.
+- Pausados → product → Reanudar: the detail stays open and the row is gone on the way back.
 - Not seen on screen: a cashier or accountant, a failed section, "Todo en orden", an expired lot.
