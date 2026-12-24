@@ -15,6 +15,8 @@ final class InicioViewModel: ObservableObject {
     @Published private(set) var businessProfit: String?
     /// What the store still needs, for the owner; nil until it loads, or if it failed: the card is optional.
     @Published private(set) var setup: StoreSetup?
+    /// The period `report` covers.
+    private(set) var period: DashboardPeriod?
     private var key: String?
     private var locationId: String?
 
@@ -30,6 +32,7 @@ final class InicioViewModel: ObservableObject {
         let key = "\(locationId)|\(period)|\(start)"
         if self.key != key {
             self.key = key
+            self.period = period
             report = nil
             refresh = RefreshState()
             unpaid = nil

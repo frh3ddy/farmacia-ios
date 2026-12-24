@@ -19,10 +19,10 @@ struct InicioView: View {
     var body: some View {
         NavigationStack {
             AlertListScreen(title: "Inicio", intro: label.intro, reload: load) {
-                if viewModel.report != nil { staleNote }
+                if report != nil || viewModel.inventory != nil { staleNote }
                 if let setup = viewModel.setup, setup.isPending { setupCard(setup) }
                 periodBar
-                if let report = viewModel.report {
+                if let report {
                     results(StoreMonthResult(report))
                     if let profit = viewModel.businessProfit { business(profit) }
                     if canOpenStockReports { stockReports(report) }
@@ -42,12 +42,15 @@ struct InicioView: View {
                 if phase == .active { Task { await load() } }
             }
             .sheet(isPresented: $showsHelp) {
-                if let report = viewModel.report {
+                if let report {
                     ResultHelpView(storeName: storeName, through: label.text, result: StoreMonthResult(report))
                 }
             }
         }
     }
+
+    /// Nil from the tap on another period until its own figures arrive.
+    private var report: DashboardReport? { viewModel.period == period ? viewModel.report : nil }
 
     private func load() async {
         guard let locationId = authManager.currentLocation?.id else { return }
@@ -224,7 +227,7 @@ struct InicioView: View {
             }
             CardRule()
             NavigationLink { BusyHoursReportView() } label: {
-                LinkRow(title: "Horas pico", detail: "Cuándo se vende más, por día y hora")
+                LinkRow(title: "Horas pico", detail: "Cuándo se vende más, en los últimos 90 días")
             }
         }
         .buttonStyle(.plain)
