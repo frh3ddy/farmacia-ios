@@ -183,11 +183,8 @@ struct TransfersView: View {
                 errorMessage = nil
             }
         }
-        .sheet(item: $receiving) { shipment in
-            ShipmentReceiveView(shipment: shipment) { _ in
-                receiving = nil
-                Task { await loadShipments() }
-            }
+        .navigationDestination(item: $receiving) { shipment in
+            ShipmentReceiveView(shipment: shipment) { Task { await loadShipments() } }
         }
     }
 
@@ -615,95 +612,5 @@ private struct ShipmentRow: View {
         .padding(DS.Space.s5)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
-    }
-}
-
-// MARK: - Por recibir
-
-/// Counts what arrived: one quantity per product, prefilled with what was sent.
-private struct ShipmentReceiveView: View {
-    let shipment: Shipment
-    let onReceived: (Shipment) -> Void
-
-    @Environment(\.dismiss) private var dismiss
-    @State private var receipt: ShipmentReceipt
-    @State private var isReceiving = false
-    @State private var errorMessage: String?
-
-    init(shipment: Shipment, onReceived: @escaping (Shipment) -> Void) {
-        self.shipment = shipment
-        self.onReceived = onReceived
-        _receipt = State(initialValue: ShipmentReceipt(transfers: shipment.transfers
-            .filter(\.isInTransit)
-            .map { .init(id: $0.id, lines: $0.lines.map { .init(id: $0.id, quantity: $0.quantity) }) }))
-    }
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                if let errorMessage {
-                    Section { StatusLabel(errorMessage, tone: .critical) }
-                }
-                Section {
-                    ForEach(shipment.transfers.filter(\.isInTransit)) { transfer in
-                        let sent = receipt.sent(for: transfer.id)
-                        VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                            HStack(spacing: DS.Spacing.m) {
-                                ProductThumbnail(url: transfer.product.squareImageUrl)
-                                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                                    Text(transfer.product.name)
-                                    Text("Enviadas: \(sent)").font(.caption).foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                TextField("\(sent)", value: Binding(
-                                    get: { receipt.received[transfer.id] ?? sent },
-                                    set: { receipt.received[transfer.id] = $0 }
-                                ), format: .number)
-                                    .keyboardType(.numberPad)
-                                    .multilineTextAlignment(.trailing)
-                                    .frame(maxWidth: 72)
-                                    .accessibilityLabel("Recibidas de \(transfer.product.name)")
-                            }
-                            if let note = receipt.note(for: transfer.id) {
-                                StatusLabel(note, tone: receipt.canReceive ? .caution : .critical)
-                            }
-                        }
-                    }
-                } header: {
-                    Text(TransferDraft.direction(from: shipment.fromLocation.name, to: shipment.toLocation.name, outgoing: false))
-                } footer: {
-                    Text("Cambia la cantidad solo si llegó menos de lo enviado.")
-                }
-            }
-            .navigationTitle("Recibir")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancelar") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    if isReceiving {
-                        ProgressView()
-                    } else {
-                        Button("Recibir") { Task { await receive() } }
-                            .disabled(!receipt.canReceive)
-                    }
-                }
-            }
-        }
-    }
-
-    private func receive() async {
-        isReceiving = true
-        defer { isReceiving = false }
-        errorMessage = nil
-        do {
-            let response: ShipmentResponse = try await APIClient.shared.request(
-                endpoint: .receiveShipment(id: shipment.id), body: receipt.request)
-            onReceived(response.data)
-        } catch {
-            guard !NetworkError.isCancellation(error) else { return }
-            errorMessage = (error as? NetworkError)?.errorDescription ?? error.localizedDescription
-        }
     }
 }

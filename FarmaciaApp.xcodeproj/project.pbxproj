@@ -144,6 +144,7 @@
 		F000000100000040 /* InventoryViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000040 /* InventoryViewModel.swift */; };
 		F000000100000042 /* ReceiveInventoryFormView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000042 /* ReceiveInventoryFormView.swift */; };
 		A7C3E1F2B4D5469788990006 /* TransfersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C3E1F2B4D5469788990005 /* TransfersView.swift */; };
+		339ECDC0BA23325B8C8861D8 /* ShipmentReceiveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D02C59E093AFEF1B6971DFB /* ShipmentReceiveView.swift */; };
 		D0B0192B93547EA0446A6534 /* TransferSuggestionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC45DD09785013900B92F706 /* TransferSuggestionsView.swift */; };
 		A7C3E1F2B4D5469788990008 /* TransferProductSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C3E1F2B4D5469788990007 /* TransferProductSheet.swift */; };
 		DD000001000000F6 /* LotScannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD000002000000F6 /* LotScannerView.swift */; };
@@ -322,6 +323,7 @@
 		F100000100000040 /* InventoryViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InventoryViewModel.swift; sourceTree = "<group>"; };
 		F100000100000042 /* ReceiveInventoryFormView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiveInventoryFormView.swift; sourceTree = "<group>"; };
 		A7C3E1F2B4D5469788990005 /* TransfersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransfersView.swift; sourceTree = "<group>"; };
+		5D02C59E093AFEF1B6971DFB /* ShipmentReceiveView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShipmentReceiveView.swift; sourceTree = "<group>"; };
 		CC45DD09785013900B92F706 /* TransferSuggestionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferSuggestionsView.swift; sourceTree = "<group>"; };
 		A7C3E1F2B4D5469788990007 /* TransferProductSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferProductSheet.swift; sourceTree = "<group>"; };
 		DD000002000000F6 /* LotScannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LotScannerView.swift; sourceTree = "<group>"; };
@@ -702,6 +704,7 @@
 				F100000100000040 /* InventoryViewModel.swift */,
 				F100000100000042 /* ReceiveInventoryFormView.swift */,
 				A7C3E1F2B4D5469788990005 /* TransfersView.swift */,
+				5D02C59E093AFEF1B6971DFB /* ShipmentReceiveView.swift */,
 				CC45DD09785013900B92F706 /* TransferSuggestionsView.swift */,
 				A7C3E1F2B4D5469788990007 /* TransferProductSheet.swift */,
 				DD000002000000F6 /* LotScannerView.swift */,
@@ -929,6 +932,7 @@
 				F000000100000040 /* InventoryViewModel.swift in Sources */,
 				F000000100000042 /* ReceiveInventoryFormView.swift in Sources */,
 				A7C3E1F2B4D5469788990006 /* TransfersView.swift in Sources */,
+				339ECDC0BA23325B8C8861D8 /* ShipmentReceiveView.swift in Sources */,
 				D0B0192B93547EA0446A6534 /* TransferSuggestionsView.swift in Sources */,
 				A7C3E1F2B4D5469788990008 /* TransferProductSheet.swift in Sources */,
 				DD000001000000F6 /* LotScannerView.swift in Sources */,

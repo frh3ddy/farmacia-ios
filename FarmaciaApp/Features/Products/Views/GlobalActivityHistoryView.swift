@@ -315,7 +315,7 @@ final class StoreMovementsViewModel: ObservableObject {
     func retry(_ entry: StoreMovements.Entry) async {
         guard retrying == nil, let locationId else { return }
         retrying = entry.id
-        retryMessage = await SquareSyncRetry.run(entry.kind == .receiving ? .retrySquareSync(receivingId: entry.id) : .retryAdjustmentSquareSync(adjustmentId: entry.id))
+        retryMessage = await SquareSyncRetry.run(entry.kind == .receiving ? .retrySquareSync(receivingId: entry.id) : .retryAdjustmentSquareSync(adjustmentId: entry.id)).message
         // The store changed meanwhile: the list is already the other one's.
         if self.locationId == locationId { await load(locationId: locationId) }
         retrying = nil

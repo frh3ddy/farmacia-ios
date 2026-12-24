@@ -139,7 +139,7 @@ struct ShipmentReceiptTests {
         var receipt = shipment
         receipt.received["asp"] = 8
         #expect(try overrides(receipt) == ["a2": 2])
-        #expect(receipt.note(for: "asp") == "Faltan 2")
+        #expect(receipt.note(for: "asp") == "Faltan 2: se registran como perdidas en el camino.")
         #expect(receipt.note(for: "ibu") == nil)
     }
 
@@ -198,5 +198,62 @@ struct TransferStatusTests {
     @Test("given a status this app doesn't know yet, should show it as sent instead of failing")
     func unknownStatus() {
         #expect(TransferStatus.title(raw: "PARTIAL") == "PARTIAL")
+    }
+}
+
+@Suite("En camino: contar lo que llegó")
+struct ShipmentCountTests {
+    private var receipt: ShipmentReceipt {
+        ShipmentReceipt(transfers: [.init(id: "a", lines: [.init(id: "a1", quantity: 6)]), .init(id: "b", lines: [.init(id: "b1", quantity: 1), .init(id: "b2", quantity: 2)]),
+                                    .init(id: "c", lines: [.init(id: "c1", quantity: 1)])])
+    }
+
+    @Test("given nothing edited, should receive all of it")
+    func all() {
+        #expect(receipt.missing == 0)
+        #expect(receipt.barText == "Llegó todo lo enviado" && receipt.barFigure == "10 de 10")
+        #expect(receipt.receiveTitle(store: "Oriente") == "Recibir 10 uds en Oriente")
+        #expect(receipt.doneText(store: "Oriente") == "10 uds ya están en el inventario de Oriente.")
+    }
+
+    @Test("given units missing, should say how many and that they're recorded as lost")
+    func short() {
+        var receipt = receipt
+        receipt.received = ["a": 4, "b": 0]
+        #expect(receipt.missing == 5)
+        #expect(receipt.barText == "Faltan 5 uds en 2 productos" && receipt.barFigure == "5 de 10")
+        #expect(receipt.confirmTitle == "¿Faltan 5 unidades?")
+        #expect(receipt.note(for: "b") == "No llegó ninguna: las 3 se registran como perdidas en el camino.")
+        #expect(receipt.doneText(store: "Oriente") == "5 uds ya están en el inventario de Oriente. 5 uds quedaron como perdidas en el camino.")
+    }
+
+    @Test("given one missing, should use the singular")
+    func one() {
+        var receipt = receipt
+        receipt.received = ["c": 0]
+        #expect(receipt.barText == "Falta 1 ud en 1 producto" && receipt.confirmTitle == "¿Falta 1 unidad?")
+        #expect(receipt.note(for: "c") == "No llegó: se registra como perdida en el camino.")
+        receipt.received = ["a": 5]
+        #expect(receipt.note(for: "a") == "Falta 1: se registra como perdida en el camino.")
+    }
+
+    @Test("given nothing arrived, should say so on the button")
+    func none() {
+        var receipt = receipt
+        receipt.received = ["a": 0, "b": 0, "c": 0]
+        #expect(receipt.receiveTitle(store: "Oriente") == "Registrar que no llegó nada")
+        #expect(receipt.doneText(store: "Oriente") == "10 uds quedaron como perdidas en el camino.")
+    }
+
+    @Test("should show each lot's date and number, and warn within 60 days")
+    func lots() throws {
+        let now = try #require(LocalDay.date(from: "2026-12-24"))
+        func day(_ text: String) throws -> Date { try Date(text + "T18:00:00Z", strategy: .iso8601) }
+        let far = ShippedLot(quantity: 6, expiry: try day("2027-06-30"), lotNumber: "TP4412"), near = ShippedLot(quantity: 1, expiry: try day("2027-01-11"), lotNumber: nil)
+        #expect(ShippedLot.text([far]) == "vence 30 jun 2027 · lote TP4412")
+        #expect(ShippedLot.text([near, far]) == "1 · vence 11 ene 2027\n6 · vence 30 jun 2027 · lote TP4412")
+        #expect(ShippedLot.text([ShippedLot(quantity: 2, expiry: nil, lotNumber: nil)]) == "sin caducidad registrada")
+        #expect(ShippedLot.daysIfSoon([far], now: now) == nil)
+        #expect(ShippedLot.daysIfSoon([far, near], now: now) == 18)
     }
 }

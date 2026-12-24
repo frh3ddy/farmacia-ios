@@ -8,19 +8,19 @@ import FarmaciaKit
 /// retry fails, so the outcome comes from its `data`.
 @MainActor
 enum SquareSyncRetry {
-    static func run(_ endpoint: APIEndpoint) async -> String {
+    static func run(_ endpoint: APIEndpoint) async -> (synced: Bool, message: String) {
         do {
             let response: RetrySquareSyncResponse = try await APIClient.shared.request(endpoint: endpoint)
             switch SquareSync.RetryOutcome(synced: response.data?.isSuccess ?? false, error: response.data?.error) {
-            case .synced: return "Sincronizado con Square"
-            case .failed(let message): return message
+            case .synced: return (true, "Sincronizado con Square")
+            case .failed(let message): return (false, message)
             }
         } catch {
             // Not queued offline (not replay-safe), so this is always a failure
             guard case .failed(let message) = SaveOutcome(error: error, fallback: "No se pudo sincronizar con Square") else {
-                return "No se pudo sincronizar con Square"
+                return (false, "No se pudo sincronizar con Square")
             }
-            return message
+            return (false, message)
         }
     }
 }
