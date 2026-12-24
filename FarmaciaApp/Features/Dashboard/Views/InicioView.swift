@@ -20,6 +20,7 @@ struct InicioView: View {
             AlertListScreen(title: "Inicio", intro: month.intro, reload: load) {
                 if let report = viewModel.report {
                     staleNote
+                    if let setup = viewModel.setup, setup.isPending { setupCard(setup) }
                     results(StoreMonthResult(report))
                     if let profit = viewModel.businessProfit { business(profit) }
                     if let value = StockValueSummary(report.inventory, lots: viewModel.lots) { stockValue(value) }
@@ -49,7 +50,8 @@ struct InicioView: View {
     private func load() async {
         guard let locationId = authManager.currentLocation?.id else { return }
         month = MonthSoFar()
-        await viewModel.load(locationId: locationId, canViewCosts: authManager.canViewCosts, canViewProfit: canViewProfit)
+        await viewModel.load(locationId: locationId, canViewCosts: authManager.canViewCosts, canViewProfit: canViewProfit,
+                             isOwner: authManager.isOwner)
     }
 
     @ViewBuilder private var staleNote: some View {
@@ -58,6 +60,20 @@ struct InicioView: View {
                 .font(.caption)
                 .padding(.top, DS.Space.s4)
         }
+    }
+
+    private func setupCard(_ setup: StoreSetup) -> some View {
+        NavigationLink { StoreSetupView() } label: {
+            VStack(spacing: 0) {
+                LinkRow(title: "Configurar \(storeName)", figure: setup.countText)
+                SetupBar(setup: setup)
+                    .padding([.horizontal, .bottom], DS.Space.s5)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .dsCardBackground()
+        .padding(.top, DS.Space.s5)
     }
 
     private func header(_ title: String) -> some View {

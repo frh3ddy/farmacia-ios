@@ -113,6 +113,9 @@ enum APIEndpoint {
     case agingExpiring
     case agingClearCache
     case purchaseNeeds
+    case stockAlertSettings
+    case updateStockAlertSettings
+    case storeSetup
     case pauseSuggestions
     case dismissPauseSuggestions
     case pauseProducts
@@ -304,6 +307,8 @@ enum APIEndpoint {
         case .agingCategory: return "/inventory/aging/category"
         case .agingSignals: return "/inventory/aging/signals"
         case .purchaseNeeds: return "/inventory/purchase-needs"
+        case .stockAlertSettings, .updateStockAlertSettings: return "/inventory/stock-alert-settings"
+        case .storeSetup: return "/store-setup/checklist"
         case .pauseSuggestions: return "/inventory/pause-suggestions"
         case .dismissPauseSuggestions: return "/inventory/pause-suggestions/dismiss"
         case .pauseProducts: return "/products/pause"
@@ -429,7 +434,7 @@ enum APIEndpoint {
             
         // Inventory Aging
         case .agingSummary, .agingProducts, .agingLocation, .agingCategory, .agingSignals, .agingExpiring,
-             .purchaseNeeds, .pauseSuggestions:
+             .purchaseNeeds, .pauseSuggestions, .stockAlertSettings, .storeSetup:
             return .get
         case .agingClearCache, .dismissPauseSuggestions, .pauseProducts:
             return .post
@@ -473,7 +478,7 @@ enum APIEndpoint {
             return .put
         case .createProduct, .syncProductsToSquare, .createSupplier:
             return .post
-        case .updateProductPrice, .setLooseLink, .updateProduct, .setSearchAliases, .setLotExpiry:
+        case .updateProductPrice, .setLooseLink, .updateProduct, .setSearchAliases, .setLotExpiry, .updateStockAlertSettings:
             return .patch
         case .pauseProduct:
             return .post
