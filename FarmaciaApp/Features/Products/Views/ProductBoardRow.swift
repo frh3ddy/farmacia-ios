@@ -136,8 +136,9 @@ struct ProductBoardRow: View {
                 Text(cost).font(small.monospaced()).foregroundStyle(Color.ds.muted)
             }
             if shownLines == nil, let stock = product.tracksInventory == false ? nil : product.totalInventory {
-                let tone = StockLevel(quantity: stock, alert: product.stockAlert).tone
-                Text(stock == 1 ? "1 ud" : "\(stock) uds")
+                let level = StockLevel(quantity: stock, alert: product.stockAlert, boxes: product.boxesAvailable)
+                let tone = level.tone
+                Text(level.boxesText ?? (stock == 1 ? "1 ud" : "\(stock) uds"))
                     .font(small.weight(tone == .neutral ? .regular : .semibold))
                     .foregroundStyle(tone == .neutral ? Color.ds.muted : tone.color)
             }

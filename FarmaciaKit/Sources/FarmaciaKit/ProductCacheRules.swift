@@ -18,8 +18,9 @@ public struct ProductCacheScope: Equatable, Sendable {
     /// Stored next to the cache (SyncMetadata). Its format differs from any older
     /// rule's key, so a cache saved under one is cleared and downloaded again: one
     /// that may hold costs, or rows saved before products carried a barcode (`|gtin`)
-    /// or their extra and retired codes (`|codes`, S38).
-    public var key: String { "store:\(locationId)|gtin|codes" }
+    /// or their extra and retired codes (`|codes`, S38)
+    /// or a suelto its boxes (`|boxes`).
+    public var key: String { "store:\(locationId)|gtin|codes|boxes" }
 
     /// Rows saved for another store, or for an unknown scope (an older cache),
     /// must not be shown.

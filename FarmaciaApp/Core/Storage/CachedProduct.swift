@@ -39,6 +39,8 @@ final class CachedProduct {
     /// This store's StockAlert, encoded (StockAlert.cacheData); nil on rows cached
     /// before stock alerts, which fall back to the fixed cutoffs.
     var stockAlertData: Data?
+    /// Optional: a lightweight migration.
+    var boxesAvailable: Int?
     /// What the name's tag chips are built from (`ProductRowTags.Input`); nil when the name stays whole and on
     /// rows cached before it. Optional: a lightweight migration.
     var rowTagsData: Data?
@@ -70,6 +72,7 @@ final class CachedProduct {
         self.hasSquareSync = product.hasSquareSync ?? false
         self.tracksInventory = product.tracksInventory
         self.stockAlertData = product.stockAlert?.cacheData
+        self.boxesAvailable = product.boxesAvailable
         self.rowTagsData = product.rowTagsInput.cacheData
         self.supplierCount = product.supplierCount
         self.lastFetchedAt = Date()
@@ -97,6 +100,7 @@ final class CachedProduct {
         hasSquareSync = product.hasSquareSync ?? false
         tracksInventory = product.tracksInventory
         stockAlertData = product.stockAlert?.cacheData
+        boxesAvailable = product.boxesAvailable
         // A price edit's reply names the medicine but doesn't describe it: keep what the list or sync saved.
         if product.medicationDefinitionId == nil || product.medicationDefinition != nil {
             rowTagsData = product.rowTagsInput.cacheData
@@ -132,6 +136,7 @@ final class CachedProduct {
             tracksInventory: tracksInventory,
             gtin: gtin,
             stockAlert: StockAlert(cacheData: stockAlertData),
+            boxesAvailable: boxesAvailable,
             medicationDefinition: tags?.medication,
             generatedName: tags?.generatedName,
             barcodes: ProductBarcode.decode(cacheData: extraCodesJSON),

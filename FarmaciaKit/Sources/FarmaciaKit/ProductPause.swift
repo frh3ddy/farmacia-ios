@@ -52,7 +52,7 @@ extension StockLevel {
     /// The line under the product detail's stock number: Pausado (with its reason) wins over Agotado.
     public var detailText: String? {
         switch self {
-        case .paused: label
+        case .paused, .boxes: label
         case .out, .empty: "Agotado en esta tienda"
         default: nil
         }

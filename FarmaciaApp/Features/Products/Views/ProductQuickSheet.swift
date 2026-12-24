@@ -264,6 +264,9 @@ struct ProductQuickSheet: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(name).font(.headline).foregroundStyle(Color.ds.ink)
                 if let pace { Text(pace).font(.subheadline).foregroundStyle(Color.ds.muted) }
+                if current, let text = StockLevel(quantity: quantity, alert: product?.stockAlert, boxes: product?.boxesAvailable).boxesText {
+                    Text(text).font(.subheadline).foregroundStyle(Color.ds.muted)
+                }
             }
             Spacer()
             Text(quantity == 1 ? "1 ud" : "\(quantity) uds").font(.title3.monospacedDigit()).foregroundStyle(Color.ds.ink)

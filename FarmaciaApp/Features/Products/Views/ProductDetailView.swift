@@ -308,7 +308,8 @@ struct ProductDetailView: View {
                         .fixedSize(horizontal: false, vertical: true)
                     if let tags, !tags.tags.isEmpty { ProductTagChips(tags: tags.tags) }
                     codesLine
-                    if let here = displayProduct.totalInventory, here <= 0, displayProduct.tracksInventory != false {
+                    if let here = displayProduct.totalInventory, here <= 0, displayProduct.tracksInventory != false,
+                       (displayProduct.boxesAvailable ?? 0) <= 0 {
                         ToneBadge("Agotado", tone: .critical)
                     }
                 }

@@ -527,7 +527,7 @@ class ProductsViewModel: ObservableObject {
     private func computeCounts(from source: [Product]) -> ProductCounts {
         var c = ProductCounts()
         c.total = source.count
-        let tally = StockTally(source.map { ($0.totalInventory ?? 0, $0.stockAlert) })
+        let tally = StockTally(source.map { ($0.totalInventory ?? 0, $0.stockAlert, $0.boxesAvailable) })
         c.outOfStock = tally.outOfStock
         c.lowStock = tally.lowStock
         c.inStock = tally.inStock

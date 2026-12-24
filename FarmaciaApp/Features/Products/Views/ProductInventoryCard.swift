@@ -14,6 +14,8 @@ struct ProductInventoryCard: View {
     let knownLocations: Int
     /// Units past their date here; 0 when unknown.
     var expiredUnits = 0
+
+    @EnvironmentObject private var authManager: AuthManager
     /// Where "Movimientos" leads.
 
     private var expectsStoreStock: Bool {
@@ -58,10 +60,10 @@ struct ProductInventoryCard: View {
                          ? .caution : .neutral)
             }
 
-            let level = StockLevel(quantity: here, alert: product.stockAlert)
+            let level = StockLevel(quantity: here, alert: product.stockAlert, boxes: product.boxesAvailable)
             let isPaused = product.stockAlert?.paused == true
             if let text = level.detailText {
-                StatusLabel(text, tone: level.tone, systemImage: isPaused ? "pause.circle" : nil)
+                StatusLabel(text, tone: level.tone, systemImage: isPaused ? "pause.circle" : level.boxesText != nil ? "shippingbox" : nil)
                     .font(.caption)
                     .fontWeight(.medium)
                 if isPaused {
@@ -69,6 +71,12 @@ struct ProductInventoryCard: View {
                         .font(.caption)
                         .foregroundStyle(Color.ds.muted)
                 }
+            }
+
+            if level.boxesText != nil, let boxId = product.boxProductId, authManager.canManageInventory {
+                NavigationLink("Abrir caja") { OpenBoxView(opens: boxId) }
+                    .font(.subheadline.weight(.semibold))
+                    .frame(minHeight: DS.minTapSize)
             }
 
             // The alerts' own rate (StockAlert.salesLine), so it matches Alertas' reason.
@@ -86,7 +94,7 @@ struct ProductInventoryCard: View {
                 .font(.largeTitle)
                 .bold()
                 .monospacedDigit()
-                .foregroundStyle(quantity <= 0 ? Tone.critical.color : Color.ds.ink)
+                .foregroundStyle(quantity <= 0 && (product.boxesAvailable ?? 0) <= 0 ? Tone.critical.color : Color.ds.ink)
             Text(quantity == 1 ? "ud" : "uds")
                 .font(.subheadline)
                 .foregroundStyle(Color.ds.muted)
