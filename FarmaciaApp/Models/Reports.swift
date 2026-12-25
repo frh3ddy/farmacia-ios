@@ -123,36 +123,9 @@ struct ProfitLossReport: Decodable {
     let summary: PLSummary?
 }
 
-struct PLRevenue: Decodable {
-    let sales: String
-    let total: String
-}
-
-struct PLCostOfGoodsSold: Decodable {
-    let productCosts: String
-    let total: String
-}
-
 struct PLGrossProfit: Decodable {
     let amount: String
     let marginPercent: String
-}
-
-struct PLOperatingExpenses: Decodable {
-    let byType: [ExpenseBreakdown]
-    let shrinkage: String
-    /// Merma split into its parts; nil from older servers.
-    let shrinkageLosses: String?
-    let shrinkageRecovered: String?
-    let total: String
-}
-
-struct ExpenseBreakdown: Decodable, Identifiable {
-    let type: String
-    let amount: String
-    let percentage: String
-    
-    var id: String { type }
 }
 
 struct PLNetProfit: Decodable {

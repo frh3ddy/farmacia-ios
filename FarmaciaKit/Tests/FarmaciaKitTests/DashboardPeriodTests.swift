@@ -74,7 +74,7 @@ struct DashboardPeriodTests {
 
     @Test("given the picker, should list the periods in order with This Month as default")
     func options() {
-        #expect(DashboardPeriod.allCases.map(\.displayName) == ["Hoy", "Ayer", "Esta Semana", "Semana Pasada", "Este Mes", "Mes Pasado", "Este Año"])
+        #expect(DashboardPeriod.allCases.map(\.displayName) == ["Hoy", "Ayer", "Esta semana", "Semana pasada", "Este mes", "Mes pasado", "Este año"])
         #expect(DashboardPeriod.default == .thisMonth)
     }
 }

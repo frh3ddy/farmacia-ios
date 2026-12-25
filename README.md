@@ -49,7 +49,7 @@ FarmaciaApp/
 │   ├── Dashboard/
 │   │   └── Views/
 │   │       ├── MainTabView.swift
-│   │       ├── DashboardView.swift
+│   │       ├── InicioView.swift
 │   │       └── SettingsView.swift
 │   │
 │   ├── Inventory/
@@ -103,10 +103,11 @@ X-Session-Token: <sessionToken>
 ## Features
 
 ### Dashboard
-- Real-time sales and profit overview
-- Inventory valuation summary
-- Recent adjustments
-- P&L snapshot
+- Inicio shows a period at the session's store, by day, week, month or year with arrows to the one before (opens on this month; the reports open on the same period, and the stock's value is always today's): what the store leaves (net sales, profit on goods, Yastás, merma, expenses, each as a share of sales), with "¿Cómo funciona?" and for this month only, a note naming its unpaid bills and how much the result will drop (`StoreMonthResult`, `UnpaidExpenses`, `DashboardPeriod`, `PeriodLabel`)
+- Ganancia del negocio (every store after general expenses), the stock's value today with what's expired, expiring within 90 days and over 90 days on the shelf (`StockValueSummary`), and links to Recepciones, Merma and Horas pico
+- By role, as the server decides: owner and accountant see everything (the accountant without the Recepciones, Merma and Horas pico links); a manager sees sales, profit on goods, merma and stock value, never expenses or net profit; a cashier only sales
+- A failed refresh keeps the last figures and says what time they're from (`RefreshState`)
+- Ganancia del negocio opens the profit report for every store, with general expenses in their own rows; each section's rows add up to its total (`ProfitLossStatement`)
 
 ### Inventory Management
 Opened from a product (Productos → product → Recibir Inventario / Ajustar Inventario).
@@ -187,7 +188,7 @@ Opened from a product (Productos → product → Recibir Inventario / Ajustar In
 - Adjustment Impact
 - Receiving Summary
 - Profit & Loss statement
-- Horas pico (owner/manager): orders per weekday × hour from Square sales history, on Inicio (90 days, refreshed with the dashboard) and in Reportes (30 días–2 años), with the top 3 slots as text (`BusyHours`; equal counts list Monday-first) and the time zone named ("hora de Ciudad de México"); when the grid doesn't fit (largest text sizes) it shows the top slots as a list
+- Horas pico (owner/manager): orders per weekday × hour from Square sales history, opened from Inicio and Reportes (30 días–2 años), with the top 3 slots as text (`BusyHours`; equal counts list Monday-first) and the time zone named ("hora de Ciudad de México"); when the grid doesn't fit (largest text sizes) it shows the top slots as a list
 - Merma in the P&L (dashboard card and statement) is losses; stock that came back (Encontrado, a count corrected up) shows apart as "Mercancía recuperada" and lowers the expense total
 
 ### Design system

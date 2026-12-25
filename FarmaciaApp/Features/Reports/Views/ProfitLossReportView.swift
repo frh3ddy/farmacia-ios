@@ -4,8 +4,22 @@ import FarmaciaKit
 // MARK: - Profit & Loss Report View
 
 struct ProfitLossReportView: View {
+    /// Every store after general expenses, instead of the session's store.
+    let isWholeBusiness: Bool
     @EnvironmentObject var authManager: AuthManager
-    @StateObject private var viewModel = ReportsViewModel()
+    @StateObject private var viewModel: ReportsViewModel
+
+    init(isWholeBusiness: Bool = false, period: DashboardPeriod = .thisMonth) {
+        self.isWholeBusiness = isWholeBusiness
+        _viewModel = StateObject(wrappedValue: ReportsViewModel(period: period))
+    }
+
+    private func rows(_ lines: [StatementLine]) -> some View {
+        ForEach(lines, id: \.label) { line in
+            PLRow(label: line.type.map { ExpenseType(rawValue: $0)?.displayName ?? $0 } ?? line.label,
+                  value: line.amount, isTotal: false, isNegative: !line.adds, isGain: line.adds && line.label != lines.first?.label)
+        }
+    }
 
     var body: some View {
         ScrollView {
@@ -26,13 +40,13 @@ struct ProfitLossReportView: View {
                     VStack(spacing: 0) {
                         // Revenue Section
                         PLSection(title: "Ingresos", color: .green) {
-                            PLRow(label: "Total de Ventas", value: report.revenue.sales, isTotal: false)
+                            rows(report.revenue.lines)
                             PLRow(label: "Ingresos Totales", value: report.revenue.total, isTotal: true)
                         }
 
                         // COGS Section
                         PLSection(title: "Costo de Mercancía Vendida", color: .red) {
-                            PLRow(label: "Costos de Productos", value: report.costOfGoodsSold.productCosts, isTotal: false, isNegative: true)
+                            rows(report.costOfGoodsSold.lines)
                             PLRow(label: "Costo Total de Ventas", value: report.costOfGoodsSold.total, isTotal: true, isNegative: true)
                         }
 
@@ -46,17 +60,13 @@ struct ProfitLossReportView: View {
 
                         // Operating Expenses
                         PLSection(title: "Gastos Operativos", color: .orange) {
-                            ForEach(report.operatingExpenses.byType, id: \.type) { expense in
-                                PLRow(label: ExpenseType(rawValue: expense.type)?.displayName ?? expense.type, value: expense.amount, isTotal: false, isNegative: true)
-                            }
-                            // Losses and recoveries apart, so merma never shows as a negative number.
-                            ForEach(ProfitLossLines.shrinkageLines(
-                                shrinkage: report.operatingExpenses.shrinkage,
-                                losses: report.operatingExpenses.shrinkageLosses,
-                                recovered: report.operatingExpenses.shrinkageRecovered
-                            ), id: \.label) { line in
-                                PLRow(label: line.label, value: line.amount, isTotal: false,
-                                      isNegative: line.kind != .income, isGain: line.kind == .income)
+                            rows(report.operatingExpenses.lines)
+                            if !report.operatingExpenses.generalLines.isEmpty {
+                                Text("Gastos generales del negocio")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .padding(.top, 4)
+                                rows(report.operatingExpenses.generalLines)
                             }
                             PLRow(label: "Total de Gastos", value: report.operatingExpenses.total, isTotal: true, isNegative: true)
                         }
@@ -76,7 +86,7 @@ struct ProfitLossReportView: View {
             }
             .padding(.vertical)
         }
-        .navigationTitle("Pérdidas y Ganancias")
+        .navigationTitle(isWholeBusiness ? "Ganancia del negocio" : "Pérdidas y Ganancias")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { loadReport() }
         .alert("Error", isPresented: $viewModel.showError) {
@@ -99,7 +109,7 @@ struct ProfitLossReportView: View {
 
     private func loadReport() {
         Task {
-            await viewModel.loadProfitLossReport(locationId: authManager.currentLocation?.id)
+            await viewModel.loadProfitLossReport(locationId: isWholeBusiness ? nil : authManager.currentLocation?.id)
         }
     }
 }

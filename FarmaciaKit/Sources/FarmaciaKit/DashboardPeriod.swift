@@ -23,16 +23,22 @@ public enum DashboardPeriod: CaseIterable, Sendable {
         switch self {
         case .today: return "Hoy"
         case .yesterday: return "Ayer"
-        case .thisWeek: return "Esta Semana"
-        case .lastWeek: return "Semana Pasada"
-        case .thisMonth: return "Este Mes"
-        case .lastMonth: return "Mes Pasado"
-        case .thisYear: return "Este Año"
+        case .thisWeek: return "Esta semana"
+        case .lastWeek: return "Semana pasada"
+        case .thisMonth: return "Este mes"
+        case .lastMonth: return "Mes pasado"
+        case .thisYear: return "Este año"
         }
     }
 
     /// The first and last day of the period, inclusive, in the calendar's time zone.
     public func days(now: Date = Date(), calendar: Calendar = .current) -> (start: String, end: String) {
+        let (first, last) = dates(now: now, calendar: calendar)
+        return (LocalDay.string(from: first, timeZone: calendar.timeZone), LocalDay.string(from: last, timeZone: calendar.timeZone))
+    }
+
+    /// The first and last day, as dates in `calendar`'s time zone.
+    public func dates(now: Date = Date(), calendar: Calendar = .current) -> (first: Date, last: Date) {
         var cal = calendar
         cal.firstWeekday = 2 // Monday
         let today = cal.startOfDay(for: now)
@@ -65,6 +71,52 @@ public enum DashboardPeriod: CaseIterable, Sendable {
         case .thisYear:
             (first, last) = (start(of: .year), today)
         }
-        return (LocalDay.string(from: first, timeZone: cal.timeZone), LocalDay.string(from: last, timeZone: cal.timeZone))
+        return (first, last)
     }
+}
+
+// MARK: - Stepping (Inicio's strip and arrows)
+
+extension DashboardPeriod {
+    public enum Grain: CaseIterable, Sendable {
+        case day, week, month, year
+
+        public var name: String {
+            switch self {
+            case .day: "Día"
+            case .week: "Semana"
+            case .month: "Mes"
+            case .year: "Año"
+            }
+        }
+
+        public var current: DashboardPeriod {
+            switch self {
+            case .day: .today
+            case .week: .thisWeek
+            case .month: .thisMonth
+            case .year: .thisYear
+            }
+        }
+    }
+
+    public var grain: Grain {
+        switch self {
+        case .today, .yesterday: .day
+        case .thisWeek, .lastWeek: .week
+        case .thisMonth, .lastMonth: .month
+        case .thisYear: .year
+        }
+    }
+
+    public var previous: DashboardPeriod? {
+        switch self {
+        case .today: .yesterday
+        case .thisWeek: .lastWeek
+        case .thisMonth: .lastMonth
+        case .yesterday, .lastWeek, .lastMonth, .thisYear: nil
+        }
+    }
+
+    public var next: DashboardPeriod? { self == grain.current ? nil : grain.current }
 }

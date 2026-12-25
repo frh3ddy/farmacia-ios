@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<title>Resultados</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{opacity:.8}
+.num{font-family:'Geist Mono',ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+.cap{font-size:11px;line-height:1.1;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.card{background:var(--card);border-radius:12px;box-shadow:0 0 0 .5px var(--line)}
+.scroll::-webkit-scrollbar{display:none}
+.scroll>*{flex-shrink:0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.seg{flex:1;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:600}
+.note{padding:8px 10px;border-radius:10px;font-size:11.5px;line-height:1.45;display:flex;gap:7px;align-items:flex-start}
+</style>
+</helmet>
+<div style="{{themeVars}}; width: 402px; height: 874px; overflow: hidden; position: relative; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font-family: -apple-system, 'SF Pro Text', BlinkMacSystemFont, 'Instrument Sans', 'Helvetica Neue', system-ui, sans-serif; -webkit-font-smoothing: antialiased">
+
+<div style="flex: none; padding: 54px 12px 4px 8px; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 4px">
+<a href="Reportes.dc.html" aria-label="Volver a Reportes" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">
+<span style="width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; background: var(--card); border-radius: 999px; box-shadow: 0 0 0 .5px var(--line); color: var(--ink)">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></span></a>
+<span></span><span></span>
+</div>
+
+<div class="scroll" style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 0 16px 120px; display: flex; flex-direction: column">
+<h1 style="margin: 0; font-size: 26px; line-height: 1.1; font-weight: 700; letter-spacing: -0.035em">Resultados</h1>
+<p style="margin: 4px 0 0; font-size: 12px; line-height: 1.4; color: var(--muted)">{{lede}}</p>
+
+<div style="margin-top: 10px; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center">
+<button onClick="{{prev}}" aria-label="Mes anterior" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button>
+<span style="display: flex; flex-direction: column; align-items: center"><span style="font-size: 15px; font-weight: 650">{{monthLabel}}</span><span style="{{monthSubStyle}}; font-size: 11px">{{monthSub}}</span></span>
+<button onClick="{{next}}" aria-label="Mes siguiente" style="{{nextStyle}}; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></button>
+</div>
+
+<sc-if value="{{showViews}}" hint-placeholder-val="{{ true }}">
+<div style="padding: 3px; border-radius: 10px; background: var(--line2); display: flex; gap: 3px" role="tablist">
+<sc-for list="{{views}}" as="v" hint-placeholder-count="3"><button role="tab" aria-selected="{{v.on}}" onClick="{{v.pick}}" class="seg" style="{{v.style}}">{{v.label}}</button></sc-for>
+</div>
+</sc-if>
+
+<!-- Plain-language read -->
+<div style="margin-top: 12px; padding: 12px; border-radius: 12px; background: color-mix(in oklab, var(--sel) 7%, var(--card)); box-shadow: inset 0 0 0 .5px color-mix(in oklab, var(--sel) 22%, var(--line)); display: flex; flex-direction: column; gap: 6px">
+<span class="cap" style="color: var(--sel)">En pocas palabras</span>
+<sc-for list="{{reads}}" as="r" hint-placeholder-count="2"><span style="font-size: 13px; line-height: 1.45; color: var(--ink)">{{r.t}}</span></sc-for>
+</div>
+
+<!-- Compare -->
+<sc-if value="{{isCompare}}" hint-placeholder-val="{{ true }}">
+<div class="card" style="margin-top: 12px; display: flex; flex-direction: column">
+<span style="padding: 10px 12px 6px; display: grid; grid-template-columns: 1fr 92px 92px; gap: 6px; align-items: end"><span></span><span style="text-align: right; font-size: 11.5px; font-weight: 650">Oriente</span><span style="text-align: right; font-size: 11.5px; font-weight: 650">Lolita</span></span>
+<sc-for list="{{cmp}}" as="c" hint-placeholder-count="8">
+<a href="{{c.href}}" style="{{c.rowStyle}}; padding: 9px 12px; display: grid; grid-template-columns: 1fr 92px 92px; gap: 6px; align-items: center; text-decoration: none">
+<span style="display: flex; flex-direction: column; gap: 1px"><span style="{{c.labelStyle}}; font-size: 12.5px">{{c.label}}</span><span style="font-size: 11px; color: var(--muted)">{{c.hint}}</span></span>
+<span style="display: flex; flex-direction: column; align-items: flex-end; gap: 1px"><span class="num" style="{{c.valStyle}}; font-size: 12.5px">{{c.a}}</span><span class="num" style="font-size: 11px; color: var(--muted)">{{c.ap}}</span></span>
+<span style="display: flex; flex-direction: column; align-items: flex-end; gap: 1px"><span class="num" style="{{c.valStyle}}; font-size: 12.5px">{{c.b}}</span><span class="num" style="font-size: 11px; color: var(--muted)">{{c.bp}}</span></span>
+</a>
+</sc-for>
+</div>
+<p style="margin: 6px 4px 0; font-size: 11px; line-height: 1.45; color: var(--muted)">El % es sobre las ventas de cada sucursal, para comparar aunque una venda más. Toca un renglón para ver qué hay detrás.</p>
+</sc-if>
+
+<!-- One store -->
+<sc-if value="{{isStore}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="margin-top: 12px; display: flex; flex-direction: column">
+<sc-for list="{{lines}}" as="l" hint-placeholder-count="8">
+<a href="{{l.href}}" style="{{l.rowStyle}}; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; text-decoration: none">
+<span style="width: 100%; display: flex; align-items: baseline; gap: 8px"><span style="{{l.labelStyle}}; flex: 1; font-size: 13px">{{l.label}}</span><span class="num" style="{{l.valStyle}}; font-size: 13.5px">{{l.val}}</span><span class="num" style="width: 40px; text-align: right; font-size: 11px; color: var(--muted)">{{l.pct}}</span></span>
+<sc-if value="{{l.hasBar}}" hint-placeholder-val="{{ true }}"><span style="width: 100%; height: 5px; border-radius: 999px; background: var(--line2); overflow: hidden"><span style="{{l.bar}}; display: block; height: 100%; border-radius: 999px"></span></span></sc-if>
+<sc-if value="{{l.hasSub}}" hint-placeholder-val="{{ false }}"><span style="width: 100%; font-size: 11px; line-height: 1.45; color: var(--muted)">{{l.sub}}</span></sc-if>
+</a>
+</sc-for>
+</div>
+</sc-if>
+
+<!-- Business total -->
+<sc-if value="{{showBiz}}" hint-placeholder-val="{{ true }}">
+<span class="cap" style="padding: 16px 4px 7px">Todo el negocio</span>
+<div class="card" style="display: flex; flex-direction: column">
+<sc-for list="{{biz}}" as="b" hint-placeholder-count="3">
+<span style="{{b.rowStyle}}; padding: 10px 12px; display: flex; align-items: baseline; gap: 8px"><span style="{{b.labelStyle}}; flex: 1; font-size: 13px">{{b.label}}</span><span class="num" style="{{b.valStyle}}; font-size: 13.5px">{{b.val}}</span></span>
+</sc-for>
+</div>
+<p style="margin: 6px 4px 0; font-size: 11px; line-height: 1.45; color: var(--muted)">Gastos generales: los que no son de una sucursal (contador, software). No se reparten: solo restan al total del negocio.</p>
+</sc-if>
+
+<!-- Falta pagar: profit-loss pendingExpenses (E12). Listed, never subtracted. -->
+<sc-if value="{{hasPending}}" hint-placeholder-val="{{ true }}">
+<span class="cap" style="padding: 16px 4px 7px">Falta pagar</span>
+<div class="card" style="display: flex; flex-direction: column; overflow: hidden">
+<span style="padding: 10px 12px; display: flex; gap: 8px; align-items: flex-start; background: color-mix(in oklab, var(--low) 9%, var(--card))"><span style="background: var(--low); width: 6px; height: 6px; flex: none; margin-top: 6px; border-radius: 999px"></span><span style="font-size: 13px; line-height: 1.4; color: var(--ink)"><b>{{pendHead}}</b> <span style="color: var(--ink2)">{{pendHeadSub}}</span></span></span>
+<sc-if value="{{pendSquare}}" hint-placeholder-val="{{ false }}">
+<span style="padding: 8px 12px; border-top: .5px solid var(--line2); display: flex; gap: 8px; align-items: center; font-size: 12px; line-height: 1.4; color: var(--ink2)"><span style="flex: 1">La nómina no se pudo leer de Square: sus montos no están en el total.</span><button onClick="{{retry}}" style="flex: none; min-height: 32px; padding: 0 4px; font-weight: 600; color: var(--sel)">Reintentar</button></span>
+</sc-if>
+<sc-for list="{{pendGroups}}" as="g" hint-placeholder-count="2">
+<sc-if value="{{g.showHead}}" hint-placeholder-val="{{ true }}"><span style="padding: 9px 12px 3px; border-top: .5px solid var(--line); display: flex; align-items: baseline; gap: 8px"><span style="flex: 1; font-size: 12px; font-weight: 650; color: var(--ink)">{{g.name}}</span><span class="num" style="font-size: 12px; font-weight: 600; color: var(--ink)">{{g.total}}</span></span></sc-if>
+<sc-for list="{{g.items}}" as="it" hint-placeholder-count="3">
+<span style="{{it.rowStyle}}; padding: 8px 12px; display: flex; align-items: baseline; gap: 8px"><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 12.5px; color: var(--ink2)">{{it.name}}</span><span style="font-size: 11px; line-height: 1.4; color: var(--muted)">{{it.sub}}</span></span><span class="num" style="{{it.amtStyle}}; flex: none; font-size: 12.5px">{{it.amt}}</span></span>
+</sc-for>
+</sc-for>
+<span style="padding: 9px 12px 10px; border-top: .5px solid var(--line); font-size: 11px; line-height: 1.45; color: var(--muted)">No se restan en lo que deja: cada uno cuenta en el mes que cubre cuando se paga.{{pendEstNote}} <a href="Gastos.dc.html" style="font-weight: 600; color: var(--sel); text-decoration: none">Ver Por pagar</a></span>
+</div>
+</sc-if>
+<p style="margin: 10px 4px 0; font-size: 11px; line-height: 1.45; color: var(--muted)">{{howText}}</p>
+</div>
+
+
+<!-- Tab bar (dueño y encargado): on every tab root and pushed screen, never on sheets -->
+<div style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; padding: 0 16px 26px">
+<nav aria-label="Principal" style="height: 54px; border-radius: 20px; background: var(--glass); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.18), inset 0 0 0 0.5px rgba(0, 0, 0, 0.07); display: grid; {{tabCols}}">
+<a href="Inicio.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 20V12M10 20V5M15 20v-9M20 20V8"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Inicio</span></a>
+<a href="Productos.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"></path><path d="M3 8v8l9 5 9-5V8"></path><path d="M12 13v8"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Productos</span></a>
+<sc-if value="{{tabInv}}" hint-placeholder-val="{{ true }}">
+<a href="Inventario.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"></path><path d="M18 15v6M15 18h6"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Inventario</span></a>
+</sc-if>
+<a href="Alertas.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9.5 17h-19z"></path><path d="M12 10v4M12 17h.01"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Alertas</span></a>
+<a href="Mas.dc.html" aria-current="page" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--ink)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg>
+<span style="font-size: 11px; font-weight: 650">Más</span></a>
+</nav>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["piedra","nieve","noche"],"default":"piedra"},"vista":{"editor":"enum","options":["comparar","oriente","lolita"],"default":"comparar"},"mes":{"editor":"enum","options":["en curso","octubre (cerrado)"],"default":"en curso"},"rol":{"editor":"enum","options":["dueño","contador","encargado"],"default":"dueño"},"square":{"editor":"enum","options":["responde","caído"],"default":"responde"},"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { view: props.vista || 'comparar', oct: props.mes === 'octubre (cerrado)' };
+  }
+  renderVals() { return Object.assign(this.renderBase(), this.tabVals()); }
+
+  // Tab bar: five tabs for dueño and encargado; cajero and contador don't get Inventario.
+  tabVals() {
+    var r = this.props.rol, noInv = r === 'cajero' || r === 'contador' || r === 'empleado';
+    return { tabInv: !noInv, tabCols: 'grid-template-columns: repeat(' + (noInv ? 4 : 5) + ', minmax(0, 1fr))' };
+  }
+  renderBase() {
+    var THEMES = {
+      piedra: { paper:'#eff0f2', card:'#ffffff', ink:'#101114', ink2:'#33363b', muted:'#6e7178', faint:'#9c9fa6', line:'#dfe0e3', line2:'#ecedef', ok:'#1a7a52', low:'#9a5f06', out:'#b02a17', sel:'#0a64d8', selInk:'#ffffff' },
+      nieve:  { paper:'#f4f3f0', card:'#ffffff', ink:'#17181a', ink2:'#3a3c3f', muted:'#74736f', faint:'#a3a19b', line:'#e3e1db', line2:'#eeede8', ok:'#22694b', low:'#9a5f06', out:'#ac2f1c', sel:'#17181a', selInk:'#ffffff' },
+      noche:  { paper:'#101113', card:'#1b1d20', ink:'#f2f3f4', ink2:'#d3d5d8', muted:'#96999f', faint:'#73767c', line:'#2c2f33', line2:'#232629', ok:'#57c297', low:'#e0a34a', out:'#ef7a63', sel:'#f2f3f4', selInk:'#101113' }
+    };
+    var t = THEMES[this.props.theme] || THEMES.piedra;
+    var themeVars = Object.keys(t).map(function (k) { return '--' + k + ':' + t[k]; }).join(';');
+    var self = this, s = this.state;
+    var rol = this.props.rol || 'dueño', mgr = rol === 'encargado', acct = rol === 'contador';
+    var DETAIL = 'ResultadosDetalle.dc.html';
+    function money(n) { var neg = n < 0; return (neg ? '−' : '') + '$' + Math.abs(Math.round(n)).toLocaleString('en-US'); }
+    function neg(n) { return '−' + money(n); }
+    function pct(n, d) { return d ? Math.round(n / d * 100) + '%' : ''; }
+
+    // GET /inventory/reports/profit-loss?locationId (one call per store) + general expenses (no store).
+    // Expenses by the month they cover (new). In-progress month = through today, 23 nov.
+    var NOV = {
+      o: { sales: 186400, ret: 1200, custom: 640, cogs: 120380, yastas: 1850, merma: 1320, exp: [['Renta', 8500], ['Nómina', 8736.17], ['Luz, agua, internet', 599], ['Mantenimiento', 650], ['Insumos', 240]] },
+      l: { sales: 125300, ret: 500, custom: 210, cogs: 79870, yastas: 900, merma: 640, exp: [['Renta', 4500], ['Nómina', 8200], ['Luz, agua, internet', 1050]] },
+      g: [['Contador', 2500], ['Software', 1299]],
+      // profit-loss pendingExpenses for 1–30 nov (the app asks for the whole calendar month), one call per store;
+      // general = the locationId null items of the whole-business call. Each amount is the share of the month (D8 day split).
+      // Same bills as Gastos › Por pagar. Payroll weeks that haven't started stay here with their fixed salaries.
+      pend: {
+        o: [
+          { name: 'Agua', sub: 'Noviembre · venció el 20 nov', amt: 320 },
+          { name: 'Nómina · 16 – 22 nov', sub: 'Semana terminada · se paga hoy', amt: 4004.60, pay: true },
+          { name: 'Nómina · 23 – 29 nov', sub: 'En curso · sueldo fijo y las horas de hoy · vence el 30 nov', amt: 1154.17, est: true, pay: true },
+          { name: 'Nómina · 30 nov – 6 dic', sub: 'Aún no empieza · aquí cuenta 1 de sus 7 días, solo sueldo fijo', amt: 142.86, est: true, pay: true }
+        ],
+        l: [
+          { name: 'Nómina · 16 – 22 nov', sub: 'Semana terminada · se paga hoy', amt: 2702.67, pay: true },
+          { name: 'Recolección de basura', sub: 'Noviembre · vence el 28 nov · aún no hay recibos para estimar', amt: null },
+          { name: 'Nómina · 23 – 29 nov', sub: 'En curso · sueldo fijo y las horas de hoy · vence el 30 nov', amt: 1012.50, est: true, pay: true },
+          { name: 'Nómina · 30 nov – 6 dic', sub: 'Aún no empieza · aquí cuenta 1 de sus 7 días, solo sueldo fijo', amt: 128.57, est: true, pay: true }
+        ],
+        g: []
+      }
+    };
+    var OCT = {
+      // Oriente's CFE bill for sep–oct (due 25 nov) isn't paid, so October's services are only agua $320 + internet $599.
+      o: { sales: 254100, ret: 1900, custom: 820, cogs: 164700, yastas: 2600, merma: 2410, exp: [['Renta', 8500], ['Nómina', 17920], ['Luz, agua, internet', 919], ['Insumos', 380]] },
+      l: { sales: 171800, ret: 800, custom: 300, cogs: 110900, yastas: 1300, merma: 980, exp: [['Renta', 4500], ['Nómina', 11840], ['Luz, agua, internet', 1610]] },
+      g: [['Contador', 2500], ['Software', 1299]],
+      // A closed month still lists what's unpaid for it, until it's paid.
+      pend: {
+        o: [{ name: 'Luz (CFE) · recibo sep – oct', sub: 'Vence el 25 nov · aquí cuenta 31 de sus 61 días · estimado de los últimos 3 recibos', amt: 736.89, est: true }],
+        l: [], g: []
+      }
+    };
+    var D = s.oct ? OCT : NOV;
+    function calc(x) {
+      var net = x.sales - x.ret, gross = net - x.cogs, exp = x.exp.reduce(function (a, e) { return a + e[1]; }, 0);
+      var leaves = gross + x.yastas - x.merma - exp;
+      return { net: net, gross: gross, exp: exp, leaves: leaves, x: x };
+    }
+    var O = calc(D.o), L = calc(D.l);
+    var gen = D.g.reduce(function (a, e) { return a + e[1]; }, 0);
+    var bizNet = O.leaves + L.leaves - gen;
+
+    // Falta pagar (pendingExpenses). amount null = no estimate ("sin monto"); Square down (payrollUnavailable)
+    // = every PAYROLL item comes with amount null, future weeks included. Neither goes in the total.
+    var sqDown = this.props.square === 'caído';
+    function cents(n) { return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function pinfo(list) {
+      var r = { t: 0, n: 0, u: 0 };
+      list.forEach(function (i) { if (sqDown && i.pay) r.u++; else if (i.amt === null) r.n++; else r.t += i.amt; });
+      return r;
+    }
+    function nPhrase(n) { return n === 1 ? '1 gasto sin monto' : n + ' gastos sin monto'; }
+    function andJoin(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1]; }
+    var PO = pinfo(D.pend.o), PL = pinfo(D.pend.l), PGn = pinfo(D.pend.g);
+
+    // Plain-language read, built from the numbers (no fixed text).
+    var reads = [];
+    var less = Math.round((1 - L.net / O.net) * 100);
+    var perO = Math.round(O.leaves / O.net * 100), perL = Math.round(L.leaves / L.net * 100);
+    reads.push({ t: 'Lolita vendió ' + less + '% menos que Oriente' + (perL > perO ? ', pero' : ', y') + ' de cada $100 que vende le quedan $' + perL + ' (a Oriente, $' + perO + ').' });
+    // "Ojo" line from the pending totals of both stores (and general), for the month on screen.
+    var owed = [], after = [], unknown = 0, unkPay = 0;
+    [[PO, 'Oriente', O], [PL, 'Lolita', L], [PGn, 'gastos generales', null]].forEach(function (x) {
+      var p = x[0]; if (!p.t && !p.n && !p.u) return;
+      unknown += p.n; unkPay += p.u;
+      var base = p.t ? x[1] + ' ' + money(p.t) : '';
+      if (p.u) base = base ? base + ' más su nómina' : 'la nómina de ' + x[1];
+      if (!base) base = x[1] + ' ' + nPhrase(p.n);
+      owed.push(base);
+      if (x[2] && p.t) after.push('$' + Math.round((x[2].leaves - p.t) / x[2].net * 100) + ' a ' + x[1]);
+    });
+    if (owed.length) {
+      var caveat = unkPay ? ', sin contar la nómina' : '';
+      reads.push({ t: 'Ojo: ' + (s.oct ? 'octubre ya cerró, pero faltan gastos sin pagar: ' : 'faltan gastos de noviembre sin pagar: ') + andJoin(owed) + (unknown && (PO.t || PL.t) ? ' (y ' + nPhrase(unknown) + ')' : '') + '.' + (after.length ? ' Con eso, de cada $100 le quedarían ' + andJoin(after) + caveat + '.' : '') });
+    }
+    // Biggest driver of the gap in "what's left per $100": compare each line as % of each store's sales.
+    var parts = [['el costo de la mercancía', D.o.cogs, D.l.cogs], ['la merma', D.o.merma, D.l.merma], ['las comisiones Yastás', -D.o.yastas, -D.l.yastas]];
+    D.o.exp.forEach(function (e) { var m = D.l.exp.filter(function (x) { return x[0] === e[0]; })[0]; parts.push([e[0].toLowerCase(), e[1], m ? m[1] : 0]); });
+    D.l.exp.forEach(function (e) { if (!D.o.exp.some(function (x) { return x[0] === e[0]; })) parts.push([e[0].toLowerCase(), 0, e[1]]); });
+    var best = null;
+    parts.forEach(function (p) { var dO = p[1] / O.net * 100, dL = p[2] / L.net * 100, gap = dO - dL; if (!best || Math.abs(gap) > Math.abs(best.gap)) best = { name: p[0], o: dO, l: dL, gap: gap }; });
+    if (best && Math.abs(best.gap) >= 1.5 && Math.sign(best.gap) === Math.sign(perL - perO)) {
+      reads.push({ t: 'La mayor diferencia es ' + best.name + ': ' + Math.round(best.o) + '% de lo que vende Oriente y ' + Math.round(best.l) + '% en Lolita.' });
+    } else if (perL !== perO) {
+      reads.push({ t: 'Ningún gasto explica solo la diferencia: son varios pequeños.' });
+    }
+    reads.push({ t: (O.leaves > 0 && L.leaves > 0 ? 'Las dos dejan dinero: juntas ' : O.leaves > 0 || L.leaves > 0 ? 'Solo una deja dinero. Juntas: ' : 'Ninguna deja dinero este mes. Juntas: ') + money(O.leaves + L.leaves) + ', y ' + money(bizNet) + ' después de gastos generales.' });
+
+    function row(label, hint, a, b, ap, bp, kind, href) {
+      var strong = kind === 'total' || kind === 'key';
+      return { label: label, hint: hint, a: a, b: b, ap: ap, bp: bp,
+        rowStyle: kind === 'key' ? 'background: color-mix(in oklab, var(--ok) 8%, var(--card)); border-top: .5px solid var(--line)' : 'border-top: .5px solid var(--line2)',
+        labelStyle: strong ? 'font-weight: 700; color: var(--ink)' : 'color: var(--ink2)',
+        valStyle: strong ? 'font-weight: 600; color: var(--ink)' : 'color: var(--ink2)',
+        href: href || '#' };
+    }
+    var cmp = [
+      row('Ventas', 'menos devoluciones', money(O.net), money(L.net), '', '', 'total', DETAIL),
+      row('Costo de lo vendido', 'lo que costó la mercancía', neg(D.o.cogs), neg(D.l.cogs), pct(D.o.cogs, O.net), pct(D.l.cogs, L.net), null, DETAIL),
+      row('Ganancia en mercancía', 'margen', money(O.gross), money(L.gross), pct(O.gross, O.net), pct(L.gross, L.net), 'total', DETAIL),
+      row('Comisiones Yastás', 'servicios cobrados', '+' + money(D.o.yastas), '+' + money(D.l.yastas), '', ''),
+      row('Merma', acct ? 'detalle: dueño y encargado' : 'vencido, dañado, faltantes', neg(D.o.merma), neg(D.l.merma), pct(D.o.merma, O.net), pct(D.l.merma, L.net), null, acct ? '#' : DETAIL),
+      row('Gastos de la sucursal', 'renta, nómina, servicios…', neg(O.exp), neg(L.exp), pct(O.exp, O.net), pct(L.exp, L.net), null, DETAIL),
+      row('Lo que deja la sucursal', 'antes de gastos generales', money(O.leaves), money(L.leaves), pct(O.leaves, O.net), pct(L.leaves, L.net), 'key')
+    ];
+
+    var one = s.view === 'lolita' ? L : O, oneName = s.view === 'lolita' ? 'Farmacia Lolita' : 'Oriente';
+    function line(label, val, pctv, barPct, tone, kind, sub, href) {
+      var strong = kind === 'total' || kind === 'key';
+      return { label: label, val: val, pct: pctv, hasBar: barPct != null, bar: 'width: ' + Math.max(2, Math.min(100, barPct || 0)) + '%; background: var(--' + tone + ')',
+        hasSub: !!sub, sub: sub || '',
+        rowStyle: kind === 'key' ? 'background: color-mix(in oklab, var(--ok) 8%, var(--card)); border-top: .5px solid var(--line)' : 'border-top: .5px solid var(--line2)',
+        labelStyle: strong ? 'font-weight: 700' : 'color: var(--ink2)', valStyle: strong ? 'font-weight: 600' : '', href: href || '#' };
+    }
+    var lines = [
+      line('Ventas', money(one.net), '', 100, 'ink', 'total', 'Ventas ' + money(one.x.sales) + ' − devoluciones ' + money(one.x.ret), DETAIL),
+      line('Costo de lo vendido', neg(one.x.cogs), pct(one.x.cogs, one.net), one.x.cogs / one.net * 100, 'faint', null, null, DETAIL),
+      line('Ganancia en mercancía', money(one.gross), pct(one.gross, one.net), one.gross / one.net * 100, 'ink2', 'total', 'Toca para ver qué productos dejan más y cuáles menos.', DETAIL),
+      line('Comisiones Yastás', '+' + money(one.x.yastas), '', null),
+      line('Merma', neg(one.x.merma), pct(one.x.merma, one.net), one.x.merma / one.net * 100, 'out', null, 'Vencido, dañado y faltantes, menos lo que apareció. ' + (acct ? 'El detalle lo ven dueño y encargado.' : 'Toca para ver por tipo y producto.'), acct ? '#' : DETAIL)
+    ].concat(one.x.exp.map(function (e) { return line(e[0], neg(e[1]), pct(e[1], one.net), e[1] / one.net * 100, 'low', null, null, DETAIL); }))
+     .concat([line('Lo que deja ' + oneName, money(one.leaves), pct(one.leaves, one.net), one.leaves / one.net * 100, 'ok', 'key', 'De cada $100 que vende, le quedan $' + Math.round(one.leaves / one.net * 100) + '.')]);
+
+    function brow(label, val, kind) { return { label: label, val: val, rowStyle: kind ? 'border-top: .5px solid var(--line)' : 'border-top: 0', labelStyle: kind ? 'font-weight: 700' : 'color: var(--ink2)', valStyle: kind ? 'font-weight: 600; color: var(--ok)' : '' }; }
+    var biz = [
+      brow('Lo que dejan las dos', money(O.leaves + L.leaves)),
+      brow('Gastos generales · ' + D.g.map(function (g) { return g[0].toLowerCase(); }).join(', '), neg(gen)),
+      brow('Ganancia del negocio', money(bizNet), 'total')
+    ];
+    biz[1].rowStyle = 'border-top: .5px solid var(--line2)';
+
+    // Encargado: only their store, merchandise only. The API gives them cogs, profit-margin and
+    // adjustment-impact (not profit-loss or expenses by store net), so: product sales, cost, margin, merma.
+    var view = s.view;
+    if (mgr) {
+      view = 'oriente';
+      var x = D.o, ps = O.net - x.custom, pg = ps - x.cogs, after = pg - x.merma;
+      lines = [
+        line('Ventas de productos', money(ps), '', 100, 'ink', 'total', 'Ventas menos devoluciones, de productos del catálogo.', DETAIL),
+        line('Costo de lo vendido', neg(x.cogs), pct(x.cogs, ps), x.cogs / ps * 100, 'faint', null, null, DETAIL),
+        line('Ganancia en mercancía', money(pg), pct(pg, ps), pg / ps * 100, 'ink2', 'total', 'Toca para ver qué productos dejan más y cuáles menos.', DETAIL),
+        line('Merma', neg(x.merma), pct(x.merma, ps), x.merma / ps * 100, 'out', null, 'Vencido, dañado y faltantes, menos lo que apareció. Toca para ver por tipo y producto.', DETAIL),
+        line('Queda de la mercancía', money(after), pct(after, ps), after / ps * 100, 'ok', 'key', 'Antes de renta, nómina y demás gastos.')
+      ];
+      reads = [
+        { t: 'De cada $100 que vende Oriente en productos, $' + Math.round(pg / ps * 100) + ' son ganancia en mercancía y la merma se lleva $' + (Math.round(x.merma / ps * 1000) / 10).toFixed(1) + '.' },
+        { t: s.oct ? 'Octubre ya cerró.' : 'Noviembre va al lunes 23; los números cambian con cada venta.' }
+      ];
+    }
+
+    // Falta pagar card: Comparar = both stores + general, grouped; a store view = that store's call only.
+    var showG = view === 'comparar' ? [['o', 'Oriente'], ['l', 'Farmacia Lolita'], ['g', 'Gastos generales']] : [[view === 'lolita' ? 'l' : 'o', '']];
+    var groups = mgr ? [] : showG.filter(function (k) { return D.pend[k[0]].length; }).map(function (k) {
+      var p = pinfo(D.pend[k[0]]), head = view === 'comparar';
+      return { name: k[1], showHead: head, p: p,
+        total: (p.t ? cents(p.t) : '') + (p.u ? (p.t ? ' + nómina' : 'Nómina') : '') + (p.n ? (p.t || p.u ? ' + ' : '') + p.n + ' sin monto' : ''),
+        items: D.pend[k[0]].map(function (i, idx) {
+          var na = sqDown && i.pay, none = !na && i.amt === null;
+          return { name: i.name, sub: na ? 'Square no respondió: sin monto por ahora' : i.sub,
+            amt: na ? 'No disponible' : none ? 'sin monto' : (i.est ? '~' : '') + cents(i.amt),
+            amtStyle: na || none ? 'color: var(--muted)' : 'color: var(--ink)',
+            rowStyle: head && idx === 0 ? 'border-top: 0' : 'border-top: .5px solid var(--line2)' };
+        }) };
+    });
+    var T = 0, N = 0, U = 0;
+    groups.forEach(function (g) { T += g.p.t; N += g.p.n; U += g.p.u; });
+    var what = [];
+    if (T) what.push(cents(T));
+    if (N) what.push(nPhrase(N));
+    if (U) what.push('la nómina');
+    var whatTxt = andJoin(what);
+
+    return {
+      themeVars: themeVars,
+      pendGroups: groups, pendSquare: sqDown && U > 0, retry: function () {},
+      pendEstNote: groups.some(function (g) { return g.items.some(function (i) { return i.amt.charAt(0) === '~'; }); }) ? ' ~ es estimado.' : '',
+      pendHead: s.oct ? 'Octubre ya cerró, pero falta pagar ' + whatTxt + '.' : 'El mes no ha terminado: falta pagar ' + whatTxt + '.',
+      pendHeadSub: s.oct ? 'Cuando se paguen, se restan de octubre.' : 'Cuando se paguen, se restan de noviembre.',
+      monthLabel: s.oct ? 'Octubre 2026' : 'Noviembre 2026',
+      monthSub: s.oct ? 'Mes cerrado' : 'En curso · al lunes 23',
+      monthSubStyle: s.oct ? 'color: var(--muted)' : 'color: var(--low); font-weight: 600',
+      prev: function () { self.setState({ oct: true }); }, next: function () { self.setState({ oct: false }); },
+      nextStyle: s.oct ? '' : 'opacity: .3; pointer-events: none',
+      views: [['comparar', 'Comparar'], ['oriente', 'Oriente'], ['lolita', 'Lolita']].map(function (v) {
+        var on = s.view === v[0];
+        return { label: v[1], on: on, style: on ? 'background: var(--card); box-shadow: 0 1px 2px rgba(0,0,0,.08); color: var(--ink)' : 'color: var(--muted)', pick: function () { self.setState({ view: v[0] }); } };
+      }),
+      reads: reads,
+      isCompare: view === 'comparar', isStore: view !== 'comparar',
+      lede: mgr ? 'Lo que vende Oriente y lo que gana en la mercancía. Gastos y lo que deja la sucursal los ven el dueño y el contador.' : 'Lo que vendió cada sucursal, lo que le costó y lo que le deja.',
+      showViews: !mgr, showBiz: !mgr,
+      howText: mgr ? 'Cómo se cuenta: ventas menos devoluciones; el costo es el de los lotes que se vendieron; la mercancía que se traspasa o se abre no cuenta como merma.' : 'Cómo se cuenta: ventas menos devoluciones; el costo es el de los lotes que se vendieron; la mercancía que se traspasa no cuenta como gasto (su costo cuenta cuando se vende); cada gasto cuenta en el mes al que corresponde; lo que falta pagar se lista, pero se resta hasta que se paga.',
+      cmp: cmp, lines: lines, biz: biz,
+      hasPending: groups.length > 0
+    };
+  }
+}
+</script>
+</body>
+</html>

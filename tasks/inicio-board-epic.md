@@ -1,0 +1,52 @@
+# Inicio from its board
+
+**Status:** design was asked on 2026-12-24 for the logic, the states, the roles and the flow. Built so far: the figures of "Lo que deja" (`StoreMonthResult`).
+Board: `docs/design/boards/Inicio.dc.html`. Screen: `DashboardView`. Part of S32 in `canvas-plan.md`.
+
+## Already decided by Fredy
+- Every role gets Inicio, for the store in session. The manager gets the owner's board without Configurar; cashier and
+  accountant get a trimmed one (2026-11-25).
+- The manager sees sales, profit on goods, merma and the stock's value; never what the store leaves, its expenses,
+  what's unpaid or Ganancia del negocio, as the server already does (2026-12-24, replaces "the same board").
+- Horas pico and the number of sales stay on Inicio. Units sold, receivings and adjustments leave Inicio (2026-12-24).
+- The period is back on Inicio (Fredy, 2026-12-24, the board shows only the month): the Nómina board's strip (Día,
+  Semana, Mes, Año) and arrows, opening on this month. The reports open on the same period; the unpaid note is this
+  month's only; the stock's value doesn't change with it.
+
+## What the server gives (read 2026-12-24)
+- `GET /inventory/reports/dashboard`, by default this month so far. `operatingExpenses` and `netProfit` only for owner
+  and accountant; the cashier gets it without costs.
+- Net profit = gross − expenses − merma + Yastás, as the board. `ProfitLossLines` already adds the rows up.
+- "Faltan por pagar": `pendingExpenses` on `GET /inventory/reports/profit-loss` (owner and accountant).
+- Ganancia del negocio: `profit-loss` without a store.
+- `valuation`: owner, manager, accountant. `receiving-summary`: owner, manager.
+- `GET /store-setup/checklist`: owner only.
+
+## Open
+- [x] The cashier keeps only sales; the accountant sees everything but the Recepciones, Merma and Horas pico links, which the server refuses.
+- [ ] Resultados, Valuacion and Configurar have no board in our copy (asked design).
+- [x] The manager's merma: top-level `shrinkage` on the dashboard (ops, live).
+- [x] Money expired and expiring within 90 days: added up from `/inventory/aging/expiring?withinDays=90` (`StockValueSummary`).
+
+## Design's answers (2026-12-24)
+
+- Not on the board, ours to define: a loss, no sales yet, loading, failures, how old offline data is.
+- "o más" in the unpaid note: only when an expense has no amount yet. Nothing unpaid: no note.
+- An expired or expiring lot can also be in "Más de 90 días en estante"; nothing is subtracted from the total.
+- "Este mes": Recepciones, Merma, Horas pico. Configurar disappears at 4 of 4.
+- Resultados draws a manager's view (goods only). Fredy's decision stands: on Inicio the manager doesn't get expenses or net profit.
+- Boards now in the repo: Configurar, HorasPico, Recepciones, Resultados, ResultadosDetalle, Valuacion.
+
+## Steps
+
+- [x] 1. The screen: Resultados, Ganancia del negocio, Valor del inventario, Este mes, ¿Cómo funciona? (`InicioView`).
+  The unpaid note groups bills with the same name and names the three largest. Horas pico is a link, as on the board,
+  instead of the grid. Reports open on the current month, so their figures match Inicio's, with quick periods in "Periodo".
+- [ ] 2. Configurar: the owner's four-item setup card and its screen (`GET /store-setup/checklist`).
+- [ ] 3. The boards behind the links: Resultados, ResultadosDetalle, Valuacion, Recepciones, HorasPico.
+- [x] Cashier: the period's sales and number of sales, never costs or profit (Fredy, 2026-12-24).
+- [x] Ops: `shrinkage` on the dashboard, live on production (ebb5b76).
+- After the review of f1fa94d: every section of the profit report adds up to its total (general expenses, returns and
+  Yastás have rows, `ProfitLossStatement`), and any figure that fails to refresh sets the note (`RefreshState`).
+- [ ] Optional, needs ops: while Square is down, `/expenses/pending` also lists payroll weeks already paid and doesn't send
+  `hasPayments`, so the note can name one that's settled.
