@@ -48,7 +48,8 @@ public enum ResultsReading {
 
     // MARK: Comparar
 
-    public static func compare(_ stores: [Store], general: Decimal, month: Month?) -> [String] {
+    /// `netProfit`: the whole business's, which can have a store that isn't in the list (closed, or not the reader's).
+    public static func compare(_ stores: [Store], general: Decimal, netProfit: Decimal, month: Month?) -> [String] {
         let loaded = stores.compactMap { store in store.result.map { (name: store.name, result: $0) } }
         guard loaded.count == stores.count, !stores.isEmpty else { return [] }
         guard loaded.contains(where: { $0.result.sales > 0 }) else { return ["No hubo ventas en este periodo."] }
@@ -61,7 +62,7 @@ public enum ResultsReading {
         if let ojo = unpaidRead(stores, month: month, isCompare: true) {
             reads.insert(ojo, at: min(1, reads.count))
         }
-        reads.append(together(loaded, general: general))
+        reads.append(together(loaded, general: general, netProfit: netProfit))
         return reads
     }
 
@@ -107,9 +108,17 @@ public enum ResultsReading {
 
         let gaps = parts.map { (name: $0.0, a: share(a, $0.1), b: share(b, $0.2)) }
         let aKeepsLess = share(a, a.result.leaves) < share(b, b.result.leaves)
-        guard let biggest = gaps.max(by: { abs($0.a - $0.b) < abs($1.a - $1.b) }),
-              abs(biggest.a - biggest.b) >= 1.5, (biggest.a > biggest.b) == aKeepsLess
+        // Only a line that goes the same way as the gap can explain it.
+        guard let biggest = gaps.filter({ ($0.a > $0.b) == aKeepsLess }).max(by: { abs($0.a - $0.b) < abs($1.a - $1.b) }),
+              abs(biggest.a - biggest.b) >= 1.5
         else { return "Ningún gasto explica solo la diferencia: son varios pequeños." }
+        if biggest.name == "la merma", biggest.a < 0 || biggest.b < 0 {
+            func merma(_ store: Loaded, _ share: Decimal) -> String {
+                "\(store.name) \(share < 0 ? "recuperó" : "perdió") \(abs(StoreMonthResult.whole(share)))%"
+            }
+            return "La mayor diferencia está en la merma: \(merma(a, biggest.a)) de lo que vende y \(merma(b, biggest.b))."
+        }
+        // Yastás comes in negative, as it adds; its share reads the same.
         return "La mayor diferencia está en \(biggest.name): \(abs(StoreMonthResult.whole(biggest.a)))% de lo que vende \(a.name) "
             + "y \(abs(StoreMonthResult.whole(biggest.b)))% en \(b.name)."
     }
@@ -131,10 +140,11 @@ public enum ResultsReading {
         }
     }
 
-    private static func together(_ stores: [Loaded], general: Decimal) -> String {
+    private static func together(_ stores: [Loaded], general: Decimal, netProfit: Decimal) -> String {
         let winners = stores.filter { $0.result.leaves > 0 }.map(\.name)
         let sum = stores.reduce(Decimal(0)) { $0 + $1.result.leaves }
-        let after = general == 0 ? "." : ", y \(StoreMonthResult.money(sum - general)) después de gastos generales."
+        let isWholeBusiness = StoreMonthResult.money(sum - general) == StoreMonthResult.money(netProfit)
+        let after = general == 0 || !isWholeBusiness ? "." : ", y \(StoreMonthResult.money(sum - general)) después de gastos generales."
         if stores.count == 1 { return "\(stores[0].name) deja \(StoreMonthResult.money(sum))\(after)" }
         let start = winners.count == stores.count ? "Las \(count(stores.count)) dejan dinero: juntas "
             : winners.isEmpty ? "Ninguna deja dinero. Juntas: "

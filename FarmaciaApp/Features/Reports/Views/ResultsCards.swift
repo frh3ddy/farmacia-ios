@@ -278,7 +278,7 @@ struct BusinessCard: View {
 /// "Falta pagar": listed, never subtracted.
 struct UnpaidCard: View {
     let heading: String
-    let month: String
+    let month: ResultsReading.Month
     let groups: [(name: String?, bills: PendingBills)]
     let retry: () -> Void
 
@@ -291,7 +291,7 @@ struct UnpaidCard: View {
                     .font(.subheadline)
                     .fontWeight(.semibold)
                     .foregroundStyle(Color.ds.ink)
-                Text("Cuando se paguen, se restan de \(month).")
+                Text("Cuando se paguen, se restan de \(month.name).")
                     .font(.caption)
                     .foregroundStyle(Color.ds.muted)
             }
@@ -319,6 +319,7 @@ struct UnpaidCard: View {
         }
         .dsCardBackground()
         ResultsFootnote(text: "No se restan en lo que deja: cada uno cuenta en el mes que cubre cuando se paga."
+            + (month.isOver ? "" : " El monto es la parte que toca hasta hoy, no el recibo completo.")
             + (groups.contains { $0.bills.hasEstimate } ? " ~ es estimado." : ""))
     }
 

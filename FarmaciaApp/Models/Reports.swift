@@ -1,8 +1,6 @@
 import Foundation
 import FarmaciaKit
 
-// Backend returns: { period, locationId, summary: { totalCOGS, totalRevenue, grossProfit, grossMarginPercent, totalUnitsSold, totalSales }, byProduct, byCategory }
-
 // MARK: - Valuation Report
 // Backend returns: { asOfDate, locationId, summary: { totalUnits, totalValue, totalProducts, averageCostPerUnit }, byProduct, agingSummary }
 
@@ -34,8 +32,6 @@ struct ProductValuation: Decodable, Identifiable {
 }
 
 // BatchValuation (one FIFO lot) lives in FarmaciaKit.
-
-// Backend returns: { period, locationId, overallMargin, byProduct, trends }
 
 // MARK: - Profit & Loss Report
 // Backend returns: { period, locationId, revenue, costOfGoodsSold, grossProfit, operatingExpenses, netProfit, summary }
@@ -74,8 +70,6 @@ struct PLSummary: Decodable {
     let salesCount: Int
     let expenseCount: Int
 }
-
-// Backend returns: { period, locationId, summary: { totalAdjustments, totalLoss, totalGain, netImpact }, byType, byProduct }
 
 // MARK: - Receiving Summary Report
 // Backend returns: { period, locationId, summary: { totalReceivings, totalQuantity, totalCost, averageCostPerUnit }, bySupplier, byProduct }

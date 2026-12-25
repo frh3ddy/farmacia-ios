@@ -48,6 +48,9 @@ Not on the board, chosen here:
 - Unpaid bills are the profit report's own (`pendingExpenses`) for the same days as the figures, not the whole calendar month.
 - "La mayor diferencia está en…" instead of "es…", so it reads right with every expense.
 - The detail opens a product, or Gastos, only for the store you're in: those screens show the session's store.
+- After the review of e3cfc38: a gap in Ganancia names its cause only when the cost matches; the sum shows only under the list it
+  adds up; merma that turned up reads "recuperó"; only a line that goes the same way as the gap explains it; "después de gastos
+  generales" only when the list is the whole business; Falta pagar says its amounts are the part up to today.
 - The low margin is the default 20%, not the store's own limit from Ajustes (`ResultDetail.lowMargin`).
 - [ ] Merma's rows don't open Movimientos yet, and Ganancia has no link to Alertas' low margin list.
 - Two ranges with the same days (today and this week, on a Monday) keep the figures (`ResultsRange.hasSameDays`).

@@ -1,7 +1,7 @@
 import SwiftUI
 import FarmaciaKit
 
-/// Día / Semana / Mes / Año, and arrows to the one before: Inicio and Resultados.
+/// The Nómina board's control for Inicio and Resultados. Always there, so a period that fails to load can be changed.
 struct PeriodStrip: View {
     @Binding var period: DashboardPeriod
 

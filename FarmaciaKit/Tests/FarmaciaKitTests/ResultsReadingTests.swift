@@ -13,9 +13,10 @@ struct ResultsReadingTests {
     private static let empty = StoreResultTests.result(sales: 0, returns: 0, cost: 0, yastas: 0, merma: 0, expenses: [])
 
     private func compare(_ oriente: StoreResult = StoreResultTests.result(), _ lolita: StoreResult = Self.lolita,
-                         unpaid: [Unpaid?] = [nil, nil], month: ResultsReading.Month? = nil) -> [String] {
+                         unpaid: [Unpaid?] = [nil, nil], netProfit: Decimal? = nil, month: ResultsReading.Month? = nil) -> [String] {
         ResultsReading.compare([Store(name: "Oriente", result: oriente, unpaid: unpaid[0]),
-                                Store(name: "Lolita", result: lolita, unpaid: unpaid[1])], general: 3_799, month: month)
+                                Store(name: "Lolita", result: lolita, unpaid: unpaid[1])],
+                               general: 3_799, netProfit: netProfit ?? oriente.leaves + lolita.leaves - 3_799, month: month)
     }
 
     @Test("who sold less, what each keeps of $100, and what's left together, as on the board")
@@ -41,6 +42,26 @@ struct ResultsReadingTests {
         #expect(compare(near, far).contains("Ningún gasto explica solo la diferencia: son varios pequeños."))
     }
 
+    @Test("given merma on one side and recovery on the other, it says which is which")
+    func recoveredMerma() {
+        let lost = StoreResultTests.result(sales: 100_000, returns: 0, cost: 60_000, yastas: 0, merma: 2_000, expenses: [])
+        let found = StoreResultTests.result(sales: 90_000, returns: 0, cost: 54_000, yastas: 0, merma: -1_800, expenses: [])
+        #expect(compare(lost, found).contains("La mayor diferencia está en la merma: Oriente perdió 2% de lo que vende y Lolita recuperó 2%."))
+    }
+
+    @Test("given a bigger gap the other way, it names the line that does explain it")
+    func rightDirection() {
+        // Lolita keeps less: its cost is 6 points better, but payroll takes 8 more.
+        let oriente = StoreResultTests.result(sales: 100_000, returns: 0, cost: 60_000, yastas: 0, merma: 0, expenses: [("PAYROLL", 10_000), ("RENT", 5_000)])
+        let lolita = StoreResultTests.result(sales: 90_000, returns: 0, cost: 48_600, yastas: 0, merma: 0, expenses: [("PAYROLL", 13_950), ("RENT", 6_300)])
+        #expect(compare(oriente, lolita).contains("La mayor diferencia está en la nómina: 10% de lo que vende Oriente y 16% en Lolita."))
+    }
+
+    @Test("given a store that isn't in the list, no sentence about the whole business")
+    func hiddenStore() {
+        #expect(compare(netProfit: 80_000).last == "Las dos dejan dinero: juntas $78,065.")
+    }
+
     @Test("given a store that loses, it says what it loses and that only one leaves money")
     func oneLoses() {
         let loses = StoreResultTests.result(sales: 125_300, returns: 500, cost: 79_870, yastas: 900, merma: 640, expenses: [("RENT", 57_800)])
@@ -58,7 +79,7 @@ struct ResultsReadingTests {
     @Test("given three stores, which ones leave money, and no pairwise sentences")
     func threeStores() {
         let three = ["Oriente", "Lolita", "Centro"].map { Store(name: $0, result: StoreResultTests.result()) }
-        #expect(ResultsReading.compare(three, general: 0, month: nil) == ["Las tres dejan dinero: juntas $139,875."])
+        #expect(ResultsReading.compare(three, general: 0, netProfit: 139_875, month: nil) == ["Las tres dejan dinero: juntas $139,875."])
     }
 
     @Test("given unpaid bills bigger than what's left, it says the store would lose money")
@@ -77,7 +98,7 @@ struct ResultsReadingTests {
     @Test("given a store that didn't load, no sentence compares or adds up")
     func missing() {
         let reads = ResultsReading.compare([Store(name: "Oriente", result: StoreResultTests.result()), Store(name: "Lolita", result: nil)],
-                                           general: 3_799, month: nil)
+                                           general: 3_799, netProfit: 0, month: nil)
         #expect(reads.isEmpty)
     }
 

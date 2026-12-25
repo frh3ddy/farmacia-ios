@@ -117,6 +117,8 @@ public struct ResultDetail: Equatable, Sendable {
         public var recovered: [Row] = []
         /// The margin of each day with sales.
         public var days: [Day] = []
+        /// The detail's `sum` is about this list; not about days or other months.
+        public var showsSum = true
     }
 
     public let total: String
@@ -192,11 +194,13 @@ public struct ResultDetail: Equatable, Sendable {
             let lowest = margins.sorted { $0.margin < $1.margin }.prefix(3)
             tabs.append(Tab(name: "Por día", caption: "Días con menor margen", rows: lowest.map {
                 Row(name: dayName($0.date), amount: oneDecimal(Decimal($0.margin)) + "%")
-            }, days: margins))
+            }, days: margins, showsSum: false))
         }
 
         let apart = result.gross - earned
-        let note = money(result.gross) == money(earned) ? "Ventas de productos \(money(sold)) − costo \(money(sold - earned))."
+        // Another cost: something was sold after Resultados loaded, so the gap has no cause to name.
+        let note = money(sold - earned) != money(result.cost) ? "Lo que se vendió menos lo que costó."
+            : money(result.gross) == money(earned) ? "Ventas de productos \(money(sold)) − costo \(money(sold - earned))."
             : "\(money(abs(apart))) \(apart > 0 ? "más" : "menos") que la suma de los productos, por \(apart > 0 ? "cobros sin producto" : "descuentos a toda la venta")."
         return ResultDetail(total: [money(result.gross), result.perHundred(result.gross).map { "\($0)%" }].compactMap { $0 }.joined(separator: " · "),
                             totalNote: note, tabs: tabs,
@@ -256,7 +260,7 @@ public struct ResultDetail: Equatable, Sendable {
             tabs.append(Tab(name: "Por mes", caption: "Últimos meses", rows: byMonth.sorted { $0.month > $1.month }.map {
                 Row(name: monthName($0.month), amount: money(-value($0.total)), detail: plural($0.count, "gasto", "gastos"),
                     bar: share(value($0.total), of: largest))
-            }))
+            }, showsSum: false))
         }
         return ResultDetail(total: money(-result.expensesTotal),
                             totalNote: "Por el periodo que cubre cada uno. Los generales no están aquí: restan al total del negocio.",

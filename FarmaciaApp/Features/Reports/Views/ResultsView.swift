@@ -188,8 +188,9 @@ struct ResultsView: View {
     @ViewBuilder private var compareView: some View {
         let general = StoreMonthResult.amount(viewModel.business?.operatingExpenses.general?.total)
         // Without the general expenses the sentence about the business would be wrong.
-        if viewModel.business != nil {
-            ResultsReadingCard(reads: ResultsReading.compare(stores.map { reading($0, viewModel.stores[$0.id]) }, general: general, month: range.month()))
+        if let business = viewModel.business {
+            ResultsReadingCard(reads: ResultsReading.compare(stores.map { reading($0, viewModel.stores[$0.id]) }, general: general,
+                                                              netProfit: StoreMonthResult.amount(business.netProfit.amount), month: range.month()))
         }
         ResultsComparisonCard(names: stores.map { PayrollEntry.shortStore($0.name) },
                               rows: StoreResult.compare(stores.map { viewModel.stores[$0.id].map(StoreResult.init) },
@@ -215,7 +216,7 @@ struct ResultsView: View {
     @ViewBuilder private func unpaidView(_ groups: [(name: String?, bills: PendingBills?)]) -> some View {
         let groups = groups.compactMap { group in group.bills.flatMap { $0.items.isEmpty ? nil : (name: group.name, bills: $0) } }
         if let month = range.month(), let heading = PendingBills.heading(groups.map(\.bills), month: month) {
-            UnpaidCard(heading: heading, month: month.name, groups: groups) { Task { await load() } }
+            UnpaidCard(heading: heading, month: month, groups: groups) { Task { await load() } }
         }
     }
 }

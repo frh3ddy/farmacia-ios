@@ -123,6 +123,26 @@ struct ResultDetailTests {
         #expect(ResultDetail.salesAndCost(goods, result: Self.result(sales: 14_260, cost: 9_000)).sum == nil)
     }
 
+    @Test("given a sale made after Resultados loaded, the gap has no made-up cause")
+    func laterSale() throws {
+        let goods: SoldGoods = try decode(#"{"byProduct":[{"productId":"a","productName":"A","unitsSold":1,"totalRevenue":"1100","totalCost":"660"}]}"#)
+        let detail = ResultDetail.gross(goods, days: nil, result: Self.result(sales: 1_000, cost: 600), lowestFirst: false)
+        #expect(detail.totalNote == "Lo que se vendió menos lo que costó.")
+        // With the same cost, it's a discount on a whole sale.
+        let discount = ResultDetail.gross(goods, days: nil, result: Self.result(sales: 1_050, cost: 660), lowestFirst: false)
+        #expect(discount.totalNote == "$50 menos que la suma de los productos, por descuentos a toda la venta.")
+    }
+
+    @Test("the sum goes under the list it adds up, not under months or days")
+    func sumPerTab() throws {
+        let types: ExpenseShares = try decode(#"{"byType":[{"type":"RENT","total":"5000","count":1}],"byMonth":[{"month":"2026-11","total":"9000","count":1}]}"#)
+        let expenses = ResultDetail.expenses(types, months: types, result: Self.result(sales: 0, cost: 0, expenses: [.init(type: "RENT", amount: 5_000)]))
+        #expect(expenses.tabs.map(\.showsSum) == [true, false])
+        let days: MarginDays = try decode(#"{"trends":[{"date":"2026-12-01","revenue":"100","cost":"65"},{"date":"2026-12-02","revenue":"100","cost":"60"}]}"#)
+        let gross = try ResultDetail.gross(sold(), days: days, result: Self.result(sales: 14_260, cost: 10_530), lowestFirst: false)
+        #expect(gross.tabs.map(\.showsSum) == [true, false])
+    }
+
     @Test("given nothing in the period, no rows")
     func empty() throws {
         let none: SoldGoods = try decode(#"{"byProduct":[]}"#)

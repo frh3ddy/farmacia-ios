@@ -89,7 +89,6 @@ struct InicioView: View {
 
     // MARK: Resultados
 
-    /// The Nómina board's control. Always there, so a period that fails to load can be changed.
     private func results(_ result: StoreMonthResult) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if let leaves = result.leaves {

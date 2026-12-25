@@ -113,7 +113,7 @@ struct ResultDetailView: View {
             list(shown.caption, rows: shown.rows, more: shown.more)
         }
         if !shown.recovered.isEmpty { list("Recuperado · resta a la merma", rows: shown.recovered, more: nil) }
-        if let sum = detail.sum { ResultsFootnote(text: sum) }
+        if shown.showsSum, let sum = detail.sum { ResultsFootnote(text: sum) }
         if kind == .merma {
             ResultsFootnote(text: "No son merma: traspasos y cajas abiertas (la mercancía sigue en el negocio), el Conteo general y las devoluciones de clientes (esas restan en Ventas).")
         }
