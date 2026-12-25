@@ -27,16 +27,17 @@ Not on the board, chosen here:
 - A store that loses money: red instead of green, "De cada $100 que vende, pierde $X."
 - One store fails to load: its column says so, with Reintentar, and no sentence or total uses it.
 
-## Questions for Fredy
+## Fredy's answers (2026-12-24)
 
-- [ ] Falta pagar only on Mes? A payroll week or a CFE bill has no sensible "today".
-- [ ] Which view opens first: from a store's "Ver resultados", that store; from Ganancia del negocio, Comparar? (Board: always Comparar.)
-- [ ] Take Costo, Margen, Impacto de ajustes and Resumen de gastos off the Reportes menu? They have free date ranges; the strip doesn't.
+- Falta pagar only on Mes.
+- "Ver resultados" opens the store you're in; "Ganancia del negocio" opens Comparar.
+- Costo, Margen, Impacto de ajustes and Resumen de gastos leave the Reportes menu, and Resultados gets "Otras fechas" for any
+  range of dates.
 
 ## Steps (tests first)
 
-- [ ] 1. `StoreResult`: lines, percentages and what the store leaves; no sales, losses, returns.
-- [ ] 2. `ResultsReading`: En pocas palabras for Comparar, one store and the manager.
+- [x] 1. `StoreResult`: lines, percentages and what the store leaves; no sales, losses, returns.
+- [x] 2. `ResultsReading`: En pocas palabras for Comparar, one store and the manager.
 - [ ] 3. The Resultados screen: strip, views by role, Todo el negocio, Falta pagar, states.
 - [ ] 4. `ResultDetail`: rows, tabs, sorting, "y N más" and the sum that matches the line.
 - [ ] 5. The detail screen.

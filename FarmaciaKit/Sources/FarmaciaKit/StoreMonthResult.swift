@@ -84,7 +84,7 @@ public struct StoreMonthResult: Equatable, Sendable {
         text.flatMap { Decimal(string: $0, locale: Locale(identifier: "en_US_POSIX")) }
     }
 
-    private static func whole(_ value: Decimal) -> Int {
+    static func whole(_ value: Decimal) -> Int {
         var value = value, rounded = Decimal()
         NSDecimalRound(&rounded, &value, 0, .plain)
         return NSDecimalNumber(decimal: rounded).intValue
