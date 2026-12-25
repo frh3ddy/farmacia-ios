@@ -121,6 +121,8 @@ struct ProfitLossReport: Decodable {
     let operatingExpenses: PLOperatingExpenses
     let netProfit: PLNetProfit
     let summary: PLSummary?
+    /// The range's unpaid bills; not in `netProfit`.
+    let pendingExpenses: PendingBills?
 }
 
 struct PLGrossProfit: Decodable {

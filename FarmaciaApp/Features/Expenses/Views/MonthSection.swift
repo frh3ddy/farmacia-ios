@@ -109,7 +109,7 @@ private struct GeneralNote: View {
             Text(text).font(.footnote).foregroundStyle(Color.ds.ink2)
             if showsLink {
                 // "Ver" opens today's Resultados until S27 (D5).
-                NavigationLink("Ver", destination: ProfitLossReportView())
+                NavigationLink("Ver", destination: ResultsView())
                     .font(.footnote.weight(.semibold))
                     .frame(minHeight: DS.minTapSize, alignment: .leading)
             }

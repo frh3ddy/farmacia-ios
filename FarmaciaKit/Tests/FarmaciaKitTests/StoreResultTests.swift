@@ -72,6 +72,18 @@ struct StoreResultTests {
         #expect(lines.last?.note == "Antes de renta, nómina y demás gastos.")
     }
 
+    @Test("a manager's result comes from the dashboard: goods sold, their cost and merma")
+    func fromTheDashboard() throws {
+        let sales = #"{"totalRevenue":"184560","totalCOGS":"120380","grossProfit":"64180","totalUnitsSold":900,"totalSales":400}"#
+        let goods = try #require(StoreResult(goods: JSONDecoder().decode(SalesSummary.self, from: Data(sales.utf8)), merma: "1320"))
+        #expect(goods.leaves == 62_860)
+        #expect(goods.expenses == nil)
+        // No cost or merma from the server: no result, rather than a wrong one.
+        let hidden = #"{"totalRevenue":"184560","totalUnitsSold":900,"totalSales":400}"#
+        #expect(try StoreResult(goods: JSONDecoder().decode(SalesSummary.self, from: Data(hidden.utf8)), merma: "1320") == nil)
+        #expect(try StoreResult(goods: JSONDecoder().decode(SalesSummary.self, from: Data(sales.utf8)), merma: nil) == nil)
+    }
+
     @Test("each line opens its detail; Yastás and what it leaves open nothing")
     func details() {
         let result = Self.result()

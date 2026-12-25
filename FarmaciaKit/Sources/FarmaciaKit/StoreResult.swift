@@ -82,6 +82,13 @@ public struct StoreResult: Equatable, Sendable {
                   expenses: expenses.byType.map { Expense(type: $0.type, amount: value($0.amount)) })
     }
 
+    /// A manager's: the dashboard's sales are of products, already less returns. Nil without the cost or the merma.
+    public init?(goods sales: SalesSummary, merma: String?) {
+        guard let sold = StoreMonthResult.decimal(sales.totalRevenue), let cost = StoreMonthResult.decimal(sales.totalCOGS),
+              let merma = StoreMonthResult.decimal(merma) else { return nil }
+        self.init(sales: sold, returns: 0, cost: cost, yastas: 0, merma: merma, expenses: nil)
+    }
+
     /// Net of returns: every % is over this.
     public var sales: Decimal { grossSales - returns }
     public var gross: Decimal { sales - cost }

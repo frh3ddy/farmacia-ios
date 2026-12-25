@@ -93,6 +93,7 @@
 		995316A229248BBFBACF016C /* RowStepper.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4F7478B68157A9491B5DCE8 /* RowStepper.swift */; };
 		DD000001000000F0 /* FieldError.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD000002000000F0 /* FieldError.swift */; };
 		DD0000010000000A /* StatusLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD0000020000000A /* StatusLabel.swift */; };
+		7E70BFAFDC6DCF23F01117E6 /* PeriodStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9F2BEECB60875F7F4C6D24F /* PeriodStrip.swift */; };
 		DD000001000000F7 /* StoreStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD000002000000F7 /* StoreStrip.swift */; };
 		DD0000010000000B /* ToneBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD0000020000000B /* ToneBadge.swift */; };
 		0FA6F16D2D39286C3F5AAF19 /* PullToRefresh.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FA595AB6AD2BECD62102DB4 /* PullToRefresh.swift */; };
@@ -125,6 +126,9 @@
 		D30A1F1134F411B04554370F /* InicioViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAFFDD7C7D1FE1C32BD2EAFB /* InicioViewModel.swift */; };
 		F000000100000013 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000013 /* SettingsView.swift */; };
 		F000000100000015 /* ReportsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000015 /* ReportsView.swift */; };
+		4D0966C8351652CE5A0A9C2D /* ResultsCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73D60F3F14C5FA3928B9D9F5 /* ResultsCards.swift */; };
+		2317FC3FABA4E74B16F6B9C2 /* ResultsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 572CEF47F2D4BC2C3271CBA4 /* ResultsViewModel.swift */; };
+		968FA46B04D8F7506ABAC395 /* ResultsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 075707CD2C1CD17997CAA1C0 /* ResultsView.swift */; };
 		F0000001000009A1 /* BusyHoursViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000001000009A1 /* BusyHoursViews.swift */; };
 		F000000100000016 /* EmployeesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000016 /* EmployeesView.swift */; };
 		F000000100000017 /* Employee.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000017 /* Employee.swift */; };
@@ -278,6 +282,7 @@
 		A4F7478B68157A9491B5DCE8 /* RowStepper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RowStepper.swift; sourceTree = "<group>"; };
 		DD000002000000F0 /* FieldError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldError.swift; sourceTree = "<group>"; };
 		DD0000020000000A /* StatusLabel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusLabel.swift; sourceTree = "<group>"; };
+		F9F2BEECB60875F7F4C6D24F /* PeriodStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeriodStrip.swift; sourceTree = "<group>"; };
 		DD000002000000F7 /* StoreStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreStrip.swift; sourceTree = "<group>"; };
 		DD0000020000000B /* ToneBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToneBadge.swift; sourceTree = "<group>"; };
 		4FA595AB6AD2BECD62102DB4 /* PullToRefresh.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PullToRefresh.swift; sourceTree = "<group>"; };
@@ -311,6 +316,9 @@
 		BAFFDD7C7D1FE1C32BD2EAFB /* InicioViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InicioViewModel.swift; sourceTree = "<group>"; };
 		F100000100000013 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		F100000100000015 /* ReportsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReportsView.swift; sourceTree = "<group>"; };
+		73D60F3F14C5FA3928B9D9F5 /* ResultsCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultsCards.swift; sourceTree = "<group>"; };
+		572CEF47F2D4BC2C3271CBA4 /* ResultsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultsViewModel.swift; sourceTree = "<group>"; };
+		075707CD2C1CD17997CAA1C0 /* ResultsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultsView.swift; sourceTree = "<group>"; };
 		F1000001000009A1 /* BusyHoursViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BusyHoursViews.swift; sourceTree = "<group>"; };
 		F100000100000016 /* EmployeesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmployeesView.swift; sourceTree = "<group>"; };
 		F100000100000017 /* Employee.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Employee.swift; sourceTree = "<group>"; };
@@ -557,6 +565,7 @@
 				A4F7478B68157A9491B5DCE8 /* RowStepper.swift */,
 				DD000002000000F0 /* FieldError.swift */,
 				DD0000020000000A /* StatusLabel.swift */,
+				F9F2BEECB60875F7F4C6D24F /* PeriodStrip.swift */,
 				DD000002000000F7 /* StoreStrip.swift */,
 				DD0000020000000B /* ToneBadge.swift */,
 				4FA595AB6AD2BECD62102DB4 /* PullToRefresh.swift */,
@@ -743,6 +752,9 @@
 			isa = PBXGroup;
 			children = (
 				F100000100000015 /* ReportsView.swift */,
+				73D60F3F14C5FA3928B9D9F5 /* ResultsCards.swift */,
+				572CEF47F2D4BC2C3271CBA4 /* ResultsViewModel.swift */,
+				075707CD2C1CD17997CAA1C0 /* ResultsView.swift */,
 				F1000001000009A1 /* BusyHoursViews.swift */,
 				F100000100000031 /* ReportsViewModel.swift */,
 				F100000100000032 /* ReportsShared.swift */,
@@ -971,6 +983,9 @@
 				F000000100000044 /* SupplierPickerView.swift in Sources */,
 				F000000100000046 /* AdjustmentFormView.swift in Sources */,
 				F000000100000015 /* ReportsView.swift in Sources */,
+				4D0966C8351652CE5A0A9C2D /* ResultsCards.swift in Sources */,
+				2317FC3FABA4E74B16F6B9C2 /* ResultsViewModel.swift in Sources */,
+				968FA46B04D8F7506ABAC395 /* ResultsView.swift in Sources */,
 				F0000001000009A1 /* BusyHoursViews.swift in Sources */,
 				F000000100000031 /* ReportsViewModel.swift in Sources */,
 				F000000100000032 /* ReportsShared.swift in Sources */,
@@ -1027,6 +1042,7 @@
 				995316A229248BBFBACF016C /* RowStepper.swift in Sources */,
 				DD000001000000F0 /* FieldError.swift in Sources */,
 				DD0000010000000A /* StatusLabel.swift in Sources */,
+				7E70BFAFDC6DCF23F01117E6 /* PeriodStrip.swift in Sources */,
 				DD000001000000F7 /* StoreStrip.swift in Sources */,
 				DD0000010000000B /* ToneBadge.swift in Sources */,
 				0FA6F16D2D39286C3F5AAF19 /* PullToRefresh.swift in Sources */,

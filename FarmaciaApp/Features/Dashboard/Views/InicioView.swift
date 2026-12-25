@@ -21,7 +21,7 @@ struct InicioView: View {
             AlertListScreen(title: "Inicio", intro: label.intro, reload: load) {
                 if report != nil || viewModel.inventory != nil { staleNote }
                 if let setup = viewModel.setup, setup.isPending { setupCard(setup) }
-                periodBar
+                PeriodStrip(period: $period)
                 if let report {
                     results(StoreMonthResult(report))
                     if let profit = viewModel.businessProfit { business(profit) }
@@ -90,45 +90,6 @@ struct InicioView: View {
     // MARK: Resultados
 
     /// The Nómina board's control. Always there, so a period that fails to load can be changed.
-    private var periodBar: some View {
-        VStack(spacing: DS.Space.s1) {
-            Picker("Periodo", selection: Binding(get: { period.grain }, set: { period = $0.current })) {
-                ForEach(DashboardPeriod.Grain.allCases, id: \.self) { Text($0.name) }
-            }
-            .pickerStyle(.segmented)
-            HStack {
-                arrow("chevron.left", "Periodo anterior", to: period.previous)
-                VStack(spacing: 1) {
-                    Text(period.displayName)
-                        .font(.subheadline)
-                        .fontWeight(.semibold)
-                        .foregroundStyle(Color.ds.ink)
-                    Text(PeriodLabel(period).text)
-                        .font(.caption)
-                        .foregroundStyle(Color.ds.muted)
-                }
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-                .accessibilityElement(children: .combine)
-                arrow("chevron.right", "Periodo siguiente", to: period.next)
-            }
-        }
-        .padding(.top, DS.Space.s5)
-        .padding(.bottom, DS.Space.s2)
-    }
-
-    private func arrow(_ symbol: String, _ label: String, to target: DashboardPeriod?) -> some View {
-        Button { if let target { period = target } } label: {
-            Image(systemName: symbol)
-                .fontWeight(.semibold)
-                .frame(width: DS.minTapSize, height: DS.minTapSize)
-                .contentShape(.rect)
-        }
-        .foregroundStyle(target == nil ? Color.ds.faint : Color.ds.ink)
-        .disabled(target == nil)
-        .accessibilityLabel(label)
-    }
-
     private func results(_ result: StoreMonthResult) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if let leaves = result.leaves {
@@ -164,7 +125,7 @@ struct InicioView: View {
                         .padding([.horizontal, .bottom], DS.Space.s5)
                 }
                 CardRule()
-                NavigationLink { ProfitLossReportView(period: period) } label: { LinkRow(title: "Ver resultados") }
+                NavigationLink { ResultsView(period: period) } label: { LinkRow(title: "Ver resultados") }
                     .buttonStyle(.plain)
             }
         }
@@ -172,7 +133,7 @@ struct InicioView: View {
     }
 
     private func business(_ profit: String) -> some View {
-        NavigationLink { ProfitLossReportView(isWholeBusiness: true, period: period) } label: {
+        NavigationLink { ResultsView(isComparing: true, period: period) } label: {
             LinkRow(title: "Ganancia del negocio", detail: "Todas las sucursales, después de gastos generales", figure: StoreMonthResult.pesos(profit))
         }
         .buttonStyle(.plain)
