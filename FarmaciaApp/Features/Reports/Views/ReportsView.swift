@@ -8,37 +8,15 @@ struct ReportsView: View {
     var body: some View {
         List {
             // Sales & Profit Reports
-            Section("Ventas y Ganancias") {
+            Section("Ventas y ganancias") {
                 NavigationLink {
-                    COGSReportView()
+                    ResultsView()
                 } label: {
                     reportRow(
-                        title: "Costo de Mercancía Vendida",
-                        subtitle: "Seguimiento de costos y ventas",
-                        icon: "dollarsign.square",
+                        title: "Resultados",
+                        subtitle: "Ventas, costo, ganancia en mercancía y merma",
+                        icon: "chart.bar.xaxis",
                         color: .green
-                    )
-                }
-
-                NavigationLink {
-                    ProfitMarginReportView()
-                } label: {
-                    reportRow(
-                        title: "Margen de Ganancia",
-                        subtitle: "Análisis de ingresos vs. costos",
-                        icon: "chart.line.uptrend.xyaxis",
-                        color: .blue
-                    )
-                }
-
-                NavigationLink {
-                    ProfitLossReportView()
-                } label: {
-                    reportRow(
-                        title: "Pérdidas y Ganancias",
-                        subtitle: "Estado completo de P&G",
-                        icon: "chart.bar.doc.horizontal",
-                        color: .purple
                     )
                 }
 
@@ -78,33 +56,6 @@ struct ReportsView: View {
                         icon: "arrow.down.circle",
                         color: .teal
                     )
-                }
-
-                NavigationLink {
-                    AdjustmentImpactReportView()
-                } label: {
-                    reportRow(
-                        title: "Impacto de Ajustes",
-                        subtitle: "Merma y valor repuesto",
-                        icon: "exclamationmark.triangle",
-                        color: .red
-                    )
-                }
-            }
-
-            // Expenses
-            if authManager.canManageExpenses {
-                Section("Gastos") {
-                    NavigationLink {
-                        ExpenseSummaryReportView()
-                    } label: {
-                        reportRow(
-                            title: "Resumen de Gastos",
-                            subtitle: "Desglose de gastos operativos",
-                            icon: "creditcard",
-                            color: .indigo
-                        )
-                    }
                 }
             }
         }

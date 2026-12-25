@@ -80,11 +80,16 @@ public struct StoreMonthResult: Equatable, Sendable {
         decimal(text).map { money($0) } ?? "—"
     }
 
+    public static func pesos(_ amount: Decimal) -> String { money(amount) }
+
+    /// A server amount; 0 when it didn't come.
+    public static func amount(_ text: String?) -> Decimal { decimal(text) ?? 0 }
+
     static func decimal(_ text: String?) -> Decimal? {
         text.flatMap { Decimal(string: $0, locale: Locale(identifier: "en_US_POSIX")) }
     }
 
-    private static func whole(_ value: Decimal) -> Int {
+    static func whole(_ value: Decimal) -> Int {
         var value = value, rounded = Decimal()
         NSDecimalRound(&rounded, &value, 0, .plain)
         return NSDecimalNumber(decimal: rounded).intValue
