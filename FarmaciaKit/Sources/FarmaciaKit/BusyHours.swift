@@ -31,8 +31,14 @@ public struct BusyHours: Equatable, Sendable {
         public let label: String
     }
 
-    private static let labels = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"]
-    public let days = [1, 2, 3, 4, 5, 6, 0].map { Day(dayOfWeek: $0, label: labels[$0]) }
+    /// One of the busiest hours: "Sábado, 11 a 12 h".
+    public struct Slot: Equatable, Sendable {
+        public let when: String
+        public let orders: Int
+    }
+
+    private static let names = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"]
+    public let days = [1, 2, 3, 4, 5, 6, 0].map { Day(dayOfWeek: $0, label: String(names[$0].prefix(3))) }
     public let hours: [Int]
     private let cells: [Cell]
     private let busiest: Int
@@ -46,35 +52,46 @@ public struct BusyHours: Equatable, Sendable {
 
     public var isEmpty: Bool { cells.isEmpty }
 
-    /// Orders in a slot as a share of the busiest slot, 0…1.
-    public func share(day: Int, hour: Int) -> Double {
-        busiest > 0 ? Double(orders(day: day, hour: hour)) / Double(busiest) : 0
-    }
-
     public func orders(day: Int, hour: Int) -> Int {
         cells.first { $0.dayOfWeek == day && $0.hour == hour }?.orders ?? 0
     }
 
-    /// The three busiest slots, "lun 9 h", "sáb 19 h", "mar 9 h". Equal counts: Monday-first
-    /// (Sunday last), then the earlier hour, so the order never reshuffles.
-    public var topSlots: [String] {
+    public static let toneCount = 5
+
+    /// How dark a slot is painted, 0 (no or few orders) to 4 (the busiest).
+    public func tone(day: Int, hour: Int) -> Int {
+        orders(day: day, hour: hour) * Self.toneCount / (busiest + 1)
+    }
+
+    /// The three busiest slots. Equal counts: Monday-first (Sunday last), then the earlier hour, so
+    /// the order never reshuffles.
+    public var topSlots: [Slot] {
         let mondayFirst = { (day: Int) in (day + 6) % 7 }
         return cells.sorted {
             ($1.orders, mondayFirst($0.dayOfWeek), $0.hour) < ($0.orders, mondayFirst($1.dayOfWeek), $1.hour)
-        }.prefix(3).map { "\(Self.labels[$0.dayOfWeek]) \($0.hour) h" }
+        }.prefix(3).map {
+            let name = Self.names[$0.dayOfWeek]
+            return Slot(when: "\(name.prefix(1).uppercased())\(name.dropFirst()), \(Self.span($0.hour))", orders: $0.orders)
+        }
     }
 
-    /// "lun 9 h · sáb 19 h · mar 9 h", so the grid isn't color alone.
-    public var topText: String {
-        isEmpty ? "Sin datos de ventas" : topSlots.joined(separator: " · ")
+    /// An hour's row for VoiceOver, so the grid isn't color alone: "9 a 10 h: lunes 67, martes 56".
+    public func spoken(hour: Int) -> String {
+        let counts = days.compactMap { day in
+            let orders = orders(day: day.dayOfWeek, hour: hour)
+            return orders > 0 ? "\(Self.names[day.dayOfWeek]) \(orders)" : nil
+        }
+        return "\(Self.span(hour)): \(counts.isEmpty ? "sin pedidos" : counts.joined(separator: ", "))"
     }
 
-    /// "Pedidos por hora · hora de Ciudad de México": the grid's hours are the API's time zone,
-    /// named by its city (the id's last part, Spanish where it differs).
+    private static func span(_ hour: Int) -> String { "\(hour) a \(hour + 1) h" }
+
+    /// "Hora de Ciudad de México": the grid's hours are the API's time zone, named by its city (the
+    /// id's last part, Spanish where it differs).
     public static func caption(timezone: String) -> String {
         let city = timezone.split(separator: "/").last.map { $0.replacingOccurrences(of: "_", with: " ") } ?? timezone
         let spanish = ["Mexico City": "Ciudad de México"]
-        return "Pedidos por hora · hora de \(spanish[city] ?? city)"
+        return "Hora de \(spanish[city] ?? city)"
     }
 }
 

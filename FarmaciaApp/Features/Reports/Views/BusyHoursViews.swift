@@ -1,91 +1,6 @@
 import SwiftUI
 import FarmaciaKit
 
-// MARK: - Busy Hours (tasks/sales-intel-epic.md)
-//
-// Orders per weekday × hour at the current store, from Square sales history.
-// Owner/manager only (the API refuses the rest). Shown on Inicio (last 90 days)
-// and in Reportes (with a period picker).
-
-/// The heat grid: one row per day (Monday first), one column per hour with orders.
-/// Opacity by share of the busiest slot, plus the top-3 text so it isn't color alone.
-struct BusyHoursGrid: View {
-    let busy: BusyHours
-    let timezone: String
-
-    var body: some View {
-        if busy.isEmpty {
-            EmptyRow(text: busy.topText, systemImage: "clock")
-        } else {
-            // Largest text sizes or a small phone: the grid can't fit, so the top slots as a list.
-            ViewThatFits(in: .horizontal) {
-                grid
-                topSlotsList
-            }
-        }
-    }
-
-    private var topSlotsList: some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.s) {
-            Label("Horas con más pedidos", systemImage: "flame")
-                .font(.subheadline)
-                .fontWeight(.medium)
-            ForEach(busy.topSlots, id: \.self) { slot in
-                Text(slot)
-                    .font(.subheadline)
-            }
-            Text(caption)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    private var grid: some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.s) {
-            Label(busy.topText, systemImage: "flame")
-                .font(.subheadline)
-                .fontWeight(.medium)
-
-            Grid(horizontalSpacing: 2, verticalSpacing: 2) {
-                GridRow {
-                    Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
-                    ForEach(busy.hours, id: \.self) { hour in
-                        Text(hour % 3 == 0 ? "\(hour)" : "")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                            .fixedSize()
-                    }
-                }
-                ForEach(busy.days, id: \.dayOfWeek) { day in
-                    GridRow {
-                        Text(day.label)
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                            .fixedSize()
-                            .gridColumnAlignment(.leading)
-                        ForEach(busy.hours, id: \.self) { hour in
-                            let share = busy.share(day: day.dayOfWeek, hour: hour)
-                            RoundedRectangle(cornerRadius: 3)
-                                .fill(share > 0 ? Color.accentColor.opacity(0.12 + 0.88 * share) : Color(.systemGray6))
-                                // An ideal width, so ViewThatFits can tell when the grid doesn't fit.
-                                .frame(minWidth: 6, idealWidth: 10)
-                                .frame(height: 18)
-                        }
-                    }
-                }
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Horas pico: \(busy.topText)")
-
-            Text(caption)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    private var caption: String { BusyHours.caption(timezone: timezone) }
-}
-
 /// Loads busy hours for the current store; what to show is `BusyHoursLoad` (FarmaciaKit).
 @MainActor @Observable
 final class BusyHoursLoader {
@@ -106,42 +21,125 @@ final class BusyHoursLoader {
     }
 }
 
-/// Reportes: the same grid over a chosen period.
+/// Board Horas pico: orders per weekday and hour at the session's store, from Square's sales history.
+/// Owner and manager only (the API refuses the rest).
 struct BusyHoursReportView: View {
-    @EnvironmentObject var authManager: AuthManager
+    @EnvironmentObject private var authManager: AuthManager
     @State private var loader = BusyHoursLoader()
     @State private var days = 90
 
+    private var intro: String {
+        "Cuántos pedidos se cobran en \(authManager.currentLocation?.name ?? "la sucursal") cada día y hora. Sirve para armar turnos y saber cuándo recibir mercancía."
+    }
+
     var body: some View {
-        List {
-            Section {
-                Picker("Período", selection: $days) {
-                    Text("30 días").tag(30)
-                    Text("90 días").tag(90)
-                    Text("1 año").tag(365)
-                    Text("2 años").tag(730)
-                }
-                .pickerStyle(.segmented)
+        AlertListScreen(title: "Horas pico", intro: intro, reload: load) {
+            Picker("Periodo", selection: $days) {
+                Text("30 días").tag(30)
+                Text("90 días").tag(90)
+                Text("1 año").tag(365)
+                Text("2 años").tag(730)
             }
-            Section(authManager.currentLocation?.name ?? "") {
-                switch loader.state {
-                case .loaded(let response):
-                    BusyHoursGrid(busy: BusyHours(cells: response.cells), timezone: response.timezone)
-                case .loading:
-                    ProgressView().frame(maxWidth: .infinity)
-                case .failed:
-                    EmptyRow(text: "No se pudieron cargar las horas pico", systemImage: "wifi.exclamationmark")
-                case .noStore:
-                    EmptyRow(text: "Elige una sucursal para ver sus horas pico", systemImage: "building.2")
-                }
+            .pickerStyle(.segmented)
+            .padding(.top, DS.Space.s5)
+            switch loader.state {
+            case .loaded(let response): figures(BusyHours(cells: response.cells), timezone: response.timezone)
+            case .loading:
+                ProgressView()
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, DS.Space.s7)
+            case .failed: AlertFailure()
+            case .noStore: ContentUnavailableView("Elige una sucursal", systemImage: "building.2")
             }
         }
-        .navigationTitle("Horas pico")
-        .task(id: "\(authManager.currentLocation?.id ?? "")-\(days)") {
-            await loader.load(locationId: authManager.currentLocation?.id, days: days)
+        .task(id: "\(authManager.currentLocation?.id ?? "")-\(days)") { await load() }
+    }
+
+    private func load() async {
+        await loader.load(locationId: authManager.currentLocation?.id, days: days)
+    }
+
+    @ViewBuilder private func figures(_ busy: BusyHours, timezone: String) -> some View {
+        if busy.isEmpty {
+            ContentUnavailableView("Sin pedidos", systemImage: "clock",
+                                   description: Text("No se cobró ningún pedido en este periodo."))
+        } else {
+            SectionHeader("Las horas con más pedidos")
+            topSlots(busy.topSlots)
+            SectionHeader("Por día y hora")
+            grid(busy, timezone: timezone)
         }
-        .pullToRefresh {
-            await loader.load(locationId: authManager.currentLocation?.id, days: days)
+        Text("Cuenta cada pedido cobrado una vez, sea de productos, montos libres o Yastás. Lo ven el dueño y el encargado.")
+            .font(.caption)
+            .foregroundStyle(Color.ds.muted)
+            .padding(.top, DS.Space.s5)
+    }
+
+    private func topSlots(_ slots: [BusyHours.Slot]) -> some View {
+        VStack(spacing: 0) {
+            ForEach(Array(slots.enumerated()), id: \.offset) { index, slot in
+                if index > 0 { CardRule() }
+                HStack(alignment: .firstTextBaseline, spacing: DS.Space.s5) {
+                    Text("\(index + 1)").foregroundStyle(Color.ds.muted)
+                    Text(slot.when)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(Color.ds.ink)
+                    Spacer(minLength: DS.Space.s4)
+                    Text("\(Text(slot.orders.formatted()).fontWeight(.semibold).foregroundStyle(Color.ds.ink)) \(slot.orders == 1 ? "pedido" : "pedidos")")
+                        .foregroundStyle(Color.ds.muted)
+                }
+                .font(.subheadline)
+                .monospacedDigit()
+                .padding(DS.Space.s5)
+                .accessibilityElement(children: .combine)
+            }
         }
+        .dsCardBackground()
+    }
+
+    private func grid(_ busy: BusyHours, timezone: String) -> some View {
+        VStack(alignment: .leading, spacing: DS.Space.s5) {
+            Grid(horizontalSpacing: 3, verticalSpacing: 3) {
+                GridRow {
+                    Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                    ForEach(busy.days, id: \.dayOfWeek) { Text($0.label).fontWeight(.semibold) }
+                }
+                .accessibilityHidden(true)
+                ForEach(busy.hours, id: \.self) { hour in
+                    GridRow {
+                        Text("\(hour) h")
+                            .monospacedDigit()
+                            .fixedSize()
+                            .gridColumnAlignment(.trailing)
+                            .accessibilityLabel(busy.spoken(hour: hour))
+                        ForEach(busy.days, id: \.dayOfWeek) { day in
+                            swatch(busy.tone(day: day.dayOfWeek, hour: hour)).frame(height: 20)
+                        }
+                    }
+                }
+            }
+            HStack(spacing: DS.Space.s2) {
+                HStack(spacing: DS.Space.s2) {
+                    Text("Menos")
+                    ForEach(0..<BusyHours.toneCount, id: \.self) { swatch($0).frame(width: 14, height: 10) }
+                    Text("Más")
+                }
+                .accessibilityHidden(true)
+                Spacer(minLength: DS.Space.s4)
+                Text(BusyHours.caption(timezone: timezone))
+                    .multilineTextAlignment(.trailing)
+            }
+        }
+        .font(.caption2)
+        .foregroundStyle(Color.ds.muted)
+        // Eight columns: larger labels wouldn't fit. The three busiest hours above do grow.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .padding(DS.Space.s5)
+        .dsCardBackground()
+    }
+
+    private func swatch(_ tone: Int) -> some View {
+        RoundedRectangle(cornerRadius: 4)
+            .fill(tone == 0 ? Color.ds.line2 : Tone.info.color.opacity([0, 0.28, 0.5, 0.74, 1][tone]))
     }
 }

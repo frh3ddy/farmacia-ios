@@ -12,7 +12,9 @@ struct BusyHoursTests {
 
     @Test("given the reference cells, should rank Mon 9h, Sat 19h, Tue 9h")
     func topThree() {
-        #expect(BusyHours(cells: reference).topText == "lun 9 h · sáb 19 h · mar 9 h")
+        let top = BusyHours(cells: reference).topSlots
+        #expect(top.map(\.when) == ["Lunes, 9 a 10 h", "Sábado, 19 a 20 h", "Martes, 9 a 10 h"])
+        #expect(top.map(\.orders) == [67, 58, 56])
     }
 
     @Test("given cells from 9 to 20 h, should lay out Monday-first rows over those hours")
@@ -20,19 +22,51 @@ struct BusyHoursTests {
         let busy = BusyHours(cells: reference)
         #expect(busy.hours == Array(9...20))
         #expect(busy.days.map(\.label) == ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"])
-        #expect(busy.share(day: 1, hour: 9) == 1)
-        #expect(busy.share(day: 0, hour: 12) == 10.0 / 67)
     }
 
     @Test("given an hour the API left out, should count it as 0")
     func missingIsZero() {
-        #expect(BusyHours(cells: reference).share(day: 3, hour: 15) == 0)
+        let busy = BusyHours(cells: reference)
+        #expect(busy.orders(day: 3, hour: 15) == 0)
+        #expect(busy.tone(day: 3, hour: 15) == 0)
     }
 
-    @Test("given no cells, should be empty with Sin datos de ventas")
+    @Test("given the busiest slot at 4 orders, should spread 0 to 4 over the five tones")
+    func tones() {
+        let busy = BusyHours(cells: (1...4).map { .init(dayOfWeek: $0, hour: 9, orders: $0) })
+        #expect([0, 1, 2, 3, 4].map { busy.tone(day: $0, hour: 9) } == [0, 1, 2, 3, 4])
+        #expect(BusyHours.toneCount == 5)
+    }
+
+    @Test("given a store with hundreds of orders, should keep the busiest in the top tone and the rest in proportion")
+    func tonesInProportion() {
+        let busy = BusyHours(cells: reference)
+        #expect(busy.tone(day: 1, hour: 9) == 4)
+        #expect(busy.tone(day: 0, hour: 12) == 0)
+        #expect(busy.tone(day: 5, hour: 20) == 3)
+    }
+
+    @Test("given a slot late at night, should end it at midnight")
+    func midnight() {
+        #expect(BusyHours(cells: [.init(dayOfWeek: 3, hour: 23, orders: 1)]).topSlots.map(\.when) == ["Miércoles, 23 a 24 h"])
+    }
+
+    @Test("given an hour's row, should read its orders day by day")
+    func spoken() {
+        let busy = BusyHours(cells: [.init(dayOfWeek: 1, hour: 9, orders: 2), .init(dayOfWeek: 0, hour: 9, orders: 1)])
+        #expect(busy.spoken(hour: 9) == "9 a 10 h: lunes 2, domingo 1")
+    }
+
+    @Test("given an hour without orders, should say so")
+    func spokenEmpty() {
+        let busy = BusyHours(cells: [.init(dayOfWeek: 1, hour: 9, orders: 2), .init(dayOfWeek: 1, hour: 11, orders: 1)])
+        #expect(busy.spoken(hour: 10) == "10 a 11 h: sin pedidos")
+    }
+
+    @Test("given no cells, should be empty")
     func empty() {
         let busy = BusyHours(cells: [])
-        #expect(busy.isEmpty && busy.hours.isEmpty && busy.topText == "Sin datos de ventas")
+        #expect(busy.isEmpty && busy.hours.isEmpty && busy.topSlots.isEmpty)
     }
 
     @Test("given the API's JSON, should decode")
@@ -40,22 +74,20 @@ struct BusyHoursTests {
         let json = #"{"timezone":"America/Mexico_City","cells":[{"dayOfWeek":1,"hour":9,"orders":67}]}"#
         let response = try JSONDecoder().decode(BusyHours.Response.self, from: Data(json.utf8))
         #expect(response.timezone == "America/Mexico_City")
-        #expect(BusyHours(cells: response.cells).topText == "lun 9 h")
+        #expect(BusyHours(cells: response.cells).orders(day: 1, hour: 9) == 67)
     }
 
-    @Test("given Sat 19 h and Mon 9 h both at 50 orders, should list lun 9 h first (equal counts: Monday-first, then earlier hour)")
+    @Test("given Sat 19 h and Mon 9 h both at 50 orders, should list Monday 9 h first (equal counts: Monday-first, then earlier hour)")
     func tieOrder() {
         let busy = BusyHours(cells: [.init(dayOfWeek: 6, hour: 19, orders: 50), .init(dayOfWeek: 1, hour: 12, orders: 50),
                                      .init(dayOfWeek: 1, hour: 9, orders: 50), .init(dayOfWeek: 0, hour: 8, orders: 50)])
-        #expect(busy.topText == "lun 9 h · lun 12 h · sáb 19 h")
-        // The list shown when the grid doesn't fit (largest text sizes, small phones).
-        #expect(busy.topSlots == ["lun 9 h", "lun 12 h", "sáb 19 h"])
+        #expect(busy.topSlots.map(\.when) == ["Lunes, 9 a 10 h", "Lunes, 12 a 13 h", "Sábado, 19 a 20 h"])
     }
 
     @Test("given the API's time zone, should name its city in the caption", arguments: [
-        ("America/Mexico_City", "Pedidos por hora · hora de Ciudad de México"),
-        ("America/Chicago", "Pedidos por hora · hora de Chicago"),
-        ("America/Port_of_Spain", "Pedidos por hora · hora de Port of Spain"),
+        ("America/Mexico_City", "Hora de Ciudad de México"),
+        ("America/Chicago", "Hora de Chicago"),
+        ("America/Port_of_Spain", "Hora de Port of Spain"),
     ])
     func caption(timezone: String, expected: String) {
         #expect(BusyHours.caption(timezone: timezone) == expected)

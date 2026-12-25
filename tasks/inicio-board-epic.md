@@ -45,7 +45,7 @@ Board: `docs/design/boards/Inicio.dc.html`. Screen: `DashboardView`. Part of S32
 - [x] 2. Configurar: the owner's card on Inicio until 4 of 4, its screen (`StoreSetup`) and "Quién recibe" (`ReceivingPlan`).
   It says Conteo general (renamed), and leaves out the board's "Hoy: Oriente pediría 255 uds" lines: the server can't
   say what each option would order. "Quién recibe" changes every store in one request.
-- [ ] 3. The boards behind the links: Resultados and ResultadosDetalle (PR #28), Valuacion (PR #29) done; Recepciones in review; HorasPico left.
+- [ ] 3. The boards behind the links: Resultados and ResultadosDetalle (PR #28), Valuacion (PR #29) done; Recepciones and HorasPico built, waiting for the phone check.
 - [x] Cashier: the period's sales and number of sales, never costs or profit (Fredy, 2026-12-24).
 - [x] Ops: `shrinkage` on the dashboard, live on production (ebb5b76).
 - After the review of f1fa94d: every section of the profit report adds up to its total (general expenses, returns and
