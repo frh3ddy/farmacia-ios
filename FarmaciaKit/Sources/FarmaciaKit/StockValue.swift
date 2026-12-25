@@ -55,6 +55,13 @@ public struct StockValue: Equatable, Sendable {
         return "\(pieces) · costo promedio \(ReportFormat.currency(average))"
     }
 
+    /// Of the whole business: what the listed stores leave out. nil: nothing, or a store didn't load.
+    public func otherStores(besides stores: [Decimal?]) -> Decimal? {
+        guard !stores.contains(nil) else { return nil }
+        let left = stores.reduce(onHand) { $0 - ($1 ?? 0) }
+        return left > 0 ? left : nil
+    }
+
     public init(_ report: ValuationReport, now: Date = Date(), timeZone: TimeZone = .current) {
         let shelves = Self.decimal(report.summary.totalValue)
         onHand = shelves

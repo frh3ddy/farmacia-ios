@@ -14,6 +14,7 @@ Board: `docs/design/boards/Valuacion.dc.html`. Branch: `feature/valuacion-board`
 - Opens on the session's store, as Resultados does.
 - The store is named once: by the switch, or on the card when there is no switch.
 - Rows open Alertas or the product only for the session's store: both read that store's lots.
+- "Las dos" adds an "Otras sucursales" row when a store the owner isn't assigned to holds stock.
 - A store that fails shows "No cargó" in the split; no stock shows "Sin existencias".
 
 ## Steps

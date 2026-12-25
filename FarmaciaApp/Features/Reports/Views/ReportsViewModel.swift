@@ -22,7 +22,7 @@ class ReportsViewModel: ObservableObject {
         (startDate, endDate) = period.dates()
     }
 
-    // MARK: - Valuation Report
+    // MARK: - Receiving Summary Report
 
     func loadReceivingSummaryReport(locationId: String?) async {
         isLoading = true

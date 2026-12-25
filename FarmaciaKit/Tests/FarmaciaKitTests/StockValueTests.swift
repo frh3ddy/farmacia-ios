@@ -98,4 +98,13 @@ struct StockValueTests {
         #expect(stock.top.map(\.subtitle) == ["1 pza · lote más antiguo: 1 día", "2 pzas"])
         #expect(stock.rest == nil)
     }
+
+    // The business covers every store; the split lists only the ones this person is assigned to.
+    @Test func splitNamesWhatTheListedStoresLeaveOut() {
+        let business = value(total: "100", transit: "5")
+        #expect(business.otherStores(besides: [60, 30]) == 10)
+        #expect(business.otherStores(besides: [60, 40]) == nil)
+        #expect(business.otherStores(besides: [60, nil]) == nil) // one didn't load: the gap may be its own
+        #expect(business.otherStores(besides: [60, 41]) == nil) // sold between one answer and the next
+    }
 }

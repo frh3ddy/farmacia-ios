@@ -135,6 +135,9 @@ struct ValuationReportView: View {
                 ForEach(stores) { store in
                     splitRow(store.name, viewModel.stores[store.id]?.onHand)
                 }
+                if let others = stock.otherStores(besides: stores.map { viewModel.stores[$0.id]?.onHand }) {
+                    splitRow("Otras sucursales", others)
+                }
                 splitRow("En camino entre sucursales", stock.inTransit ?? 0)
             }
         }
