@@ -36,7 +36,7 @@ public enum ResultsReading {
     }
 
     /// Unpaid bills are only counted by month; nil for any other period.
-    public struct Month: Sendable {
+    public struct Month: Equatable, Sendable {
         public let name: String
         public let isOver: Bool
 
@@ -181,12 +181,11 @@ public enum ResultsReading {
         }
         guard !owing.isEmpty else { return nil }
 
-        func bills(_ count: Int) -> String { count == 1 ? "1 gasto sin monto" : "\(count) gastos sin monto" }
         let known = owing.contains { $0.unpaid.total > 0 }
         let owed = owing.map { store, unpaid in
             let name = isCompare ? "\(store.name) " : ""
             guard unpaid.total > 0 else {
-                return unpaid.isPayrollMissing ? (isCompare ? "la nómina de \(store.name)" : "la nómina") : name + bills(unpaid.unknown)
+                return unpaid.isPayrollMissing ? (isCompare ? "la nómina de \(store.name)" : "la nómina") : name + withoutAmount(unpaid.unknown)
             }
             return name + StoreMonthResult.money(unpaid.total) + (unpaid.isPayrollMissing ? " más \(isCompare ? "su" : "la") nómina" : "")
         }
@@ -194,7 +193,7 @@ public enum ResultsReading {
         let unknown = owing.filter { $0.unpaid.total > 0 || $0.unpaid.isPayrollMissing }.reduce(0) { $0 + $1.unpaid.unknown }
 
         let start = month.isOver ? "Ojo: \(month.name) ya cerró, pero faltan gastos sin pagar: " : "Ojo: faltan gastos de \(month.name) sin pagar: "
-        return start + list(owed) + (unknown > 0 ? " (y \(bills(unknown)))" : "") + "."
+        return start + list(owed) + (unknown > 0 ? " (y \(withoutAmount(unknown)))" : "") + "."
             + (known ? afterPaying(owing.filter { $0.unpaid.total > 0 }, isCompare: isCompare,
                                    isPayrollMissing: owing.contains { $0.unpaid.isPayrollMissing }) : "")
     }
@@ -211,7 +210,11 @@ public enum ResultsReading {
             + (isCompare ? list(after.map { "$\($0.pesos) a \($0.name)" }) : "$\(after[0].pesos)") + caveat + "."
     }
 
-    private static func list(_ parts: [String]) -> String {
+    static func withoutAmount(_ count: Int) -> String {
+        count == 1 ? "1 gasto sin monto" : "\(count) gastos sin monto"
+    }
+
+    static func list(_ parts: [String]) -> String {
         parts.count < 2 ? parts.joined() : parts.dropLast().joined(separator: ", ") + " y " + parts[parts.count - 1]
     }
 }
