@@ -1,4 +1,5 @@
 import Foundation
+import FarmaciaKit
 
 // MARK: - Cost & Supplier ViewModel
 
@@ -11,6 +12,8 @@ class CostSupplierViewModel: ObservableObject {
     // skeleton rather than briefly flashing the "no data yet" empty state
     // before .task fires — that flash-then-flip was the reflow on navigate-in.
     @Published var isLoading = true
+    /// Something didn't load: an empty list isn't "no suppliers".
+    @Published private(set) var hasFailed = false
     
     private let apiClient = APIClient.shared
     
@@ -21,6 +24,7 @@ class CostSupplierViewModel: ObservableObject {
         // Guard against task cancellation to preserve existing data
         guard !Task.isCancelled else { return }
         
+        hasFailed = false
         // Load both in parallel
         async let suppliersResult: () = loadSuppliers(productId: productId)
         async let costHistoryResult: () = loadCostHistory(productId: productId)
@@ -33,12 +37,9 @@ class CostSupplierViewModel: ObservableObject {
                 endpoint: .productSuppliers(productId: productId)
             )
             suppliers = response.suppliers
-        } catch is CancellationError {
-            // Request was cancelled (e.g. pull-to-refresh ended) — keep existing data
-            return
         } catch {
-            print("Failed to load product suppliers: \(error)")
-            // Keep existing data on refresh errors rather than clearing
+            // What was loaded stays, also when the request was cancelled (pull-to-refresh ended).
+            if !NetworkError.isCancellation(error) { hasFailed = true }
         }
     }
     
@@ -48,12 +49,9 @@ class CostSupplierViewModel: ObservableObject {
                 endpoint: .productCostHistory(productId: productId)
             )
             costHistory = response.suppliers
-        } catch is CancellationError {
-            // Request was cancelled — keep existing data
-            return
         } catch {
-            print("Failed to load product cost history: \(error)")
-            // Keep existing data on refresh errors rather than clearing
+            // What was loaded stays, also when the request was cancelled (pull-to-refresh ended).
+            if !NetworkError.isCancellation(error) { hasFailed = true }
         }
     }
 }
