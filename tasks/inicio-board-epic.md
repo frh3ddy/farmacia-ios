@@ -42,7 +42,9 @@ Board: `docs/design/boards/Inicio.dc.html`. Screen: `DashboardView`. Part of S32
 - [x] 1. The screen: Resultados, Ganancia del negocio, Valor del inventario, Este mes, ¿Cómo funciona? (`InicioView`).
   The unpaid note groups bills with the same name and names the three largest. Horas pico is a link, as on the board,
   instead of the grid. Reports open on the current month, so their figures match Inicio's, with quick periods in "Periodo".
-- [ ] 2. Configurar: the owner's four-item setup card and its screen (`GET /store-setup/checklist`).
+- [x] 2. Configurar: the owner's card on Inicio until 4 of 4, its screen (`StoreSetup`) and "Quién recibe" (`ReceivingPlan`).
+  It says Conteo general (renamed), and leaves out the board's "Hoy: Oriente pediría 255 uds" lines: the server can't
+  say what each option would order. "Quién recibe" changes every store in one request.
 - [ ] 3. The boards behind the links: Resultados, ResultadosDetalle, Valuacion, Recepciones, HorasPico.
 - [x] Cashier: the period's sales and number of sales, never costs or profit (Fredy, 2026-12-24).
 - [x] Ops: `shrinkage` on the dashboard, live on production (ebb5b76).
@@ -50,3 +52,6 @@ Board: `docs/design/boards/Inicio.dc.html`. Screen: `DashboardView`. Part of S32
   Yastás have rows, `ProfitLossStatement`), and any figure that fails to refresh sets the note (`RefreshState`).
 - [ ] Optional, needs ops: while Square is down, `/expenses/pending` also lists payroll weeks already paid and doesn't send
   `hasPayments`, so the note can name one that's settled.
+- [x] "Quién recibe" for every store at once (review of 4939c46): `GET/PUT /inventory/receiving-plan`, one transaction.
+- [ ] **Release order:** ops' `/inventory/receiving-plan` must be on production before this build; without it Configurar
+  doesn't load.

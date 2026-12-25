@@ -13,17 +13,20 @@ final class InicioViewModel: ObservableObject {
     @Published private(set) var unpaid: UnpaidExpenses?
     /// Both stores, after general expenses.
     @Published private(set) var businessProfit: String?
+    /// What the store still needs, for the owner; nil until it loads, or if it failed: the card is optional.
+    @Published private(set) var setup: StoreSetup?
     /// The period `report` covers.
     private(set) var period: DashboardPeriod?
     private var key: String?
     private var locationId: String?
 
-    func load(locationId: String, period: DashboardPeriod, canViewCosts: Bool, canViewProfit: Bool) async {
+    func load(locationId: String, period: DashboardPeriod, canViewCosts: Bool, canViewProfit: Bool, isOwner: Bool) async {
         let (start, end) = period.days()
         if self.locationId != locationId {
             self.locationId = locationId
             inventory = nil
             lots = nil
+            setup = nil
         }
         // Another store or period, or a new month or week: the old figures aren't this one's.
         let key = "\(locationId)|\(period)|\(start)"
@@ -49,7 +52,10 @@ final class InicioViewModel: ObservableObject {
             ? fetch(ReportResponse<UnpaidExpenses>.self, .pendingExpenses, store, key) { self.unpaid = $0.data } : true
         async let business = canViewProfit
             ? fetch(ReportResponse<ProfitLossReport>.self, .profitLossReport, range, key) { self.businessProfit = $0.data.netProfit.amount } : true
+        async let setup = isOwner
+            ? fetch(ReportResponse<StoreSetup>.self, .storeSetup, ["locationId": locationId], key) { self.setup = $0.data } : true
         let results = await [report, lots, unpaid, business]
+        _ = await setup
         if key == self.key { refresh.finish(results) }
     }
 

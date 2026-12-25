@@ -113,6 +113,9 @@ enum APIEndpoint {
     case agingExpiring
     case agingClearCache
     case purchaseNeeds
+    case receivingPlan
+    case updateReceivingPlan
+    case storeSetup
     case pauseSuggestions
     case dismissPauseSuggestions
     case pauseProducts
@@ -304,6 +307,8 @@ enum APIEndpoint {
         case .agingCategory: return "/inventory/aging/category"
         case .agingSignals: return "/inventory/aging/signals"
         case .purchaseNeeds: return "/inventory/purchase-needs"
+        case .receivingPlan, .updateReceivingPlan: return "/inventory/receiving-plan"
+        case .storeSetup: return "/store-setup/checklist"
         case .pauseSuggestions: return "/inventory/pause-suggestions"
         case .dismissPauseSuggestions: return "/inventory/pause-suggestions/dismiss"
         case .pauseProducts: return "/products/pause"
@@ -429,7 +434,7 @@ enum APIEndpoint {
             
         // Inventory Aging
         case .agingSummary, .agingProducts, .agingLocation, .agingCategory, .agingSignals, .agingExpiring,
-             .purchaseNeeds, .pauseSuggestions:
+             .purchaseNeeds, .pauseSuggestions, .receivingPlan, .storeSetup:
             return .get
         case .agingClearCache, .dismissPauseSuggestions, .pauseProducts:
             return .post
@@ -469,7 +474,7 @@ enum APIEndpoint {
         case .archiveProduct, .unarchiveProduct, .createCategory, .mergeProduct, .linkMedication, .matchMedicationDefinition,
              .parseProductName:
             return .post
-        case .setProductBarcodes, .setProductAttributes, .relinkMedication:
+        case .setProductBarcodes, .setProductAttributes, .relinkMedication, .updateReceivingPlan:
             return .put
         case .createProduct, .syncProductsToSquare, .createSupplier:
             return .post

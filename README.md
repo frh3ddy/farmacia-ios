@@ -106,6 +106,7 @@ X-Session-Token: <sessionToken>
 - Inicio shows a period at the session's store, by day, week, month or year with arrows to the one before (opens on this month; the reports open on the same period, and the stock's value is always today's): what the store leaves (net sales, profit on goods, Yastás, merma, expenses, each as a share of sales), with "¿Cómo funciona?" and for this month only, a note naming its unpaid bills and how much the result will drop (`StoreMonthResult`, `UnpaidExpenses`, `DashboardPeriod`, `PeriodLabel`)
 - Ganancia del negocio (every store after general expenses), the stock's value today with what's expired, expiring within 90 days and over 90 days on the shelf (`StockValueSummary`), and links to Recepciones, Merma and Horas pico
 - By role, as the server decides: owner and accountant see everything (the accountant without the Recepciones, Merma and Horas pico links); a manager sees sales, profit on goods, merma and stock value, never expenses or net profit; a cashier only sales
+- Until a store is set up, the owner sees Configurar {sucursal} on Inicio: employees with a PIN, recurring expenses, Conteo general and who receives from the suppliers, each with a button to do it (`StoreSetup`); who receives is one choice for every store (`ReceivingPlan`)
 - A failed refresh keeps the last figures and says what time they're from (`RefreshState`)
 - Ganancia del negocio opens the profit report for every store, with general expenses in their own rows; each section's rows add up to its total (`ProfitLossStatement`)
 
