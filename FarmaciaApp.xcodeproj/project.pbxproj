@@ -130,6 +130,7 @@
 		595C47CC675CF246E2F00768 /* ResultDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06A9C96797FF6E458D1FBD97 /* ResultDetailView.swift */; };
 		4D0966C8351652CE5A0A9C2D /* ResultsCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73D60F3F14C5FA3928B9D9F5 /* ResultsCards.swift */; };
 		2317FC3FABA4E74B16F6B9C2 /* ResultsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 572CEF47F2D4BC2C3271CBA4 /* ResultsViewModel.swift */; };
+		643CA37EB4E38D166BBCE44B /* StockValueViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9708E680872D4D6101E31C29 /* StockValueViewModel.swift */; };
 		968FA46B04D8F7506ABAC395 /* ResultsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 075707CD2C1CD17997CAA1C0 /* ResultsView.swift */; };
 		F0000001000009A1 /* BusyHoursViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000001000009A1 /* BusyHoursViews.swift */; };
 		F000000100000016 /* EmployeesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000016 /* EmployeesView.swift */; };
@@ -317,6 +318,7 @@
 		06A9C96797FF6E458D1FBD97 /* ResultDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultDetailView.swift; sourceTree = "<group>"; };
 		73D60F3F14C5FA3928B9D9F5 /* ResultsCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultsCards.swift; sourceTree = "<group>"; };
 		572CEF47F2D4BC2C3271CBA4 /* ResultsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultsViewModel.swift; sourceTree = "<group>"; };
+		9708E680872D4D6101E31C29 /* StockValueViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockValueViewModel.swift; sourceTree = "<group>"; };
 		075707CD2C1CD17997CAA1C0 /* ResultsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultsView.swift; sourceTree = "<group>"; };
 		F1000001000009A1 /* BusyHoursViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BusyHoursViews.swift; sourceTree = "<group>"; };
 		F100000100000016 /* EmployeesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmployeesView.swift; sourceTree = "<group>"; };
@@ -750,6 +752,7 @@
 				06A9C96797FF6E458D1FBD97 /* ResultDetailView.swift */,
 				73D60F3F14C5FA3928B9D9F5 /* ResultsCards.swift */,
 				572CEF47F2D4BC2C3271CBA4 /* ResultsViewModel.swift */,
+				9708E680872D4D6101E31C29 /* StockValueViewModel.swift */,
 				075707CD2C1CD17997CAA1C0 /* ResultsView.swift */,
 				F1000001000009A1 /* BusyHoursViews.swift */,
 				F100000100000031 /* ReportsViewModel.swift */,
@@ -978,6 +981,7 @@
 				595C47CC675CF246E2F00768 /* ResultDetailView.swift in Sources */,
 				4D0966C8351652CE5A0A9C2D /* ResultsCards.swift in Sources */,
 				2317FC3FABA4E74B16F6B9C2 /* ResultsViewModel.swift in Sources */,
+				643CA37EB4E38D166BBCE44B /* StockValueViewModel.swift in Sources */,
 				968FA46B04D8F7506ABAC395 /* ResultsView.swift in Sources */,
 				F0000001000009A1 /* BusyHoursViews.swift in Sources */,
 				F000000100000031 /* ReportsViewModel.swift in Sources */,

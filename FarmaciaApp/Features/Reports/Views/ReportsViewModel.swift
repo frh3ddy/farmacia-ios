@@ -5,7 +5,6 @@ import FarmaciaKit
 
 @MainActor
 class ReportsViewModel: ObservableObject {
-    @Published var valuationReport: ValuationReport?
     @Published var receivingSummaryReport: ReceivingSummaryReport?
 
     @Published var isLoading = false
@@ -21,32 +20,6 @@ class ReportsViewModel: ObservableObject {
     /// Inicio passes its own period, so the report shows the same figures.
     init(period: DashboardPeriod = .thisMonth) {
         (startDate, endDate) = period.dates()
-    }
-
-    // MARK: - Valuation Report
-
-    func loadValuationReport(locationId: String?) async {
-        isLoading = true
-        defer { isLoading = false }
-
-        var params: [String: String] = [:]
-        if let locationId = locationId {
-            params["locationId"] = locationId
-        }
-
-        do {
-            let response: ReportResponse<ValuationReport> = try await apiClient.request(
-                endpoint: .valuationReport,
-                queryParams: params.isEmpty ? nil : params
-            )
-            valuationReport = response.data
-        } catch let error as NetworkError {
-            errorMessage = error.errorDescription
-            showError = true
-        } catch {
-            errorMessage = "Error al cargar reporte de valuación"
-            showError = true
-        }
     }
 
     // MARK: - Receiving Summary Report
