@@ -55,12 +55,12 @@ public struct InventorySummary: Decodable {
     public let aging: AgingSummary?
 }
 
-public struct AgingBucket: Decodable {
+public struct AgingBucket: Decodable, Sendable {
     public let units: Int
     public let value: String
 }
 
-public struct AgingSummary: Decodable {
+public struct AgingSummary: Decodable, Sendable {
     public let under30Days: AgingBucket
     public let days30to60: AgingBucket
     public let days60to90: AgingBucket

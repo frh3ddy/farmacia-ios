@@ -185,7 +185,7 @@ Opened from a product (Productos → product → Recibir Inventario / Ajustar In
 ### Reports
 - Resultados (Inicio and Reportes; board `Resultados`): what each store sold, what it cost and what it leaves, by day, week, month, year or "Otras fechas". Comparar puts the stores side by side; "En pocas palabras" reads the figures in sentences (`StoreResult`, `ResultsReading`). Owner and accountant see expenses, Todo el negocio and, for a month, Falta pagar (never subtracted, `PendingBills`); a manager sees their store's goods only
 - Behind each line (board `ResultadosDetalle`, `ResultDetail`): sales and cost by category or product, profit by product (highest or lowest margin) or day, merma by type or product, expenses by type or month. It says how the list adds up to the line, and only when it does. Merma's detail is for owner and manager
-- Inventory Valuation
+- Valor del inventario (Inicio and Reportes; board `Valuacion`, `StockValue`): what the stock on the shelves cost today, what is expired or expires within 90 days, how long it has been there and the five products worth most. Opens on the current store; the accountant switches between their stores and only the owner can see them together, with what is in transit
 - Receiving Summary
 - Horas pico (owner/manager): orders per weekday × hour from Square sales history, opened from Inicio and Reportes (30 días–2 años), with the top 3 slots as text (`BusyHours`; equal counts list Monday-first) and the time zone named ("hora de Ciudad de México"); when the grid doesn't fit (largest text sizes) it shows the top slots as a list
 - Merma is losses less the stock that came back (Encontrado, a count corrected up); its detail shows both

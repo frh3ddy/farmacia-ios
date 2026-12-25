@@ -40,8 +40,8 @@ struct ReportsView: View {
                     ValuationReportView()
                 } label: {
                     reportRow(
-                        title: "Valuación de Inventario",
-                        subtitle: "Valor actual del inventario",
+                        title: "Valor del inventario",
+                        subtitle: "Cuánto costó lo que hay en los estantes",
                         icon: "shippingbox",
                         color: .orange
                     )

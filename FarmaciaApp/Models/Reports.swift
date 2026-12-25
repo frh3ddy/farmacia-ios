@@ -1,38 +1,6 @@
 import Foundation
 import FarmaciaKit
 
-// MARK: - Valuation Report
-// Backend returns: { asOfDate, locationId, summary: { totalUnits, totalValue, totalProducts, averageCostPerUnit }, byProduct, agingSummary }
-
-struct ValuationReport: Decodable {
-    let asOfDate: Date?
-    let locationId: String?
-    let summary: ValuationSummary
-    let byProduct: [ProductValuation]
-    let agingSummary: AgingSummary?
-}
-
-struct ValuationSummary: Decodable {
-    let totalUnits: Int
-    let totalValue: String
-    let totalProducts: Int
-    let averageCostPerUnit: String
-}
-
-struct ProductValuation: Decodable, Identifiable {
-    let productId: String
-    let productName: String
-    let sku: String?
-    let totalQuantity: Int  // Note: backend uses totalQuantity, not totalUnits
-    let totalValue: String
-    let averageCost: String
-    let batches: [BatchValuation]?
-    
-    var id: String { productId }
-}
-
-// BatchValuation (one FIFO lot) lives in FarmaciaKit.
-
 // MARK: - Profit & Loss Report
 // Backend returns: { period, locationId, revenue, costOfGoodsSold, grossProfit, operatingExpenses, netProfit, summary }
 
