@@ -182,9 +182,14 @@ struct InicioView: View {
                         detail: report.receivings.totalReceivings == 1 ? "1 recepción de proveedores" : "\(report.receivings.totalReceivings.formatted()) recepciones de proveedores",
                         figure: report.receivings.totalCost.map(StoreMonthResult.pesos))
             }
-            CardRule()
-            NavigationLink { AdjustmentImpactReportView(period: period) } label: {
-                LinkRow(title: "Merma", detail: "Vencido, dañado y faltantes", figure: StoreMonthResult(report).merma)
+            if let store = authManager.currentLocation, let result = StoreResult(goods: report.sales, merma: report.shrinkage) {
+                CardRule()
+                NavigationLink {
+                    ResultDetailView(kind: .merma, stores: [.init(id: store.id, name: store.name, result: result)], storeId: store.id,
+                                     range: .period(period), rangeText: label.text)
+                } label: {
+                    LinkRow(title: "Merma", detail: "Vencido, dañado y faltantes", figure: StoreMonthResult(report).merma)
+                }
             }
             CardRule()
             NavigationLink { BusyHoursReportView() } label: {

@@ -26,15 +26,41 @@ struct ResultsReadingCard: View {
     }
 }
 
+struct ShareBar: View {
+    /// 0…1
+    let share: Double
+    let color: Color
+
+    var body: some View {
+        Capsule()
+            .fill(Color.ds.line2)
+            .frame(height: 5)
+            .overlay(alignment: .leading) {
+                GeometryReader { space in
+                    Capsule()
+                        .fill(color)
+                        .frame(width: share == 0 ? 0 : max(5, space.size.width * share))
+                }
+            }
+            .accessibilityHidden(true)
+    }
+}
+
 /// One store, line by line, each with its bar over the sales.
 struct ResultLinesCard: View {
     let lines: [StoreResult.Line]
+    let open: (StoreResult.Detail) -> Void
 
     var body: some View {
         VStack(spacing: 0) {
             ForEach(lines, id: \.kind) { line in
                 if line.kind != lines.first?.kind { CardRule() }
-                row(line)
+                if let detail = line.detail {
+                    Button { open(detail) } label: { row(line) }
+                        .buttonStyle(.plain)
+                } else {
+                    row(line)
+                }
             }
         }
         .dsCardBackground()
@@ -60,20 +86,11 @@ struct ResultLinesCard: View {
                         .foregroundStyle(Color.ds.muted)
                         .frame(minWidth: 34, alignment: .trailing)
                 }
+                if line.detail != nil { AlertChevron() }
             }
             .font(.subheadline)
             if let bar = line.bar {
-                Capsule()
-                    .fill(Color.ds.line2)
-                    .frame(height: 5)
-                    .overlay(alignment: .leading) {
-                        GeometryReader { space in
-                            Capsule()
-                                .fill(line.tone == .neutral ? Color.ds.ink2 : line.tone.color)
-                                .frame(width: bar == 0 ? 0 : max(5, space.size.width * bar))
-                        }
-                    }
-                    .accessibilityHidden(true)
+                ShareBar(share: bar, color: line.tone == .neutral ? Color.ds.ink2 : line.tone.color)
             }
             if let note = line.note {
                 Text(note)
@@ -84,6 +101,7 @@ struct ResultLinesCard: View {
         .padding(DS.Space.s5)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(line.kind == .leaves ? line.tone.color.opacity(0.08) : .clear)
+        .contentShape(.rect)
         .accessibilityElement(children: .combine)
     }
 }
@@ -100,50 +118,72 @@ extension StoreResult.Line {
 struct ResultsComparisonCard: View {
     let names: [String]
     let rows: [StoreResult.ComparisonRow]
+    let open: (StoreResult.Detail) -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .subheadline) private var columnWidth: CGFloat = 86
 
     var body: some View {
         VStack(spacing: 0) {
-            if typeSize.isAccessibilitySize {
-                ForEach(rows, id: \.kind) { row in
-                    if row.kind != rows.first?.kind { CardRule() }
-                    stacked(row)
-                }
-            } else if names.count > 2 {
-                ScrollView(.horizontal) { columns.frame(minWidth: 180 + CGFloat(names.count) * 92) }
+            if names.count > 2, !typeSize.isAccessibilitySize {
+                ScrollView(.horizontal) { table.frame(minWidth: 180 + CGFloat(names.count) * columnWidth) }
             } else {
-                columns
+                table
             }
         }
         .dsCardBackground()
         .padding(.top, DS.Space.s5)
     }
 
-    private var columns: some View {
-        Grid(alignment: .trailing, horizontalSpacing: DS.Space.s4, verticalSpacing: 0) {
-            GridRow {
-                Color.clear.frame(height: 1)
-                ForEach(names, id: \.self) {
-                    Text($0)
-                        .font(.caption)
-                        .fontWeight(.semibold)
-                        .foregroundStyle(Color.ds.ink)
+    private var table: some View {
+        VStack(spacing: 0) {
+            if !typeSize.isAccessibilitySize {
+                HStack(spacing: DS.Space.s3) {
+                    Spacer(minLength: 0)
+                    ForEach(names, id: \.self) {
+                        Text($0)
+                            .font(.caption)
+                            .fontWeight(.semibold)
+                            .foregroundStyle(Color.ds.ink)
+                            .lineLimit(1)
+                            .frame(width: columnWidth, alignment: .trailing)
+                    }
                 }
-            }
-            .padding(.vertical, DS.Space.s4)
-            .accessibilityHidden(true)
-            ForEach(rows, id: \.kind) { row in
-                CardRule().gridCellUnsizedAxes(.horizontal)
-                GridRow {
-                    title(row).frame(maxWidth: .infinity, alignment: .leading)
-                    ForEach(row.cells.indices, id: \.self) { cell(row.cells[$0], in: row) }
-                }
+                .padding(.horizontal, DS.Space.s5)
                 .padding(.vertical, DS.Space.s4)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(spoken(row))
+                .accessibilityHidden(true)
+            }
+            ForEach(rows, id: \.kind) { row in
+                if row.kind != rows.first?.kind || !typeSize.isAccessibilitySize { CardRule() }
+                if let detail = row.detail {
+                    Button { open(detail) } label: { line(row) }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(spoken(row))
+                } else {
+                    line(row)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(spoken(row))
+                }
             }
         }
-        .padding(.horizontal, DS.Space.s5)
+    }
+
+    @ViewBuilder private func line(_ row: StoreResult.ComparisonRow) -> some View {
+        if typeSize.isAccessibilitySize {
+            stacked(row)
+        } else {
+            HStack(spacing: DS.Space.s3) {
+                title(row)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                ForEach(row.cells.indices, id: \.self) {
+                    cell(row.cells[$0], in: row).frame(width: columnWidth, alignment: .trailing)
+                }
+            }
+            .padding(.horizontal, DS.Space.s5)
+            .padding(.vertical, DS.Space.s4)
+            .background(row.kind == .leaves ? Color.ds.line2 : .clear)
+            .contentShape(.rect)
+        }
     }
 
     private func stacked(_ row: StoreResult.ComparisonRow) -> some View {
@@ -158,8 +198,7 @@ struct ResultsComparisonCard: View {
         }
         .padding(DS.Space.s5)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(spoken(row))
+        .contentShape(.rect)
     }
 
     private func isStrong(_ row: StoreResult.ComparisonRow) -> Bool { [.sales, .gross, .leaves].contains(row.kind) }
@@ -190,6 +229,7 @@ struct ResultsComparisonCard: View {
         }
         .monospacedDigit()
         .lineLimit(1)
+        .minimumScaleFactor(0.8)
     }
 
     private func spoken(_ row: StoreResult.ComparisonRow) -> String {

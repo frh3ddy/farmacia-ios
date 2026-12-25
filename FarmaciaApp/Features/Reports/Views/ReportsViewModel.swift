@@ -5,13 +5,8 @@ import FarmaciaKit
 
 @MainActor
 class ReportsViewModel: ObservableObject {
-    @Published var cogsReport: COGSReport?
     @Published var valuationReport: ValuationReport?
-    @Published var profitMarginReport: ProfitMarginReport?
-    @Published var profitLossReport: ProfitLossReport?
-    @Published var adjustmentImpactReport: AdjustmentImpactReport?
     @Published var receivingSummaryReport: ReceivingSummaryReport?
-    @Published var expenseSummary: ExpenseSummary?
 
     @Published var isLoading = false
     @Published var errorMessage: String?
@@ -26,35 +21,6 @@ class ReportsViewModel: ObservableObject {
     /// Inicio passes its own period, so the report shows the same figures.
     init(period: DashboardPeriod = .thisMonth) {
         (startDate, endDate) = period.dates()
-    }
-
-    // MARK: - COGS Report
-
-    func loadCOGSReport(locationId: String?) async {
-        isLoading = true
-        defer { isLoading = false }
-
-        var params: [String: String] = [
-            "startDate": LocalDay.string(from: startDate),
-            "endDate": LocalDay.string(from: endDate)
-        ]
-        if let locationId = locationId {
-            params["locationId"] = locationId
-        }
-
-        do {
-            let response: ReportResponse<COGSReport> = try await apiClient.request(
-                endpoint: .cogsReport,
-                queryParams: params
-            )
-            cogsReport = response.data
-        } catch let error as NetworkError {
-            errorMessage = error.errorDescription
-            showError = true
-        } catch {
-            errorMessage = "Error al cargar reporte de costos"
-            showError = true
-        }
     }
 
     // MARK: - Valuation Report
@@ -79,93 +45,6 @@ class ReportsViewModel: ObservableObject {
             showError = true
         } catch {
             errorMessage = "Error al cargar reporte de valuación"
-            showError = true
-        }
-    }
-
-    // MARK: - Profit Margin Report
-
-    func loadProfitMarginReport(locationId: String?) async {
-        isLoading = true
-        defer { isLoading = false }
-
-        var params: [String: String] = [
-            "startDate": LocalDay.string(from: startDate),
-            "endDate": LocalDay.string(from: endDate)
-        ]
-        if let locationId = locationId {
-            params["locationId"] = locationId
-        }
-
-        do {
-            let response: ReportResponse<ProfitMarginReport> = try await apiClient.request(
-                endpoint: .profitMarginReport,
-                queryParams: params
-            )
-            profitMarginReport = response.data
-        } catch let error as NetworkError {
-            errorMessage = error.errorDescription
-            showError = true
-        } catch {
-            errorMessage = "Error al cargar reporte de margen"
-            showError = true
-        }
-    }
-
-    // MARK: - Profit & Loss Report
-
-    func loadProfitLossReport(locationId: String?) async {
-        isLoading = true
-        defer { isLoading = false }
-
-        var params: [String: String] = [
-            "startDate": LocalDay.string(from: startDate),
-            "endDate": LocalDay.string(from: endDate)
-        ]
-        if let locationId = locationId {
-            params["locationId"] = locationId
-        }
-
-        do {
-            let response: ReportResponse<ProfitLossReport> = try await apiClient.request(
-                endpoint: .profitLossReport,
-                queryParams: params
-            )
-            profitLossReport = response.data
-        } catch let error as NetworkError {
-            errorMessage = error.errorDescription
-            showError = true
-        } catch {
-            errorMessage = "Error al cargar reporte de P&G"
-            showError = true
-        }
-    }
-
-    // MARK: - Adjustment Impact Report
-
-    func loadAdjustmentImpactReport(locationId: String?) async {
-        isLoading = true
-        defer { isLoading = false }
-
-        var params: [String: String] = [
-            "startDate": LocalDay.string(from: startDate),
-            "endDate": LocalDay.string(from: endDate)
-        ]
-        if let locationId = locationId {
-            params["locationId"] = locationId
-        }
-
-        do {
-            let response: ReportResponse<AdjustmentImpactReport> = try await apiClient.request(
-                endpoint: .adjustmentImpactReport,
-                queryParams: params
-            )
-            adjustmentImpactReport = response.data
-        } catch let error as NetworkError {
-            errorMessage = error.errorDescription
-            showError = true
-        } catch {
-            errorMessage = "Error al cargar reporte de impacto"
             showError = true
         }
     }
@@ -199,35 +78,6 @@ class ReportsViewModel: ObservableObject {
         }
     }
 
-    // MARK: - Expense Summary
-
-    func loadExpenseSummary(locationId: String?) async {
-        isLoading = true
-        defer { isLoading = false }
-
-        var params: [String: String] = [
-            "startDate": LocalDay.string(from: startDate),
-            "endDate": LocalDay.string(from: endDate),
-            "includeMonthly": "true"
-        ]
-        if let locationId = locationId {
-            params["locationId"] = locationId
-        }
-
-        do {
-            let response: ExpenseSummaryResponse = try await apiClient.request(
-                endpoint: .expenseSummary,
-                queryParams: params
-            )
-            expenseSummary = response.data
-        } catch let error as NetworkError {
-            errorMessage = error.errorDescription
-            showError = true
-        } catch {
-            errorMessage = "Error al cargar resumen de gastos"
-            showError = true
-        }
-    }
 }
 
 // MARK: - Report Response

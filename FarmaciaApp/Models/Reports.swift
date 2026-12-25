@@ -1,48 +1,7 @@
 import Foundation
 import FarmaciaKit
 
-// MARK: - COGS Report
 // Backend returns: { period, locationId, summary: { totalCOGS, totalRevenue, grossProfit, grossMarginPercent, totalUnitsSold, totalSales }, byProduct, byCategory }
-
-struct COGSReport: Decodable {
-    let period: ReportPeriod
-    let locationId: String?
-    let summary: COGSSummary
-    let byProduct: [ProductCOGS]
-    let byCategory: [CategoryCOGS]?
-}
-
-struct COGSSummary: Decodable {
-    let totalCOGS: String
-    let totalRevenue: String
-    let grossProfit: String
-    let grossMarginPercent: String
-    let totalUnitsSold: Int
-    let totalSales: Int
-}
-
-struct ProductCOGS: Decodable, Identifiable {
-    let productId: String
-    let productName: String
-    let sku: String?
-    let unitsSold: Int
-    let totalCost: String
-    let totalRevenue: String
-    let grossProfit: String
-    let marginPercent: String
-    
-    var id: String { productId }
-}
-
-struct CategoryCOGS: Decodable, Identifiable {
-    let categoryId: String?
-    let categoryName: String
-    let totalCost: String
-    let totalRevenue: String
-    let grossProfit: String
-    
-    var id: String { categoryId ?? categoryName }
-}
 
 // MARK: - Valuation Report
 // Backend returns: { asOfDate, locationId, summary: { totalUnits, totalValue, totalProducts, averageCostPerUnit }, byProduct, agingSummary }
@@ -76,38 +35,7 @@ struct ProductValuation: Decodable, Identifiable {
 
 // BatchValuation (one FIFO lot) lives in FarmaciaKit.
 
-// MARK: - Profit Margin Report
 // Backend returns: { period, locationId, overallMargin, byProduct, trends }
-
-struct ProfitMarginReport: Decodable {
-    let period: ReportPeriod
-    let locationId: String?
-    let overallMargin: String
-    let byProduct: [ProductProfitMargin]
-    let trends: [MarginTrend]?
-}
-
-struct ProductProfitMargin: Decodable, Identifiable {
-    let productId: String
-    let productName: String
-    let revenue: String
-    let cost: String
-    let profit: String
-    let marginPercent: String
-    let unitsSold: Int
-    
-    var id: String { productId }
-}
-
-struct MarginTrend: Decodable, Identifiable {
-    let date: String
-    let revenue: String
-    let cost: String
-    let profit: String
-    let marginPercent: String
-    
-    var id: String { date }
-}
 
 // MARK: - Profit & Loss Report
 // Backend returns: { period, locationId, revenue, costOfGoodsSold, grossProfit, operatingExpenses, netProfit, summary }
@@ -147,44 +75,7 @@ struct PLSummary: Decodable {
     let expenseCount: Int
 }
 
-// MARK: - Adjustment Impact Report
 // Backend returns: { period, locationId, summary: { totalAdjustments, totalLoss, totalGain, netImpact }, byType, byProduct }
-
-struct AdjustmentImpactReport: Decodable {
-    let period: ReportPeriod
-    let locationId: String?
-    let summary: AdjustmentImpactSummary
-    let byType: [AdjustmentTypeImpact]
-    let byProduct: [ProductAdjustmentImpact]?
-}
-
-struct AdjustmentImpactSummary: Decodable {
-    let totalAdjustments: Int
-    let totalLoss: String
-    let totalGain: String
-    let netImpact: String
-}
-
-struct AdjustmentTypeImpact: Decodable, Identifiable {
-    let type: String
-    let count: Int
-    let totalQuantity: Int
-    let totalCost: String
-    
-    var id: String { type }
-}
-
-struct ProductAdjustmentImpact: Decodable, Identifiable {
-    let productId: String
-    let productName: String
-    let adjustmentCount: Int
-    let totalQuantity: Int
-    let totalLoss: String
-    let totalGain: String
-    let netImpact: String
-    
-    var id: String { productId }
-}
 
 // MARK: - Receiving Summary Report
 // Backend returns: { period, locationId, summary: { totalReceivings, totalQuantity, totalCost, averageCostPerUnit }, bySupplier, byProduct }
@@ -227,29 +118,9 @@ struct ProductReceivingSummary: Decodable, Identifiable {
 
 // MARK: - API Response Wrappers
 
-struct COGSReportResponse: Decodable {
-    let success: Bool
-    let data: COGSReport
-}
-
 struct ValuationReportResponse: Decodable {
     let success: Bool
     let data: ValuationReport
-}
-
-struct ProfitMarginReportResponse: Decodable {
-    let success: Bool
-    let data: ProfitMarginReport
-}
-
-struct ProfitLossReportResponse: Decodable {
-    let success: Bool
-    let data: ProfitLossReport
-}
-
-struct AdjustmentImpactReportResponse: Decodable {
-    let success: Bool
-    let data: AdjustmentImpactReport
 }
 
 struct ReceivingSummaryReportResponse: Decodable {

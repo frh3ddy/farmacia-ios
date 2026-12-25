@@ -22,6 +22,7 @@ struct ResultsView: View {
     /// "Otras fechas"; nil: the period.
     @State private var dates: ClosedRange<Date>?
     @State private var selection: Selection?
+    @State private var opened: StoreResult.Detail?
 
     init(isComparing: Bool = false, period: DashboardPeriod = .thisMonth) {
         self.isComparing = isComparing
@@ -72,6 +73,9 @@ struct ResultsView: View {
                 figures
             }
         }
+        .navigationDestination(item: $opened) { detail in
+            ResultDetailView(kind: detail, stores: detailStores, storeId: detailStoreId, range: range, rangeText: rangeText)
+        }
         .task(id: LoadKey(range: range, storeIds: stores.map(\.id))) { await load() }
     }
 
@@ -85,6 +89,25 @@ struct ResultsView: View {
         case .compare: !viewModel.stores.isEmpty
         case .store(let id): viewModel.stores[id] != nil
         }
+    }
+
+    // MARK: Detail
+
+    /// In a store's view, only that store; in Comparar, the ones that loaded.
+    private var detailStores: [ResultDetailView.Store] {
+        stores.compactMap { store in
+            if case .store(let id) = shown, id != store.id { return nil }
+            let result = isGoodsOnly ? viewModel.goods.flatMap { StoreResult(goods: $0.sales, merma: $0.shrinkage) }
+                : viewModel.stores[store.id].map(StoreResult.init)
+            return result.map { .init(id: store.id, name: store.name, result: $0) }
+        }
+    }
+
+    private var detailStoreId: String { detailStores.first?.id ?? "" }
+
+    private var rangeText: String {
+        guard let dates else { return PeriodLabel(period).text }
+        return "\(DisplayDate.day(dates.lowerBound)) – \(DisplayDate.day(dates.upperBound))"
     }
 
     // MARK: Dates and store
@@ -150,7 +173,7 @@ struct ResultsView: View {
         VStack(alignment: .leading, spacing: 0) {
             if let result {
                 ResultsReadingCard(reads: ResultsReading.store(.init(name: PayrollEntry.shortStore(store.name), result: result), month: nil))
-                ResultLinesCard(lines: result.lines(seesMermaDetail: true))
+                ResultLinesCard(lines: result.lines(seesMermaDetail: true)) { opened = $0 }
             }
         }
     }
@@ -158,7 +181,7 @@ struct ResultsView: View {
     private func storeView(_ report: ProfitLossReport, store: SessionLocation) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             ResultsReadingCard(reads: ResultsReading.store(reading(store, report), month: range.month()))
-            ResultLinesCard(lines: StoreResult(report).lines(seesMermaDetail: authManager.isOwner))
+            ResultLinesCard(lines: StoreResult(report).lines(seesMermaDetail: authManager.isOwner)) { opened = $0 }
         }
     }
 
@@ -170,12 +193,12 @@ struct ResultsView: View {
         }
         ResultsComparisonCard(names: stores.map { PayrollEntry.shortStore($0.name) },
                               rows: StoreResult.compare(stores.map { viewModel.stores[$0.id].map(StoreResult.init) },
-                                                        seesMermaDetail: authManager.isOwner))
+                                                        seesMermaDetail: authManager.isOwner)) { opened = $0 }
         let missing = stores.filter { viewModel.stores[$0.id] == nil && viewModel.failedStores.contains($0.id) }
         if !missing.isEmpty {
             RetryNote(text: "No se pudo leer \(missing.map(\.name).formatted(.list(type: .and).locale(Locale(identifier: "es_MX")))).") { Task { await load() } }
         }
-        ResultsFootnote(text: "El % es sobre las ventas de cada sucursal, para comparar aunque una venda más.")
+        ResultsFootnote(text: "El % es sobre las ventas de cada sucursal, para comparar aunque una venda más. Toca un renglón para ver qué hay detrás.")
     }
 
     private func reading(_ store: SessionLocation, _ report: ProfitLossReport?) -> ResultsReading.Store {
