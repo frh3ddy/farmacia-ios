@@ -132,6 +132,8 @@
 		2317FC3FABA4E74B16F6B9C2 /* ResultsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 572CEF47F2D4BC2C3271CBA4 /* ResultsViewModel.swift */; };
 		643CA37EB4E38D166BBCE44B /* StockValueViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9708E680872D4D6101E31C29 /* StockValueViewModel.swift */; };
 		968FA46B04D8F7506ABAC395 /* ResultsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 075707CD2C1CD17997CAA1C0 /* ResultsView.swift */; };
+		8426F631759D2345F1DF297F /* PurchasesViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C469362445D7C2E978D5F0BF /* PurchasesViewModel.swift */; };
+		3248CBA615A20B0EA0F19A04 /* ReportDatesBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6FDEB18C9F28A491052C8D7 /* ReportDatesBar.swift */; };
 		F0000001000009A1 /* BusyHoursViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000001000009A1 /* BusyHoursViews.swift */; };
 		F000000100000016 /* EmployeesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000016 /* EmployeesView.swift */; };
 		F000000100000017 /* Employee.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000017 /* Employee.swift */; };
@@ -145,8 +147,6 @@
 		F000000100000023 /* Expense.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000023 /* Expense.swift */; };
 		F000000100000024 /* Reports.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000024 /* Reports.swift */; };
 		F000000100000030 /* InventoryAging.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000030 /* InventoryAging.swift */; };
-		F000000100000031 /* ReportsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000031 /* ReportsViewModel.swift */; };
-		F000000100000032 /* ReportsShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000032 /* ReportsShared.swift */; };
 		F000000100000034 /* ValuationReportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000034 /* ValuationReportView.swift */; };
 		F000000100000038 /* ReceivingSummaryReportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000038 /* ReceivingSummaryReportView.swift */; };
 		F000000100000040 /* InventoryViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000040 /* InventoryViewModel.swift */; };
@@ -320,6 +320,8 @@
 		572CEF47F2D4BC2C3271CBA4 /* ResultsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultsViewModel.swift; sourceTree = "<group>"; };
 		9708E680872D4D6101E31C29 /* StockValueViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockValueViewModel.swift; sourceTree = "<group>"; };
 		075707CD2C1CD17997CAA1C0 /* ResultsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultsView.swift; sourceTree = "<group>"; };
+		C469362445D7C2E978D5F0BF /* PurchasesViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurchasesViewModel.swift; sourceTree = "<group>"; };
+		C6FDEB18C9F28A491052C8D7 /* ReportDatesBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReportDatesBar.swift; sourceTree = "<group>"; };
 		F1000001000009A1 /* BusyHoursViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BusyHoursViews.swift; sourceTree = "<group>"; };
 		F100000100000016 /* EmployeesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmployeesView.swift; sourceTree = "<group>"; };
 		F100000100000017 /* Employee.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Employee.swift; sourceTree = "<group>"; };
@@ -334,8 +336,6 @@
 		F100000100000024 /* Reports.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reports.swift; sourceTree = "<group>"; };
 		F100000100000025 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		F100000100000030 /* InventoryAging.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InventoryAging.swift; sourceTree = "<group>"; };
-		F100000100000031 /* ReportsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReportsViewModel.swift; sourceTree = "<group>"; };
-		F100000100000032 /* ReportsShared.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReportsShared.swift; sourceTree = "<group>"; };
 		F100000100000034 /* ValuationReportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ValuationReportView.swift; sourceTree = "<group>"; };
 		F100000100000038 /* ReceivingSummaryReportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceivingSummaryReportView.swift; sourceTree = "<group>"; };
 		F100000100000040 /* InventoryViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InventoryViewModel.swift; sourceTree = "<group>"; };
@@ -754,9 +754,9 @@
 				572CEF47F2D4BC2C3271CBA4 /* ResultsViewModel.swift */,
 				9708E680872D4D6101E31C29 /* StockValueViewModel.swift */,
 				075707CD2C1CD17997CAA1C0 /* ResultsView.swift */,
+				C469362445D7C2E978D5F0BF /* PurchasesViewModel.swift */,
+				C6FDEB18C9F28A491052C8D7 /* ReportDatesBar.swift */,
 				F1000001000009A1 /* BusyHoursViews.swift */,
-				F100000100000031 /* ReportsViewModel.swift */,
-				F100000100000032 /* ReportsShared.swift */,
 				F100000100000034 /* ValuationReportView.swift */,
 				F100000100000038 /* ReceivingSummaryReportView.swift */,
 			);
@@ -983,9 +983,9 @@
 				2317FC3FABA4E74B16F6B9C2 /* ResultsViewModel.swift in Sources */,
 				643CA37EB4E38D166BBCE44B /* StockValueViewModel.swift in Sources */,
 				968FA46B04D8F7506ABAC395 /* ResultsView.swift in Sources */,
+				8426F631759D2345F1DF297F /* PurchasesViewModel.swift in Sources */,
+				3248CBA615A20B0EA0F19A04 /* ReportDatesBar.swift in Sources */,
 				F0000001000009A1 /* BusyHoursViews.swift in Sources */,
-				F000000100000031 /* ReportsViewModel.swift in Sources */,
-				F000000100000032 /* ReportsShared.swift in Sources */,
 				F000000100000034 /* ValuationReportView.swift in Sources */,
 				F000000100000038 /* ReceivingSummaryReportView.swift in Sources */,
 				F000000100000016 /* EmployeesView.swift in Sources */,

@@ -20,7 +20,7 @@ Board: `docs/design/boards/Valuacion.dc.html`. Branch: `feature/valuacion-board`
 ## Steps
 - [x] `StockValue` and `ValuationReport` in FarmaciaKit, with tests
 - [x] Screen and loader; old valuation report replaced
-- [ ] Reviewer approval, phone check, merge
+- [x] Reviewer approval, phone check, merged (PR #29, c80fb7b)
 
 ## Not checked on screen
 - A store that fails to load, stock in transit, manager and accountant (their test users were removed).

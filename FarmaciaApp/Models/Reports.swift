@@ -39,45 +39,6 @@ struct PLSummary: Decodable {
     let expenseCount: Int
 }
 
-// MARK: - Receiving Summary Report
-// Backend returns: { period, locationId, summary: { totalReceivings, totalQuantity, totalCost, averageCostPerUnit }, bySupplier, byProduct }
-
-struct ReceivingSummaryReport: Decodable {
-    let period: ReportPeriod
-    let locationId: String?
-    let summary: ReceivingSummaryData
-    let bySupplier: [SupplierReceivingSummary]?
-    let byProduct: [ProductReceivingSummary]?
-}
-
-struct ReceivingSummaryData: Decodable {
-    let totalReceivings: Int
-    let totalQuantity: Int
-    let totalCost: String
-    let averageCostPerUnit: String
-}
-
-struct SupplierReceivingSummary: Decodable, Identifiable {
-    let supplierId: String?
-    let supplierName: String
-    let receivingCount: Int
-    let totalQuantity: Int
-    let totalCost: String
-    
-    var id: String { supplierId ?? supplierName }
-}
-
-struct ProductReceivingSummary: Decodable, Identifiable {
-    let productId: String
-    let productName: String
-    let receivingCount: Int
-    let totalQuantity: Int
-    let totalCost: String
-    let averageCost: String
-    
-    var id: String { productId }
-}
-
 // MARK: - API Response Wrappers
 
 struct ValuationReportResponse: Decodable {
@@ -85,7 +46,7 @@ struct ValuationReportResponse: Decodable {
     let data: ValuationReport
 }
 
-struct ReceivingSummaryReportResponse: Decodable {
+struct ReportResponse<T: Decodable>: Decodable {
     let success: Bool
-    let data: ReceivingSummaryReport
+    let data: T
 }

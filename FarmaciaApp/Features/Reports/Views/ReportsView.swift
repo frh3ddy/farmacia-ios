@@ -51,8 +51,8 @@ struct ReportsView: View {
                     ReceivingSummaryReportView()
                 } label: {
                     reportRow(
-                        title: "Resumen de Recepciones",
-                        subtitle: "Inventario recibido",
+                        title: "Recepciones",
+                        subtitle: "Lo que llegó de proveedores y cuánto costó",
                         icon: "arrow.down.circle",
                         color: .teal
                     )
