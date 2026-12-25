@@ -183,14 +183,12 @@ Opened from a product (Productos → product → Recibir Inventario / Ajustar In
 - Nómina (S24, Más › Nómina, or "Revisar turnos" in the payroll pay sheet, which opens on that person and week): owner, manager and accountant see who is clocked in now ("En turno ahora", as of the last load) and one person's Square shifts for a week (lunes a domingo), a month or a date range, with what each shift costs and the total (the sum of the rows shown). Managers and accountants see only the session store; the owner can switch to "Todas" for the split by store and sees a note when the person also worked at the other store. Fixed salaries show the week's salary instead of hours × rate (owner and accountant); a person switched off in Recurrentes says so; no Square rate says where to set it. Owner and manager can fix a shift's entrada or salida (store clock; a salida before the entrada is the next day), add the salida to an open shift, or delete a shift clocked in by mistake; the accountant reads only. Shift edits need a connection and are never queued; offline the screen shows what this session already loaded, kept in memory only (`NominaTeam`, `NominaPeriod`, `NominaSummary`, `ShiftEdit`, `NominaCache` in FarmaciaKit)
 
 ### Reports
-- Cost of Goods Sold (COGS)
-- Profit Margin analysis
+- Resultados (Inicio and Reportes; board `Resultados`): what each store sold, what it cost and what it leaves, by day, week, month, year or "Otras fechas". Comparar puts the stores side by side; "En pocas palabras" reads the figures in sentences (`StoreResult`, `ResultsReading`). Owner and accountant see expenses, Todo el negocio and, for a month, Falta pagar (never subtracted, `PendingBills`); a manager sees their store's goods only
+- Behind each line (board `ResultadosDetalle`, `ResultDetail`): sales and cost by category or product, profit by product (highest or lowest margin) or day, merma by type or product, expenses by type or month. It says how the list adds up to the line, and only when it does. Merma's detail is for owner and manager
 - Inventory Valuation
-- Adjustment Impact
 - Receiving Summary
-- Profit & Loss statement
 - Horas pico (owner/manager): orders per weekday × hour from Square sales history, opened from Inicio and Reportes (30 días–2 años), with the top 3 slots as text (`BusyHours`; equal counts list Monday-first) and the time zone named ("hora de Ciudad de México"); when the grid doesn't fit (largest text sizes) it shows the top slots as a list
-- Merma in the P&L (dashboard card and statement) is losses; stock that came back (Encontrado, a count corrected up) shows apart as "Mercancía recuperada" and lowers the expense total
+- Merma is losses less the stock that came back (Encontrado, a count corrected up); its detail shows both
 
 ### Design system
 - Status colors come from meaning (`Tone`: positive/caution/critical/info/neutral) across Productos, Lotes, Gastos,

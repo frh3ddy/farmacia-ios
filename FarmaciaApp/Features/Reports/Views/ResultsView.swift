@@ -31,7 +31,7 @@ struct ResultsView: View {
 
     private var isGoodsOnly: Bool { ![.owner, .accountant].contains(authManager.currentEmployee?.role) }
     private var range: ResultsRange { dates.map { .dates($0.lowerBound, $0.upperBound) } ?? .period(period) }
-    private var isCurrent: Bool { viewModel.range == range }
+    private var isCurrent: Bool { viewModel.range?.hasSameDays(as: range) ?? false }
 
     /// The stores this person may read, the session's first.
     private var stores: [SessionLocation] {

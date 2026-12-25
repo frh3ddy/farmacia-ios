@@ -134,7 +134,7 @@ public struct ResultDetail: Equatable, Sendable {
     public static func salesAndCost(_ goods: SoldGoods, result: StoreResult) -> ResultDetail {
         func row(_ name: String, _ revenue: Decimal, _ cost: Decimal, units: Int?, max: Decimal, productId: String? = nil) -> Row {
             let margin = margin(revenue, cost)
-            return Row(name: name, amount: money(revenue), detail: (units.map { "\($0) uds · costo " } ?? "Costo ") + money(cost),
+            return Row(name: name, amount: money(revenue), detail: (units.map { "\(plural($0, "ud", "uds")) · costo " } ?? "Costo ") + money(cost),
                        tag: margin.map { "margen \(percent($0))" }, isLow: margin.map { $0 < lowMargin } ?? false,
                        bar: share(revenue, of: max), productId: productId)
         }
@@ -157,7 +157,7 @@ public struct ResultDetail: Equatable, Sendable {
     }
 
     private static func salesSum(sold: Decimal, cost: Decimal, result: StoreResult) -> String? {
-        guard money(cost) == money(result.cost) else { return nil }
+        guard sold != 0 || cost != 0, money(cost) == money(result.cost) else { return nil }
         // Charges in Square without a product, or a discount on a whole sale: in the sales, in no product.
         let apart = result.sales - sold
         if money(sold) == money(result.sales) { return "Suman \(money(sold)) de ventas y \(money(cost)) de costo, igual que en Resultados." }
@@ -181,7 +181,7 @@ public struct ResultDetail: Equatable, Sendable {
                         caption: lowestFirst ? "Menor margen primero · en rojo, debajo de \(percent(lowMargin))" : "Los que más ganancia dejan",
                         rows: sorted.prefix(shown).map { product in
                             Row(name: product.item.productName, amount: money(product.profit),
-                                detail: "\(product.item.unitsSold) uds · vendido \(money(product.revenue))",
+                                detail: "\(plural(product.item.unitsSold, "ud", "uds")) · vendido \(money(product.revenue))",
                                 tag: product.margin.map { "margen \(percent($0))" }, isLow: product.margin.map { $0 < lowMargin } ?? false,
                                 bar: share(product.profit, of: largest), productId: product.item.productId)
                         }, more: more(sorted.dropFirst(shown).map(\.profit)))]
@@ -234,8 +234,10 @@ public struct ResultDetail: Equatable, Sendable {
 
         let ofSales = result.sales > 0 && result.merma > 0 ? " Es \(oneDecimal(result.merma / result.sales * 100))% de lo que vendió." : ""
         let split = "Pérdidas \(money(lost)) − recuperado \(money(recovered))"
-        return ResultDetail(total: StoreMonthResult.money(-result.merma, plus: true), totalNote: split + "." + ofSales, tabs: [byType, byProduct],
-                            sum: money(lost - recovered) == money(result.merma) ? "\(split) = \(money(result.merma)), la Merma de Resultados." : nil)
+        let isEmpty = lost == 0 && recovered == 0
+        return ResultDetail(total: StoreMonthResult.money(-result.merma, plus: true),
+                            totalNote: isEmpty ? "No se perdió nada en este periodo." : split + "." + ofSales, tabs: [byType, byProduct],
+                            sum: !isEmpty && money(lost - recovered) == money(result.merma) ? "\(split) = \(money(result.merma)), la Merma de Resultados." : nil)
     }
 
     // MARK: Gastos
@@ -259,7 +261,7 @@ public struct ResultDetail: Equatable, Sendable {
         return ResultDetail(total: money(-result.expensesTotal),
                             totalNote: "Por el periodo que cubre cada uno. Los generales no están aquí: restan al total del negocio.",
                             tabs: tabs,
-                            sum: money(total) == money(result.expensesTotal) ? "Suman \(money(total)), los gastos de la sucursal en Resultados." : nil)
+                            sum: !kinds.isEmpty && money(total) == money(result.expensesTotal) ? "Suman \(money(total)), los gastos de la sucursal en Resultados." : nil)
     }
 
     /// The first day of the four months that end with `end`, yyyy-MM-dd.
@@ -297,7 +299,8 @@ public struct ResultDetail: Equatable, Sendable {
 
     private static func dayName(_ day: String) -> String {
         guard let date = LocalDay.date(from: String(day.prefix(10))) else { return day }
-        return date.formatted(Date.FormatStyle(locale: Locale(identifier: "es_MX")).weekday(.wide)) + " "
+        let name = date.formatted(Date.FormatStyle(locale: Locale(identifier: "es_MX")).weekday(.wide))
+        return name.prefix(1).uppercased() + name.dropFirst() + " "
             + date.formatted(Date.FormatStyle(locale: Locale(identifier: "es_MX")).day().month(.wide))
     }
 

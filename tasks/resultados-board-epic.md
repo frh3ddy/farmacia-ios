@@ -38,7 +38,17 @@ Not on the board, chosen here:
 
 - [x] 1. `StoreResult`: lines, percentages and what the store leaves; no sales, losses, returns.
 - [x] 2. `ResultsReading`: En pocas palabras for Comparar, one store and the manager.
-- [ ] 3. The Resultados screen: strip, views by role, Todo el negocio, Falta pagar, states.
-- [ ] 4. `ResultDetail`: rows, tabs, sorting, "y N más" and the sum that matches the line.
-- [ ] 5. The detail screen.
-- [ ] 6. Reportes menu, README, checks in the simulator by role, reviewer.
+- [x] 3. The Resultados screen: strip, views by role, Todo el negocio, Falta pagar, states.
+- [x] 4. `ResultDetail`: rows, tabs, sorting, "y N más" and the sum that matches the line.
+- [x] 5. The detail screen.
+- [x] 6. Reportes menu, README, checks in the simulator, reviewer.
+
+## Built differently from the board, or left out
+
+- Unpaid bills are the profit report's own (`pendingExpenses`) for the same days as the figures, not the whole calendar month.
+- "La mayor diferencia está en…" instead of "es…", so it reads right with every expense.
+- The detail opens a product, or Gastos, only for the store you're in: those screens show the session's store.
+- The low margin is the default 20%, not the store's own limit from Ajustes (`ResultDetail.lowMargin`).
+- [ ] Merma's rows don't open Movimientos yet, and Ganancia has no link to Alertas' low margin list.
+- Two ranges with the same days (today and this week, on a Monday) keep the figures (`ResultsRange.hasSameDays`).
+- [ ] Not seen on screen: Falta pagar with bills, Square down, a store that fails to load, manager and accountant.

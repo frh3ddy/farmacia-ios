@@ -98,11 +98,10 @@ struct ResultDetailView: View {
         // A tab can go away on a reload (days, months).
         let shown = detail.tabs[min(tab, detail.tabs.count - 1)]
         if kind == .gross, shown.days.isEmpty {
-            Picker("Orden", selection: $lowestFirst) {
-                Text("Dejan más").tag(false)
-                Text("Menor margen").tag(true)
+            HStack(spacing: DS.Space.s3) {
+                BoardChip(title: "Dejan más", isOn: !lowestFirst) { lowestFirst = false }
+                BoardChip(title: "Menor margen", isOn: lowestFirst) { lowestFirst = true }
             }
-            .pickerStyle(.segmented)
             .padding(.top, DS.Space.s3)
         }
         if !shown.days.isEmpty { MarginDaysCard(days: shown.days) }
@@ -254,6 +253,7 @@ private struct MarginDaysCard: View {
             }
             .chartYScale(domain: floor...max(highest, floor + 1))
             .frame(height: 120)
+            .environment(\.locale, Locale(identifier: "es_MX"))
             .accessibilityLabel("Margen de cada día, de \(text(lowest)) a \(text(highest))")
             Text("Las barras empiezan en \(text(floor)) para que se vea la diferencia entre días. Los días sin ventas no salen.")
                 .font(.caption)

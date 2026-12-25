@@ -50,6 +50,7 @@ struct ResultDetailTests {
         let tab = try ResultDetail.salesAndCost(sold(products: 12), result: Self.result(sales: 15_260, cost: 11_130)).tabs[1]
         #expect(tab.rows.count == 8)
         #expect(tab.more == .init(name: "y 4 productos más", amount: "$400"))
+        #expect(tab.rows.last?.detail == "1 ud · costo $60")
     }
 
     // MARK: Ganancia
@@ -72,7 +73,7 @@ struct ResultDetailTests {
         #expect(tab.name == "Por día")
         #expect(tab.days.map(\.margin) == [35, 20, 40, 34])
         #expect(tab.rows.map(\.amount) == ["20.0%", "34.0%", "35.0%"])
-        #expect(tab.rows.first?.name == "jueves 3 de diciembre")
+        #expect(tab.rows.first?.name == "Jueves 3 de diciembre")
     }
 
     // MARK: Merma
@@ -127,5 +128,12 @@ struct ResultDetailTests {
         let none: SoldGoods = try decode(#"{"byProduct":[]}"#)
         let detail = ResultDetail.salesAndCost(none, result: Self.result(sales: 0, cost: 0))
         #expect(detail.tabs.flatMap(\.rows).isEmpty)
+        #expect(detail.sum == nil)
+        let nothing: MermaImpact = try decode(#"{"summary":{"totalLoss":"0","recovered":"0","shrinkage":"0"},"byType":[],"byProduct":[]}"#)
+        let merma = ResultDetail.merma(nothing, result: Self.result(sales: 100, cost: 0))
+        #expect(merma.sum == nil)
+        #expect(merma.totalNote == "No se perdió nada en este periodo.")
+        let noShares: ExpenseShares = try decode(#"{"byType":[]}"#)
+        #expect(ResultDetail.expenses(noShares, months: nil, result: Self.result(sales: 100, cost: 0)).sum == nil)
     }
 }

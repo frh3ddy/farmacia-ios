@@ -13,7 +13,7 @@ final class ResultsViewModel: ObservableObject {
     @Published private(set) var goods: DashboardReport?
     @Published private(set) var refresh = RefreshState()
     /// The dates the figures cover.
-    private(set) var range: ResultsRange?
+    @Published private(set) var range: ResultsRange?
     private var key: String?
 
     func load(range: ResultsRange, storeIds: [String], isGoodsOnly: Bool) async {

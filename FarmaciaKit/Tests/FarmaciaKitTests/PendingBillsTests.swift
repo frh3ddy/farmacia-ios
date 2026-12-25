@@ -82,4 +82,13 @@ struct ResultsRangeTests {
         let days = range.days(now: now, calendar: Self.calendar)
         #expect(days.start == "2026-11-03" && days.end == "2026-11-20")
     }
+
+    @Test("two ranges with the same days have the same figures: on a Monday, today and this week")
+    func sameDays() {
+        let monday = Self.day(2026, 12, 21)
+        func same(_ a: ResultsRange, _ b: ResultsRange, now: Date) -> Bool { a.hasSameDays(as: b, now: now, calendar: Self.calendar) }
+        #expect(same(.period(.today), .period(.thisWeek), now: monday))
+        #expect(!same(.period(.today), .period(.thisWeek), now: now))
+        #expect(same(.period(.thisMonth), .dates(Self.day(2026, 12, 1), Self.day(2026, 12, 24)), now: now))
+    }
 }

@@ -16,6 +16,11 @@ public enum ResultsRange: Equatable, Sendable {
         }
     }
 
+    /// The same days have the same figures, however they were chosen.
+    public func hasSameDays(as other: ResultsRange, now: Date = Date(), calendar: Calendar = .current) -> Bool {
+        days(now: now, calendar: calendar) == other.days(now: now, calendar: calendar)
+    }
+
     /// Unpaid bills show only for a month (Fredy, 2026-12-24).
     public func month(now: Date = Date(), calendar: Calendar = .current) -> ResultsReading.Month? {
         guard case .period(let period) = self, period.grain == .month else { return nil }

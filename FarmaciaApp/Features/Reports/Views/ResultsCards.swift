@@ -120,7 +120,7 @@ struct ResultsComparisonCard: View {
     let rows: [StoreResult.ComparisonRow]
     let open: (StoreResult.Detail) -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
-    @ScaledMetric(relativeTo: .subheadline) private var columnWidth: CGFloat = 86
+    @ScaledMetric(relativeTo: .subheadline) private var columnWidth: CGFloat = 80
 
     var body: some View {
         VStack(spacing: 0) {
