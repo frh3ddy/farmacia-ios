@@ -110,7 +110,8 @@ struct ProductDetailView: View {
                     onEditPrice: canEditPrice ? { sheet = .editPrice(suggested: nil) } : nil,
                     nextLotMargin: authManager.canViewCosts
                         ? NextLotMargin.make(price: displayProduct.sellingPrice, shownCost: unitCost?.cost, lots: batchViewModel.batches) : nil,
-                    costWarning: costRiseWarning
+                    costWarning: costRiseWarning,
+                    stalePrice: stalePrice
                 )
 
                 // FIFO lots
@@ -490,6 +491,13 @@ struct ProductDetailView: View {
         else { return nil }
         let when = last.map { " con la compra del \(DisplayDate.shortDay($0))" } ?? ""
         return "El costo subió\(when) · margen bajo (menos de \(Int(CostRiseWarning.defaultLowMarginPct))%)"
+    }
+
+    /// "Mismo precio desde ene 2026 · el costo subió 25% desde entonces" (`StalePrice`).
+    private var stalePrice: String? {
+        guard authManager.canViewCosts else { return nil }
+        let costs = costSupplierViewModel.costHistory.flatMap(\.costHistory).map { (cost: $0.costDouble, date: $0.effectiveAt) }
+        return StalePrice.text(since: displayProduct.priceSince, cost: unitCost?.cost, costs: costs, hasCostWarning: costRiseWarning != nil)
     }
 
     private var unitCost: UnitCost? {

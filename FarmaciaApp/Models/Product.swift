@@ -72,6 +72,8 @@ struct Product: Codable, Identifiable, Equatable, Hashable {
     var searchAliases: [String]? = nil
     /// Otros atributos (6c), in order. Only GET /products/:id sends them: nil means not loaded, never "none".
     var attributes: [ProductAttribute]? = nil
+    /// When the price last changed. Only GET /products/:id sends it, and not to a cashier; nil: not known.
+    var priceSince: Date? = nil
 
     /// Where Editar's medication section starts from; nil for a product that isn't a medication.
     var editMedication: ProductEditDraft.MedicationFields? {

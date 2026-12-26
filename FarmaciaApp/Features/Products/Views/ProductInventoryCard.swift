@@ -32,6 +32,7 @@ struct ProductInventoryCard: View {
             CardHeader(title: locationName.map { "Inventario · \($0)" } ?? "Inventario") {
                 Text("AQUÍ")
                     .font(.caption2.bold())
+                    .fixedSize()
                     .padding(.horizontal, DS.Spacing.s)
                     .padding(.vertical, DS.Spacing.xxs)
                     .background(Color.ds.paper, in: .rect(cornerRadius: DS.Radius.m))

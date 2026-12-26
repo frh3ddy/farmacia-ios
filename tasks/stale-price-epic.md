@@ -8,11 +8,15 @@ Board: `Main` (price card). A quiet gray line with "Revisar", which opens Editar
 - Never together with the low-margin warning, which wins.
 
 ## Ops (Fredy's OK 2026-12-25 to build locally; production needs another OK)
-- `priceSince` on GET /products/:id: date or null, not for cashiers. A trigger sets it only when the price really changes.
+- `priceSince` on GET /products/:id: ISO date or null, not for cashiers (built locally, not committed). A trigger sets it only when the price really changes.
 - Existing products start at null, so without past dates the line stays silent until 6 months after it's live.
-- Our sales can't give past dates (since 2026-11-08, after discounts). Square's order history might: ops is checking, read-only. Filling them in writes to production: ask Fredy.
+- Our sales can't give past dates (since 2026-11-08, after discounts). Square's order history might, but reading the real account needs the production token: ask Fredy. Filling them in writes to production: ask Fredy.
 
 ## Steps
 - [x] `StalePrice`, with tests
-- [ ] Read `priceSince` and show the line, once ops sends the field's format
+- [x] Read `priceSince` and show the line, with Revisar for who may edit the price
+- [ ] See it on screen (the local server still runs the build without the field)
 - [ ] Reviewer approval, phone check, merge (ops on production first)
+
+## Found on the way
+- A price changed in Square itself doesn't reach the app: there's no price webhook, nothing runs catalog sync, and it's refused once a store has cut over (ops, 2026-12-25).

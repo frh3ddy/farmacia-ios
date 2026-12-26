@@ -21,6 +21,8 @@ struct ProductEconomicsBox: View {
     var nextLotMargin: PriceMargin?
     /// `CostRiseWarning`, already worded.
     var costWarning: String?
+    /// `StalePrice`, already worded.
+    var stalePrice: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.m) {
@@ -86,8 +88,31 @@ struct ProductEconomicsBox: View {
                         .font(.caption)
                         .foregroundStyle(Tone.caution.color)
                 }
+                if let stalePrice { stalePriceLine(stalePrice) }
             }
         }
+    }
+
+    /// Quieter than the cost warning, as the board has it: gray, with Revisar for who may edit the price.
+    private func stalePriceLine(_ text: String) -> some View {
+        HStack(spacing: DS.Spacing.s) {
+            Text(text)
+                .foregroundStyle(Color.ds.ink2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if let onEditPrice {
+                Button("Revisar", action: onEditPrice)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(Color.ds.ink)
+                    .buttonStyle(.plain)
+                    .frame(minHeight: DS.minTapSize)
+                    .contentShape(.rect)
+                    .accessibilityLabel("Revisar precio")
+            }
+        }
+        .font(.caption)
+        .padding(.horizontal, DS.Spacing.s)
+        .padding(.vertical, onEditPrice == nil ? DS.Spacing.s : 0)
+        .background(Color.ds.line2, in: .rect(cornerRadius: DS.Radius.m))
     }
 
     /// "Margen 55.5% · $122.00 por unidad", currency stated once. One Text, so it wraps.
