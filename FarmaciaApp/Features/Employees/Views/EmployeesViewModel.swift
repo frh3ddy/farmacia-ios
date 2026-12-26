@@ -1,0 +1,59 @@
+import Foundation
+import FarmaciaKit
+
+@MainActor
+@Observable
+final class EmployeesViewModel {
+    private(set) var employees: [Employee] = []
+    private(set) var hasLoaded = false
+    private(set) var failure: String?
+
+    func load() async {
+        do {
+            let response: EmployeeListResponse = try await APIClient.shared.request(endpoint: .listEmployees)
+            employees = response.data
+            hasLoaded = true
+            failure = nil
+        } catch {
+            guard !Task.isCancelled else { return }
+            failure = Self.text(error)
+        }
+    }
+
+    func detail(id: String) async -> EmployeeDetail? {
+        let response: EmployeeDetailResponse? = try? await APIClient.shared.request(endpoint: .getEmployee(id: id))
+        return response?.data
+    }
+
+    // Each returns what went wrong, for the sheet or screen that asked; nil when it worked.
+
+    func create(_ request: CreateEmployeeRequest) async -> String? {
+        await change { let _: CreateEmployeeResponse = try await APIClient.shared.request(endpoint: .createEmployee, body: request) }
+    }
+
+    func setPIN(employeeId: String, pin: String) async -> String? {
+        await change {
+            let _: EmployeeActionResponse = try await APIClient.shared.request(endpoint: .resetPIN(employeeId: employeeId), body: SetPINRequest(pin: pin))
+        }
+    }
+
+    func deactivate(id: String) async -> String? {
+        await change { let _: EmployeeActionResponse = try await APIClient.shared.request(endpoint: .deleteEmployee(id: id)) }
+    }
+
+    func unlock(id: String) async -> String? {
+        await change { let _: EmployeeActionResponse = try await APIClient.shared.request(endpoint: .resetPINLockout(employeeId: id)) }
+    }
+
+    private func change(_ send: () async throws -> Void) async -> String? {
+        do {
+            try await send()
+        } catch {
+            return Self.text(error)
+        }
+        await load()
+        return nil
+    }
+
+    private static func text(_ error: Error) -> String { (error as? NetworkError)?.errorDescription ?? error.localizedDescription }
+}
