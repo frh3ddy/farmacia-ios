@@ -13,18 +13,25 @@ PHONES=("00008110-001E04A92631801E:iPhone 13 Pro" "00008130-000815941122001C:iPh
 notify() { osascript -e "display notification \"$2\" with title \"Farmacia\" subtitle \"$1\""; }
 alert()  { osascript -e "display alert \"Farmacia: $1\" message \"$2\" as critical giving up after 43200" >/dev/null; }
 
-# Latest expiry (epoch seconds) of the release profile, 0 if none.
-expiry() {
+# Latest expiry (epoch seconds) of the profile named $1, 0 if none.
+profile_expiry() {
   local latest=0 f name exp t
   for f in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.mobileprovision; do
     [ -e "$f" ] || continue
     name="$(security cms -D -i "$f" 2>/dev/null | plutil -extract Name raw -o - - 2>/dev/null)"
-    [ "$name" = "$PROFILE_NAME" ] || continue
+    [ "$name" = "$1" ] || continue
     exp="$(security cms -D -i "$f" 2>/dev/null | plutil -extract ExpirationDate raw -o - - 2>/dev/null)"
     t="$(date -j -u -f '%Y-%m-%dT%H:%M:%SZ' "$exp" +%s 2>/dev/null || echo 0)"
     [ "$t" -gt "$latest" ] && latest="$t"
   done
   echo "$latest"
+}
+
+# The app stops with whichever ends first: its own profile or the widget's (skipped until there is one).
+expiry() {
+  local app widget
+  app="$(profile_expiry "$PROFILE_NAME")"; widget="$(profile_expiry "$PROFILE_NAME.widget")"
+  if [ "$widget" -gt 0 ] && [ "$widget" -lt "$app" ]; then echo "$widget"; else echo "$app"; fi
 }
 
 hours_left() { echo $(( ($(expiry) - $(date +%s)) / 3600 )); }

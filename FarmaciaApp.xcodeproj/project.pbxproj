@@ -76,6 +76,7 @@
 		B9E53ECCEE227AA469A1BEBC /* ProductBatchViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C675966EAAE838142E37278B /* ProductBatchViewModel.swift */; };
 		CA00000100000001 /* CachedProduct.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA00000200000001 /* CachedProduct.swift */; };
 		CA00000100000002 /* ProductCacheManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA00000200000002 /* ProductCacheManager.swift */; };
+		E28D269011ED8C911438B8A1 /* DueWidgetStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0ACFCE96F9C9F52525A26E0F /* DueWidgetStore.swift */; };
 		CC00000100000001 /* BatchDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC00000200000001 /* BatchDetailView.swift */; };
 		D419F61DEDDF944288D2F152 /* CostSupplierViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B36C1CAC70495EFA1EEFDC2 /* CostSupplierViewModel.swift */; };
 		ED472745D3529AF20E11A7A3 /* ProductsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67DB948B9C5055D67639955A /* ProductsViewModel.swift */; };
@@ -198,7 +199,44 @@
 		JJ00000100000004 /* QueuedRequest.swift in Sources */ = {isa = PBXBuildFile; fileRef = JJ00000200000004 /* QueuedRequest.swift */; };
 		JJ00000100000005 /* OfflineSyncBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = JJ00000200000005 /* OfflineSyncBanner.swift */; };
 		JJ00000100000006 /* OfflineSyncIssuesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = JJ00000200000006 /* OfflineSyncIssuesView.swift */; };
+		FD00000000000001 /* FarmaciaWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD0000000000000A /* FarmaciaWidget.swift */; };
+		FD00000000000002 /* DesignSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD00000200000001 /* DesignSystem.swift */; };
+		FD00000000000003 /* DueWidgetStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0ACFCE96F9C9F52525A26E0F /* DueWidgetStore.swift */; };
+		FD00000000000004 /* FarmaciaKit in Frameworks */ = {isa = PBXBuildFile; productRef = FD0000000000001E /* FarmaciaKit */; };
+		FD00000000000005 /* FarmaciaWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = FD0000000000000D /* FarmaciaWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		FD00000000000017 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				FD00000000000005 /* FarmaciaWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXContainerItemProxy section */
+		FD00000000000018 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F700000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = FD0000000000001A;
+			remoteInfo = FarmaciaWidget;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXTargetDependency section */
+		FD00000000000019 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = FD0000000000001A /* FarmaciaWidget */;
+			targetProxy = FD00000000000018 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXFileReference section */
 		DD00000200000AC2 /* InventoryHubView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InventoryHubView.swift; sourceTree = "<group>"; };
@@ -272,6 +310,7 @@
 		C675966EAAE838142E37278B /* ProductBatchViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductBatchViewModel.swift; sourceTree = "<group>"; };
 		CA00000200000001 /* CachedProduct.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CachedProduct.swift; sourceTree = "<group>"; };
 		CA00000200000002 /* ProductCacheManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductCacheManager.swift; sourceTree = "<group>"; };
+		0ACFCE96F9C9F52525A26E0F /* DueWidgetStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DueWidgetStore.swift; sourceTree = "<group>"; };
 		CC00000200000001 /* BatchDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatchDetailView.swift; sourceTree = "<group>"; };
 		EE00000200000001 /* ImagePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImagePicker.swift; sourceTree = "<group>"; };
 		DD00000200000007 /* LibraryPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryPicker.swift; sourceTree = "<group>"; };
@@ -390,6 +429,11 @@
 		JJ00000200000004 /* QueuedRequest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QueuedRequest.swift; sourceTree = "<group>"; };
 		JJ00000200000005 /* OfflineSyncBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineSyncBanner.swift; sourceTree = "<group>"; };
 		JJ00000200000006 /* OfflineSyncIssuesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineSyncIssuesView.swift; sourceTree = "<group>"; };
+		FD0000000000000A /* FarmaciaWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FarmaciaWidget.swift; sourceTree = "<group>"; };
+		FD0000000000000B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		FD0000000000000C /* FarmaciaWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FarmaciaWidget.entitlements; sourceTree = "<group>"; };
+		FD0000000000000D /* FarmaciaWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FarmaciaWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		FD0000000000000E /* FarmaciaApp.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FarmaciaApp.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -401,6 +445,14 @@
 				FF00000100000002 /* SwiftyCrop in Frameworks */,
 				FF00000100000003 /* FarmaciaKit in Frameworks */,
 				FF00000100000004 /* FarmaciaScan in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FD00000000000015 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FD00000000000004 /* FarmaciaKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -509,6 +561,7 @@
 			children = (
 				CA00000200000001 /* CachedProduct.swift */,
 				CA00000200000002 /* ProductCacheManager.swift */,
+				0ACFCE96F9C9F52525A26E0F /* DueWidgetStore.swift */,
 				JJ00000200000004 /* QueuedRequest.swift */,
 			);
 			path = Storage;
@@ -540,6 +593,7 @@
 			isa = PBXGroup;
 			children = (
 				F300000000000001 /* FarmaciaApp */,
+				FD00000000000014 /* FarmaciaWidget */,
 				F300000000000099 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -644,6 +698,7 @@
 			children = (
 				BA00000200000001 /* Assets.xcassets */,
 				F100000100000025 /* Info.plist */,
+				FD0000000000000E /* FarmaciaApp.entitlements */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -822,8 +877,19 @@
 			isa = PBXGroup;
 			children = (
 				F100000000000000 /* FarmaciaApp.app */,
+				FD0000000000000D /* FarmaciaWidget.appex */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		FD00000000000014 /* FarmaciaWidget */ = {
+			isa = PBXGroup;
+			children = (
+				FD0000000000000A /* FarmaciaWidget.swift */,
+				FD0000000000000B /* Info.plist */,
+				FD0000000000000C /* FarmaciaWidget.entitlements */,
+			);
+			path = FarmaciaWidget;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -836,10 +902,12 @@
 				F500000000000001 /* Sources */,
 				F200000000000001 /* Frameworks */,
 				BA00000300000001 /* Resources */,
+				FD00000000000017 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				FD00000000000019 /* PBXTargetDependency */,
 			);
 			name = FarmaciaApp;
 			packageProductDependencies = (
@@ -851,6 +919,25 @@
 			productName = FarmaciaApp;
 			productReference = F100000000000000 /* FarmaciaApp.app */;
 			productType = "com.apple.product-type.application";
+		};
+		FD0000000000001A /* FarmaciaWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FD0000000000001B /* Build configuration list for PBXNativeTarget "FarmaciaWidget" */;
+			buildPhases = (
+				FD00000000000016 /* Sources */,
+				FD00000000000015 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = FarmaciaWidget;
+			packageProductDependencies = (
+				FD0000000000001E /* FarmaciaKit */,
+			);
+			productName = FarmaciaWidget;
+			productReference = FD0000000000000D /* FarmaciaWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -886,6 +973,7 @@
 			projectRoot = "";
 			targets = (
 				F400000000000001 /* FarmaciaApp */,
+				FD0000000000001A /* FarmaciaWidget */,
 			);
 		};
 /* End PBXProject section */
@@ -1086,12 +1174,23 @@
 				GG00000100000003 /* PayrollViewModel.swift in Sources */,
 				CA00000100000001 /* CachedProduct.swift in Sources */,
 				CA00000100000002 /* ProductCacheManager.swift in Sources */,
+				E28D269011ED8C911438B8A1 /* DueWidgetStore.swift in Sources */,
 				JJ00000100000001 /* NetworkMonitor.swift in Sources */,
 				JJ00000100000002 /* OfflineQueueManager.swift in Sources */,
 				DD00000100000011 /* OfflinePhotoStore.swift in Sources */,
 				JJ00000100000004 /* QueuedRequest.swift in Sources */,
 				JJ00000100000005 /* OfflineSyncBanner.swift in Sources */,
 				JJ00000100000006 /* OfflineSyncIssuesView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FD00000000000016 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FD00000000000001 /* FarmaciaWidget.swift in Sources */,
+				FD00000000000002 /* DesignSystem.swift in Sources */,
+				FD00000000000003 /* DueWidgetStore.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1103,6 +1202,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon-Dev";
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = FarmaciaApp/Resources/FarmaciaApp.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = R72XA6FXWT;
@@ -1132,6 +1232,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = FarmaciaApp/Resources/FarmaciaApp.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = R72XA6FXWT;
@@ -1195,6 +1296,7 @@
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				FARMACIA_APP_GROUP = group.com.farmacia.ios.dev;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_NO_COMMON_BLOCKS = YES;
@@ -1260,6 +1362,7 @@
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				FARMACIA_APP_GROUP = group.com.farmacia.ios;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
@@ -1276,6 +1379,58 @@
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		FD0000000000001C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = FarmaciaWidget/FarmaciaWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = R72XA6FXWT;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = FarmaciaWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Farmacia Dev";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.farmacia.ios.dev.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		FD0000000000001D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = FarmaciaWidget/FarmaciaWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = R72XA6FXWT;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = FarmaciaWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Farmacia";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.farmacia.ios.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
@@ -1296,6 +1451,15 @@
 			buildConfigurations = (
 				F800000000000003 /* Debug */,
 				F800000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		FD0000000000001B /* Build configuration list for PBXNativeTarget "FarmaciaWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FD0000000000001C /* Debug */,
+				FD0000000000001D /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -1346,6 +1510,10 @@
 		FF00000200000004 /* FarmaciaScan */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = FarmaciaScan;
+		};
+		FD0000000000001E /* FarmaciaKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = FarmaciaKit;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

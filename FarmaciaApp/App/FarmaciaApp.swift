@@ -108,6 +108,7 @@ struct RootView: View {
             }
         }
         .animation(.easeInOut, value: authManager.authState)
+        .onOpenURL { if $0.host() == "gastos" { PaymentReminderCenter.shared.opensExpenses = true } } // the widget
         .task(id: reminderPerson) { PaymentReminderCenter.shared.follow(reminderPerson) }
         .onChange(of: authManager.authState) { _, state in
             // Which queued writes are "pending" depends on who's logged in.

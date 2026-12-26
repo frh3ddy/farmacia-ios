@@ -17,8 +17,9 @@ Board: `Widget` (its settings screen and the notification). Branch: `feature/avi
 - [x] Avisos screen (`RemindersView`): permission, amounts
 - [x] Tapping a reminder opens Gastos, after the PIN if needed
 - [x] Seen in the simulator: the real schedule iOS holds, the tap with the app open and closed, a cashier's sign-in clearing it, the ask card (light, dark, large text)
-- [ ] Not seen: the denied card, a reminder arriving by itself at 9:00, payroll and general bills, manager and accountant
-- [ ] Reviewer approval, phone check, merge
+- [ ] Not seen: the denied card, a reminder arriving by itself at 9:00, payroll and general bills, manager and accountant, paying a bill, deactivating the phone
+- [x] Reviewer approval, merged (PR #34)
+- [ ] Phone check: the 9:00 reminder arrives by itself
 - [ ] The widget (needs an extension target); then rename the row "Avisos y widget"
 
 ## Known limits
