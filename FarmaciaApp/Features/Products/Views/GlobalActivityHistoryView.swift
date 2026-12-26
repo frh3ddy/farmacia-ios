@@ -6,11 +6,16 @@ import FarmaciaKit
 struct GlobalActivityHistoryView: View {
     @EnvironmentObject private var authManager: AuthManager
     @StateObject private var viewModel = StoreMovementsViewModel()
-    @State private var kind = StoreMovements.Kind.all
-    @State private var period = StoreMovements.Period.week
+    @State private var kind: StoreMovements.Kind
+    @State private var period: StoreMovements.Period
     @State private var search = ""
     @State private var openRow: String?
     @FocusState private var searchFocused: Bool
+
+    init(kind: StoreMovements.Kind = .all, period: StoreMovements.Period = .week) {
+        _kind = State(initialValue: kind)
+        _period = State(initialValue: period)
+    }
 
     var body: some View {
         let start = period.start()

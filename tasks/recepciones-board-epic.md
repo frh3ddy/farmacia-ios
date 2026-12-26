@@ -13,7 +13,7 @@ Board: `docs/design/boards/Recepciones.dc.html`. Branch: `feature/recepciones-bo
 - Opens on the session's store.
 - "y N productos más" is plain text on the board; here it opens the whole list, which the old report already showed.
 - A product opens only for the session's store, as in Valor del inventario.
-- Supplier rows open nothing: the app has no Proveedores screen, and Movimientos can't show the same dates.
+- Supplier rows open nothing: the Proveedores board is one product's suppliers, not a list of suppliers, and Movimientos can't show the same dates.
 - Nothing received shows "Sin recepciones".
 
 ## Steps
@@ -22,5 +22,5 @@ Board: `docs/design/boards/Recepciones.dc.html`. Branch: `feature/recepciones-bo
 - [ ] Reviewer approval, phone check, merge
 
 ## Open
-- [ ] A supplier's row could open its receivings once Movimientos takes dates or Proveedores exists.
+- [ ] A supplier's row could open its receivings once Movimientos takes dates.
 - [ ] Not seen on screen: "Sin proveedor" with data, a store that fails to load, the manager's view.

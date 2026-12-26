@@ -89,6 +89,9 @@ struct ResultDetailTests {
         #expect(detail.tabs[0].rows.map(\.detail) == ["14 movimientos", "1 movimiento", nil])
         #expect(detail.tabs[0].recovered.map(\.name) == ["Conteo: había más", "Encontrado"])
         #expect(detail.tabs[0].recovered.map(\.amount) == ["+$210", "+$150"])
+        // Each type opens Movimientos where its movements are.
+        #expect(detail.tabs[0].rows.map(\.movements) == [.losses, .losses, .counts])
+        #expect(detail.tabs[0].recovered.map(\.movements) == [.counts, .adjustments])
         #expect(detail.tabs[1].rows.map(\.name) == ["Gasas", "Amoxicilina"])
         #expect(detail.sum == "Pérdidas $1,680 − recuperado $360 = $1,320, la Merma de Resultados.")
     }

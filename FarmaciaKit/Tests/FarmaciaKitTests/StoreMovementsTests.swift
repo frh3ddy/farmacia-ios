@@ -120,4 +120,14 @@ struct StoreMovementsTests {
         let now = at("2026-11-23T20:00")
         #expect(StoreMovements.Period.allCases.map { $0.start(now: now, timeZone: mexico) } == [at("2026-11-23T00:00"), at("2026-11-17T00:00"), at("2026-10-25T00:00")])
     }
+
+    @Test("given the first day of a report, the shortest period that reaches it; none when it's too far back",
+          arguments: [("2026-12-25", StoreMovements.Period.today), ("2026-12-24", .week), ("2026-12-19", .week),
+                      ("2026-12-18", .month), ("2026-11-26", .month), ("2026-11-25", nil), ("x", nil)])
+    func reaching(day: String, expected: StoreMovements.Period?) throws {
+        let mexico = try #require(TimeZone(identifier: "America/Mexico_City"))
+        // Dec 25, 9:00 p.m. in Mexico City: already the 26th in GMT.
+        let now = try #require(ISO8601DateFormatter().date(from: "2026-12-26T03:00:00Z"))
+        #expect(StoreMovements.Period.reaching(day, now: now, timeZone: mexico) == expected)
+    }
 }

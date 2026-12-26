@@ -24,7 +24,7 @@ Board: `docs/design/boards/Inicio.dc.html`. Screen: `DashboardView`. Part of S32
 
 ## Open
 - [x] The cashier keeps only sales; the accountant sees everything but the Recepciones, Merma and Horas pico links, which the server refuses.
-- [ ] Resultados, Valuacion and Configurar have no board in our copy (asked design).
+- [x] Resultados, Valuacion and Configurar have their boards now.
 - [x] The manager's merma: top-level `shrinkage` on the dashboard (ops, live).
 - [x] Money expired and expiring within 90 days: added up from `/inventory/aging/expiring?withinDays=90` (`StockValueSummary`).
 
@@ -53,5 +53,4 @@ Board: `docs/design/boards/Inicio.dc.html`. Screen: `DashboardView`. Part of S32
 - [ ] Optional, needs ops: while Square is down, `/expenses/pending` also lists payroll weeks already paid and doesn't send
   `hasPayments`, so the note can name one that's settled.
 - [x] "Quién recibe" for every store at once (review of 4939c46): `GET/PUT /inventory/receiving-plan`, one transaction.
-- [ ] **Release order:** ops' `/inventory/receiving-plan` must be on production before this build; without it Configurar
-  doesn't load.
+- [x] **Release order:** ops' `/inventory/receiving-plan` is on production (checked 2026-12-25).

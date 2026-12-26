@@ -10,13 +10,13 @@ Sueltos always come from a box; they're never bought.
 4. No pause suggestions for sueltos with boxes, or for boxes whose sueltos sell.
 
 ## Steps
-1. [ ] Ops (built locally, not committed), first and on its own: automatic opening skips expired boxes. Today it takes the oldest received, expired or not.
-2. [ ] Ops (built locally, not committed): the levels, filters, counts, Por pedir and suggestions; `boxesAvailable`, `piecesPerBox`, `boxProductId` on the product row (migration).
+1. [x] Ops (on production), first and on its own: automatic opening skips expired boxes. Today it takes the oldest received, expired or not.
+2. [x] Ops (f6f4ec4, on production): the levels, filters, counts, Por pedir and suggestions; `boxesAvailable`, `piecesPerBox`, `boxProductId` on the product row (migration).
    The box's use = its sales + its suelto's sales / pieces per box.
 3. [x] App (`StockLevel.boxes`): a suelto at 0 with boxes reads "Sin piezas · N cajas", with Abrir caja, in the list and the detail. The real count stays.
    Seen in the simulator with Advil 400 in Oriente (0 pieces, 5 boxes): list, quick view, detail, Abrir caja on its box.
    The cache downloads again once (`|boxes`), so the server goes live first.
-4. [ ] Show Fredy which boxes start alerting before it goes live. Local data (stats from 2026-12-07), all at 0 boxes:
+4. [x] It went live 2026-12-24. Which boxes start alerting: Local data (stats from 2026-12-07), all at 0 boxes:
    Lolita: Dramamine 50 mg 24 tab, Gentilito 10 tab; Oriente: Flanax 550 mg 12 tab.
 Opening by hand on the server can still take an expired box; the app already refuses.
 5. [x] The other stores' rows (detail and quick view) say it too: `boxesAvailable` on GET /products/:id/stock.

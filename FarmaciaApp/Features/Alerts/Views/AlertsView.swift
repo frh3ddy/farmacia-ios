@@ -31,7 +31,7 @@ struct AlertsView: View {
             .navigationDestination(for: AlertsOverview.List.self) { list in
                 switch list {
                 case .missing: AlertProductsView(title: list.title, intro: "Se venden seguido y se acabaron o están por acabarse. Primero los que más ventas pierden.", lists: [.out, .low])
-                case .lowMargin: AlertProductsView(title: list.title, intro: "Ganan menos de lo que pide la sucursal, con el costo promedio de lo que tienes. Cambia el precio desde el producto.", lists: [.lowMargin])
+                case .lowMargin: AlertProductsView.lowMargin
                 case .paused: AlertProductsView(title: list.title, intro: "No alertan en esta sucursal. Se reanudan solos al recibir mercancía, o desde el producto con Reanudar.", lists: [.paused])
                 case .order: PurchaseNeedsView()
                 case .suggestions: PauseSuggestionsView()
