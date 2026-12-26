@@ -18,7 +18,8 @@ new_mac() {
   cat > "$box/scripts/release-build-install.sh" <<END
 #!/bin/bash
 echo "INSTALL \$DEVICE_UDID"
-if [ -e "$box/no-account" ]; then echo "error: No Accounts" > "$box/build/archive.log"; exit 1; fi
+if [ -e "$box/no-account" ]; then printf "error: No Accounts\n** ARCHIVE FAILED **\n" > "$box/build/archive.log"; exit 1; fi
+[ ! -e "$box/warns" ] || printf "Failed to load credentials\n** ARCHIVE SUCCEEDED **\n" > "$box/build/archive.log"
 [ -e "$box/no-new" ] || [ -e "$profiles/old.mobileprovision" ] || cp "$box/fresh" "$profiles/new.mobileprovision"
 [ -e "$box/no-new" ] || [ -e "$box/no-new-widget" ] || [ -e "$profiles/oldw.mobileprovision" ] || cp "$box/freshw" "$profiles/neww.mobileprovision"
 [ ! -e "$box/dies" ] || kill -9 \$PPID
@@ -72,6 +73,8 @@ check "and the widget's is put back" "$(ls "$profiles" | tr '\n' ' ')" "new.mobi
 new_mac 26 26; touch "$box/no-account"; run
 has "the account is gone when building: says so" "signed out"
 check "and the profiles are back while the alert is open" "$(cat "$box/during-alert")" "old.mobileprovision oldw.mobileprovision "
+new_mac 26 26; touch "$box/warns"; echo 00008110 > "$box/offline"; run
+hasnt "built despite the warning, one phone away: not signed out" "signed out"; has "and the other phone gets the app" "INSTALL 00008130"
 new_mac 26 26; touch "$box/no-new"; run
 check "same when no new profile came" "$(cat "$box/during-alert")" "old.mobileprovision oldw.mobileprovision "
 
