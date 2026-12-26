@@ -53,6 +53,8 @@ struct ProductDetailView: View {
     @State private var offlineQueue = OfflineQueueManager.shared
     @State private var storeStock: [StoreStock] = []
     @State private var storeStockLoaded = false
+    /// Ajustes' "Margen bajo si ganan menos de" for this store.
+    @State private var lowMarginPct = CostRiseWarning.defaultLowMarginPct
     /// Set by Editar's archive: the screen closes once the sheet is gone.
     @State private var wasArchived = false
     /// Editar producto, full screen.
@@ -232,6 +234,7 @@ struct ProductDetailView: View {
                 CostSupplierSheet(
                     productName: displayProduct.displayName,
                     price: displayProduct.sellingPrice,
+                    lowMarginPct: lowMarginPct,
                     viewModel: costSupplierViewModel,
                     reload: loadCostSupplierData,
                     onDone: { self.sheet = nil }
@@ -487,10 +490,11 @@ struct ProductDetailView: View {
         guard authManager.canViewCosts, let unitCost, case .supplier(let name, let last) = unitCost.source,
               let history = costSupplierViewModel.costHistory.first(where: { $0.supplierName == name }),
               let previous = history.costHistory.dropFirst().first?.costDouble,
-              CostRiseWarning.isActive(price: displayProduct.sellingPrice, cost: unitCost.cost, previousCost: previous)
+              CostRiseWarning.isActive(price: displayProduct.sellingPrice, cost: unitCost.cost, previousCost: previous,
+                                       lowMarginPct: lowMarginPct)
         else { return nil }
         let when = last.map { " con la compra del \(DisplayDate.shortDay($0))" } ?? ""
-        return "El costo subió\(when) · margen bajo (menos de \(Int(CostRiseWarning.defaultLowMarginPct))%)"
+        return "El costo subió\(when) · margen bajo (menos de \(Int(lowMarginPct))%)"
     }
 
     /// "Mismo precio desde ene 2026 · el costo subió 25% desde entonces" (`StalePrice`).
@@ -807,7 +811,16 @@ struct ProductDetailView: View {
     private func loadCostSupplierData() async {
         // Every caller (first load, refresh after a write) goes through here: the API refuses cashiers
         guard authManager.canViewCosts else { return }
+        async let limit: () = loadLowMarginPct()
         await costSupplierViewModel.loadData(productId: displayProduct.id)
+        await limit
+    }
+
+    private func loadLowMarginPct() async {
+        guard authManager.isOwner || authManager.isManager, let store = authManager.currentLocation?.id,
+              let rules: ReportResponse<StockRules> = try? await APIClient.shared.request(endpoint: .stockRules, queryParams: ["locationId": store])
+        else { return }
+        lowMarginPct = Double(rules.data[.lowMarginPct])
     }
     
     private func loadBatchData() async {

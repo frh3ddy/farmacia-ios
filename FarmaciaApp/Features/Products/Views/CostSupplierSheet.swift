@@ -7,6 +7,7 @@ import FarmaciaKit
 struct CostSupplierSheet: View {
     let productName: String
     let price: Double?
+    let lowMarginPct: Double
     @ObservedObject var viewModel: CostSupplierViewModel
     let reload: @MainActor () async -> Void
     let onDone: () -> Void
@@ -25,7 +26,7 @@ struct CostSupplierSheet: View {
                                     cost: (group.currentCost ?? group.costHistory.first)?.costDouble ?? 0,
                                     isPreferred: false, records: records(group))
         }
-        return SupplierPrices.rows(current + past, price: price)
+        return SupplierPrices.rows(current + past, price: price, lowMarginPct: lowMarginPct)
     }
 
     private func records(_ group: SupplierCostHistoryGroup?) -> [SupplierPrices.Record] {
