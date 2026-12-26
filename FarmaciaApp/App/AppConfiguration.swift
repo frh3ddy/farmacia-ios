@@ -1,4 +1,5 @@
 import Foundation
+import FarmaciaKit
 
 // MARK: - App Configuration
 
@@ -45,8 +46,7 @@ enum AppConfiguration {
     
     // MARK: - PIN Configuration
     
-    static let pinLength = 4
-    static let maxPINLength = 6
+    static let pinLength = PINRule.length
     static let pinLockoutAttempts = 3
     static let pinLockoutDurationSeconds: TimeInterval = 5 * 60 // 5 minutes
     

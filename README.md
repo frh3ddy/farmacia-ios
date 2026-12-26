@@ -91,7 +91,7 @@ FarmaciaApp/
 
 ### Employee Login (Daily)
 1. Employee selects their location
-2. Employee enters 4-6 digit PIN
+2. Employee enters their 4-digit PIN
 3. Backend validates PIN and returns session token
 4. Session token stored in memory (4-hour expiry)
 
