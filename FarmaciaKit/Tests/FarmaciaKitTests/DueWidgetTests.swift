@@ -96,7 +96,33 @@ struct DueWidgetTests {
         let w = widget(snoozes: snoozes)
         #expect(w.reading(storeId: "loc-oriente", showsLockAmounts: false, now: now).count == 2)
         #expect(w.reading(storeId: "loc-oriente", showsLockAmounts: false, now: at("2026-11-24T15:01:00Z")).rows.first?.name == "Agua")
+        #expect(widget().hiding("agua:2026-11-20", until: at("2026-11-24T15:00:00Z")) == w) // without reading again
         #expect(w.without("luz:2026-11-25").reading(storeId: "loc-oriente", showsLockAmounts: false, now: now).rows.count == 2)
+    }
+
+    @Test("given a bill the server charges by itself, should never call it overdue on a later day, unless the server gave up on it")
+    func charges() {
+        let w = widget([upcoming("Internet", due: "2026-11-24", amount: "399", auto: true, ruleId: "net"),
+                        upcoming("Seguro", due: "2026-11-20", amount: "700", auto: true, ruleId: "seg"),
+                        upcoming("Alarma", due: "2026-11-10", amount: "250", auto: true, ruleId: "ala")])
+        func rows(_ date: String) -> [String] { w.reading(storeId: "loc-oriente", showsLockAmounts: false, now: at(date)).rows.map { "\($0.name) \($0.when)" } }
+        #expect(rows("2026-11-23T15:02:00Z") == ["Alarma venció", "Seguro venció", "Internet mañana"]) // as Gastos says
+        #expect(rows("2026-11-24T15:00:00Z") == ["Alarma venció", "Internet se cobra hoy"])
+        #expect(rows("2026-11-25T15:00:00Z") == ["Alarma venció"])
+    }
+
+    @Test("given a wage saved as a fixed bill, should not keep its amount either")
+    func fixedWage() throws {
+        let w = widget([upcoming("Sueldo", type: "PAYROLL", due: "2026-11-24", amount: "2500")])
+        #expect(!String(decoding: try JSONEncoder().encode(w), as: UTF8.self).contains("2500"))
+        #expect(w.reading(storeId: nil, showsLockAmounts: true, now: now).total == "nómina · 7 días")
+    }
+
+    @Test("given both stores, the lock screen should say which one")
+    func lockBoth() {
+        let w = widget([upcoming("Renta", due: "2026-11-23", amount: "10", ruleId: "a"),
+                        upcoming("Renta", due: "2026-11-23", amount: "20", location: "loc-lolita", ruleId: "b")])
+        #expect(Set(w.reading(storeId: nil, showsLockAmounts: false, now: now).lockLines) == ["Renta hoy · Oriente", "Renta hoy · Lolita"])
     }
 
     @Test("should change by itself at the store's midnights and at 9:00, when a snooze ends")

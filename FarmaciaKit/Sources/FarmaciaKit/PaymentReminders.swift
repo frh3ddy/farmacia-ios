@@ -86,7 +86,7 @@ public enum PaymentReminders {
     private static func body(_ item: UpcomingExpense, store: String?, showsAmounts: Bool) -> String {
         let place = item.locationId == nil ? general : store ?? "Sucursal"
         if item.kind == .payroll { return payrollBody(from: item.periodStart, to: item.periodEnd, people: item.payroll?.count, place: place) }
-        return billBody(amount: showsAmounts ? item.amount : nil, isEstimate: item.amountIsEstimate, vendor: item.vendor, place: place,
+        return billBody(amount: showsAmounts && item.type != .payroll ? item.amount : nil, isEstimate: item.amountIsEstimate, vendor: item.vendor, place: place,
                         isCharge: item.autoPaid && item.kind == .fixed)
     }
 }

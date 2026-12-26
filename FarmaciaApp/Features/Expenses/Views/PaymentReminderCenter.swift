@@ -116,7 +116,7 @@ final class PaymentReminderCenter: NSObject, UNUserNotificationCenterDelegate {
     /// Scheduled without the network; the refresh then drops the bill's own reminder for the same time.
     func snoozed(_ occurrenceId: String, name: String, until date: Date) async -> Bool {
         let clears = clears
-        refresh() // the widget, whatever the permission
+        DueWidgetStore.data = DueWidgetStore.data?.hiding(occurrenceId, until: date)
         guard await allow(), clears == self.clears else { return false }
         await add(PaymentReminders.snoozeId(occurrenceId), "Por pagar", name, at: date, clears)
         refresh()

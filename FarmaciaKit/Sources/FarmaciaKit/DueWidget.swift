@@ -16,7 +16,9 @@ public struct DueWidget: Codable, Equatable, Sendable {
         let amount: Decimal?
         let isEstimate: Bool
         let isPayroll: Bool
-        let hiddenUntil: Date?
+        /// The server charges it by itself.
+        let isCharge: Bool
+        var hiddenUntil: Date?
     }
 
     public struct Row: Equatable, Sendable, Identifiable {
@@ -49,13 +51,20 @@ public struct DueWidget: Codable, Equatable, Sendable {
     public init(_ upcoming: [UpcomingExpense], snoozes: Snoozes, storeNames: [String: String], now: Date) {
         let today = StoreDay.today(now: now)
         items = upcoming.filter { !PaymentReminders.isPaidPayroll($0, today: today) }.sorted { ($0.dueDate, $0.name) < ($1.dueDate, $1.name) }.map {
-            let isPayroll = $0.kind == .payroll
-            return Item(id: $0.id, name: isPayroll ? "Nómina \($0.periodStart.rangeText(to: $0.periodEnd))" : $0.name, due: $0.dueDate.string,
+            let isPayroll = $0.kind == .payroll || $0.type == .payroll
+            return Item(id: $0.id, name: $0.kind == .payroll ? "Nómina \($0.periodStart.rangeText(to: $0.periodEnd))" : $0.name, due: $0.dueDate.string,
                         storeId: $0.locationId, amount: isPayroll ? nil : $0.amount, isEstimate: $0.amountIsEstimate, isPayroll: isPayroll,
+                        isCharge: $0.autoPaid && $0.kind == .fixed,
                         hiddenUntil: snoozes.wakeDate(of: $0.id))
         }
         self.storeNames = storeNames.mapValues(Self.short)
         savedAt = now
+    }
+
+    public func hiding(_ occurrenceId: String, until date: Date) -> DueWidget {
+        var copy = self
+        for index in copy.items.indices where copy.items[index].id == occurrenceId { copy.items[index].hiddenUntil = date }
+        return copy
     }
 
     public func without(_ occurrenceId: String) -> DueWidget {
@@ -66,32 +75,36 @@ public struct DueWidget: Codable, Equatable, Sendable {
 
     /// `storeId` nil: both stores. One store brings the general bills too, as Gastos does.
     public func reading(storeId: String?, showsLockAmounts: Bool, now: Date) -> Reading {
-        let today = StoreDay.today(now: now)
+        let today = StoreDay.today(now: now), savedDay = StoreDay.today(now: savedAt)
         let shown = items.compactMap { item -> (item: Item, days: Int)? in
             guard storeId == nil || item.storeId == nil || item.storeId == storeId, item.hiddenUntil.map({ $0 <= now }) ?? true,
                   let due = StoreDay(item.due) else { return nil }
-            return (item, today.days(until: due))
+            let days = today.days(until: due)
+            // The server was still going to charge it when this was saved: by a later day it has.
+            if item.isCharge, days < 0, savedDay < today, savedDay.days(until: due) >= -DueRow.autoCatchUpDays { return nil }
+            return (item, days)
         }
         let week = shown.filter { $0.days <= 7 }
-        let age = StoreDay.today(now: savedAt).days(until: today)
+        let age = savedDay.days(until: today)
         let time = DisplayDate.time(savedAt, timeZone: Self.calendar.timeZone)
         let isStale = age >= 2
         var lock = shown.prefix(2).map { item, days in
-            let line = "\(item.isPayroll ? "Nómina" : item.name) \(Self.when(days))"
-            return showsLockAmounts && !Self.money(item).isEmpty ? "\(line) · \(Self.money(item))" : line
+            var parts = ["\(item.isPayroll ? "Nómina" : item.name) \(Self.when(item, days))"]
+            if showsLockAmounts, !Self.money(item).isEmpty { parts.append(Self.money(item)) }
+            if storeId == nil { parts.append(place(item)) }
+            return parts.joined(separator: " · ")
         }
         if isStale { lock = Array(lock.prefix(1)) + ["Abre la app"] }
         return Reading(
             store: storeId.map { storeNames[$0] ?? "Sucursal" } ?? "Las dos",
             count: week.count,
-            first: shown.first.map { "\($0.item.name) \($0.days < 0 ? "venció hace \(-$0.days) d" : Self.when($0.days))" } ?? "Nada por pagar",
+            first: shown.first.map { "\($0.item.name) \($0.days < 0 ? "venció hace \(-$0.days) d" : Self.when($0.item, $0.days))" } ?? "Nada por pagar",
             firstTone: shown.first.map { Self.tone($0.days) } ?? .neutral,
             rows: shown.prefix(3).map { item, days in
-                let place = item.storeId.map { storeNames[$0] ?? "Sucursal" } ?? "Negocio"
-                return Row(id: item.id, name: storeId == nil ? "\(item.name) · \(place)" : item.name, when: Self.when(days), tone: Self.tone(days), amount: Self.money(item))
+                Row(id: item.id, name: storeId == nil ? "\(item.name) · \(place(item))" : item.name, when: Self.when(item, days), tone: Self.tone(days), amount: Self.money(item))
             },
             total: Self.total(week.map(\.item)),
-            age: isStale ? "Abre la app · datos del \(StoreDay.today(now: savedAt).shortText)" : age == 1 ? "act. ayer \(time)" : "act. \(time)",
+            age: isStale ? "Abre la app · datos del \(savedDay.shortText)" : age == 1 ? "act. ayer \(time)" : "act. \(time)",
             isStale: isStale,
             lockLines: lock.isEmpty ? ["Nada por pagar"] : lock)
     }
@@ -116,7 +129,10 @@ public struct DueWidget: Codable, Equatable, Sendable {
     }
 
     public static func short(_ name: String) -> String { name.hasPrefix("Farmacia ") ? String(name.dropFirst("Farmacia ".count)) : name }
-    private static func when(_ days: Int) -> String { days < 0 ? "venció" : days == 0 ? "hoy" : days == 1 ? "mañana" : "en \(days) d" }
+    private func place(_ item: Item) -> String { item.storeId.map { storeNames[$0] ?? "Sucursal" } ?? "Negocio" }
+    private static func when(_ item: Item, _ days: Int) -> String {
+        days < 0 ? "venció" : days == 0 ? (item.isCharge ? "se cobra hoy" : "hoy") : days == 1 ? "mañana" : "en \(days) d"
+    }
     private static func tone(_ days: Int) -> Tone { days < 0 ? .critical : days <= 2 ? .caution : .neutral }
 
     private static func money(_ item: Item) -> String {

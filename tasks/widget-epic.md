@@ -9,6 +9,7 @@ Board: `Widget`. Small and medium on the home screen, rectangular and circular o
 - The days ("hoy", "en 2 d") go on by themselves at the store's midnight.
 - Same rule as Avisos: it follows the last person who signed in. A cashier or deactivating the phone empties it.
 - Payroll is saved without its amount (wages never go to disk); the total says "+ nómina".
+- A bill the server charges by itself says "se cobra hoy" and is gone the next day, never overdue.
 - Tapping it opens Gastos (`farmacia://gastos`).
 
 ## Steps
@@ -17,8 +18,13 @@ Board: `Widget`. Small and medium on the home screen, rectangular and circular o
 - [x] Ajustes › Avisos y widget: Sucursal en el widget (owner), Montos en la pantalla bloqueada
 - [ ] Sign it for a phone: needs an account in Xcode › Settings › Accounts (new profile for `.widget`, app group in both)
 - [x] `scripts/renew-profile.sh` also watches the widget's profile
+- [ ] Before merging: a Release build that signs for a phone with the app group and the `.widget` profile. The daily renewal builds
+  whatever is on main; if signing fails, both phones lose the app when the profile ends (2026-12-31 11:37 a.m.)
 - [ ] Reviewer approval, phone check, merge
 
 ## Seen in the simulator
 Small and medium, light and dark, both stores and one, tap → Gastos, a cashier's sign-in empties it.
+Known limits: with "Las dos" a long lock screen line may cut off the store. "Montos en la pantalla bloqueada" is for the lock
+screen sizes; the medium size can also be seen from a locked phone (Today view), where its amounts are marked private and iOS
+decides whether to hide them.
 Not seen: lock screen sizes, old data, large text, manager and accountant.

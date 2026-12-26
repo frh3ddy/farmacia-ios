@@ -118,4 +118,12 @@ struct PaymentRemindersTests {
         #expect(all.count == 3)
         #expect(Set(all.map(\.id)).isSubset(of: PaymentReminders.ids(of: agua.id)))
     }
+
+    @Test("given a wage saved as a fixed bill, should not write its amount")
+    func fixedWage() {
+        let now = ISO8601DateFormatter().date(from: "2026-11-20T15:00:00Z")!
+        let plan = PaymentReminders.plan([upcoming("Sueldo", type: "PAYROLL", due: "2026-11-24", amount: "2500", remindDays: 0)],
+                                         snoozes: Snoozes(), storeNames: [:], showsAmounts: true, now: now)
+        #expect(!plan.isEmpty && plan.allSatisfy { !$0.body.contains("2,500") })
+    }
 }

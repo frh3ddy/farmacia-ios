@@ -84,7 +84,7 @@ struct DueWidgetView: View {
             HStack {
                 cap("Por pagar · \(reading.store)")
                 Spacer(minLength: DS.Space.s3)
-                Text(reading.total).font(.caption2.weight(.semibold)).monospacedDigit().foregroundStyle(Color.ds.ink)
+                Text(reading.total).font(.caption2.weight(.semibold)).monospacedDigit().foregroundStyle(Color.ds.ink).privacySensitive()
             }
             if reading.rows.isEmpty { Text(reading.first).font(.footnote.weight(.semibold)).foregroundStyle(Color.ds.ink) }
             ForEach(reading.rows) { row in
@@ -94,7 +94,7 @@ struct DueWidgetView: View {
                     Spacer(minLength: 0)
                     Text(row.when).font(.caption2.weight(.semibold)).foregroundStyle(row.tone.color).layoutPriority(1)
                     if !row.amount.isEmpty {
-                        Text(row.amount).font(.caption).monospacedDigit().foregroundStyle(Color.ds.ink2).layoutPriority(1)
+                        Text(row.amount).font(.caption).monospacedDigit().foregroundStyle(Color.ds.ink2).layoutPriority(1).privacySensitive()
                     }
                 }
                 .accessibilityElement(children: .combine)
@@ -121,7 +121,7 @@ struct DueWidgetView: View {
     private func rectangular(_ reading: DueWidget.Reading) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Text("Por pagar · \(reading.store)").font(.caption2.weight(.bold))
-            ForEach(reading.lockLines, id: \.self) { Text($0).font(.footnote.weight(.semibold)) }
+            ForEach(Array(reading.lockLines.enumerated()), id: \.offset) { Text($1).font(.footnote.weight(.semibold)) }
         }
         .lineLimit(1)
         .minimumScaleFactor(0.8)
