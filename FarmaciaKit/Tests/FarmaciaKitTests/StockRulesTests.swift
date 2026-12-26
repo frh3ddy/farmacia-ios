@@ -52,6 +52,15 @@ struct StockRulesTests {
         #expect(draft.value(.coverDays) == 14 && !draft.hasChanges)
     }
 
+    @Test("given fresh rules while editing, should keep the edits on top of them")
+    func refresh() throws {
+        var draft = StockRulesDraft(try rules())
+        draft.step(.coverDays, up: true)
+        draft.refresh(try rules(#""receivingLocationId":null,"suppliesLocationIds":[],"receivingReviewed":{"at":"2026-12-25T18:00:00.000Z","by":null}"#))
+        #expect(draft.saved.receivingReviewed != nil)
+        #expect(draft.changes == ["coverDays": 15])
+    }
+
     @Test("given a change, should say what it was and what it does", arguments: [
         (StockRule.coverDays, true, "Antes 14 días. Con 15 días se pide y se traspasa más de cada producto, y alertan antes. Más dinero en anaquel."),
         (.coverDays, false, "Antes 14 días. Con 13 días se pide menos y alertan más tarde. Riesgo de quedarse sin."),

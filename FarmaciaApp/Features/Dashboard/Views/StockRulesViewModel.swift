@@ -22,7 +22,11 @@ final class StockRulesViewModel {
     private(set) var isSaving = false
     private(set) var saveError: String?
     var toast: String?
+    /// A save that failed after changing store: its own card isn't there to say it.
+    var failure: String?
     private var storeId: String?
+    /// A load that began before a save ended would bring the old numbers back.
+    private var saves = 0
 
     func load(storeId: String, isOwner: Bool) async {
         if self.storeId != storeId {
@@ -32,13 +36,16 @@ final class StockRulesViewModel {
             saveError = nil
             toast = nil
         }
+        let saves = saves
         do {
             async let rules: ReportResponse<StockRules> = APIClient.shared.request(endpoint: .stockRules, queryParams: ["locationId": storeId])
             async let plan: ReportResponse<StoresReceiving>? = isOwner ? APIClient.shared.request(endpoint: .receivingPlan) : nil
             let (loaded, stores) = try await (rules.data, plan?.data.stores)
             guard self.storeId == storeId else { return }
-            // A reload never throws away what the owner is changing.
-            if draft?.hasChanges != true { draft = StockRulesDraft(loaded) }
+            if saves == self.saves {
+                // A reload never throws away what the owner is changing.
+                if draft == nil { draft = StockRulesDraft(loaded) } else { draft?.refresh(loaded) }
+            }
             receiving = stores ?? []
             hasFailed = false
         } catch {
@@ -51,6 +58,7 @@ final class StockRulesViewModel {
         guard let storeId, let changes = draft?.changes, !changes.isEmpty, !isSaving else { return }
         isSaving = true
         saveError = nil
+        failure = nil
         defer { isSaving = false }
         do {
             let answer: ReportResponse<StockRules> = try await APIClient.shared.request(
@@ -58,11 +66,20 @@ final class StockRulesViewModel {
                 body: Patch(locationId: storeId, coverDays: changes["coverDays"], noSalesMinDays: changes["noSalesMinDays"],
                             windowDays: changes["windowDays"], lowMarginPct: changes["lowMarginPct"]))
             guard self.storeId == storeId else { return }
+            saves += 1
             draft = StockRulesDraft(answer.data)
             toast = "Guardado para \(storeName)"
         } catch {
-            guard self.storeId == storeId else { return }
+            guard self.storeId == storeId else {
+                failure = "No se guardaron las reglas de \(storeName)"
+                return
+            }
             saveError = error.localizedDescription
         }
+    }
+
+    func discard() {
+        draft?.discard()
+        saveError = nil
     }
 }

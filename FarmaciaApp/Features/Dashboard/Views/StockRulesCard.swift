@@ -7,6 +7,7 @@ struct StockRulesCard: View {
     let isEditable: Bool
     let isSaving: Bool
     let error: String?
+    let discard: () -> Void
     let save: () -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -24,7 +25,7 @@ struct StockRulesCard: View {
                         StatusLabel(error, tone: .critical).font(.caption)
                     }
                     HStack(spacing: DS.Space.s4) {
-                        Button("Descartar") { draft.discard() }
+                        Button("Descartar", action: discard)
                             .buttonStyle(.bordered)
                         Button(action: save) {
                             Text(isSaving ? "Guardando…" : "Guardar").frame(maxWidth: .infinity)

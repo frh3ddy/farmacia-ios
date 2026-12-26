@@ -95,7 +95,7 @@ public struct StockRules: Decodable, Equatable, Sendable {
 
 /// What the owner has changed and not saved yet.
 public struct StockRulesDraft: Equatable, Sendable {
-    public let saved: StockRules
+    public private(set) var saved: StockRules
     private var edited: [StockRule: Int] = [:]
 
     public init(_ saved: StockRules) { self.saved = saved }
@@ -125,6 +125,9 @@ public struct StockRulesDraft: Equatable, Sendable {
         let old = saved[rule], new = value(rule)
         return old == new ? nil : rule.effect(from: old, to: new)
     }
+
+    /// What the server has now, under the edits.
+    public mutating func refresh(_ rules: StockRules) { saved = rules }
 
     public mutating func discard() { edited = [:] }
 }

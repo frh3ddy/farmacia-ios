@@ -17,6 +17,11 @@ struct SettingsView: View {
     var body: some View {
         AlertListScreen(title: "Ajustes", intro: authManager.currentEmployee.map { "\($0.name) · \($0.role.displayName)" } ?? "", reload: load) {
             store
+            if let failure = rules.failure {
+                StatusLabel(failure, tone: .critical)
+                    .font(.caption)
+                    .padding(.top, DS.Space.s4)
+            }
             if seesRules { ruleSections }
             phone
             session
@@ -93,7 +98,7 @@ struct SettingsView: View {
             receivingRow(saved).dsCardBackground()
             header("Reglas de la sucursal")
             StockRulesCard(draft: Binding { rules.draft ?? StockRulesDraft(saved) } set: { rules.draft = $0 },
-                           isEditable: authManager.isOwner, isSaving: rules.isSaving, error: rules.saveError) {
+                           isEditable: authManager.isOwner, isSaving: rules.isSaving, error: rules.saveError, discard: rules.discard) {
                 Task { await rules.save(storeName: storeName) }
             }
             note(authManager.isOwner ? "Cada sucursal tiene sus propias reglas. Para cambiar las de otra, trabaja en ella." : "Solo el dueño cambia estas reglas.")
