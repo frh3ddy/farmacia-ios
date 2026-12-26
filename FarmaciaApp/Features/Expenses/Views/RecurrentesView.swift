@@ -53,8 +53,8 @@ struct RecurrentesView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: DS.Space.s3) {
             Text("De \(model.storeName) · aparecen en Gastos › Por pagar y te avisan antes de vencer")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(Color.ds.ink2)
+                .font(.footnote)
+                .foregroundStyle(Color.ds.muted)
             if !model.canEdit {
                 Text("Solo el dueño y el contador cambian los recurrentes. Tú los ves aquí y los pagas desde Gastos › Por pagar.")
                     .font(.footnote)

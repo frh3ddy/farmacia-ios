@@ -14,6 +14,8 @@ class CostSupplierViewModel: ObservableObject {
     @Published var isLoading = true
     /// Something didn't load: an empty list isn't "no suppliers".
     @Published private(set) var hasFailed = false
+    /// The history answered at least once: until then nobody knows what was last paid.
+    @Published private(set) var hasHistory = false
     
     /// Marks and quotes saved: a list asked for before one of them is already old.
     private var edits = 0
@@ -70,6 +72,7 @@ class CostSupplierViewModel: ObservableObject {
                 endpoint: .productCostHistory(productId: productId)
             )
             costHistory = response.suppliers
+            hasHistory = true
         } catch {
             // What was loaded stays, also when the request was cancelled (pull-to-refresh ended).
             if !NetworkError.isCancellation(error) { hasFailed = true }

@@ -18,3 +18,9 @@ Board: `Bienvenida`. Branch: `feature/bienvenida`, on top of `feature/preferred-
 ## Steps
 - [x] `Welcome`, with tests; `WelcomeView`
 - [ ] Reviewer approval, phone check, merge
+Seen in the simulator: owner (light) and cashier (dark), "Empezar" to each one's first tab, and not showing again at the next sign-in.
+Not seen: encargado, contador, "Falta configurar" with its button (the local store is already set up), one store, large text.
+
+## Gastos and Recurrentes as contador and encargado (2026-12-26)
+Checked in dark: what each role sees and can change is right. Fixed: "Por pagar" and "Gastos del mes" started left of their cards, and
+Recurrentes' intro was bold. Not seen: without connection (the simulator uses the Mac's network).

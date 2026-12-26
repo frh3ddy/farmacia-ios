@@ -13,6 +13,7 @@ struct MonthSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             SectionHeader("Gastos del mes")
+                .padding(.horizontal, DS.Space.gutterList - DS.Space.s1)
             VStack(alignment: .leading, spacing: DS.Space.rowGap) {
                 switch model.monthLoad {
                 case .loading:

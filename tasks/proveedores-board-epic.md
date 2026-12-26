@@ -29,6 +29,7 @@ Fredy asked for both (2026-12-25). Server: farmacia-ops `feature/preferred-suppl
 - The product's cost (detail, margin, Editar precio, warnings) is what was last paid: the supplier of the newest purchase, at its
   corrected cost if it was fixed. A mark or a quote never changes it (`UnitCost`). On the local database it gives the same cost as before for
   3,388 of 3,389 products. Recibir's "Anterior" is different on purpose: the chosen supplier's price on record, a quote included.
+- Until the cost history loads, Costo shows as loading; if it fails, the stock's average, never a supplier's price that could be a quote.
 - Needs the server to save quotes with source `QUOTE` (asked to ops 2026-12-26); with `MANUAL` they count as paid.
 - Owner and manager; the accountant only reads. No confirmation, as on the board: it can be undone.
 - With a server that doesn't send `preferredByHand` yet, the mark button doesn't show.

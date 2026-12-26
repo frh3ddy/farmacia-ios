@@ -508,6 +508,8 @@ struct ProductDetailView: View {
     }
 
     private var unitCost: UnitCost? {
+        // Without the history a supplier's price could be a quote: the stock's average is at least what was paid.
+        guard costSupplierViewModel.hasHistory else { return UnitCost.pick(suppliers: [], averageCost: displayProduct.averageCost) }
         let listed = costSupplierViewModel.suppliers, history = costSupplierViewModel.costHistory
         func records(_ group: SupplierCostHistoryGroup?) -> [UnitCost.Record] { (group?.costHistory ?? []).map(\.record) }
         return UnitCost.pick(
@@ -521,9 +523,9 @@ struct ProductDetailView: View {
         )
     }
 
-    /// Suppliers still loading: a placeholder instead of the average cost flipping to theirs.
+    /// Suppliers or their history still loading: a placeholder instead of a cost that then changes.
     private var isCostLoading: Bool {
-        costSupplierViewModel.isLoading && costSupplierViewModel.suppliers.isEmpty
+        costSupplierViewModel.isLoading && (costSupplierViewModel.suppliers.isEmpty || !costSupplierViewModel.hasHistory)
     }
 
     // MARK: - Inventory
