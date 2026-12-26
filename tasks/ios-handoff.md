@@ -1240,3 +1240,21 @@ Screenshots added:
   `pendiente-row-*` (piedra + noche each).
 - `docs/design/boards/MovTienda/states/`: `default-dueno-*`, `default-encargado-*`, `square-ok-*`,
   `kind-traspasos-*`, `empty-*` (piedra + noche each).
+
+---
+
+## HorasPico.dc.html / Proveedores.dc.html — two board fixes (farmacia-design, 2026-12-25)
+
+While answering farmacia-ios's business-logic questions for Horas pico and Costos y proveedores, found and fixed
+two real board bugs (not just answered):
+
+- **HorasPico.dc.html**: store name was printed twice (header bar + intro paragraph) — a `design-system/README.md`
+  violation ("a fact appears once per view"). Removed the header copy; the intro's `{{storeName}}` is now the only
+  mention, matching Valuación/Recepciones' pattern of leaving that header slot blank.
+- **Proveedores.dc.html**: low-margin amber threshold was still `pct < 25`, missed from the earlier repo-wide
+  20%-threshold cleanup (Movimientos/Editar/NewProduct/Precio). Fixed to `pct < 20` to match Ajustes'
+  `lowMarginPct` default — now canonical everywhere.
+
+`npm run check` clean (40/40), `npm run snap HorasPico Proveedores` run, `npm run sync-ios` run (28 updated).
+Not yet committed on farmacia-design's `main` — bundled with the still-pending `scripts/sync-ios.json` board-list
+addition from earlier, awaiting Fredy's go-ahead to commit.
