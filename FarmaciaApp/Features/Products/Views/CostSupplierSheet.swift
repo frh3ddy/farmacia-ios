@@ -62,9 +62,14 @@ struct CostSupplierSheet: View {
         let rows = rows
         if !rows.isEmpty {
             if viewModel.hasFailed {
-                StatusLabel("No se cargó todo: puede faltar historial.", tone: .caution)
-                    .font(.caption)
-                    .padding(.top, DS.Space.s4)
+                HStack {
+                    StatusLabel("No se cargó todo: pueden faltar datos.", tone: .caution)
+                    Spacer(minLength: DS.Space.s3)
+                    Button("Reintentar") { Task { await reload() } }
+                        .frame(minHeight: DS.minTapSize)
+                }
+                .font(.caption)
+                .padding(.top, DS.Space.s4)
             }
             CardHeader(title: "Proveedores · del más barato") { CapLabel("Costo · margen").fixedSize() }
                 .padding(.top, DS.Space.s6)

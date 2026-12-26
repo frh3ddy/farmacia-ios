@@ -6,7 +6,7 @@ import Foundation
 public enum SupplierNote {
     public static func display(_ note: String?) -> String? {
         guard let note else { return nil }
-        var cleaned = note.replacingOccurrences(of: #"(\s*[·;,–-]\s*)?((Migrated|Updated) from cutover|Auto-created from receiving) [0-9a-fA-F-]+"#,
+        var cleaned = note.replacingOccurrences(of: #"(\s*[·;,–-]\s*)?(((Migrated|Updated) from cutover|Auto-created from receiving) [0-9a-fA-F-]+|Auto-created from initial stock on product creation)"#,
                                                 with: "", options: .regularExpression)
         // Separators left at the ends only when the phrase was removed ("-10% en caja" keeps its dash).
         let edges = cleaned == note ? CharacterSet() : CharacterSet(charactersIn: "·;,–-")
