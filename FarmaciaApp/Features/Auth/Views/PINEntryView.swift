@@ -23,7 +23,7 @@ struct PINEntryView: View {
                         .foregroundStyle(Color.ds.ink)
                         .accessibilityAddTraits(.isHeader)
                     if let store = authManager.phoneStoreName {
-                        Text("Para entrar en \(store)")
+                        Text("Teléfono de \(store)")
                             .font(.subheadline)
                             .foregroundStyle(Color.ds.muted)
                             .padding(.top, -DS.Space.s5)
