@@ -1,6 +1,7 @@
 # Order of the supplier picker (plan)
 
-Fredy (2026-12-25): "a suppliers picker custom order or order by most use/pick". Not on any board. Nothing built yet.
+Fredy (2026-12-25): "a suppliers picker custom order or order by most use/pick". Not on any board. Fredy approved the plan on 2026-12-26:
+each store counts its own receivings, and pins stay on each phone. Branch: `feature/supplier-picker-order`, on top of `feature/bienvenida`.
 
 Today: every supplier A to Z, "Sin proveedor" first, search at the bottom. Used by Recibir (form and scanner), Nuevo producto
 and Agregar proveedor. All of them share `SupplierPickerView`, so one change covers all.
@@ -8,7 +9,8 @@ and Agregar proveedor. All of them share `SupplierPickerView`, so one change cov
 ## Proposal
 1. **Más usados** on top: up to 5 suppliers with the most receivings at the session's store in the last 90 days; ties, the most
    recent one. Fewer than 5 with receivings: only those.
-2. **Fijados** above them: a pin (swipe or long press) keeps a supplier on top, dragged into any order. Kept on the phone.
+2. **Fijados** above them: a pin (swipe) keeps a supplier on top, dragged into any order. Kept on the phone, for every store on it.
+   A pinned one doesn't repeat in Más usados.
 3. **Todos** A to Z below, complete, so nobody has to guess where a supplier went.
 4. Searching shows one plain list, best match first.
 
@@ -16,11 +18,12 @@ Why both: most used needs no work and is right on the first day; pins fix the ca
 would have to be maintained for every new supplier.
 
 ## Steps
-- [ ] Server: `receivings90d` and `lastReceivedAt` per supplier for the session's store (ops: cheap, no migration)
-- [ ] `SupplierOrder` in FarmaciaKit: the three sections and the search, with tests
-- [ ] Picker with sections; pins on the phone
-- [ ] Without the server's counts (old server, offline): Fijados and Todos only
+- [x] Server built (ops, feature/supplier-receiving-counts 3318dd8): one product line received counts as one
+- [ ] Server reviewed and deployed. The app can go first: without the counts, Más usados just doesn't show
+- [x] `SupplierOrder` in FarmaciaKit: the three sections and the search, with tests
+- [x] Picker with sections; pins on the phone
+- [x] Without the server's counts (old server, offline): Fijados and Todos only
 
-## For Fredy
-- [ ] Is it right to count per store, or both stores together?
-- [ ] Pins per phone (simple), or the same on every phone of the store (needs a table on the server)?
+- [ ] Reviewer approval, phone check, merge
+Seen in the simulator: the three sections with the real local counts, and pinning by swipe.
+Not seen: moving a pin, unpinning, the new place of the hint, searching, dark, large text.
