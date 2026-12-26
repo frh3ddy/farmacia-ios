@@ -60,6 +60,23 @@ struct RootView: View {
     @Bindable private var networkMonitor = NetworkMonitor.shared
     @Bindable private var offlineQueue = OfflineQueueManager.shared
     @State private var showSyncIssues = false
+    /// Who just closed the welcome: they start where it says.
+    @State private var welcomedId: String?
+
+    private var roleWelcome: Welcome? {
+        guard let employee = authManager.currentEmployee else { return nil }
+        return Welcome(role: employee.role, name: employee.name, store: authManager.currentLocation?.name ?? "",
+                       storeCount: authManager.availableLocations.count)
+    }
+
+    private var welcome: Welcome? {
+        guard let id = authManager.currentEmployee?.id, id != welcomedId, WelcomeStore.isNew(id) else { return nil }
+        return roleWelcome
+    }
+
+    private var firstTab: AppTab {
+        welcomedId != nil && welcomedId == authManager.currentEmployee?.id ? roleWelcome?.firstTab ?? .inicio : .inicio
+    }
 
     /// Nil without a session: the last person's reminders stay.
     private var reminderPerson: PaymentReminderCenter.Person? {
@@ -101,10 +118,18 @@ struct RootView: View {
                 PINEntryView()
 
             case .authenticated:
-                MainTabView(
-                    syncStatus: syncBanner(style: .accessory),
-                    showsSyncStatus: showsSyncStatus
-                )
+                if let welcome, let employee = authManager.currentEmployee {
+                    WelcomeView(welcome: welcome, name: employee.name, showsSetup: employee.role == .owner) {
+                        WelcomeStore.markSeen(employee.id)
+                        welcomedId = employee.id
+                    }
+                } else {
+                    MainTabView(
+                        syncStatus: syncBanner(style: .accessory),
+                        showsSyncStatus: showsSyncStatus,
+                        firstTab: firstTab
+                    )
+                }
             }
         }
         .animation(.easeInOut, value: authManager.authState)
@@ -114,6 +139,7 @@ struct RootView: View {
             OfflineQueueManager.shared.refresh()
             // Writes queued before the session expired replay once the user
             // logs back in with their PIN.
+            if state != .authenticated { welcomedId = nil } // the next sign-in starts in Inicio
             if state == .authenticated {
                 Task { await OfflineQueueManager.shared.flush() }
             }

@@ -126,6 +126,7 @@
 		FD4BD12257FCC09729308530 /* InicioView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC7A6FC61F1886CCCA0D4395 /* InicioView.swift */; };
 		BC8D2989A45E0839ED016FBC /* ReceivingPlanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3244DA3385F914330C26C5A0 /* ReceivingPlanView.swift */; };
 		14B351292F887AFEA830D64E /* StoreSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C206100434CD07817EECFFA2 /* StoreSetupView.swift */; };
+		D2781B50DDFF0C131C7EF1E7 /* WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 980AAD7D88A9625D78FB182B /* WelcomeView.swift */; };
 		D30A1F1134F411B04554370F /* InicioViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAFFDD7C7D1FE1C32BD2EAFB /* InicioViewModel.swift */; };
 		F000000100000013 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000013 /* SettingsView.swift */; };
 		B602C024707567530EE0254D /* RemindersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9ED7C9EC2E6F98A41278672 /* RemindersView.swift */; };
@@ -322,6 +323,7 @@
 		BC7A6FC61F1886CCCA0D4395 /* InicioView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InicioView.swift; sourceTree = "<group>"; };
 		3244DA3385F914330C26C5A0 /* ReceivingPlanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceivingPlanView.swift; sourceTree = "<group>"; };
 		C206100434CD07817EECFFA2 /* StoreSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreSetupView.swift; sourceTree = "<group>"; };
+		980AAD7D88A9625D78FB182B /* WelcomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeView.swift; sourceTree = "<group>"; };
 		BAFFDD7C7D1FE1C32BD2EAFB /* InicioViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InicioViewModel.swift; sourceTree = "<group>"; };
 		F100000100000013 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		D9ED7C9EC2E6F98A41278672 /* RemindersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemindersView.swift; sourceTree = "<group>"; };
@@ -732,6 +734,7 @@
 				BC7A6FC61F1886CCCA0D4395 /* InicioView.swift */,
 				3244DA3385F914330C26C5A0 /* ReceivingPlanView.swift */,
 				C206100434CD07817EECFFA2 /* StoreSetupView.swift */,
+				980AAD7D88A9625D78FB182B /* WelcomeView.swift */,
 				BAFFDD7C7D1FE1C32BD2EAFB /* InicioViewModel.swift */,
 				F100000100000013 /* SettingsView.swift */,
 				D9ED7C9EC2E6F98A41278672 /* RemindersView.swift */,
@@ -972,6 +975,7 @@
 				FD4BD12257FCC09729308530 /* InicioView.swift in Sources */,
 				BC8D2989A45E0839ED016FBC /* ReceivingPlanView.swift in Sources */,
 				14B351292F887AFEA830D64E /* StoreSetupView.swift in Sources */,
+				D2781B50DDFF0C131C7EF1E7 /* WelcomeView.swift in Sources */,
 				D30A1F1134F411B04554370F /* InicioViewModel.swift in Sources */,
 				F000000100000055 /* AlertsView.swift in Sources */,
 				5207BF7EFA524FA12C9F1F68 /* PauseSuggestionsViewModel.swift in Sources */,

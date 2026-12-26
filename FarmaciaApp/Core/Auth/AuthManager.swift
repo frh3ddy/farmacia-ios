@@ -295,6 +295,7 @@ final class AuthManager: ObservableObject {
         clearSession()
         ProductCacheManager.shared.eraseAll()
         PaymentReminderCenter.shared.eraseAll()
+        WelcomeStore.eraseAll()
         authState = .deviceNotActivated
     }
     
