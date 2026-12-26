@@ -27,6 +27,12 @@ struct BusyHoursReportView: View {
     @EnvironmentObject private var authManager: AuthManager
     @State private var loader = BusyHoursLoader()
     @State private var days = 90
+    @State private var tapped: TappedHour?
+
+    private struct TappedHour: Equatable {
+        let day: Int
+        let hour: Int
+    }
 
     private var intro: String {
         "Cuántos pedidos se cobran en \(authManager.currentLocation?.name ?? "la sucursal") cada día y hora. Sirve para armar turnos y saber cuándo recibir mercancía."
@@ -53,6 +59,7 @@ struct BusyHoursReportView: View {
             }
         }
         .task(id: "\(authManager.currentLocation?.id ?? "")-\(days)") { await load() }
+        .sensoryFeedback(.selection, trigger: tapped)
     }
 
     private func load() async {
@@ -99,6 +106,8 @@ struct BusyHoursReportView: View {
 
     private func grid(_ busy: BusyHours, timezone: String) -> some View {
         VStack(alignment: .leading, spacing: DS.Space.s5) {
+            // VoiceOver hears the same numbers in each hour's row.
+            tappedHour(busy).accessibilityHidden(true)
             Grid(horizontalSpacing: 3, verticalSpacing: 3) {
                 GridRow {
                     Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
@@ -113,7 +122,12 @@ struct BusyHoursReportView: View {
                             .gridColumnAlignment(.trailing)
                             .accessibilityLabel(busy.spoken(hour: hour))
                         ForEach(busy.days, id: \.dayOfWeek) { day in
-                            swatch(busy.tone(day: day.dayOfWeek, hour: hour)).frame(height: 20)
+                            let here = TappedHour(day: day.dayOfWeek, hour: hour)
+                            swatch(busy.tone(day: day.dayOfWeek, hour: hour))
+                                .frame(height: 20)
+                                .overlay { if tapped == here { RoundedRectangle(cornerRadius: 4).strokeBorder(Color.ds.ink, lineWidth: 2) } }
+                                .contentShape(Rectangle().inset(by: -1.5)) // no dead gap between hours
+                                .onTapGesture { tapped = tapped == here ? nil : here }
                         }
                     }
                 }
@@ -136,6 +150,23 @@ struct BusyHoursReportView: View {
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .padding(DS.Space.s5)
         .dsCardBackground()
+    }
+
+    /// Above the grid, where the tab bar can't cover it, and always two lines tall so the grid doesn't move.
+    private func tappedHour(_ busy: BusyHours) -> some View {
+        let slot = tapped.map { busy.slot(day: $0.day, hour: $0.hour) }
+        return VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(slot?.when ?? "Toca una hora")
+                Spacer(minLength: DS.Space.s4)
+                if let slot {
+                    Text(slot.orders == 0 ? "Sin pedidos" : "\(slot.orders.formatted()) \(slot.orders == 1 ? "pedido" : "pedidos")").monospacedDigit()
+                }
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Color.ds.ink)
+            Text(tapped.map { busy.share(day: $0.day, hour: $0.hour) ?? " " } ?? "Verás sus pedidos aquí.").font(.caption)
+        }
     }
 
     private func swatch(_ tone: Int) -> some View {
