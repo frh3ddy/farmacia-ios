@@ -57,6 +57,11 @@ struct WelcomeView: View {
             .toolbar(.hidden, for: .navigationBar)
             // Also after coming back from Configurar.
             .onAppear { if showsSetup { Task { await loadSetup() } } }
+            // Configurar can switch the store: the old list isn't the new one's.
+            .onChange(of: authManager.currentLocation?.id) {
+                setup = nil
+                if showsSetup { Task { await loadSetup() } }
+            }
         }
     }
 
@@ -83,6 +88,7 @@ struct WelcomeView: View {
         HStack(alignment: .top, spacing: DS.Space.s5) {
             Image(systemName: item.icon)
                 .font(.footnote.weight(.semibold))
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge) // the box doesn't grow
                 .foregroundStyle(Color.ds.ink2)
                 .frame(width: 32, height: 32)
                 .background(Color.ds.line2, in: .rect(cornerRadius: 9))
@@ -127,7 +133,8 @@ struct WelcomeView: View {
     /// Without it (offline) the welcome just offers "Empezar"; Inicio shows the list anyway.
     private func loadSetup() async {
         guard let locationId = authManager.currentLocation?.id,
-              let answer: ReportResponse<StoreSetup> = try? await APIClient.shared.request(endpoint: .storeSetup, queryParams: ["locationId": locationId])
+              let answer: ReportResponse<StoreSetup> = try? await APIClient.shared.request(endpoint: .storeSetup, queryParams: ["locationId": locationId]),
+              locationId == authManager.currentLocation?.id
         else { return }
         setup = answer.data
     }

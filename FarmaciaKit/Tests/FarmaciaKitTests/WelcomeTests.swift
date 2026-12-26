@@ -36,15 +36,19 @@ struct WelcomeTests {
         #expect(w.tips == ["Para ver otra sucursal, toca el nombre de la sucursal arriba en cualquier pestaña."])
     }
 
-    @Test("An owner can do everything; with one store there is nowhere to switch or transfer to")
+    @Test("An owner can do everything; with one store there is nowhere to switch to")
     func owner() throws {
         #expect(try #require(welcome(.owner, "Fredy")).lead == "Entraste como dueño de las dos sucursales. Todo está disponible para ti.")
         #expect(try #require(welcome(.owner, stores: 3)).lead.contains("de las 3 sucursales"))
         let one = try #require(welcome(.owner, stores: 1))
         #expect(one.lead == "Entraste como dueño de Oriente. Todo está disponible para ti.")
         #expect(one.tips.isEmpty && one.limits.isEmpty)
-        #expect(!one.items.contains { $0.detail.contains("traspasar") })
-        #expect(try #require(welcome(.manager, stores: 1)).items.count == 3)
+    }
+
+    @Test("Someone with access to one store can still transfer from it, as Inventario offers")
+    func transfers() throws {
+        #expect(try #require(welcome(.manager, stores: 1)).items.contains { $0.title == "Traspasar a otra sucursal" })
+        #expect(try #require(welcome(.owner, stores: 1)).items.contains { $0.detail.contains("traspasar") })
     }
 
     @Test("A role this version doesn't know gets no welcome; an empty name, no name")

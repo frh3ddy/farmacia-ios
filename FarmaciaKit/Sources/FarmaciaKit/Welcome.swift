@@ -39,9 +39,9 @@ public struct Welcome: Equatable, Sendable {
         case .manager:
             lead = "Entraste como encargado de \(store). \(use)"
             items = [Item(icon: "shippingbox", title: "Recibir a los proveedores", detail: "Escanea lo que llega, con lote y caducidad."),
-                     Item(icon: "plusminus", title: "Contar y ajustar", detail: "Merma, dañados, vencidos y diferencias del conteo.")]
-                + (hasMore ? [Item(icon: "arrow.left.arrow.right", title: "Traspasar a otra sucursal", detail: "Enviar lo que sobra y confirmar lo que llega.")] : [])
-                + [Item(icon: "creditcard", title: "Pagar los gastos de \(store)", detail: "Por pagar, nómina de tu equipo y recibos.")]
+                     Item(icon: "plusminus", title: "Contar y ajustar", detail: "Merma, dañados, vencidos y diferencias del conteo."),
+                     Item(icon: "arrow.left.arrow.right", title: "Traspasar a otra sucursal", detail: "Enviar lo que sobra y confirmar lo que llega."),
+                     Item(icon: "creditcard", title: "Pagar los gastos de \(store)", detail: "Por pagar, nómina de tu equipo y recibos.")]
             limitsTitle = "Lo hace el dueño"
             limits = "Los empleados y sus PIN, las reglas de alertas y quién recibe a los proveedores los cambia el dueño. Los gastos generales del negocio no aparecen en tu app."
             tips = ["Lo que registras entra o sale de \(store).", "Tu PIN es solo tuyo. Si se bloquea, el dueño lo desbloquea."]
@@ -57,7 +57,7 @@ public struct Welcome: Equatable, Sendable {
         case .owner:
             lead = "Entraste como dueño de \(stores). Todo está disponible para ti."
             items = [Item(icon: "chart.bar.xaxis", title: "Ver cómo va el negocio", detail: hasMore ? "Lo que deja cada sucursal y el negocio completo." : "Lo que vende, cuesta y deja \(store)."),
-                     Item(icon: "shippingbox", title: "Mover el inventario", detail: hasMore ? "Recibir, ajustar, traspasar y el conteo general." : "Recibir, ajustar y el conteo general."),
+                     Item(icon: "shippingbox", title: "Mover el inventario", detail: "Recibir, ajustar, traspasar y el conteo general."),
                      Item(icon: "creditcard", title: "Gastos y nómina", detail: "Por pagar, recurrentes y generales del negocio."),
                      Item(icon: "person.2", title: "Tu equipo", detail: "Quién entra, con qué rol y en qué sucursal.")]
             limitsTitle = ""
