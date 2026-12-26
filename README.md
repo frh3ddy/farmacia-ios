@@ -254,8 +254,8 @@ On a free Apple account, the two count as 2 of the 3 sideloaded apps a device al
 
 **Profile renewal**: a free account's signing profile lasts 7 days, after which the app stops opening.
 - `scripts/install-renew-agent.sh` (run once) schedules `scripts/renew-profile.sh` daily at 9:00. When the release profile has under 48h left, it reinstalls the release on both iPhones and posts a Mac notification.
-- If a phone fails (locked, or off this Wi-Fi), an alert says how long the app has left. Retry with `FORCE=1 scripts/renew-profile.sh`, or let the next day's run try again.
-- It warns every day while Xcode is signed out, and when the reinstall kept the same profile (Xcode reuses one that is still valid, so the time left doesn't change). Test: `scripts/renew-profile-test.sh`.
+- If a phone fails (locked, or off this Wi-Fi), an alert says how long the app has left. Retry with `scripts/renew-profile.sh`, or let the next day's run try again.
+- Xcode reuses a profile that is still valid, so the script first sets it aside (in `~/Library/Developer/Xcode/profile-backup-farmacia`, put back if no new one comes). It warns every day while Xcode is signed out, and when no newer profile came. A phone it couldn't reach is tried again every day. Test: `scripts/renew-profile-test.sh`.
 - The log is `~/Library/Logs/farmacia-renew.log`.
 - The Mac must be awake and signed in to the Apple ID in Xcode.
 - The Debug app isn't renewed; reinstall it with `scripts/dev-build-install.sh`.
