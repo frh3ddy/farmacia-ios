@@ -47,7 +47,7 @@ for phone in "${PHONES[@]}"; do
   for try in 1 2 3; do
     if DEVICE_UDID="$udid" "$ROOT/scripts/release-build-install.sh"; then ok=1; break; fi
     echo "$label: try $try failed"
-    if grep -q "No Accounts" "$ROOT/build/archive.log" 2>/dev/null; then
+    if grep -qE "No Accounts|Failed to load credentials" "$ROOT/build/archive.log" 2>/dev/null; then
       signed_out_alert
       exit 1
     fi

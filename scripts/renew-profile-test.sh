@@ -19,7 +19,7 @@ run() {
   printf '#!/bin/bash\necho INSTALL\ncp "%s" "%s"\n' "$box/next" "$profiles/a.mobileprovision" > "$box/scripts/release-build-install.sh"
   printf '#!/bin/bash\ncat "${@: -1}"\n' > "$box/bin/security"
   printf '#!/bin/bash\necho "SAYS $2"\n' > "$box/bin/osascript"
-  printf '#!/bin/bash\n%s\n' "$([ "$3" = yes ] && echo "echo 'identifier = x;'" || echo "echo '{ }'")" > "$box/bin/defaults"
+  printf '#!/bin/bash\n%s\n' "$([ "$3" = yes ] && echo "echo 'identifier = x;'" || echo "echo '{ \"IDE.Identifiers.Prod\" = ( ); }'")" > "$box/bin/defaults"
   printf '#!/bin/bash\n' > "$box/bin/sleep"
   chmod +x "$box"/bin/* "$box"/scripts/*
   # Alerts drop their output in the script: send it to a file instead.
