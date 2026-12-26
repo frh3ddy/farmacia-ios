@@ -40,11 +40,6 @@ public enum ReportFormat {
         )
     }
 
-    public static func percent(_ value: String) -> String {
-        guard let doubleValue = Double(value) else { return "\(value)%" }
-        return String(format: "%.1f%%", doubleValue)
-    }
-
     /// Gain or zero → positive, loss → critical.
     public static func tone(_ amount: String) -> Tone {
         isNonNegative(amount) ? .positive : .critical

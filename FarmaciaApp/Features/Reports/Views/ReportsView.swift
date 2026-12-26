@@ -47,15 +47,17 @@ struct ReportsView: View {
                     )
                 }
 
-                NavigationLink {
-                    ReceivingSummaryReportView()
-                } label: {
-                    reportRow(
-                        title: "Resumen de Recepciones",
-                        subtitle: "Inventario recibido",
-                        icon: "arrow.down.circle",
-                        color: .teal
-                    )
+                if authManager.isOwner || authManager.isManager {
+                    NavigationLink {
+                        ReceivingSummaryReportView()
+                    } label: {
+                        reportRow(
+                            title: "Recepciones",
+                            subtitle: "Lo que llegó de proveedores y cuánto costó",
+                            icon: "arrow.down.circle",
+                            color: .teal
+                        )
+                    }
                 }
             }
         }

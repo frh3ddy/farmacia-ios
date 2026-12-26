@@ -72,6 +72,12 @@ public enum StoreMovements {
             let calendar = StoreMovements.calendar(timeZone)
             return calendar.date(byAdding: .day, value: -daysBack, to: calendar.startOfDay(for: now)) ?? now
         }
+
+        /// The shortest one that reaches `day` (yyyy-MM-dd); nil when it's further back than any.
+        public static func reaching(_ day: String, now: Date = Date(), timeZone: TimeZone = .current) -> Period? {
+            guard let date = LocalDay.date(from: day, timeZone: timeZone) else { return nil }
+            return allCases.first { $0.start(now: now, timeZone: timeZone) <= date }
+        }
     }
 
     public struct Row: Identifiable, Equatable, Sendable {

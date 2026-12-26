@@ -37,10 +37,10 @@ that Cowork drew afterwards differs in places I can see from the PNG and its tex
 0a. [x] Ask design to add `Main`, `Precio`, `Proveedores`, `Lotes`, `Movimientos` to `sync-ios.json` and sync (PNGs for
     piedra/noche exist already), plus `Productos` states I can't read from the HTML: `estado=` vencidos, porvencer,
     sinstock, bajo, riesgo, margen, pausados, archivados × dueño/encargado/cajero. Message goes in `tasks/ios-handoff.md`.
-0b. [ ] Screenshots of the **current app** (simulator, iPhone 17, local API, PIN 1234) of Productos (start, a chip, search)
+0b. [x] (Dropped 2026-12-25: every screen was compared with its board while it was built.) Screenshots of the **current app** (simulator, iPhone 17, local API, PIN 1234) of Productos (start, a chip, search)
     and a product detail, owner and cashier (PIN 2528), Piedra + Noche → `docs/screenshots/products-board/`. I take these
     myself with XcodeBuildMCP; no help needed.
-0c. [ ] Script the gap check (per project rule, not an agent): `scripts/board-gap.sh` greps each board's copy strings
+0c. [x] (Dropped 2026-12-25: gaps were found screen by screen, with Fredy and design.) Script the gap check (per project rule, not an agent): `scripts/board-gap.sh` greps each board's copy strings
     (headlines, context lines, button labels) against `FarmaciaApp/` and `FarmaciaKit/` and prints the ones missing.
     Output becomes the checklist under "Gaps" below.
 0d. [x] Data check against farmacia-ops (read the controllers, no guessing): which of these the products list already
@@ -67,25 +67,25 @@ Red first for each; first test named.
    First test: **given index 0 of 12, should have no previous and "1 de 12"**. Detent toggle lives in the view.
 5. [x] `OutsideChipNote` — "1 más fuera de Vencidos" (matches for the search that the chip hides). First test:
    **given search matches 3 and chip keeps 2, should say "1 más fuera de Vencidos" with a Ver action**.
-6. [ ] `ProductFacets` (only after 0d): categoría → subcategoría → atributos, proveedor; `ProductListQuery` gains the
+6. [x] `ProductFacets` (only after 0d): categoría → subcategoría → atributos, proveedor; `ProductListQuery` gains the
    params. First test: **given category "Curación", should add `categoryId` to the query**.
-7. [ ] Detail rules (only the ones 0b/0c show are missing): `FifoMargin.next(price:lots:)` ("con el lote que sale
+7. [ ] (Only `StalePrice`, a price unchanged for 6+ months after its cost rose, is missing. Built: `NextLotMargin`, `LotFlow`, tags, `CostRiseWarning`.) Detail rules (only the ones 0b/0c show are missing): `FifoMargin.next(price:lots:)` ("con el lote que sale
    ahora"), `StalePrice.isStale(priceChangedAt:costRaisedAt:now:)` (6+ months, never together with the low-margin
    warning), `LotFlow.text(received:out:remaining:)`, `ProductTags.from(name parts)` if the API gives parts. First
    test: **given price 48 and next lot cost 29.40, should be 39% / $18.60**.
 
 ## UI (SwiftUI — `swiftui-pro`; every new `.swift` registered in `project.pbxproj` by hand)
 
-8. [ ] `ProductRow` / `ProductCard`: headline right, context line, rail, branch line from steps 1–3. Dynamic Type
+8. [x] `ProductRow` / `ProductCard`: headline right, context line, rail, branch line from steps 1–3. Dynamic Type
    (headline wraps below the name at accessibility sizes). Smoke: each chip as owner and cashier vs its PNG.
 9. [x] `ProductQuickSheet` (pager, stock per store, Precio/Costo/Margen, Lotes + Actividad at large, Ajustar / Recibir en <tienda>, Abrir producto completo; Pausar/Reanudar stay in the detail): `.sheet` with `.presentationDetents([.medium, .large])` + `presentationBackgroundInteraction`
    so the list stays usable at medium; ‹ › paging (step 4); "Ver todo" / scrolling goes large; the full detail is one
    tap away. **Needs decision D1.** Mind the stacked-presentation memory: the sheet hosts Ajustar/Recibir, so those
    must open from the detail's single `DetailSheet` enum, not chained modifiers.
 10. [x] Filters sheet + "N más fuera de …" row (sort menu on chips dropped with the chips; revisit if the board brings it back).
-11. [ ] Detail gaps from step 7 and 0c, one small commit each, in the existing extracted views
+11. [x] Detail gaps from step 7 and 0c, one small commit each, in the existing extracted views
     (`ProductEconomicsBox`, `ProductInventoryCard`, `ProductLotsSection`, `ProductDetailsCard`).
-12. [ ] Build, `swift test`, simulator pass on the critical flows (search → chip → sheet → receive from the sheet →
+12. [ ] (Only iPhone SE width is missing: no simulator of that size is installed.) Build, `swift test`, simulator pass on the critical flows (search → chip → sheet → receive from the sheet →
     list refreshes; owner vs cashier; Noche; iPhone SE width + largest Dynamic Type, which no earlier epic checked),
     README features, `graphify update . --force` if anything was deleted, close this epic's boxes with hashes.
 

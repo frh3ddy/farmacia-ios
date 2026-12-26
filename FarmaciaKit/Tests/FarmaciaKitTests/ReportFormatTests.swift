@@ -21,12 +21,6 @@ struct ReportFormatTests {
         #expect(ReportFormat.currency("N/A", locale: mx) == "$N/A")
     }
 
-    @Test("given an API percent string, should show one decimal",
-          arguments: [("33.333", "33.3%"), ("-5", "-5.0%"), ("abc", "abc%")])
-    func percent(value: String, expected: String) {
-        #expect(ReportFormat.percent(value) == expected)
-    }
-
     @Test("given a money string, should tell gain/zero (green) from loss (red)",
           arguments: [("12.50", true), ("0", true), ("0.00", true), ("-0.01", false), ("", true)])
     func isNonNegative(value: String, expected: Bool) {

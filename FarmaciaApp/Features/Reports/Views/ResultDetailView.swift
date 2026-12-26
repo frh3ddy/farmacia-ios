@@ -117,13 +117,26 @@ struct ResultDetailView: View {
         if kind == .merma {
             ResultsFootnote(text: "No son merma: traspasos y cajas abiertas (la mercancía sigue en el negocio), el Conteo general que solo corrige las cantidades y las devoluciones de clientes (esas restan en Ventas).")
         }
-        // The expenses screen shows the session's store.
-        if kind == .expenses, storeId == authManager.currentLocation?.id {
-            NavigationLink { GastosView() } label: { LinkRow(title: "Ver y registrar gastos en Gastos") }
-                .buttonStyle(.plain)
-                .dsCardBackground()
-                .padding(.top, DS.Space.s5)
+        if isSessionStore {
+            if kind == .expenses { link("Ver y registrar gastos en Gastos") { GastosView() } }
+            if kind == .gross { link("Ver los de margen bajo en Alertas") { AlertProductsView.lowMargin } }
         }
+    }
+
+    /// Gastos, Alertas, Movimientos and a product show the session's store.
+    private var isSessionStore: Bool { storeId == authManager.currentLocation?.id }
+
+    /// Movimientos goes back 30 days, and only the owner and the manager open it.
+    private var movementsPeriod: StoreMovements.Period? {
+        guard isSessionStore, authManager.isManager else { return nil }
+        return .reaching(range.days().start)
+    }
+
+    private func link(_ title: String, @ViewBuilder destination: () -> some View) -> some View {
+        NavigationLink(destination: destination) { LinkRow(title: title) }
+            .buttonStyle(.plain)
+            .dsCardBackground()
+            .padding(.top, DS.Space.s5)
     }
 
     private func totalCard(_ detail: ResultDetail) -> some View {
@@ -153,9 +166,13 @@ struct ResultDetailView: View {
         VStack(spacing: 0) {
             ForEach(rows.indices, id: \.self) { index in
                 if index > 0 { CardRule() }
-                // The product screen shows the session's store.
-                if let id = rows[index].productId, storeId == authManager.currentLocation?.id {
+                if let id = rows[index].productId, isSessionStore {
                     NavigationLink { AlertProductDestination(productId: id, name: rows[index].name) } label: {
+                        ResultDetailRow(row: rows[index], kind: kind, opens: true)
+                    }
+                    .buttonStyle(.plain)
+                } else if let movements = rows[index].movements, let period = movementsPeriod {
+                    NavigationLink { GlobalActivityHistoryView(kind: movements, period: period) } label: {
                         ResultDetailRow(row: rows[index], kind: kind, opens: true)
                     }
                     .buttonStyle(.plain)

@@ -28,4 +28,13 @@ struct SupplierNoteTests {
     func empty(note: String?) {
         #expect(SupplierNote.display(note) == nil)
     }
+
+    @Test("given the note a receiving leaves on its own, should show nothing of it")
+    func automatic() {
+        let note = "Auto-created from receiving b449ebbd-1489-4ad9-b38f-073076b9ddb3"
+        #expect(SupplierNote.display(note) == nil)
+        #expect(SupplierNote.display("Caja de 10 · \(note)") == "Caja de 10")
+        #expect(SupplierNote.display("Updated from cutover b449ebbd-1489-4ad9-b38f-073076b9ddb3") == nil)
+        #expect(SupplierNote.display("Auto-created from initial stock on product creation") == nil)
+    }
 }

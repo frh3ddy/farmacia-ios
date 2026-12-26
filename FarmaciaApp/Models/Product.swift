@@ -284,10 +284,6 @@ struct ProductSupplier: Decodable, Identifiable {
     var costDouble: Double {
         Double(cost) ?? 0
     }
-    
-    var formattedCost: String {
-        String(format: "$%.2f", costDouble)
-    }
 }
 
 struct ProductSuppliersResponse: Decodable {
@@ -308,19 +304,6 @@ struct CostHistoryEntry: Decodable, Identifiable {
     var costDouble: Double {
         Double(cost) ?? 0
     }
-    
-    var formattedCost: String {
-        String(format: "$%.2f", costDouble)
-    }
-    
-    var sourceLabel: String {
-        switch source {
-        case "MIGRATION": return "Migración"
-        case "INVENTORY_UPDATE": return "Actualización de Inventario"
-        case "MANUAL": return "Manual"
-        default: return source
-        }
-    }
 }
 
 struct SupplierCostHistoryGroup: Decodable, Identifiable {
@@ -332,19 +315,6 @@ struct SupplierCostHistoryGroup: Decodable, Identifiable {
     
     var currentCost: CostHistoryEntry? {
         costHistory.first { $0.isCurrent }
-    }
-    
-    var latestCost: CostHistoryEntry? {
-        costHistory.first // Already sorted by effectiveAt desc from backend
-    }
-    
-    var costTrend: (change: Double, percent: Double)? {
-        guard costHistory.count >= 2,
-              let latest = costHistory.first,
-              let previous = costHistory.dropFirst().first else { return nil }
-        let change = latest.costDouble - previous.costDouble
-        let percent = previous.costDouble > 0 ? (change / previous.costDouble) * 100 : 0
-        return (change, percent)
     }
 }
 

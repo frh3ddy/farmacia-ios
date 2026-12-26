@@ -170,21 +170,3 @@ struct MoneyText: View {
         .accessibilityLabel(ReportFormat.currency(amount))
     }
 }
-
-// MARK: - Empty Row
-//
-// An empty state is one 44pt row, not a tall card: "Sin movimientos aún".
-
-struct EmptyRow: View {
-    let text: String
-    let systemImage: String
-
-    var body: some View {
-        Label(text, systemImage: systemImage)
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, minHeight: DS.minTapSize, alignment: .leading)
-            .padding(.horizontal)
-            .background(Color(.systemGray6), in: .rect(cornerRadius: DS.Radius.xl))
-    }
-}

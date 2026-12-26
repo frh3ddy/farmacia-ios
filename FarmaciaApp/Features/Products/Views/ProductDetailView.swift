@@ -229,9 +229,10 @@ struct ProductDetailView: View {
                 }
             case .suppliers:
                 CostSupplierSheet(
-                    suppliers: costSupplierViewModel.suppliers,
-                    costHistory: costSupplierViewModel.costHistory,
-                    isLoading: costSupplierViewModel.isLoading,
+                    productName: displayProduct.displayName,
+                    price: displayProduct.sellingPrice,
+                    viewModel: costSupplierViewModel,
+                    reload: loadCostSupplierData,
                     onDone: { self.sheet = nil }
                 )
             }

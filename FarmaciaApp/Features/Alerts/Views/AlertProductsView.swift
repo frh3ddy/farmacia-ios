@@ -8,6 +8,12 @@ struct AlertProductsView: View {
     let lists: [AlertList]
     @State private var refreshes = 0
 
+    /// Opened from Alertas and from Ganancia in Resultados.
+    static var lowMargin: AlertProductsView {
+        AlertProductsView(title: AlertsOverview.List.lowMargin.title,
+                          intro: "Ganan menos de lo que pide la sucursal, con el costo promedio de lo que tienes. Cambia el precio desde el producto.", lists: [.lowMargin])
+    }
+
     var body: some View {
         AlertListScreen(title: title, intro: intro, reload: { refreshes += 1 }) {
             ForEach(lists, id: \.self) { list in

@@ -24,7 +24,7 @@ Board: `docs/design/boards/Inicio.dc.html`. Screen: `DashboardView`. Part of S32
 
 ## Open
 - [x] The cashier keeps only sales; the accountant sees everything but the Recepciones, Merma and Horas pico links, which the server refuses.
-- [ ] Resultados, Valuacion and Configurar have no board in our copy (asked design).
+- [x] Resultados, Valuacion and Configurar have their boards now.
 - [x] The manager's merma: top-level `shrinkage` on the dashboard (ops, live).
 - [x] Money expired and expiring within 90 days: added up from `/inventory/aging/expiring?withinDays=90` (`StockValueSummary`).
 
@@ -45,7 +45,7 @@ Board: `docs/design/boards/Inicio.dc.html`. Screen: `DashboardView`. Part of S32
 - [x] 2. Configurar: the owner's card on Inicio until 4 of 4, its screen (`StoreSetup`) and "Quién recibe" (`ReceivingPlan`).
   It says Conteo general (renamed), and leaves out the board's "Hoy: Oriente pediría 255 uds" lines: the server can't
   say what each option would order. "Quién recibe" changes every store in one request.
-- [ ] 3. The boards behind the links: Resultados, ResultadosDetalle, Valuacion, Recepciones, HorasPico.
+- [ ] 3. The boards behind the links: Resultados and ResultadosDetalle (PR #28), Valuacion (PR #29) done; Recepciones and HorasPico built, waiting for the phone check.
 - [x] Cashier: the period's sales and number of sales, never costs or profit (Fredy, 2026-12-24).
 - [x] Ops: `shrinkage` on the dashboard, live on production (ebb5b76).
 - After the review of f1fa94d: every section of the profit report adds up to its total (general expenses, returns and
@@ -53,5 +53,4 @@ Board: `docs/design/boards/Inicio.dc.html`. Screen: `DashboardView`. Part of S32
 - [ ] Optional, needs ops: while Square is down, `/expenses/pending` also lists payroll weeks already paid and doesn't send
   `hasPayments`, so the note can name one that's settled.
 - [x] "Quién recibe" for every store at once (review of 4939c46): `GET/PUT /inventory/receiving-plan`, one transaction.
-- [ ] **Release order:** ops' `/inventory/receiving-plan` must be on production before this build; without it Configurar
-  doesn't load.
+- [x] **Release order:** ops' `/inventory/receiving-plan` is on production (checked 2026-12-25).

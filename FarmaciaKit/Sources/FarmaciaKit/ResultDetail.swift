@@ -95,6 +95,8 @@ public struct ResultDetail: Equatable, Sendable {
         /// 0…1 of the largest.
         public var bar: Double?
         public var productId: String?
+        /// For merma, where Movimientos lists it.
+        public var movements: StoreMovements.Kind?
     }
 
     public struct More: Equatable, Sendable {
@@ -219,6 +221,7 @@ public struct ResultDetail: Equatable, Sendable {
             guard type != "COUNT_CORRECTION" else { return isLoss ? "Conteo: había menos" : "Conteo: había más" }
             return (AdjustmentType(rawValue: type) ?? .unknown).displayName
         }
+        func movementKind(_ type: String) -> StoreMovements.Kind { .init(.adjustment(AdjustmentType(rawValue: type) ?? .unknown)) }
         let losses = impact.byType.filter { value($0.lossCost) > 0 }.sorted { value($0.lossCost) > value($1.lossCost) }
         // The server's own rule: a customer's return or a covered sale isn't merma that turned up again.
         let found = impact.byType.filter { ["FOUND", "COUNT_CORRECTION"].contains($0.type) && value($0.gainCost) > 0 }
@@ -227,9 +230,11 @@ public struct ResultDetail: Equatable, Sendable {
 
         let byType = Tab(name: "Por tipo", caption: "Pérdidas por tipo", rows: losses.map {
             Row(name: name($0.type, isLoss: true), amount: money(-value($0.lossCost)), detail: movements($0),
-                tag: lost > 0 ? percent(value($0.lossCost) / lost * 100) : nil, bar: share(value($0.lossCost), of: value(losses[0].lossCost)))
+                tag: lost > 0 ? percent(value($0.lossCost) / lost * 100) : nil, bar: share(value($0.lossCost), of: value(losses[0].lossCost)),
+                movements: movementKind($0.type))
         }, recovered: found.map {
-            Row(name: name($0.type, isLoss: false), amount: StoreMonthResult.money(value($0.gainCost), plus: true), detail: movements($0))
+            Row(name: name($0.type, isLoss: false), amount: StoreMonthResult.money(value($0.gainCost), plus: true), detail: movements($0),
+                movements: movementKind($0.type))
         })
         let byProduct = Tab(name: "Por producto", caption: "Productos con más pérdida", rows: products.prefix(shown).map {
             Row(name: $0.productName, amount: money(-value($0.totalLoss)), detail: plural($0.adjustmentCount, "movimiento", "movimientos"),
