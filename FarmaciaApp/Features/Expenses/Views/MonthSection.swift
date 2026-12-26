@@ -17,8 +17,7 @@ struct MonthSection: View {
             VStack(alignment: .leading, spacing: DS.Space.rowGap) {
                 switch model.monthLoad {
                 case .loading:
-                    ProgressView("Cargando gastos")
-                        .frame(maxWidth: .infinity, minHeight: 120)
+                    SkeletonCard(rows: 4, hasFigure: true)
                 case .failed(let message):
                     RetryCard(message: message) { Task { await model.loadMonth() } }
                 case .loaded(let month):

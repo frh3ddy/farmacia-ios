@@ -15,8 +15,7 @@ struct DueCard: View {
             VStack(alignment: .leading, spacing: 0) {
                 SectionHeader("Por pagar")
                     .padding(.horizontal, DS.Space.gutterList - DS.Space.s1)
-                ProgressView("Cargando lo que hay por pagar")
-                    .frame(maxWidth: .infinity, minHeight: 88)
+                SkeletonCard(rows: 2, hasFigure: true)
             }
         case .failed(let message):
             VStack(alignment: .leading, spacing: 0) {

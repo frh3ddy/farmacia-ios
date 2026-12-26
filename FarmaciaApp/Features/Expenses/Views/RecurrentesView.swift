@@ -76,8 +76,7 @@ struct RecurrentesView: View {
     private var content: some View {
         switch model.load {
         case .loading:
-            ProgressView("Cargando los recurrentes")
-                .frame(maxWidth: .infinity, minHeight: 120)
+            SkeletonCard(rows: 4, hasFigure: true)
         case .failed(let message):
             RetryCard(message: message) { Task { await model.reload() } }
                 .padding(.horizontal, DS.Space.gutterList)

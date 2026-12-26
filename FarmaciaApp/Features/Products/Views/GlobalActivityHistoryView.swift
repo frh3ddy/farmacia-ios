@@ -51,9 +51,7 @@ struct GlobalActivityHistoryView: View {
                         .dsCardBackground()
                     }
                 } else if viewModel.isLoading {
-                    ProgressView()
-                        .frame(maxWidth: .infinity)
-                        .padding(DS.Space.s7)
+                    SkeletonCard(rows: 6, hasFigure: true)
                 } else if viewModel.failure == nil {
                     empty
                 }

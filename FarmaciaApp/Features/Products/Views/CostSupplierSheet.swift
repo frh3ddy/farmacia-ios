@@ -104,9 +104,8 @@ struct CostSupplierSheet: View {
                 .foregroundStyle(Color.ds.muted)
                 .padding(.top, DS.Space.s5)
         } else if viewModel.isLoading {
-            ProgressView("Cargando proveedores")
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, DS.Space.s7)
+            SkeletonCard(rows: 3, hasFigure: true)
+                .padding(.top, DS.Space.s5)
         } else if viewModel.hasFailed {
             ContentUnavailableView {
                 Label("No se pudieron cargar los proveedores", systemImage: "wifi.exclamationmark")

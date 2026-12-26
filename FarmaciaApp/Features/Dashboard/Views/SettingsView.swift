@@ -129,7 +129,7 @@ struct SettingsView: View {
             if rules.hasFailed {
                 AlertFailure()
             } else {
-                ProgressView().frame(maxWidth: .infinity).padding(.vertical, DS.Space.s5)
+                SkeletonCard(rows: 4, hasFigure: true)
             }
         }
     }

@@ -60,9 +60,8 @@ private struct AlertProductsSection: View {
                 StatusLabel(message, tone: .critical)
                     .padding(.top, DS.Space.s6)
             } else if viewModel.isLoading {
-                ProgressView()
-                    .frame(maxWidth: .infinity)
-                    .padding(DS.Space.s6)
+                SkeletonCard(rows: 6, hasFigure: true)
+                    .padding(.top, DS.Space.s5)
             } else if viewModel.rows.isEmpty {
                 if isOnlyList {
                     ContentUnavailableView("No hay productos en esta lista", systemImage: "checkmark.circle")
