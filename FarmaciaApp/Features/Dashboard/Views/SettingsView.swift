@@ -7,6 +7,7 @@ struct SettingsView: View {
     @AppStorage("compactProductRows") private var compactProductRows = false
     @State private var rules = StockRulesViewModel()
     @State private var showsReceiving = false
+    @State private var openingStoreId: String?
     @State private var showLogoutAlert = false
     @State private var showDeactivateAlert = false
 
@@ -77,10 +78,12 @@ struct SettingsView: View {
 
     @ViewBuilder private var store: some View {
         let canSwitch = authManager.availableLocations.count > 1
-        Group {
+        VStack(spacing: 0) {
             if canSwitch {
                 NavigationLink { LocationSwitchView() } label: { LinkRow(title: "Trabajando en \(storeName)", detail: "Tócalo para cambiar de sucursal") }
                     .buttonStyle(.plain)
+                CardRule()
+                openingStoreRow
             } else {
                 line("Trabajando en \(storeName)", "El dueño da acceso a otras sucursales")
             }
@@ -88,6 +91,25 @@ struct SettingsView: View {
         .dsCardBackground()
         .padding(.top, DS.Space.s4)
         if canSwitch { note("Tu rol puede ser otro en la otra sucursal.") }
+    }
+
+    /// Per person on this phone. A store they can no longer open reads as no choice, as at sign-in.
+    private var openingStoreRow: some View {
+        let stores = authManager.availableLocations
+        let chosen = stores.first { $0.id == openingStoreId }
+        return Menu {
+            Picker("Al entrar, abrir", selection: $openingStoreId) {
+                Text("La de este teléfono").tag(String?.none)
+                ForEach(stores, id: \.id) { Text($0.name).tag(Optional($0.id)) }
+            }
+        } label: {
+            LinkRow(title: "Al entrar, abrir", detail: chosen?.name ?? "La sucursal de este teléfono")
+        }
+        .buttonStyle(.plain)
+        .onAppear { openingStoreId = authManager.currentEmployee.flatMap { DefaultStoreChoices.storeId(for: $0.id) } }
+        .onChange(of: openingStoreId) {
+            if let id = authManager.currentEmployee?.id { DefaultStoreChoices.choose(openingStoreId, for: id) }
+        }
     }
 
     // MARK: Rules

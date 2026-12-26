@@ -167,7 +167,8 @@ final class AuthManager: ObservableObject {
     
     /// Login with PIN. The device's own registered location (set at
     /// activation) always determines the session's starting location —
-    /// the backend has no concept of a client-chosen location here.
+    /// the backend has no concept of a client-chosen location here, so
+    /// "Sucursal al entrar" switches right after, before anything loads.
     func loginWithPIN(pin: String) async throws {
         isLoading = true
         error = nil
@@ -187,7 +188,17 @@ final class AuthManager: ObservableObject {
             keychain.lastEmployeeId = response.employee.id
             
             // Convert response to session types
-            let currentLoc = response.currentLocation.map { SessionLocation(from: $0) }
+            var currentLoc = response.currentLocation.map { SessionLocation(from: $0) }
+            if let storeId = DefaultStore.toOpen(saved: DefaultStoreChoices.storeId(for: response.employee.id),
+                                                 accessible: response.accessibleLocations.map { SessionLocation(from: $0).id },
+                                                 current: currentLoc?.id) {
+                // If it fails, the session stays in the phone's store, as without a choice.
+                let switched: SwitchLocationResponse? = try? await apiClient.request(
+                    endpoint: .switchLocation,
+                    body: SwitchLocationRequest(locationId: storeId)
+                )
+                if let switched { currentLoc = SessionLocation(from: switched.currentLocation) }
+            }
             
             // Determine role - use current location role or first accessible location role
             let employeeRole: StaffRole
@@ -296,6 +307,7 @@ final class AuthManager: ObservableObject {
         ProductCacheManager.shared.eraseAll()
         PaymentReminderCenter.shared.eraseAll()
         WelcomeStore.eraseAll()
+        DefaultStoreChoices.eraseAll()
         authState = .deviceNotActivated
     }
     
@@ -517,3 +529,18 @@ struct CurrentUserResponse: Decodable {
     let sessionExpiresAt: Date
 }
 
+// MARK: - Default Store Choices
+
+/// Each person's "Sucursal al entrar" on this phone.
+enum DefaultStoreChoices {
+    private static let key = "sucursal.alEntrar"
+    private static var all: [String: String] { UserDefaults.standard.dictionary(forKey: key) as? [String: String] ?? [:] }
+
+    static func storeId(for employeeId: String) -> String? { all[employeeId] }
+
+    static func choose(_ storeId: String?, for employeeId: String) {
+        UserDefaults.standard.set(DefaultStore.choosing(storeId, for: employeeId, in: all), forKey: key)
+    }
+
+    static func eraseAll() { UserDefaults.standard.removeObject(forKey: key) }
+}
