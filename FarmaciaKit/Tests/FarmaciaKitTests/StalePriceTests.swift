@@ -35,4 +35,20 @@ struct StalePriceTests {
         #expect(text(costs: [(cost: 6, date: Self.day("2026-02-01"))]) == nil)
         #expect(text(costs: [(cost: 0, date: Self.day("2025-02-01"))]) == nil)
     }
+
+    @Test("given a new product, whose first cost is saved just after its price, that's the cost it started with")
+    func newProduct() {
+        let created = Self.day("2026-01-15").addingTimeInterval(12 * 3600)
+        func text(_ costs: [(cost: Double, date: Date)]) -> String? {
+            StalePrice.text(since: created, cost: 7.5, costs: costs, hasCostWarning: false, now: Self.day("2026-12-25"), timeZone: Self.mexico)
+        }
+        let first = (cost: 6.0, date: created.addingTimeInterval(1)), rise = (cost: 7.5, date: Self.day("2026-08-01"))
+        #expect(text([rise, first]) == "Mismo precio desde ene 2026 · el costo subió 25% desde entonces")
+        // The first of that day, not a dearer receiving in the afternoon.
+        #expect(text([(cost: 7.5, date: created.addingTimeInterval(3 * 3600)), first]) == "Mismo precio desde ene 2026 · el costo subió 25% desde entonces")
+        // A cost from before the price still wins.
+        #expect(text([(cost: 5.0, date: Self.day("2025-12-01")), first]) == "Mismo precio desde ene 2026 · el costo subió 50% desde entonces")
+        // From the next day on, it says nothing about when the price was set.
+        #expect(text([(cost: 6.0, date: Self.day("2026-01-16")), rise]) == nil)
+    }
 }

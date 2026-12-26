@@ -4,7 +4,7 @@ Board: `Main` (price card). A quiet gray line with "Revisar", which opens Editar
 
 ## Rule (`StalePrice`)
 - The price hasn't changed in 6 months or more (ours: the board sets no number) and the product costs at least 1% more than when it was set.
-- "Then" is the latest cost, from any supplier, on or before the day the price was set. None: no line.
+- "Then" is the latest cost, from any supplier, up to the moment the price was set; if there's none, the first one later that same day (a new product's cost is saved just after its price). Neither: no line.
 - Never together with the low-margin warning, which wins.
 
 ## Ops (Fredy's OK 2026-12-25 to build locally; production needs another OK)

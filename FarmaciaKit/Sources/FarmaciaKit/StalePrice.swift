@@ -16,8 +16,9 @@ public enum StalePrice {
         calendar.timeZone = timeZone
         guard !hasCostWarning, let since, let cost,
               let due = calendar.date(byAdding: .month, value: months, to: since), now >= due,
-              // What the product cost when the price was set.
-              let then = costs.filter({ $0.date <= since }).max(by: { $0.date < $1.date })?.cost, then > 0
+              // What the product cost when the price was set. A new product's first cost is saved just after its price.
+              let then = (costs.filter { $0.date <= since }.max { $0.date < $1.date }
+                          ?? costs.filter { calendar.isDate($0.date, inSameDayAs: since) }.min { $0.date < $1.date })?.cost, then > 0
         else { return nil }
         let rise = ((cost / then - 1) * 100).rounded()
         guard rise >= 1 else { return nil }
