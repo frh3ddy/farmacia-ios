@@ -18,7 +18,7 @@ It is one product's sheet, opened from its detail; not a list of suppliers.
 ## Steps
 - [x] `SupplierPrices` and `SupplierNote`, with tests
 - [x] Sheet
-- [ ] Reviewer approval, phone check, merge
+- [x] Reviewer approval, phone check, merge (PR #30)
 
 ## Open, for Fredy
 - [ ] "Marcar como preferido": no server route. Every receiving makes its supplier the preferred one, so a mark lasts only until the next receiving from someone else.

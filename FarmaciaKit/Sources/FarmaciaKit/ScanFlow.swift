@@ -36,12 +36,12 @@ public enum ScanEvent: Equatable, Sendable {
 /// Where the scan flow goes next.
 public enum ScanNext: Equatable, Sendable {
     /// `cost`: carried from Nuevo producto, so the receive form doesn't ask for it again.
-    case openDetail, receive(cost: Double?), count, choose, create, scan, close
+    case openDetail, receive(cost: Double?), count, choose, unknown, scan, close
 
     public static func after(_ event: ScanEvent, in mode: ScanMode) -> ScanNext {
         switch event {
         case .severalMatched: .choose
-        case .unknown: .create
+        case .unknown: .unknown
         // Consultar closes (as before); the runs scan the next item.
         case .closed: mode == .consult ? .close : .scan
         case .matched: mode.next(cost: nil)

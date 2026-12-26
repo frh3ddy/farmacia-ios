@@ -392,26 +392,25 @@ class ProductsViewModel: ObservableObject {
         // LEVEL 2 + 3: Server search with exact=true (does NOT touch the product list),
         // one form at a time until one matches a SKU or barcode exactly; else the scanned code's
         // fallback results.
-        guard let locationId else { return .create }
+        guard let locationId else { return .unknown(checked: false) }
         do {
             let found = try await BarcodeLookup.searchVariants(of: code, isExact: { $0.exactMatch == true && !$0.data.isEmpty }) {
                 try await searchExact(locationId: locationId, code: $0)
             }
             return Self.outcome(of: found.response)
         } catch {
-            // Network error — offer to create anyway
-            return .create
+            return .unknown(checked: false) // no connection: the product may exist
         }
     }
 
     private static func outcome(of response: ProductListResponse) -> ScanOutcome {
         switch BarcodeLookup.serverDecision(exactMatch: response.exactMatch, resultCount: response.data.count) {
         case .open:
-            return response.data.first.map(ScanOutcome.open) ?? .create
+            return response.data.first.map(ScanOutcome.open) ?? .unknown(checked: true)
         case .choose:
             return .choose(response.data)
         case .create:
-            return .create
+            return .unknown(checked: true)
         }
     }
 

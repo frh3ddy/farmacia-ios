@@ -20,7 +20,8 @@ import FarmaciaKit
 enum ScanOutcome {
     case open(Product)
     case choose([Product])
-    case create
+    /// `checked`: false when the server couldn't be asked.
+    case unknown(checked: Bool)
 }
 
 struct ScanFlowSheet: View {
@@ -57,6 +58,8 @@ struct ScanFlowSheet: View {
     /// The products of this run's saved lines, by id: the summary's per-line Deshacer refreshes their stock.
     @State private var savedProducts: [String: Product] = [:]
     @State private var showsSummary = false
+    /// The last code read isn't in the catalog: its card covers the camera until the next scan.
+    @State private var unknownCode: UnknownCode?
     /// The search under the camera: a name, an active ingredient or a code, for what has no barcode or won't scan.
     @State private var query = ""
     @State private var results: [Product] = []
@@ -90,7 +93,7 @@ struct ScanFlowSheet: View {
                     code: code,
                     candidates: candidates,
                     onSelect: { route(.matched, product: $0) },
-                    onCreate: { show(.create(code: code)) },
+                    onCreate: canManageInventory ? { show(.create(code: code)) } : nil,
                     onCancel: { route(.closed) }
                 )
                 .transition(.push(from: .trailing))
@@ -200,6 +203,13 @@ struct ScanFlowSheet: View {
             .overlay(alignment: .bottom) {
                 VStack(spacing: DS.Spacing.m) {
                     if searchFocused || !query.isEmpty { searchResults }
+                    if let unknownCode {
+                        UnknownCodeCard(unknown: unknownCode, onScanAgain: { self.unknownCode = nil }, onCreate: {
+                            self.unknownCode = nil
+                            show(.create(code: unknownCode.code))
+                        })
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
                     if let session, !session.isEmpty, !searchFocused {
                         ScanSessionBar(session: session, canSeeCosts: canManageInventory) { showsSummary = true }
                     }
@@ -306,8 +316,8 @@ struct ScanFlowSheet: View {
     /// Recibir asks who the delivery is from before the camera opens ("Sin proveedor" is an answer too).
     /// Typing, or results on screen.
     private var searchInUse: Bool { searchFocused || !query.isEmpty }
-    /// The camera is covered (and its reads dropped) while the search is in use or the summary sheet is open.
-    private var cameraCovered: Bool { searchInUse || showsSummary }
+    /// The camera is covered (and its reads dropped) while the search is in use, the summary sheet is open or a code wasn't found.
+    private var cameraCovered: Bool { searchInUse || showsSummary || unknownCode != nil }
 
     /// The field, with "Cancelar" beside it while the search is in use: clears the text and drops the keyboard.
     private var searchField: some View {
@@ -349,6 +359,7 @@ struct ScanFlowSheet: View {
             if !inUse { scannerGeneration += 1 }
         }
         .onChange(of: searchFocused) { _, focused in
+            if focused { unknownCode = nil } // it may be there under another code: search it by name
             if focused { recents = ProductCacheManager.shared.products(ids: RecentProductsStore.ids) }
         }
     }
@@ -523,7 +534,9 @@ struct ScanFlowSheet: View {
                     route(.matched, product: product)
                 case .choose(let candidates):
                     route(.severalMatched, code: code, candidates: candidates)
-                case .create:
+                case .unknown(let checked):
+                    guard !searchInUse else { return } // already looking for it by name
+                    unknownCode = UnknownCode(code: code, wasChecked: checked, canCreate: canManageInventory, mode: mode)
                     route(.unknown, code: code)
                 }
             }
@@ -539,7 +552,7 @@ struct ScanFlowSheet: View {
         case .receive(let cost): if let product { show(.receive(product, note: repeatNote(product, .receive), cost: cost)) }
         case .count: if let product { show(.count(product, note: repeatNote(product, .count))) }
         case .choose: show(.choose(code: code, candidates: candidates))
-        case .create: show(.create(code: code))
+        case .unknown: break // `unknownCode`'s card shows over the camera
         case .scan: show(.scan)
         case .close: dismiss()
         }
@@ -787,7 +800,8 @@ private struct BarcodeCandidatesList: View {
     let code: String
     let candidates: [Product]
     let onSelect: (Product) -> Void
-    let onCreate: () -> Void
+    /// nil for a cashier, who can't add products.
+    let onCreate: (() -> Void)?
     let onCancel: () -> Void
 
     var body: some View {
@@ -837,25 +851,27 @@ private struct BarcodeCandidatesList: View {
                     Text("Resultados para \"\(code)\"")
                 }
 
-                Section {
-                    Button {
-                        onCreate()
-                    } label: {
-                        Label {
-                            VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                                Text("Crear producto nuevo")
-                                    .font(.headline)
-                                    .foregroundStyle(.primary)
-                                Text("SKU: \(code)")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
+                if let onCreate {
+                    Section {
+                        Button {
+                            onCreate()
+                        } label: {
+                            Label {
+                                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                                    Text("Crear producto nuevo")
+                                        .font(.headline)
+                                        .foregroundStyle(.primary)
+                                    Text("SKU: \(code)")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                            } icon: {
+                                Image(systemName: "plus.circle.fill")
+                                    .foregroundStyle(Tone.positive.color)
                             }
-                        } icon: {
-                            Image(systemName: "plus.circle.fill")
-                                .foregroundStyle(Tone.positive.color)
                         }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
                 }
             }
             .listStyle(.insetGrouped)

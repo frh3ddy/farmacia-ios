@@ -15,4 +15,4 @@ Board: `docs/design/boards/HorasPico.dc.html`. Branch: `feature/horas-pico-board
 ## Steps
 - [x] `BusyHours`: top hours with orders, tones, spoken rows, with tests
 - [x] Screen; `EmptyRow` removed (nothing else used it)
-- [ ] Reviewer approval, phone check, merge
+- [x] Reviewer approval, phone check, merge (PR #30)

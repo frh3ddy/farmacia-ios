@@ -37,6 +37,7 @@
 		SC00000100000003 /* ScannerDebugView.swift in Sources */ = {isa = PBXBuildFile; fileRef = SC00000200000003 /* ScannerDebugView.swift */; };
 		FF00000100000004 /* FarmaciaScan in Frameworks */ = {isa = PBXBuildFile; productRef = FF00000200000004 /* FarmaciaScan */; };
 		DD00000100000010 /* ScanFlowSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD00000200000010 /* ScanFlowSheet.swift */; };
+		AF2F53791BBE1816BAAB41FE /* UnknownCodeCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C8E871681C0B3955CFBB2B1 /* UnknownCodeCard.swift */; };
 		37E6973E2F32F2A400F6CB5D /* CreateProductView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37E697372F32F2A400F6CB5D /* CreateProductView.swift */; };
 		DD00000100000005 /* CreateProductViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD00000200000005 /* CreateProductViewModel.swift */; };
 		37E697402F34065A00F6CB5D /* InitialSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37E6973F2F34065A00F6CB5D /* InitialSetupView.swift */; };
@@ -173,6 +174,8 @@
 		24FEB40BB4FA7028A8951DFF /* AlertListViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68B4BE1E61AEEE443CB3721D /* AlertListViewModel.swift */; };
 		A4810FBD915F3D9561CF688C /* AlertsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3480835FC9FB34C82E258133 /* AlertsViewModel.swift */; };
 		F000000100000056 /* MoreView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000056 /* MoreView.swift */; };
+		8BF934FCBA2960CC55F4071F /* MoreViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3484A117368F669D6623B8DE /* MoreViewModel.swift */; };
+		5424F26F23866054BF84C0DB /* MenuRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A8643A80830CAA8133A03EB /* MenuRow.swift */; };
 		F000000100000057 /* DeviceManagementView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000057 /* DeviceManagementView.swift */; };
 		F000000100000058 /* OpeningCountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000058 /* OpeningCountView.swift */; };
 		A8B8D35881A7C15BEDF9B848 /* StockCountChoiceSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0BFE5CE6445B44042DD0C6 /* StockCountChoiceSheet.swift */; };
@@ -223,6 +226,7 @@
 		SC00000200000002 /* BarcodeScannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarcodeScannerView.swift; sourceTree = "<group>"; };
 		SC00000200000003 /* ScannerDebugView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScannerDebugView.swift; sourceTree = "<group>"; };
 		DD00000200000010 /* ScanFlowSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanFlowSheet.swift; sourceTree = "<group>"; };
+		1C8E871681C0B3955CFBB2B1 /* UnknownCodeCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnknownCodeCard.swift; sourceTree = "<group>"; };
 		37E6973F2F34065A00F6CB5D /* InitialSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InitialSetupView.swift; sourceTree = "<group>"; };
 		37E697412F3408EF00F6CB5D /* Setup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Setup.swift; sourceTree = "<group>"; };
 		3B554D9AF0B85104FDC78630 /* ProductRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductRow.swift; sourceTree = "<group>"; };
@@ -362,6 +366,8 @@
 		68B4BE1E61AEEE443CB3721D /* AlertListViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertListViewModel.swift; sourceTree = "<group>"; };
 		3480835FC9FB34C82E258133 /* AlertsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertsViewModel.swift; sourceTree = "<group>"; };
 		F100000100000056 /* MoreView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoreView.swift; sourceTree = "<group>"; };
+		3484A117368F669D6623B8DE /* MoreViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoreViewModel.swift; sourceTree = "<group>"; };
+		1A8643A80830CAA8133A03EB /* MenuRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuRow.swift; sourceTree = "<group>"; };
 		F100000100000057 /* DeviceManagementView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceManagementView.swift; sourceTree = "<group>"; };
 		F100000100000058 /* OpeningCountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpeningCountView.swift; sourceTree = "<group>"; };
 		9B0BFE5CE6445B44042DD0C6 /* StockCountChoiceSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockCountChoiceSheet.swift; sourceTree = "<group>"; };
@@ -463,6 +469,7 @@
 				SC00000200000002 /* BarcodeScannerView.swift */,
 				SC00000200000003 /* ScannerDebugView.swift */,
 				DD00000200000010 /* ScanFlowSheet.swift */,
+				1C8E871681C0B3955CFBB2B1 /* UnknownCodeCard.swift */,
 				3B554D9AF0B85104FDC78630 /* ProductRow.swift */,
 				8F0B3E26A326241AC675A0E9 /* ProductTagChips.swift */,
 				73A23757D47A7D8C8777A2EB /* OutsideChipModel.swift */,
@@ -720,6 +727,8 @@
 				9B0BFE5CE6445B44042DD0C6 /* StockCountChoiceSheet.swift */,
 				4E353781AE45949FB41C69A0 /* StockCountReportView.swift */,
 				F100000100000056 /* MoreView.swift */,
+				3484A117368F669D6623B8DE /* MoreViewModel.swift */,
+				1A8643A80830CAA8133A03EB /* MenuRow.swift */,
 				DD00000200000AC2 /* InventoryHubView.swift */,
 			);
 			path = Views;
@@ -928,6 +937,7 @@
 				SC00000100000002 /* BarcodeScannerView.swift in Sources */,
 				SC00000100000003 /* ScannerDebugView.swift in Sources */,
 				DD00000100000010 /* ScanFlowSheet.swift in Sources */,
+				AF2F53791BBE1816BAAB41FE /* UnknownCodeCard.swift in Sources */,
 				6251561FA87E93ECDA322277 /* ProductRow.swift in Sources */,
 				97B4322BA491DDB4777735D7 /* ProductTagChips.swift in Sources */,
 				C1127555D7D025F01D555959 /* OutsideChipModel.swift in Sources */,
@@ -964,6 +974,8 @@
 				A8B8D35881A7C15BEDF9B848 /* StockCountChoiceSheet.swift in Sources */,
 				E28E22CF9539573B4362A6E5 /* StockCountReportView.swift in Sources */,
 				F000000100000056 /* MoreView.swift in Sources */,
+				8BF934FCBA2960CC55F4071F /* MoreViewModel.swift in Sources */,
+				5424F26F23866054BF84C0DB /* MenuRow.swift in Sources */,
 				F000000100000040 /* InventoryViewModel.swift in Sources */,
 				F000000100000042 /* ReceiveInventoryFormView.swift in Sources */,
 				A7C3E1F2B4D5469788990006 /* TransfersView.swift in Sources */,

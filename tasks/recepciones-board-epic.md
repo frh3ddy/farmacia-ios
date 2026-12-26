@@ -19,7 +19,7 @@ Board: `docs/design/boards/Recepciones.dc.html`. Branch: `feature/recepciones-bo
 ## Steps
 - [x] `Purchases` and `ReceivingSummaryReport` in FarmaciaKit, with tests
 - [x] Screen and loader; old report, `ReportsViewModel` and `ReportsShared` removed
-- [ ] Reviewer approval, phone check, merge
+- [x] Reviewer approval, phone check, merge (PR #30)
 
 ## Open
 - [ ] A supplier's row could open its receivings once Movimientos takes dates.
