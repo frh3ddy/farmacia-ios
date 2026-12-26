@@ -16,10 +16,11 @@ Board: `Widget`. Small and medium on the home screen, rectangular and circular o
 - [x] `DueWidget` with tests
 - [x] Extension target `FarmaciaWidget`, app group per build (`group.com.farmacia.ios[.dev]`)
 - [x] Ajustes › Avisos y widget: Sucursal en el widget (owner), Montos en la pantalla bloqueada
-- [ ] Sign it for a phone: needs an account in Xcode › Settings › Accounts (new profile for `.widget`, app group in both)
+- [x] Signed Release archive: app and `.widget` profiles both have the app group
 - [x] `scripts/renew-profile.sh` also watches the widget's profile
-- [ ] Before merging: a Release build that signs for a phone with the app group and the `.widget` profile. The daily renewal builds
-  whatever is on main; if signing fails, both phones lose the app when the profile ends (2026-12-31 11:37 a.m.)
+- [ ] Before merging: the `.widget` profile must include both phones. Today it only has the iPhone 13 Pro, so installing on lolita
+  would fail. With Xcode signed in, build Release for lolita's id once, then archive again. The daily renewal builds whatever is
+  on main; if that fails, both phones lose the app when the profile ends (2027-01-02 11:18 a.m.)
 - [ ] Reviewer approval, phone check, merge
 
 ## Seen in the simulator
