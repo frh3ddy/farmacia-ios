@@ -32,6 +32,15 @@ private func crew(others: Bool = true) -> UpcomingExpense {
 }
 
 struct PayDraftHeaderTests {
+    @Test("should settle a bill always, and payroll only with everyone in")
+    func settles() {
+        #expect(draft(renta).settlesOccurrence)
+        var d = draft(crew())
+        #expect(d.settlesOccurrence)
+        d.togglePerson("t1")
+        #expect(!d.settlesOccurrence)
+    }
+
     @Test("should title the sheet 'Pagar renta' with the store, and add when it fell due if overdue")
     func titles() {
         let d = draft(renta)

@@ -108,4 +108,14 @@ struct PaymentRemindersTests {
         #expect(draft.pushTitle == "Internet: se cobra hoy")
         #expect(draft.pushBody(people: nil, showsAmounts: false) == "Oriente. No tienes que registrarlo.")
     }
+
+    @Test("given a paid bill, should know every reminder it may have", arguments: [0, 1, 3, 7])
+    func ids(days: Int) {
+        var snoozes = Snoozes()
+        let agua = upcoming("Agua", due: "2026-12-10", amount: "320", remindDays: days)
+        snoozes.snooze(agua.id, now: now)
+        let all = plan([agua], snoozes: snoozes)
+        #expect(all.count == 3)
+        #expect(Set(all.map(\.id)).isSubset(of: PaymentReminders.ids(of: agua.id)))
+    }
 }

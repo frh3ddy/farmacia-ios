@@ -37,6 +37,9 @@ final class PaymentReminderCenter: NSObject, UNUserNotificationCenterDelegate {
 
     @ObservationIgnored private var person: Person?
     @ObservationIgnored private var task: Task<Void, Never>?
+    /// Counts the times everything was removed for someone else. A pass that began before must not add anything after;
+    /// a plain cancel lets it finish, so the list isn't left cut.
+    @ObservationIgnored private var clears = 0
     @ObservationIgnored private var lastRefresh = Date.distantPast
     @ObservationIgnored private let center = UNUserNotificationCenter.current()
     @ObservationIgnored private let defaults = UserDefaults.standard
@@ -86,6 +89,7 @@ final class PaymentReminderCenter: NSObject, UNUserNotificationCenterDelegate {
 
     /// Replaces what is pending with today's plan. If it can't be read, the old reminders stay.
     private func reschedule() async {
+        let clears = clears
         await readStatus()
         guard let person, status != .notDetermined, status != .denied else { return }
         var items: [UpcomingExpense] = []
@@ -95,37 +99,46 @@ final class PaymentReminderCenter: NSObject, UNUserNotificationCenterDelegate {
                 items += answer.data
             }
         } catch { return }
-        guard !Task.isCancelled, person == self.person else { return }
+        guard !Task.isCancelled, clears == self.clears, person == self.person else { return }
         lastRefresh = .now
         let plan = PaymentReminders.plan(items, snoozes: SnoozeStore.shared.snoozes, storeNames: person.storeNames, showsAmounts: showsAmounts, now: .now)
         center.removeAllPendingNotificationRequests()
-        for reminder in plan { await add(reminder.id, reminder.title, reminder.body, at: reminder.fireDate) }
+        for reminder in plan { await add(reminder.id, reminder.title, reminder.body, at: reminder.fireDate, clears) }
         guard person.role != .cashier else { return }
-        for one in oneOffs where one.person == person.id { await add(one.id, "Por pagar", one.name, at: one.date) }
+        for one in oneOffs where one.person == person.id { await add(one.id, "Por pagar", one.name, at: one.date, clears) }
     }
 
     /// Scheduled without the network; the refresh then drops the bill's own reminder for the same time.
     func snoozed(_ occurrenceId: String, name: String, until date: Date) async -> Bool {
-        guard await allow() else { return false }
-        await add(PaymentReminders.snoozeId(occurrenceId), "Por pagar", name, at: date)
+        let clears = clears
+        guard await allow(), clears == self.clears else { return false }
+        await add(PaymentReminders.snoozeId(occurrenceId), "Por pagar", name, at: date, clears)
         refresh()
         return true
     }
 
     func remind(id: String, name: String, at date: Date) async {
-        guard let person, await allow() else { return }
+        let clears = clears
+        guard let person, await allow(), clears == self.clears else { return }
         oneOffs.append(OneOff(person: person.id, id: "gasto.\(id)", name: name, date: date))
-        await add("gasto.\(id)", "Por pagar", name, at: date)
+        await add("gasto.\(id)", "Por pagar", name, at: date, clears)
+    }
+
+    /// Now, not on the next refresh: the connection or the session may end before it.
+    func paid(_ occurrenceId: String) {
+        center.removePendingNotificationRequests(withIdentifiers: PaymentReminders.ids(of: occurrenceId))
     }
 
     /// The phone was deactivated.
     func eraseAll() {
         person = nil
         clear()
+        showsAmounts = false
         for key in [personKey, oneOffsKey, "avisos.montos"] { defaults.removeObject(forKey: key) }
     }
 
     private func clear() {
+        clears += 1
         task?.cancel()
         center.removeAllPendingNotificationRequests()
         center.removeAllDeliveredNotifications()
@@ -136,7 +149,8 @@ final class PaymentReminderCenter: NSObject, UNUserNotificationCenterDelegate {
         set { defaults.set(try? JSONEncoder().encode(newValue), forKey: oneOffsKey) }
     }
 
-    private func add(_ id: String, _ title: String, _ body: String, at date: Date) async {
+    private func add(_ id: String, _ title: String, _ body: String, at date: Date, _ clears: Int) async {
+        guard clears == self.clears else { return }
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
@@ -144,6 +158,8 @@ final class PaymentReminderCenter: NSObject, UNUserNotificationCenterDelegate {
         // An instant, not calendar parts: 9:00 is on the store's clock whatever the phone's time zone is.
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, date.timeIntervalSinceNow), repeats: false)
         try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+        // Cleared while iOS was adding it.
+        if clears != self.clears { center.removePendingNotificationRequests(withIdentifiers: [id]) }
     }
 
     // MARK: UNUserNotificationCenterDelegate

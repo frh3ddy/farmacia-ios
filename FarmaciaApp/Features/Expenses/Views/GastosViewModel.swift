@@ -228,6 +228,7 @@ final class GastosViewModel {
             }
         }
 
+        if draft.settlesOccurrence { PaymentReminderCenter.shared.paid(occurrenceId) }
         self.draft = nil
         show(PayToast.text(name: name, booked: booked, storeId: storeId, locationNames: locationNames))
         await reload()

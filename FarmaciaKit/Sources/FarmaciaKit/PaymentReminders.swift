@@ -28,6 +28,11 @@ public enum PaymentReminders {
 
     public static func snoozeId(_ occurrenceId: String) -> String { "\(occurrenceId):manana" }
 
+    /// Every id `plan` may give one occurrence, to remove them when it's paid.
+    public static func ids(of occurrenceId: String) -> [String] {
+        [snoozeId(occurrenceId)] + (ReminderOption.all.compactMap { $0 } + [-1]).map { "\(occurrenceId):\($0)" }
+    }
+
     public static func plan(_ items: [UpcomingExpense], snoozes: Snoozes, storeNames: [String: String], showsAmounts: Bool, now: Date) -> [PaymentReminder] {
         let all = items.flatMap { item -> [PaymentReminder] in
             let body = body(item, store: storeNames[item.locationId ?? ""], showsAmounts: showsAmounts)

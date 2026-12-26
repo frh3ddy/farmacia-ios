@@ -25,4 +25,7 @@ Board: `Widget` (its settings screen and the notification). Branch: `feature/avi
 - The phone only knows what it last read: a bill paid on another phone still reminds here until the app is opened.
 - A payroll week appears on the server when it starts, so its reminder needs the app opened that week.
 - The tap opens Gastos of the store you're in; a bill of the other store needs a store change (the reminder names it).
+- Payroll fully paid before its week ends can still say "Hoy toca pagar la nómina": an empty payroll is ambiguous until the week closes.
+- A one-off expense's reminder isn't removed when that expense is paid (it was already so).
+- A tap rebuilds Más: a form open there is lost.
 - If the server charges a domiciliado before 9:00 and the app is opened in between, that day's note is dropped.
