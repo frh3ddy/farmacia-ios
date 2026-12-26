@@ -88,6 +88,8 @@ final class EmployeesViewModel {
         do {
             try await send()
         } catch {
+            // Part of it may be saved (a store given, then a lost answer): show what is there now.
+            await load()
             return Self.text(error)
         }
         await load()

@@ -70,13 +70,22 @@ struct EmployeeDetailView: View {
                 Button(store.name) { Task { await send { await viewModel.reactivate(id: employeeId, storeId: store.id) } } }
             }
         } message: {
-            Text("Vuelve como cajero, con el PIN que tenía. Después puedes cambiarle el rol o darle otra sucursal.")
+            Text("Vuelve como cajero, con el PIN que tenía; si alguien ahí ya usa ese PIN, hay que ponerle uno nuevo. Después puedes cambiarle el rol o darle otra sucursal.")
         }
         .alert("Desactivar a \(employee?.name ?? "")", isPresented: $asksDeactivate) {
             Button("Cancelar", role: .cancel) {}
             Button("Desactivar", role: .destructive) { Task { await deactivate() } }
         } message: {
             Text("Ya no podrá entrar con su PIN en ninguna sucursal. Lo que registró se conserva.")
+        }
+    }
+
+    /// Unknown until it loads, and it may not: don't say there is none.
+    private var passwordTitle: String {
+        switch hasPassword {
+        case true?: "Cambiar la contraseña"
+        case false?: "Poner una contraseña"
+        case nil: "Contraseña"
         }
     }
 
@@ -92,7 +101,7 @@ struct EmployeeDetailView: View {
                 if employee.id != authManager.currentEmployee?.id, PasswordForm.isUseful(roles: (employee.assignments ?? []).map(\.role)) {
                     CardRule()
                     Button { showsPassword = true } label: {
-                        LinkRow(title: hasPassword == true ? "Cambiar la contraseña" : "Poner una contraseña",
+                        LinkRow(title: passwordTitle,
                                 detail: "Para activar teléfonos, junto con su correo")
                     }
                     .buttonStyle(.plain)

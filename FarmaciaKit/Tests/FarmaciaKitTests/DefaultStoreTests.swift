@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import FarmaciaKit
 
@@ -34,11 +35,14 @@ struct DefaultStoreTests {
     }
 
     @Test("Only a clear refusal of the switch keeps the phone's store; a lost answer or an ended session fails the sign-in")
-    func failedSwitch() {
+    func failedSwitch() throws {
         #expect(DefaultStore.staysInPhoneStore(after: .unauthorized(message: "No tienes acceso a esta sucursal")))
         #expect(DefaultStore.staysInPhoneStore(after: .httpError(statusCode: 404, message: nil)))
         for error in [NetworkError.timeout, .networkUnavailable, .serverError(message: ""), .sessionExpired, .deviceNotActivated] {
             #expect(!DefaultStore.staysInPhoneStore(after: error))
         }
+        // Deactivated between the PIN and the switch: that code ends the session too.
+        let inactive = try #require(NetworkError.from(statusCode: 401, body: Data(#"{"code":"EMPLOYEE_INACTIVE","message":"x"}"#.utf8)))
+        #expect(!DefaultStore.staysInPhoneStore(after: inactive))
     }
 }

@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import FarmaciaKit
 
@@ -28,5 +29,13 @@ struct PasswordFormTests {
         #expect(PasswordForm.isUseful(roles: [.owner]))
         #expect(!PasswordForm.isUseful(roles: [.cashier, .accountant]))
         #expect(!PasswordForm.isUseful(roles: []))
+    }
+
+    @Test("After a lost answer my password may have changed, so it says how to tell; a refusal says why")
+    func failedChange() throws {
+        #expect(PasswordForm.changeFailure(.timeout).contains("ya no sirve"))
+        let refused = try #require(NetworkError.from(statusCode: 400, body: Data(#"{"code":"CURRENT_PASSWORD_INVALID","message":"La contraseña actual no es correcta"}"#.utf8)))
+        #expect(PasswordForm.changeFailure(refused) == refused.errorDescription)
+        #expect(!PasswordForm.changeFailure(refused).contains("ya no sirve"))
     }
 }

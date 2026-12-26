@@ -69,7 +69,7 @@ struct SettingsView: View {
             passwordChanged = true
             return nil
         } catch {
-            return (error as? NetworkError)?.errorDescription ?? error.localizedDescription
+            return PasswordForm.changeFailure(error as? NetworkError ?? .unknown(error))
         }
     }
 

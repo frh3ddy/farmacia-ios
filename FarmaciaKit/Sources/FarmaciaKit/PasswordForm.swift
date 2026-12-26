@@ -34,6 +34,12 @@ public struct PasswordForm: Sendable {
         return nil
     }
 
+    /// Changing my own didn't work, or may have: without an answer, trying again could call the current one wrong.
+    public static func changeFailure(_ error: NetworkError) -> String {
+        guard NetworkError.mayHaveCommitted(error) else { return error.errorDescription ?? "No se pudo cambiar la contraseña" }
+        return "No hubo respuesta y puede que sí se haya guardado. Intenta otra vez: si la actual ya no sirve, ya cambió a la nueva."
+    }
+
     /// A password is only used to activate phones, which an owner or encargado does.
     public static func isUseful(roles: [StaffRole]) -> Bool { roles.contains { $0 == .owner || $0 == .manager } }
 }

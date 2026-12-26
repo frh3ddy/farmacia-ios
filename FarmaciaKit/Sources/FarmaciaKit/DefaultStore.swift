@@ -15,6 +15,7 @@ public enum DefaultStore {
     public static func staysInPhoneStore(after error: NetworkError) -> Bool {
         switch error {
         case .sessionExpired, .deviceNotActivated: false
+        case .refused(let refusal) where refusal.code == AuthErrorCode.employeeInactive.rawValue: false
         default: !NetworkError.mayHaveCommitted(error)
         }
     }
