@@ -99,6 +99,7 @@ struct ProductEconomicsBox: View {
             Text(text)
                 .foregroundStyle(Color.ds.ink2)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, DS.Spacing.s)
             if let onEditPrice {
                 Button("Revisar", action: onEditPrice)
                     .fontWeight(.semibold)
@@ -111,7 +112,6 @@ struct ProductEconomicsBox: View {
         }
         .font(.caption)
         .padding(.horizontal, DS.Spacing.s)
-        .padding(.vertical, onEditPrice == nil ? DS.Spacing.s : 0)
         .background(Color.ds.line2, in: .rect(cornerRadius: DS.Radius.m))
     }
 

@@ -15,7 +15,7 @@ Board: `Main` (price card). A quiet gray line with "Revisar", which opens Editar
 ## Steps
 - [x] `StalePrice`, with tests
 - [x] Read `priceSince` and show the line, with Revisar for who may edit the price
-- [ ] See it on screen (the local server still runs the build without the field)
+- [x] Seen on screen as owner (test date on a local product, removed after): light, dark, large text, Revisar
 - [ ] Reviewer approval, phone check, merge (ops on production first)
 
 ## Found on the way
