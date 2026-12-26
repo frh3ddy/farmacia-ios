@@ -127,7 +127,10 @@ public struct StockRulesDraft: Equatable, Sendable {
     }
 
     /// What the server has now, under the edits.
-    public mutating func refresh(_ rules: StockRules) { saved = rules }
+    public mutating func refresh(_ rules: StockRules) {
+        edited = edited.filter { $0.value != saved[$0.key] } // put back as it was: not a change
+        saved = rules
+    }
 
     public mutating func discard() { edited = [:] }
 }

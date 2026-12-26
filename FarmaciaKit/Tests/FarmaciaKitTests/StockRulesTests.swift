@@ -3,8 +3,8 @@ import Testing
 @testable import FarmaciaKit
 
 struct StockRulesTests {
-    private func rules(_ extra: String = #""receivingLocationId":null,"suppliesLocationIds":[],"receivingReviewed":null"#) throws -> StockRules {
-        try JSONDecoder().decode(StockRules.self, from: Data(#"{"locationId":"L","windowDays":90,"coverDays":14,"slowMaxUnits":2,"noSalesMinDays":180,"lowMarginPct":20,\#(extra)}"#.utf8))
+    private func rules(_ extra: String = #""receivingLocationId":null,"suppliesLocationIds":[],"receivingReviewed":null"#, coverDays: Int = 14) throws -> StockRules {
+        try JSONDecoder().decode(StockRules.self, from: Data(#"{"locationId":"L","windowDays":90,"coverDays":\#(coverDays),"slowMaxUnits":2,"noSalesMinDays":180,"lowMarginPct":20,\#(extra)}"#.utf8))
     }
 
     @Test("given the server's settings, should read each rule")
@@ -59,6 +59,15 @@ struct StockRulesTests {
         draft.refresh(try rules(#""receivingLocationId":null,"suppliesLocationIds":[],"receivingReviewed":{"at":"2026-12-25T18:00:00.000Z","by":null}"#))
         #expect(draft.saved.receivingReviewed != nil)
         #expect(draft.changes == ["coverDays": 15])
+    }
+
+    @Test("given a rule put back as it was, fresh rules shouldn't turn it into a change")
+    func refreshPutBack() throws {
+        var draft = StockRulesDraft(try rules())
+        draft.step(.coverDays, up: true)
+        draft.step(.coverDays, up: false)
+        draft.refresh(try rules(coverDays: 20))
+        #expect(draft.value(.coverDays) == 20 && !draft.hasChanges)
     }
 
     @Test("given a change, should say what it was and what it does", arguments: [
