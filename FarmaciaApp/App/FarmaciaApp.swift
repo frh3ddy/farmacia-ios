@@ -13,6 +13,7 @@ struct FarmaciaApp: App {
         // Shared URL cache for product image bytes (raw network data).
         // Default URLCache is small; product photos benefit from a larger
         // disk budget so scrolling back never re-downloads.
+        PaymentReminderCenter.shared.start()
         URLCache.shared = URLCache(
             memoryCapacity: 32 * 1024 * 1024,   // 32 MB in-memory
             diskCapacity: 256 * 1024 * 1024     // 256 MB on disk
@@ -45,6 +46,7 @@ struct FarmaciaApp: App {
                     // — NetworkMonitor's own flush only fires on a live
                     // offline→online transition, which won't happen here.
                     await OfflineQueueManager.shared.flush()
+                    PaymentReminderCenter.shared.refresh(ifOlderThan: 30 * 60)
                 }
             }
         }
@@ -58,6 +60,13 @@ struct RootView: View {
     @Bindable private var networkMonitor = NetworkMonitor.shared
     @Bindable private var offlineQueue = OfflineQueueManager.shared
     @State private var showSyncIssues = false
+
+    /// Nil without a session: the last person's reminders stay.
+    private var reminderPerson: PaymentReminderCenter.Person? {
+        guard authManager.authState == .authenticated, let employee = authManager.currentEmployee, let store = authManager.currentLocation else { return nil }
+        return .init(id: employee.id, role: employee.role, storeId: store.id,
+                     storeNames: Dictionary(authManager.availableLocations.map { ($0.id, $0.name) } + [(store.id, store.name)]) { first, _ in first })
+    }
 
     private var showsSyncStatus: Bool {
         OfflineReplay.showsSyncStatus(
@@ -99,6 +108,7 @@ struct RootView: View {
             }
         }
         .animation(.easeInOut, value: authManager.authState)
+        .task(id: reminderPerson) { PaymentReminderCenter.shared.follow(reminderPerson) }
         .onChange(of: authManager.authState) { _, state in
             // Which queued writes are "pending" depends on who's logged in.
             OfflineQueueManager.shared.refresh()

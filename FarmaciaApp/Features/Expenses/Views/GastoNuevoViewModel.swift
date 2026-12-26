@@ -283,7 +283,7 @@ final class GastoNuevoViewModel {
               fire > .now else { return }
         let name = draft.what.trimmingCharacters(in: .whitespaces).isEmpty
             ? (ExpenseDraft.chips.first { $0.type == type }?.label ?? type.title) : draft.what
-        await SnoozeStore.shared.remind(id: "gasto.\(draft.clientRequestId)", name: name, at: fire)
+        await PaymentReminderCenter.shared.remind(id: draft.clientRequestId, name: name, at: fire)
     }
 
     private static func message(_ error: Error, fallback: String) -> String {

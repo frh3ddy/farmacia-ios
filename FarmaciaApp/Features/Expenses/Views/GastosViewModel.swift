@@ -92,6 +92,7 @@ final class GastosViewModel {
                 self.payrollUnavailable = result.unavailable
                 self.rules = result.rules
                 self.due = .loaded(self.makeDueList(rules: result.rules))
+                PaymentReminderCenter.shared.refresh()
                 // "Falta pagar del mes" reads the same upcoming list. The month request can finish first,
                 // or before a payment is reflected, so rebuild it whenever Por pagar lands.
                 if case .loaded = self.monthLoad { self.monthLoad = .loaded(self.makeMonth()) }
@@ -227,7 +228,6 @@ final class GastosViewModel {
             }
         }
 
-        snoozes.cancel(occurrenceId)
         self.draft = nil
         show(PayToast.text(name: name, booked: booked, storeId: storeId, locationNames: locationNames))
         await reload()

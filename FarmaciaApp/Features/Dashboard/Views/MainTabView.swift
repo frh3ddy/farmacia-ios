@@ -55,6 +55,12 @@ struct MainTabView<SyncStatus: View>: View {
             }
             switchSource = .switchScreen
         }
+        .onChange(of: PaymentReminderCenter.shared.opensExpenses, initial: true) { _, opens in
+            guard opens else { return }
+            // Más at its root; MoreView opens Gastos from there.
+            tabTokens[.mas] = UUID()
+            selectedTab = .mas
+        }
         .onChange(of: tabs) { _, visible in
             // The new store's role may not have the selected tab (Inventario)
             if !visible.contains(selectedTab) { selectedTab = .inicio }

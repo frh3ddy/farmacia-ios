@@ -67,6 +67,7 @@ final class RecurrentesViewModel {
             self.rules = rules
             self.generalRules = general
             self.upcoming = items
+            PaymentReminderCenter.shared.refresh()
             load = .loaded(RecurrentesList.make(rules: rules, general: general, upcoming: items, role: role,
                                                 today: .today(), crew: crew))
         } catch {

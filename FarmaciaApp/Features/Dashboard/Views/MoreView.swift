@@ -9,6 +9,8 @@ import FarmaciaKit
 struct MoreView: View {
     @EnvironmentObject var authManager: AuthManager
     @State private var viewModel = MoreViewModel()
+    /// A payment reminder was tapped.
+    @State private var showsExpenses = false
 
     private var role: StaffRole { authManager.currentEmployee?.role ?? .unknown }
     private var storeCount: Int { authManager.availableLocations.count }
@@ -56,6 +58,12 @@ struct MoreView: View {
                 }
             }
             .storeSwitcherToolbar()
+            .navigationDestination(isPresented: $showsExpenses) { GastosView() }
+            .onAppear {
+                guard PaymentReminderCenter.shared.opensExpenses else { return }
+                PaymentReminderCenter.shared.opensExpenses = false
+                showsExpenses = authManager.canManageExpenses
+            }
             // Each time it shows: a bill was paid or a PIN set on one of its screens.
             .task(id: authManager.currentLocation?.id) { await load() }
         }
