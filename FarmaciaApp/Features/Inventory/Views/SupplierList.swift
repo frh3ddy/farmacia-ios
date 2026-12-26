@@ -36,7 +36,7 @@ struct SupplierList: View {
                         ForEach(order.pinned, id: \.self) { row($0) }
                             .onMove { pinnedIds = order.movingPins(from: $0, to: $1).joined(separator: ",") }
                     } footer: {
-                        Text(order.pinned.count > 1 ? "Mantén presionado para mover. Desliza para quitar." : "Desliza para quitar.")
+                        Text(order.pinned.count > 1 ? "Mantén presionado para mover. Desliza para quitar el pin." : "Desliza para quitar el pin.")
                     }
                 }
                 if !order.mostUsed.isEmpty {
