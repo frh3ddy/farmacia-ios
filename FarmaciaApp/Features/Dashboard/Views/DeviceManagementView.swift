@@ -50,6 +50,8 @@ struct DeviceManagementView: View {
                     }
                 }
                 .padding(.vertical, 4)
+                // The lock's label would indent the divider.
+                .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
                 .swipeActions {
                     Button(role: .destructive) {
                         viewModel.confirmDeactivate(device)

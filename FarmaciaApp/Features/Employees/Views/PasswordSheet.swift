@@ -62,7 +62,11 @@ struct PasswordSheet: View {
         .disabled(isSaving)
         .presentationCornerRadius(DS.Radius.sheet)
         .interactiveDismissDisabled(isSaving)
-        .onAppear { focus = fields.first }
+        .onAppear {
+            // Someone else's is read out to them.
+            showsText = !asksCurrent
+            focus = fields.first
+        }
     }
 
     private func row(_ field: PasswordForm.Field) -> some View {
@@ -86,12 +90,15 @@ struct PasswordSheet: View {
         .onTapGesture { focus = field }
     }
 
+    /// Only for my own: iOS would invent someone else's and save it in the owner's Passwords.
+    private var newType: UITextContentType? { asksCurrent ? .newPassword : nil }
+
     @ViewBuilder private func input(_ field: PasswordForm.Field) -> some View {
         switch field {
         case .email: TextField("nombre@correo.com", text: $email).keyboardType(.emailAddress).textContentType(.emailAddress)
         case .current: secret("La que usas ahora", $current).textContentType(.password)
-        case .new: secret("8 caracteres o más", $new).textContentType(.newPassword)
-        case .repeated: secret("La misma otra vez", $repeated).textContentType(.newPassword)
+        case .new: secret("8 caracteres o más", $new).textContentType(newType)
+        case .repeated: secret("La misma otra vez", $repeated).textContentType(newType)
         }
     }
 
