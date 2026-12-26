@@ -27,12 +27,18 @@ expiry() {
   echo "$latest"
 }
 
+signed_in() { defaults read com.apple.dt.Xcode DVTDeveloperAccountManagerAppleIDLists 2>/dev/null | grep -qE "identifier|username"; }
+signed_out_alert() { alert "Xcode is signed out" "Xcode has no Apple ID, so it can't renew the app (${left}h left). Open Xcode → Settings → Accounts and sign in."; }
+
 hours_left() { echo $(( ($(expiry) - $(date +%s)) / 3600 )); }
 
 echo "== $(date) =="
 left="$(hours_left)"
 echo "Profile: ${left}h left"
+# Every day, not only when it's due: there is time to sign in. Without an account a build reuses the old profile.
+if ! signed_in; then echo "Xcode is signed out"; signed_out_alert; exit 1; fi
 if [ "${FORCE:-0}" != 1 ] && [ "$left" -ge "$RENEW_HOURS" ]; then exit 0; fi
+before="$(expiry)"
 
 failed=()
 for phone in "${PHONES[@]}"; do
@@ -42,7 +48,7 @@ for phone in "${PHONES[@]}"; do
     if DEVICE_UDID="$udid" "$ROOT/scripts/release-build-install.sh"; then ok=1; break; fi
     echo "$label: try $try failed"
     if grep -q "No Accounts" "$ROOT/build/archive.log" 2>/dev/null; then
-      alert "Xcode is signed out" "Xcode has no Apple ID, so it can't renew the profile (${left}h left). Open Xcode → Settings → Accounts, sign in, then run: FORCE=1 scripts/renew-profile.sh"
+      signed_out_alert
       exit 1
     fi
     sleep 30
@@ -51,7 +57,11 @@ for phone in "${PHONES[@]}"; do
 done
 
 left="$(hours_left)"
-if [ ${#failed[@]} -eq 0 ]; then
+if [ ${#failed[@]} -eq 0 ] && [ "$(expiry)" -le "$before" ]; then
+  # Xcode keeps using a profile that is still valid: installing again adds no time.
+  echo "Same profile as before"
+  alert "the app was NOT renewed" "It was installed again, but with the same profile: it stops opening in ${left}h. Run this once it has expired: FORCE=1 scripts/renew-profile.sh"
+elif [ ${#failed[@]} -eq 0 ]; then
   notify "App renewed" "Installed on both iPhones. The profile lasts ${left}h more."
 else
   if [ "$left" -le 0 ]; then when="The app has expired on them."; else when="The app stops opening in ${left}h."; fi
