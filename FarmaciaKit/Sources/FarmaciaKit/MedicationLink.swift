@@ -111,6 +111,7 @@ public enum MedicationLabels {
         "TABLET": "Tableta", "CAPSULE": "Cápsula", "SUSPENSION": "Suspensión", "SYRUP": "Jarabe", "CREAM": "Crema",
         "OINTMENT": "Ungüento", "GEL": "Gel", "INJECTION": "Inyección", "DROPS": "Gotas", "SPRAY": "Spray",
         "PATCH": "Parche", "SUPPOSITORY": "Supositorio", "INHALER": "Inhalador", "SOLUTION": "Solución", "OTHER": "Otro",
+        "EFFERVESCENT_TABLET": "Tableta efervescente", "OVULE": "Óvulo", "POWDER": "Polvo",
     ]
     private static let routeLabels: KeyValuePairs<String, String> = [
         "ORAL": "Oral", "TOPICAL": "Tópica", "INJECTABLE": "Inyectable", "OPHTHALMIC": "Oftálmica", "OTIC": "Ótica",
@@ -119,7 +120,8 @@ public enum MedicationLabels {
     ]
 
     /// The documented values, in the API's order: the lists to show when medication-options can't be loaded.
-    public static let forms = formLabels.map(\.key)
+    /// Without the three newer forms: a server that doesn't have them refuses them.
+    public static let forms = formLabels.map(\.key).filter { !["EFFERVESCENT_TABLET", "OVULE", "POWDER"].contains($0) }
     public static let routes = routeLabels.map(\.key)
 
     public static func form(_ raw: String) -> String { label(raw, in: formLabels) }

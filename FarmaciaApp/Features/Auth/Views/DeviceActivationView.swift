@@ -169,7 +169,7 @@ struct DeviceActivationView: View {
             } else if let failure {
                 SignInFailureLabel(failure: failure).frame(maxWidth: .infinity, alignment: .leading)
             } else if recovered {
-                StatusLabel("Contraseña guardada. Ya puedes activar este teléfono.", tone: .positive)
+                StatusLabel("Contraseña guardada. Ya puedes activar. Si fallaste varias veces, espera 15 minutos.", tone: .positive)
                     .font(.footnote)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }

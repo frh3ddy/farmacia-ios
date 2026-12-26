@@ -30,5 +30,7 @@ Asked by Fredy on 2026-12-26. Boards: `Empleados`, `Activar` (design, same day).
 - [x] Server and web: `POST /auth/password/change` for "Cambiar mi contraseña". Live since farmacia-ops 05bf5d1
 - [ ] Linking a person with Square's payroll from Empleados (on the board)
 - [x] "Olvidé mi contraseña" on the activation screen, with a recovery code; Ajustes says how many codes are left (`PasswordForm`)
-- [ ] Server and web: recovery codes. Must be live before that part merges (ops: feature/recovery-codes, not deployed)
-- [ ] Reviewer approval, phone check, merge
+- [x] Server and web: recovery codes. Live since farmacia-ops 403cfb8
+- [ ] Server: activation compares the email with its capitals, recovery doesn't (reviewer told ops)
+- [x] Everything but recovery merged in e1a9366 (PR 36)
+- [ ] Recovery: reviewer approval, phone check, merge
