@@ -25,8 +25,12 @@ Asked by Fredy on 2026-12-26. Boards: `Empleados`, `Activar` (design, same day).
 - Empleados stays owner-only (Fredy, 2026-12-25)
 
 ## Open
-- [ ] Server: refuse a PIN that matches more than one person in the store. Must be live before this merges, because giving a
-  store and reactivating can't check it (ops: built on fix/shared-pin, 409 PIN_SHARED, not deployed)
-- [ ] Server and web: `POST /auth/password/change` for "Cambiar mi contraseña". Must be live before this merges (ops: built on feature/change-password, not deployed)
+- [x] Server: refuse a PIN that matches more than one person in the store. Giving a store and reactivating
+  can't check it. Live since farmacia-ops 05bf5d1 (409 PIN_SHARED); its message seen on the PIN screen against a local server
+- [x] Server and web: `POST /auth/password/change` for "Cambiar mi contraseña". Live since farmacia-ops 05bf5d1
 - [ ] Linking a person with Square's payroll from Empleados (on the board)
-- [ ] Reviewer approval, phone check, merge
+- [x] "Olvidé mi contraseña" on the activation screen, with a recovery code; Ajustes says how many codes are left (`PasswordForm`)
+- [x] Server and web: recovery codes. Live since farmacia-ops 403cfb8
+- [ ] Server: activation compares the email with its capitals, recovery doesn't (reviewer told ops)
+- [x] Everything but recovery merged in e1a9366 (PR 36)
+- [ ] Recovery: reviewer approval, phone check, merge

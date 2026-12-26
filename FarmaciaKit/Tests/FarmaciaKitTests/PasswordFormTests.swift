@@ -38,4 +38,31 @@ struct PasswordFormTests {
         #expect(PasswordForm.changeFailure(refused) == refused.errorDescription)
         #expect(!PasswordForm.changeFailure(refused).contains("ya no sirve"))
     }
+
+    @Test("Recovering asks for the email and one of the 16-character codes, however it was copied")
+    func recovering() {
+        func form(_ code: String, email: String = "Ana@Correo.com") -> PasswordForm {
+            .init(email: email, code: code, new: "nuevaclave", repeated: "nuevaclave")
+        }
+        #expect(field(form("ABCD-EFGH-JKMN-PQRS")) == nil)
+        #expect(field(form(" abcd efgh jkmn pqrs ")) == nil)
+        #expect(field(form("ABCD-EFGH-JKMN")) == .code)
+        #expect(field(form("")) == .code)
+        #expect(field(form("", email: "ana")) == .email)
+    }
+
+    @Test("After a lost answer the code may be spent, so it says to try the new password first")
+    func failedRecovery() throws {
+        #expect(PasswordForm.recoveryFailure(.timeout).contains("activar"))
+        let refused = try #require(NetworkError.from(statusCode: 400, body: Data(#"{"code":"RECOVERY_CODE_INVALID","message":"El correo o el código no son correctos"}"#.utf8)))
+        #expect(PasswordForm.recoveryFailure(refused) == "El correo o el código no son correctos")
+    }
+
+    @Test("Ajustes says how many codes are left, and where to make them when few are")
+    func codesLeft() {
+        #expect(PasswordForm.codesLeft(10) == "Te quedan 10")
+        #expect(PasswordForm.codesLeft(1).hasPrefix("Te queda 1. "))
+        #expect(PasswordForm.codesLeft(0).hasPrefix("No tienes. "))
+        #expect(PasswordForm.codesLeft(0).contains("web"))
+    }
 }

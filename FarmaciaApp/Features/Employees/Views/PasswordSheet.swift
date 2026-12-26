@@ -1,17 +1,20 @@
 import SwiftUI
 import FarmaciaKit
 
-/// Changes my password, or sets someone's. `save` returns what went wrong, nil when it worked.
+/// Changes my password, sets someone's, or sets a new one with a recovery code. `save` returns what went wrong, nil when it worked.
 struct PasswordSheet: View {
     let title: String
     let asksEmail: Bool
     let asksCurrent: Bool
+    var asksCode = false
+    var initialEmail = ""
     let note: String
     let save: (PasswordForm) async -> String?
 
     @Environment(\.dismiss) private var dismiss
     @FocusState private var focus: PasswordForm.Field?
     @State private var email = ""
+    @State private var code = ""
     @State private var current = ""
     @State private var new = ""
     @State private var repeated = ""
@@ -20,8 +23,10 @@ struct PasswordSheet: View {
     @State private var problem: PasswordForm.Problem?
     @State private var failure: String?
 
+    private var isMine: Bool { asksCurrent || asksCode }
+
     private var fields: [PasswordForm.Field] {
-        (asksEmail ? [.email] : []) + (asksCurrent ? [.current] : []) + [.new, .repeated]
+        (asksEmail ? [.email] : []) + (asksCode ? [.code] : []) + (asksCurrent ? [.current] : []) + [.new, .repeated]
     }
 
     var body: some View {
@@ -64,8 +69,9 @@ struct PasswordSheet: View {
         .interactiveDismissDisabled(isSaving)
         .onAppear {
             // Someone else's is read out to them.
-            showsText = !asksCurrent
-            focus = fields.first
+            showsText = !isMine
+            email = initialEmail
+            focus = fields.first { $0 != .email || initialEmail.isEmpty }
         }
     }
 
@@ -78,7 +84,7 @@ struct PasswordSheet: View {
             input(field)
                 .font(.body)
                 .foregroundStyle(Color.ds.ink)
-                .textInputAutocapitalization(.never)
+                .textInputAutocapitalization(field == .code ? .characters : .never)
                 .autocorrectionDisabled()
                 .focused($focus, equals: field)
                 .submitLabel(field == fields.last ? .done : .next)
@@ -91,11 +97,12 @@ struct PasswordSheet: View {
     }
 
     /// Only for my own: iOS would invent someone else's and save it in the owner's Passwords.
-    private var newType: UITextContentType? { asksCurrent ? .newPassword : nil }
+    private var newType: UITextContentType? { isMine ? .newPassword : nil }
 
     @ViewBuilder private func input(_ field: PasswordForm.Field) -> some View {
         switch field {
         case .email: TextField("nombre@correo.com", text: $email).keyboardType(.emailAddress).textContentType(.emailAddress)
+        case .code: TextField("XXXX-XXXX-XXXX-XXXX", text: $code).keyboardType(.asciiCapable)
         case .current: secret("La que usas ahora", $current).textContentType(.password)
         case .new: secret("8 caracteres o más", $new).textContentType(newType)
         case .repeated: secret("La misma otra vez", $repeated).textContentType(newType)
@@ -109,6 +116,7 @@ struct PasswordSheet: View {
     private func label(_ field: PasswordForm.Field) -> String {
         switch field {
         case .email: "Correo"
+        case .code: "Código de recuperación"
         case .current: "Contraseña actual"
         case .new: "Contraseña nueva"
         case .repeated: "Repite la nueva"
@@ -125,7 +133,7 @@ struct PasswordSheet: View {
 
     private func submit() async {
         guard !isSaving else { return }
-        let form = PasswordForm(email: asksEmail ? email : nil, current: asksCurrent ? current : nil, new: new, repeated: repeated)
+        let form = PasswordForm(email: asksEmail ? email : nil, code: asksCode ? code : nil, current: asksCurrent ? current : nil, new: new, repeated: repeated)
         failure = nil
         problem = form.problem
         if let problem {

@@ -84,7 +84,7 @@ FarmaciaApp/
 ## Authentication Flow
 
 ### Device Activation (One-time setup)
-1. Owner/Manager enters email and password
+1. Owner/Manager enters email and password. "Olvidé mi contraseña" sets a new one with one of the one-time recovery codes made on the web
 2. Backend validates credentials and returns device token
 3. Device token stored in iOS Keychain
 4. Device is now activated for all employees

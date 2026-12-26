@@ -29,6 +29,17 @@ struct MedicationLabelTests {
         #expect(MedicationLabels.routes.count == 11)
     }
 
+    /// A server without them refuses them, so only its own list offers them.
+    @Test("The three newer forms read in Spanish, with their unit, and aren't in the list for when options don't load",
+          arguments: [("EFFERVESCENT_TABLET", "Tableta efervescente", "tabletas"), ("OVULE", "Óvulo", "piezas"), ("POWDER", "Polvo", "g")])
+    func newerForms(raw: String, label: String, unit: String) {
+        #expect(MedicationLabels.form(raw) == label)
+        #expect(!MedicationLabels.forms.contains(raw))
+        var draft = MedicationInfoDraft()
+        draft.form = raw
+        #expect(draft.presentationUnit == unit)
+    }
+
     @Test("given a definition from the search, should describe it as form · route · strength in Spanish")
     func detail() {
         let def = MedicationDefinitionSummary(id: "d", name: "Paracetamol 500mg Tableta", form: "TABLET", route: "ORAL",
