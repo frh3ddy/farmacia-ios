@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<title>Ajustes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{opacity:.8}
+.tnum{font-variant-numeric:tabular-nums}
+.num{font-family:'Geist Mono',ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+.cap{font-size:11px;line-height:1.1;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.card{background:var(--card);border-radius:12px;box-shadow:0 0 0 .5px var(--line)}
+.scroll::-webkit-scrollbar{display:none}
+.scroll>*{flex-shrink:0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.sec{padding:18px 20px 7px;display:flex;align-items:center;gap:8px}
+.row{min-height:50px;padding:9px 12px;display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+.lbl{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.t{font-size:14px;font-weight:600}
+.h{font-size:11px;line-height:1.4;color:var(--muted)}
+.v{font-size:13px;color:var(--ink2)}
+.step{width:34px;height:34px;border-radius:9px;background:var(--line2);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600;color:var(--ink)}
+.note{padding:8px 10px;border-radius:10px;font-size:11.5px;line-height:1.45;display:flex;gap:7px;align-items:flex-start}
+.opt{padding:11px 12px;border-radius:12px;display:flex;gap:10px;align-items:flex-start}
+</style>
+</helmet>
+<div style="{{themeVars}}; width: 402px; height: 874px; overflow: hidden; position: relative; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font-family: -apple-system, 'SF Pro Text', BlinkMacSystemFont, 'Instrument Sans', 'Helvetica Neue', system-ui, sans-serif; -webkit-font-smoothing: antialiased">
+
+<div style="flex: none; padding: 54px 12px 4px 8px; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center">
+<a href="Mas.dc.html" aria-label="Volver a Más" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">
+<span style="width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; background: var(--card); border-radius: 999px; box-shadow: 0 0 0 .5px var(--line); color: var(--ink)">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></span></a>
+<span></span><span></span>
+</div>
+
+<div class="scroll" style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 0 0 120px; display: flex; flex-direction: column">
+<h1 style="margin: 0 16px; font-size: 26px; line-height: 1.1; font-weight: 700; letter-spacing: -0.035em">Ajustes</h1>
+
+<sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="margin: 12px 16px 0; padding: 10px 12px; border-radius: 12px; background: color-mix(in oklab, var(--ok) 10%, var(--card)); box-shadow: inset 0 0 0 .5px color-mix(in oklab, var(--ok) 30%, var(--line)); font-size: 12.5px; line-height: 1.45; color: var(--ink2)">{{toast}}</div>
+</sc-if>
+
+<!-- Who and where -->
+<div class="card" style="margin: 12px 16px 0; display: flex; flex-direction: column">
+<span class="row"><span style="width: 38px; height: 38px; flex: none; border-radius: 999px; background: var(--ink); color: var(--card); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700">{{ini}}</span><span class="lbl"><span class="t">{{name}}</span><span class="h">{{roleLine}}</span></span></span>
+<button onClick="{{swOpen}}" class="row" style="width: 100%; border-top: .5px solid var(--line2)">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; color: var(--muted)"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.4"></circle></svg>
+<span class="lbl"><span class="t">Trabajando en {{store}}</span><span class="h">Todo lo que registres entra o sale de {{store}}.</span></span>
+<sc-if value="{{isOwner}}" hint-placeholder-val="{{ true }}"><span style="font-size: 13px; font-weight: 600; color: var(--sel)">Cambiar</span></sc-if></button>
+</div>
+<p style="margin: 6px 20px 0; font-size: 11px; line-height: 1.45; color: var(--muted)">{{storeFoot}}</p>
+
+<sc-if value="{{showRules}}" hint-placeholder-val="{{ true }}">
+<!-- Buying -->
+<div class="sec"><span class="cap">Compras a proveedores</span><button onClick="{{cfOpen}}" aria-haspopup="dialog" style="min-height: 32px; flex: none; font-size: 12px; font-weight: 600; color: var(--sel); text-transform: none; letter-spacing: 0">¿Cómo funciona?</button><span style="flex: 1; height: .5px; background: var(--line)"></span></div>
+<button onClick="{{openRecv}}" class="card row" style="margin: 0 16px; align-items: flex-start">
+<span class="lbl"><span class="t">Quién recibe a los proveedores</span><span style="font-size: 13px; font-weight: 600; color: var(--ink)">{{recvNow}}</span><span class="h">{{recvExplain}} {{bizTag}}</span><sc-if value="{{isOwner}}" hint-placeholder-val="{{ true }}"><span class="h" style="{{recvMarkStyle}}">{{recvMark}}</span></sc-if></span>
+<sc-if value="{{isOwner}}" hint-placeholder-val="{{ true }}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 4px; color: var(--faint)"><path d="M9 18l6-6-6-6"></path></svg></sc-if>
+</button>
+
+<!-- Store rules -->
+<div class="sec"><span class="cap">Reglas de {{store}}</span><span style="flex: 1; height: .5px; background: var(--line)"></span></div>
+<div class="card" style="margin: 0 16px; display: flex; flex-direction: column">
+<sc-for list="{{nums}}" as="n" hint-placeholder-count="3">
+<div style="{{n.sep}}; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px">
+<span style="display: flex; align-items: center; gap: 10px">
+<span class="lbl"><span class="t">{{n.label}}</span><span class="h">{{n.hint}}</span></span>
+<sc-if value="{{n.edit}}" hint-placeholder-val="{{ true }}">
+<span style="flex: none; display: flex; align-items: center; gap: 6px"><button onClick="{{n.minus}}" class="step" aria-label="{{n.minusAria}}">−</button><span class="num" style="{{n.valStyle}}; min-width: 40px; text-align: center; font-size: 16px; font-weight: 500">{{n.val}}</span><button onClick="{{n.plus}}" class="step" aria-label="{{n.plusAria}}">+</button></span>
+</sc-if>
+<sc-if value="{{n.view}}" hint-placeholder-val="{{ false }}"><span class="num" style="font-size: 15px; font-weight: 500">{{n.val}}</span></sc-if>
+</span>
+<sc-if value="{{n.changed}}" hint-placeholder-val="{{ false }}"><span class="note" style="background: color-mix(in oklab, var(--sel) 7%, var(--card)); color: var(--ink2)"><span style="background: var(--sel); width: 6px; height: 6px; flex: none; margin-top: 6px; border-radius: 999px"></span><span>{{n.effect}}</span></span></sc-if>
+</div>
+</sc-for>
+<sc-if value="{{hasDirty}}" hint-placeholder-val="{{ false }}">
+<div style="border-top: .5px solid var(--line2); padding: 10px 12px; display: flex; gap: 8px">
+<button onClick="{{discard}}" style="flex: 1; height: 40px; border-radius: 10px; background: var(--line2); display: flex; align-items: center; justify-content: center; font-size: 13.5px; font-weight: 600">Descartar</button>
+<button onClick="{{save}}" style="flex: 2; height: 40px; border-radius: 10px; background: var(--ink); color: var(--card); display: flex; align-items: center; justify-content: center; font-size: 13.5px; font-weight: 600">Guardar para {{store}}</button>
+</div>
+</sc-if>
+</div>
+<p style="margin: 6px 20px 0; font-size: 11px; line-height: 1.45; color: var(--muted)">{{rulesFoot}}</p>
+
+</sc-if>
+<!-- Phone -->
+<div class="sec"><span class="cap">Este teléfono</span><span style="flex: 1; height: .5px; background: var(--line)"></span></div>
+<div class="card" style="margin: 0 16px; display: flex; flex-direction: column">
+<a href="Widget.dc.html" class="row"><span class="lbl"><span class="t">Avisos y widget</span><span class="h">Recordatorios de gastos, hora y sucursal del widget</span></span><span class="v" style="color: var(--ok); font-weight: 600">Activados</span></a>
+<sc-if value="{{isOwner}}" hint-placeholder-val="{{ true }}"><a href="#" class="row" style="border-top: .5px solid var(--line2)"><span class="lbl"><span class="t">Dispositivos de {{store}}</span><span class="h">Teléfonos con sesión abierta aquí; desactiva uno perdido</span></span><span class="num v">3</span></a></sc-if>
+<sc-if value="{{isOwner}}" hint-placeholder-val="{{ true }}"><a href="Escanear.dc.html" class="row" style="border-top: .5px solid var(--line2)"><span class="lbl"><span class="t">Conteo inicial de {{store}}</span><span class="h">Mientras está abierto, los conteos corrigen existencias sin contar como merma</span></span><span class="v">Cerrado</span></a></sc-if>
+</div>
+
+<!-- Session -->
+<div class="sec"><span class="cap">Sesión</span><span style="flex: 1; height: .5px; background: var(--line)"></span></div>
+<div class="card" style="margin: 0 16px; display: flex; flex-direction: column">
+<span class="row"><span class="lbl"><span class="t">Tu sesión vence</span><span class="h">Después pide tu PIN otra vez</span></span><span class="v">hoy, 11:40 p.m.</span></span>
+<button class="row" style="border-top: .5px solid var(--line2); font-size: 14px; font-weight: 600; color: var(--out)">Cerrar sesión</button>
+<button class="row" style="border-top: .5px solid var(--line2); align-items: flex-start"><span class="lbl"><span class="t" style="color: var(--out)">Desactivar este teléfono</span><span class="h">Sale de Farmacia. Para volver a usarlo se necesita la clave del dueño o del encargado.</span></span></button>
+</div>
+<p style="margin: 10px 20px 0; font-size: 11px; color: var(--faint)">Versión 1.0 (1) · Producción</p>
+</div>
+
+<!-- ¿Cómo funciona? sheet: three points + one example with today's numbers. Closes with Listo; no tab bar on sheets. -->
+<sc-if value="{{cfShow}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 20">
+<button aria-label="Cerrar" onClick="{{cfClose}}" style="position: absolute; inset: 0; background: rgba(0, 0, 0, 0.32)"></button>
+<div role="dialog" aria-modal="true" aria-label="Cómo funciona: {{cfTitle}}" class="scroll" style="position: absolute; left: 0; right: 0; bottom: 0; max-height: 800px; overflow-y: auto; scrollbar-width: none; background: var(--paper); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.22); padding: 8px 16px 34px; display: flex; flex-direction: column">
+<span style="align-self: center; width: 36px; height: 5px; border-radius: 999px; background: var(--line)"></span>
+<div style="display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 6px 0 4px">
+<span></span>
+<span style="font-size: 13px; font-weight: 600; color: var(--muted)">¿Cómo funciona?</span>
+<button onClick="{{cfClose}}" style="justify-self: end; min-height: 44px; font-size: 13px; font-weight: 600; color: var(--ink)">Listo</button>
+</div>
+<h2 style="margin: 0 0 12px; font-size: 22px; line-height: 1.15; font-weight: 700; letter-spacing: -0.03em">{{cfTitle}}</h2>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{cfPoints}}" as="p" hint-placeholder-count="3">
+<div style="display: flex; gap: 10px; align-items: flex-start">
+<span class="tnum" aria-hidden="true" style="width: 22px; height: 22px; flex: none; border-radius: 999px; background: var(--ink); color: var(--card); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700">{{p.n}}</span>
+<span style="flex: 1; font-size: 14px; line-height: 1.45; color: var(--ink2)">{{p.text}}</span>
+</div>
+</sc-for>
+</div>
+<div class="card" style="margin-top: 16px; padding: 12px; display: flex; flex-direction: column">
+<span class="cap" style="padding-bottom: 6px">{{cfExCap}}</span>
+<sc-for list="{{cfRows}}" as="r" hint-placeholder-count="4">
+<div style="{{r.sep}}; min-height: 34px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px">
+<span style="{{r.labelStyle}}">{{r.label}}</span><span class="{{r.cls}}" style="{{r.valStyle}}; text-align: right">{{r.val}}</span>
+</div>
+</sc-for>
+<sc-if value="{{cfHasText}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink2)">{{cfText}}</p></sc-if>
+</div>
+<p style="margin: 10px 4px 0; font-size: 12px; line-height: 1.45; color: var(--muted)">{{cfFoot}}</p>
+</div>
+</div>
+</sc-if>
+
+<!-- Receiving sheet -->
+<sc-if value="{{hasSheet}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 20; background: rgba(0,0,0,.32); display: flex; flex-direction: column; justify-content: flex-end">
+<div role="dialog" aria-label="Quién recibe a los proveedores" class="scroll" style="max-height: 800px; overflow-y: auto; scrollbar-width: none; padding: 8px 16px 30px; border-radius: 16px 16px 0 0; background: var(--paper); display: flex; flex-direction: column; gap: 10px">
+<span style="align-self: center; width: 36px; height: 5px; border-radius: 999px; background: var(--line)"></span>
+<span style="display: flex; align-items: center; justify-content: space-between"><button onClick="{{closeSheet}}" style="min-height: 36px; font-size: 14px; font-weight: 600; color: var(--muted)">Cancelar</button><span style="font-size: 15px; font-weight: 700">Quién recibe a los proveedores</span><span style="width: 62px"></span></span>
+<span style="font-size: 12px; line-height: 1.45; color: var(--muted); text-align: center">Vale para las dos sucursales. Cambia Por pedir y Para traspasar en ambas.</span>
+<sc-for list="{{opts}}" as="o" hint-placeholder-count="3">
+<button onClick="{{o.pick}}" role="radio" aria-checked="{{o.on}}" class="opt" style="{{o.style}}">
+<span style="{{o.radio}}; width: 20px; height: 20px; flex: none; margin-top: 1px; border-radius: 999px; box-sizing: border-box"></span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 14px; font-weight: 650">{{o.title}}</span><span style="font-size: 11.5px; line-height: 1.45; color: var(--ink2)">{{o.how}}</span><span class="tnum" style="font-size: 11px; line-height: 1.45; color: var(--muted)">{{o.today}}</span></span>
+</button>
+</sc-for>
+<span class="note" style="background: var(--line2); color: var(--ink2)"><span style="background: var(--faint); width: 6px; height: 6px; flex: none; margin-top: 6px; border-radius: 999px"></span><span>Si lo dejas como está, también queda revisado. Cifras con los datos de hoy, lunes 23 nov. Las existencias no se mueven al cambiar esto: solo cambia qué se sugiere pedir y enviar.</span></span>
+<button onClick="{{saveRecv}}" style="{{saveRecvStyle}}; height: 48px; border-radius: 12px; background: var(--ink); color: var(--card); display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600">{{saveRecvLabel}}</button>
+</div>
+</div>
+</sc-if>
+
+<!-- Tab bar (dueño y encargado): on every tab root and pushed screen, never on sheets -->
+<div style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; padding: 0 16px 26px">
+<nav aria-label="Principal" style="height: 54px; border-radius: 20px; background: var(--glass); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.18), inset 0 0 0 0.5px rgba(0, 0, 0, 0.07); display: grid; {{tabCols}}">
+<a href="Inicio.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 20V12M10 20V5M15 20v-9M20 20V8"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Inicio</span></a>
+<a href="Productos.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"></path><path d="M3 8v8l9 5 9-5V8"></path><path d="M12 13v8"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Productos</span></a>
+<sc-if value="{{tabInv}}" hint-placeholder-val="{{ true }}">
+<a href="Inventario.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"></path><path d="M18 15v6M15 18h6"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Inventario</span></a>
+</sc-if>
+<a href="Alertas.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9.5 17h-19z"></path><path d="M12 10v4M12 17h.01"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Alertas</span></a>
+<a href="Mas.dc.html" aria-current="page" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--ink)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg>
+<span style="font-size: 11px; font-weight: 650">Más</span></a>
+</nav>
+</div>
+
+
+<!-- Store switcher: same sheet on every tab (one store per session) -->
+<sc-if value="{{swShow}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 20">
+<button aria-label="Cerrar" onClick="{{swClose}}" style="position: absolute; inset: 0; background: rgba(0, 0, 0, 0.32)"></button>
+<div role="dialog" aria-modal="true" aria-label="Cambiar de sucursal" style="position: absolute; left: 0; right: 0; bottom: 0; background: var(--card); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.22); padding: 8px 16px 34px; display: flex; flex-direction: column">
+<span style="align-self: center; width: 36px; height: 5px; border-radius: 999px; background: var(--line)"></span>
+<div style="display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 6px 0 10px">
+<span></span>
+<span style="font-size: 16px; font-weight: 650; letter-spacing: -0.03em">Cambiar de sucursal</span>
+<button onClick="{{swClose}}" style="justify-self: end; min-height: 44px; font-size: 13px; font-weight: 600; color: var(--ink)">Listo</button>
+</div>
+<sc-for list="{{swRows}}" as="o" hint-placeholder-count="2">
+<button onClick="{{o.pick}}" role="radio" aria-checked="{{o.on}}" style="{{o.rowStyle}}; width: 100%; min-height: 60px; padding: 8px 0; display: flex; align-items: center; gap: 12px">
+<span style="width: 38px; height: 38px; flex: none; border-radius: 999px; background: var(--line2); display: flex; align-items: center; justify-content: center; color: var(--ink2)">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16"></path><path d="M15 10h4a1 1 0 0 1 1 1v10"></path><path d="M3 21h18"></path><path d="M8 8h3M8 12h3M8 16h3"></path></svg>
+</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 15px; font-weight: 600; letter-spacing: -0.012em; color: var(--ink)">{{o.name}}</span>
+<span style="font-size: 12px; color: var(--muted)">{{o.sub}}</span>
+</span>
+<span style="{{o.radio}}; width: 22px; height: 22px; flex: none; border-radius: 999px; display: flex; align-items: center; justify-content: center; color: var(--selInk)">
+<sc-if value="{{o.on}}" hint-placeholder-val="{{ false }}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
+</span>
+</button>
+</sc-for>
+<p style="margin: 10px 0 0; font-size: 12px; line-height: 1.4; color: var(--muted)">{{swFoot}}</p>
+</div>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["piedra","nieve","noche"],"default":"piedra"},"rol":{"editor":"enum","options":["dueño","encargado","cajero"],"default":"dueño"},"estado":{"editor":"enum","options":["normal","cambiando días","quién recibe","Oriente recibe (guardado)"],"default":"normal"},"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    var e = props.estado;
+    this.state = {
+      draft: e === 'cambiando días' ? { coverDays: 21 } : {},
+      recv: e === 'Oriente recibe (guardado)' ? 'ori' : 'each', pick: null, reviewed: e === 'Oriente recibe (guardado)',
+      sheet: e === 'quién recibe', toast: e === 'Oriente recibe (guardado)' ? 'Listo: Oriente recibe a los proveedores para las dos sucursales. Por pedir de Farmacia Lolita ahora dice qué le envía Oriente.' : ''
+    };
+  }
+  renderVals() { return Object.assign(this.renderBase(), this.swVals(), this.tabVals(), this.cfVals('quién recibe')); }
+
+  // ¿Cómo funciona? sheet content (same text on every board that links to it).
+  cfVals(tema, over) {
+    var self = this, s = this.state || {};
+    function R(label, val, kind) { return { label: label, val: val, kind: kind || '' }; }
+    var C = {
+      'lo que deja': {
+        title: 'Lo que deja Oriente',
+        points: [
+          'Ventas menos lo que costó cada pieza vendida. Cada pieza cuesta lo que pagaste en su recepción, empezando por la más antigua. Eso es la ganancia en mercancía.',
+          'Se suman las comisiones de Yastás. Se restan la merma y los gastos de la sucursal.',
+          'Un recibo que cubre varios meses, como la luz cada 2 meses, se reparte entre esos meses. Los gastos generales del negocio no se restan aquí: se restan en Ganancia del negocio.'
+        ],
+        cap: 'Noviembre, al lunes 23',
+        rows: [R('Ganancia en mercancía', '$64,820'), R('Comisiones Yastás', '+$1,850'), R('Merma', '−$1,320', 'out'), R('Gastos de la sucursal', '−$18,725', 'out'), R('Lo que deja Oriente', '$46,625', 'total')],
+        foot: 'El agua ($320) y la nómina del 16 al 22 aún no se registran, así que todavía no se restan.'
+      },
+      'quién recibe': {
+        title: 'Quién recibe a los proveedores',
+        points: [
+          'Cada sucursal compra lo suyo: cada una pide al proveedor lo que le falta.',
+          'Una recibe para las dos: pide también lo que le falta a la otra y se lo envía. En la otra, Por pedir dice «Oriente envía · pide».',
+          'Cambiarlo no mueve existencias: solo cambia qué se sugiere pedir y enviar. Vale para las dos sucursales.'
+        ],
+        cap: 'Con los datos de hoy',
+        rows: [R('Cada una por su lado', 'Oriente 255 · Lolita 176'), R('Oriente recibe para las dos', 'Oriente 440'), R('Lolita recibe para las dos', 'Lolita 346')],
+        foot: 'Unidades que se pedirían al proveedor. Lo cambia el dueño en Ajustes.'
+      },
+      'sugerencias para pausar': {
+        title: 'Sugerencias para pausar',
+        points: [
+          'Con 90 días de ventas y existencias sugiere tres casos: otro producto se vende en su lugar, está en cero y nadie lo compra en 180 días, o se vende poco y se agota.',
+          'Pausar solo quita sus alertas en Oriente. Se reanuda solo cuando recibes ese producto, o cuando tú lo reanudas.',
+          'Nada se pausa sin que lo confirmes. Si descartas una sugerencia, vuelve cuando haya una venta o una recepción nueva.'
+        ],
+        cap: 'Un caso de hoy',
+        text: 'Ketorolaco 30 mg inyectable: sin ventas desde el 3 de marzo y 120 días en 0. Está en «En cero y nadie lo compra».',
+        foot: 'Hoy hay 729 por revisar en Oriente. Los 180 días se cambian en Ajustes.'
+      },
+      'para traspasar': {
+        title: 'Para traspasar',
+        points: [
+          'La venta diaria sale de los últimos 90 días.',
+          'Se envía lo que le falta a Farmacia Lolita para 14 días de venta. Oriente se queda con sus 14 días o con lo que normalmente tiene, lo que sea más.',
+          'Solo cuenta lo que se puede vender: las vencidas no. Si lo que saldría vence antes de que Lolita lo venda, se envía menos.'
+        ],
+        cap: 'Omeprazol 20 mg c/14',
+        rows: [R('Lolita vende', '~5 por semana'), R('14 días de venta', '~10'), R('Lolita tiene', '2'), R('Se envían', '8', 'total'), R('Aquí quedan', '33')],
+        foot: 'Los 14 y los 90 días se cambian en Ajustes.'
+      }
+    }[tema];
+    if (over) C = Object.assign({}, C, over);
+    var rows = (C.rows || []).map(function (r, i) {
+      return { label: r.label, val: r.val, cls: /^[−+$~0-9,.\s]+$/.test(r.val) ? 'num' : 'tnum', sep: i ? 'border-top: .5px solid var(--line2)' : 'border-top: 0',
+        labelStyle: r.kind === 'total' ? 'font-weight: 650; color: var(--ink)' : 'color: var(--ink2)',
+        valStyle: r.kind === 'total' ? 'font-weight: 600; color: var(--ink)' : r.kind === 'out' ? 'color: var(--out)' : 'color: var(--ink)' };
+    });
+    return {
+      cfShow: !!s.cf, cfOpen: function () { self.setState({ cf: true }); }, cfClose: function () { self.setState({ cf: false }); },
+      cfTitle: C.title, cfPoints: C.points.map(function (t, i) { return { n: i + 1, text: t }; }),
+      cfExCap: C.cap, cfRows: rows, cfHasText: !!C.text, cfText: C.text || '', cfFoot: C.foot
+    };
+  }
+
+
+  // Tab bar: five tabs for dueño and encargado; cajero and contador don't get Inventario.
+  tabVals() {
+    var r = this.props.rol, noInv = r === 'cajero' || r === 'contador' || r === 'empleado';
+    return { tabInv: !noInv, tabCols: 'grid-template-columns: repeat(' + (noInv ? 4 : 5) + ', minmax(0, 1fr))' };
+  }
+
+
+  // Store switcher (shared by the tab roots): picking a store switches the whole app to it.
+  swVals() {
+    var self = this, s = this.state || {}, p = this.props;
+    var cur = s.suc || p.sucursal || p.trabajo || 'oriente';
+    var rol = p.rol === 'empleado' ? 'cajero' : (p.rol || 'dueño');
+    var NAME = { oriente: 'Oriente', lolita: 'Farmacia Lolita' };
+    var ROLE = { 'dueño': 'Dueño', encargado: 'Encargada', cajero: 'Cajera', contador: 'Contador' };
+    var ids = rol === 'dueño' || rol === 'contador' ? ['oriente', 'lolita'] : [cur];
+    return {
+      swShow: !!s.sw, swAria: 'Sucursal: ' + NAME[cur] + '. Cambiar de sucursal',
+      swOpen: function () { self.setState({ sw: true }); },
+      swClose: function () { self.setState({ sw: false }); },
+      swRows: ids.map(function (id, i) {
+        var on = id === cur;
+        return { name: NAME[id], sub: ROLE[rol], on: on, rowStyle: i ? 'border-top: .5px solid var(--line2)' : 'border-top: 0',
+          radio: on ? 'background: var(--sel)' : 'box-shadow: inset 0 0 0 1.5px var(--line)',
+          pick: function () { self.setState({ suc: id, sw: false }); } };
+      }),
+      swFoot: ids.length > 1 ? 'Toda la app cambia a la sucursal que elijas: listas, alertas y movimientos.' : 'Solo tienes acceso a ' + NAME[cur] + '. El dueño da acceso a otras sucursales.'
+    };
+  }
+  renderBase() {
+    var THEMES = {
+      piedra: { paper:'#eff0f2', card:'#ffffff', ink:'#101114', ink2:'#33363b', muted:'#6e7178', faint:'#9c9fa6', line:'#dfe0e3', line2:'#ecedef', ok:'#1a7a52', low:'#9a5f06', out:'#b02a17', sel:'#0a64d8', selInk:'#ffffff', glass:'rgba(239, 240, 242, 0.78)' },
+      nieve:  { paper:'#f4f3f0', card:'#ffffff', ink:'#17181a', ink2:'#3a3c3f', muted:'#74736f', faint:'#a3a19b', line:'#e3e1db', line2:'#eeede8', ok:'#22694b', low:'#9a5f06', out:'#ac2f1c', sel:'#17181a', selInk:'#ffffff', glass:'rgba(244, 243, 240, 0.82)' },
+      noche:  { paper:'#101113', card:'#1b1d20', ink:'#f2f3f4', ink2:'#d3d5d8', muted:'#96999f', faint:'#73767c', line:'#2c2f33', line2:'#232629', ok:'#57c297', low:'#e0a34a', out:'#ef7a63', sel:'#f2f3f4', selInk:'#101113', glass:'rgba(16, 17, 19, 0.76)' }
+    };
+    var t = THEMES[this.props.theme] || THEMES.piedra;
+    var themeVars = Object.keys(t).map(function (k) { return '--' + k + ':' + t[k]; }).join(';');
+    var self = this, s = this.state;
+    var rol = this.props.rol || 'dueño', isOwner = rol === 'dueño', isMgr = rol === 'encargado', isCashier = rol === 'cajero';
+    var STORE = this.state.suc === 'lolita' ? 'Farmacia Lolita' : 'Oriente', OTHER = STORE === 'Oriente' ? 'Farmacia Lolita' : 'Oriente';
+    function set(o, k, v) { var c = Object.assign({}, o); c[k] = v; return c; }
+
+    // GET /inventory/stock-alert-settings (OWNER, MANAGER); PATCH is OWNER only. Ranges from the API.
+    var SAVED = { coverDays: 14, noSalesMinDays: 180, windowDays: 90, lowMarginPct: 20 };
+    var DEF = [
+      { k: 'coverDays', label: 'Días que debe alcanzar', unit: 'días', min: 1, max: 120, step: 1,
+        hint: function (v) { return 'Por pedir y Para traspasar buscan tener ' + v + ' días de venta en anaquel.'; },
+        effect: function (a, b) { return b > a ? 'Con ' + b + ' días se pide y se traspasa más de cada producto, y alertan antes. Más dinero en anaquel.' : 'Con ' + b + ' días se pide menos y alertan más tarde. Riesgo de quedarse sin.'; } },
+      { k: 'noSalesMinDays', label: 'Sugerir pausar si no se vende en', unit: 'días', min: 30, max: 730, step: 30,
+        hint: function (v) { return 'Solo productos en cero que no se han vendido en ' + v + ' días.' + (v === 180 ? ' Hoy son 729 sugerencias en ' + STORE + '.' : ''); },
+        effect: function (a, b) { return b < a ? 'Con ' + b + ' días habrá más sugerencias para pausar.' : 'Con ' + b + ' días habrá menos sugerencias para pausar.'; } },
+      { k: 'windowDays', label: 'Ventas con las que se calcula', unit: 'días', min: 28, max: 365, step: 7,
+        hint: function (v) { return 'La venta diaria sale de los últimos ' + v + ' días.'; },
+        effect: function (a, b) { return b < a ? 'Más corto: reacciona rápido a cambios, pero un mal mes pesa más.' : 'Más largo: más estable, pero tarda en notar cambios de temporada.'; } },
+      { k: 'lowMarginPct', label: 'Margen bajo si ganan menos de', unit: '%', min: 1, max: 60, step: 1,
+        hint: function (v) { return 'Del precio de venta. Marca el producto en Alertas › Margen bajo y en su detalle. El sistema trae 20%.'; },
+        effect: function (a, b) { return b > a ? 'Con ' + b + '% se marcan más productos como margen bajo.' : 'Con ' + b + '% se marcan menos productos.'; } }
+    ];
+    var draft = s.draft || {};
+    var dirty = Object.keys(draft).some(function (k) { return draft[k] !== SAVED[k]; });
+    var canEdit = isOwner;
+    var nums = isCashier ? [] : DEF.map(function (d, i) {
+      var v = draft[d.k] != null ? draft[d.k] : SAVED[d.k], changed = v !== SAVED[d.k];
+      return { label: d.label, hint: d.hint(v), val: String(v) + (d.unit === '%' ? '%' : ''), edit: canEdit, view: !canEdit, changed: changed,
+        effect: changed ? 'Antes ' + SAVED[d.k] + (d.unit === '%' ? '%' : ' ' + d.unit) + '. ' + d.effect(SAVED[d.k], v) : '',
+        valStyle: changed ? 'color: var(--sel)' : '',
+        sep: i ? 'border-top: .5px solid var(--line2)' : 'border-top: 0',
+        minusAria: 'Menos ' + d.label, plusAria: 'Más ' + d.label,
+        minus: function () { self.setState({ draft: set(self.state.draft || {}, d.k, Math.max(d.min, v - d.step)) }); },
+        plus: function () { self.setState({ draft: set(self.state.draft || {}, d.k, Math.min(d.max, v + d.step)) }); } };
+    });
+
+    // Receiving: StockAlertSettings.receivingLocationId per store. The UI offers the business-wide choice and PATCHes the other store.
+    // Today's numbers from ops (22 nov, production, read-only simulation).
+    var OPTS = [
+      { id: 'each', title: 'Cada sucursal compra lo suyo', how: 'Cada una pide al proveedor lo que le falta. Lo que a una le sobra se sugiere en Para traspasar.', today: 'Hoy: Oriente pediría 255 uds y Lolita 176.' },
+      { id: 'ori', title: 'Oriente recibe para las dos', how: 'Oriente pide también lo que le falta a Lolita, y se lo envía. En Lolita, Por pedir dice «Oriente envía · pide», no se pide al proveedor.', today: 'Hoy: Oriente pediría 440 uds (120 para Lolita) y le enviaría 56 de lo que le sobra.' },
+      { id: 'lol', title: 'Farmacia Lolita recibe para las dos', how: 'Lolita pide también lo que le falta a Oriente, y se lo envía. En Oriente, Por pedir dice «Lolita envía · pide».', today: 'Hoy: Lolita pediría 346 uds (149 para Oriente) y le enviaría 106 de lo que le sobra.' }
+    ];
+    var cur = OPTS.filter(function (o) { return o.id === s.recv; })[0];
+    var pick = s.pick || s.recv;
+    var recvExplain = s.recv === 'each' ? 'Cada sucursal pide al proveedor lo que le falta.' : s.recv === 'ori' ? 'Oriente pide para las dos y envía a Lolita. Lolita no pide al proveedor.' : 'Lolita pide para las dos y envía a Oriente. Oriente no pide al proveedor.';
+
+    var tabs = [['Inicio', 'Inicio.dc.html'], ['Productos', 'Productos.dc.html'], ['Inventario', 'Inventario.dc.html'], ['Alertas', 'Alertas.dc.html'], ['Más', '#']].filter(function (x) { return !(isCashier && x[0] === 'Inventario'); });
+
+    return {
+      themeVars: themeVars, store: STORE, isOwner: isOwner, showRules: !isCashier,
+      hasToast: !!s.toast, toast: s.toast,
+      ini: isOwner ? 'FM' : isMgr ? 'DS' : 'MS',
+      name: isOwner ? 'Fredy Méndez' : isMgr ? 'Maria Dolores Santamaria' : 'Maribel Santamaria',
+      roleLine: (isOwner ? 'Dueño' : isMgr ? 'Encargada' : 'Cajera') + ' en ' + STORE + (isOwner ? '' : ' · tu rol puede ser otro en la otra sucursal'),
+      storeFoot: isOwner ? 'Para trabajar en ' + OTHER + ', toca el nombre de la sucursal arriba en cualquier pestaña: todas las pantallas pasan a esa sucursal.' : 'Solo tienes acceso a ' + STORE + '. El dueño da acceso a otras sucursales.',
+      bizTag: isOwner ? 'Vale para las dos sucursales.' : 'Solo el dueño lo cambia.',
+      recvNow: cur.title, recvExplain: recvExplain,
+      // Reviewed mark (server, business-wide; asked of ops 23 nov): the default is valid, so the owner confirms it once.
+      recvMark: s.reviewed ? 'Revisado por Fredy Méndez, hoy.' : 'Falta confirmar: ábrelo y confirma, aunque lo dejes igual.',
+      recvMarkStyle: s.reviewed ? 'color: var(--ok)' : 'color: var(--low)',
+      openRecv: function () { if (isOwner) self.setState({ sheet: true, pick: null, toast: '' }); },
+      nums: nums, hasDirty: dirty && canEdit,
+      rulesFoot: isCashier ? '' : canEdit ? 'Cada sucursal tiene sus propias reglas. Para cambiar las de ' + OTHER + ', trabaja en ' + OTHER + '.' : 'Solo el dueño cambia estas reglas. Aquí ves con cuáles funciona ' + STORE + '.',
+      discard: function () { self.setState({ draft: {} }); },
+      save: function () { self.setState({ draft: {}, toast: 'Guardado para ' + STORE + '. Por pedir, Para traspasar y las sugerencias se recalculan con las nuevas reglas.' }); },
+      hasSheet: !!s.sheet,
+      opts: OPTS.map(function (o) {
+        var on = pick === o.id;
+        return { title: o.title + (o.id === s.recv ? ' · actual' : ''), how: o.how, today: o.today, on: on,
+          style: on ? 'background: var(--card); box-shadow: 0 0 0 1.5px var(--ink)' : 'background: var(--card); box-shadow: 0 0 0 .5px var(--line)',
+          radio: on ? 'border: 6px solid var(--ink)' : 'border: 1.5px solid var(--line)',
+          pick: function () { self.setState({ pick: o.id }); } };
+      }),
+      // Confirming without a change is allowed: it marks the setting as reviewed.
+      saveRecvLabel: pick === s.recv ? 'Confirmar: ' + cur.title.toLowerCase() : 'Cambiar a: ' + OPTS.filter(function (o) { return o.id === pick; })[0].title.toLowerCase(),
+      saveRecvStyle: '',
+      saveRecv: function () { var p = self.state.pick || self.state.recv, same = p === self.state.recv, o = OPTS.filter(function (x) { return x.id === p; })[0]; self.setState({ recv: p, reviewed: true, sheet: false, pick: null, toast: same ? 'Revisado: ' + o.title.toLowerCase() + '. Queda marcado en las dos sucursales.' : 'Listo: ' + o.title.toLowerCase() + '. Por pedir y Para traspasar ya usan esta forma en las dos sucursales.' }); },
+      closeSheet: function () { self.setState({ sheet: false, pick: null }); },
+      tabs: tabs.map(function (x) { var on = x[0] === 'Más'; return { label: x[0], href: x[1], style: on ? 'color: var(--ink); font-weight: 650' : 'color: var(--muted); font-weight: 550' }; }),
+      tabCols: 'grid-template-columns: repeat(' + tabs.length + ', minmax(0, 1fr))'
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<title>Widget y avisos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{opacity:.85}
+.tnum{font-variant-numeric:tabular-nums}
+.num{font-family:'Geist Mono',ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+.cap{font-size:11px;line-height:1.1;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.w{background:var(--card);color:var(--ink);border-radius:22px;box-shadow:0 8px 28px rgba(0,0,0,.25);text-decoration:none;display:flex;flex-direction:column}
+.app{width:62px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.app i{width:62px;height:62px;border-radius:15px;background:rgba(255,255,255,.28);display:block}
+.lock{background:rgba(255,255,255,.18);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-radius:16px;color:#fff}
+.seg{flex:1;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:600}
+</style>
+</helmet>
+<div style="{{themeVars}}; width: 402px; height: 874px; overflow: hidden; position: relative; display: flex; flex-direction: column; background: linear-gradient(160deg, #3d5a80 0%, #6d597a 55%, #b56576 100%); color: #fff; font-family: -apple-system, 'SF Pro Text', BlinkMacSystemFont, 'Instrument Sans', 'Helvetica Neue', system-ui, sans-serif; -webkit-font-smoothing: antialiased">
+
+<!-- HOME SCREEN -->
+<sc-if value="{{isHome}}" hint-placeholder-val="{{ true }}">
+<div style="padding: 70px 22px 0; display: flex; flex-direction: column; gap: 22px">
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 22px">
+<!-- small -->
+<a href="Gastos.dc.html" class="w" style="height: 158px; padding: 14px" aria-label="{{smallAria}}">
+<span style="display: flex; align-items: center; gap: 6px"><span class="cap" style="color: var(--muted)">Por pagar</span><span style="flex: 1"></span><span style="font-size: 11px; font-weight: 600; color: var(--muted)">{{storeShort}}</span></span>
+<span class="num" style="margin-top: 6px; font-size: 40px; font-weight: 500; letter-spacing: -0.05em; line-height: 1; color: var(--ink)">{{dueN}}</span>
+<span style="font-size: 11px; font-weight: 600; color: var(--muted)">en los próximos 7 días</span>
+<span style="{{firstStyle}}; margin-top: auto; font-size: 12px; font-weight: 650; line-height: 1.25">{{firstLine}}</span>
+<span style="{{ageStyle}}; margin-top: 3px; font-size: 11px">{{age}}</span>
+</a>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 18px 10px; align-content: start; justify-items: center">
+<span class="app"><i></i>Fotos</span><span class="app"><i></i>Cámara</span>
+<span class="app"><i style="background: #101114; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 20px; font-weight: 800; font-style: normal">In</i>Inventario</span><span class="app"><i></i>Notas</span>
+</div>
+</div>
+<!-- medium -->
+<a href="Gastos.dc.html" class="w" style="padding: 14px 14px 12px; gap: 8px" aria-label="Por pagar en {{storeName}}">
+<span style="display: flex; align-items: center; gap: 6px"><span class="cap" style="color: var(--muted)">Por pagar · {{storeShort}}</span><span style="flex: 1"></span><span class="tnum" style="font-size: 11.5px; font-weight: 600; color: var(--ink); white-space: nowrap">{{dueTotal}}</span></span>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+<span style="display: flex; align-items: center; gap: 8px"><span style="{{r.dot}}; width: 7px; height: 7px; flex: none; border-radius: 999px"></span><span style="flex: 1; min-width: 0; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.name}}</span><span style="{{r.whenStyle}}; font-size: 11.5px; font-weight: 600">{{r.when}}</span><span class="num" style="{{r.amtStyle}}; width: 74px; text-align: right; font-size: 12px; color: var(--ink2)">{{r.amt}}</span></span>
+</sc-for>
+<span style="{{ageStyle}}; font-size: 11px">{{ageLong}}</span>
+</a>
+<div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; justify-items: center">
+<span class="app"><i></i>Mensajes</span><span class="app"><i></i>Mapas</span><span class="app"><i></i>Reloj</span><span class="app"><i></i>Ajustes</span>
+</div>
+</div>
+</sc-if>
+
+<!-- LOCK SCREEN -->
+<sc-if value="{{isLock}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 70px 24px 0; display: flex; flex-direction: column; align-items: center">
+<span style="font-size: 17px; font-weight: 600">lunes 23 de noviembre</span>
+<span class="num" style="font-size: 86px; font-weight: 600; letter-spacing: -0.04em; line-height: 1">9:02</span>
+<div style="margin-top: 12px; display: flex; gap: 10px; width: 100%; justify-content: center">
+<span class="lock" style="width: 170px; padding: 9px 12px; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 11px; font-weight: 700; opacity: .9">Por pagar · {{storeShort}}</span>
+<span style="font-size: 13px; font-weight: 600; line-height: 1.25">{{lockLine1}}</span>
+<span style="font-size: 12px; opacity: .85">{{lockLine2}}</span>
+</span>
+<span class="lock" style="width: 70px; height: 70px; border-radius: 999px; display: flex; flex-direction: column; align-items: center; justify-content: center"><span class="num" style="font-size: 24px; font-weight: 600; line-height: 1">{{dueN}}</span><span style="font-size: 11px; opacity: .85">por pagar</span></span>
+</div>
+<!-- notification -->
+<div class="lock" style="margin-top: 330px; width: 100%; padding: 11px 13px; display: flex; gap: 10px; align-items: flex-start; background: rgba(255,255,255,.72); color: #101114">
+<span style="width: 34px; height: 34px; flex: none; border-radius: 9px; background: #101114; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800">In</span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 1px">
+<span style="display: flex; justify-content: space-between; font-size: 12px"><b>Inventario</b><span style="opacity: .6">9:00 a.m.</span></span>
+<span style="font-size: 13.5px; font-weight: 650">{{notiTitle}}</span>
+<span style="font-size: 13px; line-height: 1.3">{{notiBody}}</span>
+</span>
+</div>
+</div>
+</sc-if>
+
+<!-- SETTINGS + PERMISSION (inside the app) -->
+<sc-if value="{{isSetup}}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1; background: var(--paper); color: var(--ink); display: flex; flex-direction: column">
+<div style="flex: none; padding: 54px 12px 4px 8px; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center">
+<a href="Ajustes.dc.html" aria-label="Volver a Ajustes" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">
+<span style="width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; background: var(--card); border-radius: 999px; box-shadow: 0 0 0 .5px var(--line); color: var(--ink)">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></span></a>
+<span></span><span></span>
+</div>
+<div style="flex: 1; min-height: 0; padding: 0 16px 100px; display: flex; flex-direction: column; gap: 10px">
+<h1 style="margin: 0; font-size: 26px; line-height: 1.1; font-weight: 700; letter-spacing: -0.035em">Avisos y widget</h1>
+<span style="font-size: 12px; line-height: 1.45; color: var(--muted)">En Ajustes. Todo esto vive en este teléfono: los avisos los programa la app, sin servidor.</span>
+<sc-if value="{{needsPermission}}" hint-placeholder-val="{{ true }}">
+<div style="padding: 14px; border-radius: 14px; background: var(--card); box-shadow: 0 0 0 .5px var(--line); display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 15px; font-weight: 650">¿Te avisamos antes de que venzan?</span>
+<span style="font-size: 12.5px; line-height: 1.45; color: var(--ink2)">Renta, luz, nómina y los demás recurrentes. Llegan a este teléfono a la hora que elijas, aunque la app esté cerrada.</span>
+<span style="display: flex; gap: 8px; margin-top: 4px"><button onClick="{{allow}}" style="flex: 1; height: 42px; border-radius: 10px; background: var(--ink); color: var(--card); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600">Activar avisos</button><button onClick="{{later}}" style="height: 42px; padding: 0 14px; border-radius: 10px; background: var(--line2); font-size: 14px; font-weight: 600">Ahora no</button></span>
+<span style="font-size: 11px; line-height: 1.4; color: var(--muted)">Después iOS te pregunta si permites notificaciones.</span>
+</div>
+</sc-if>
+<sc-if value="{{denied}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 12px; border-radius: 12px; background: color-mix(in oklab, var(--low) 10%, var(--card)); box-shadow: inset 0 0 0 .5px color-mix(in oklab, var(--low) 30%, var(--line)); font-size: 12.5px; line-height: 1.45; color: var(--ink2)"><b style="color: var(--ink)">Los avisos están apagados en iOS.</b> Actívalos en Ajustes de iPhone › Inventario › Notificaciones. Mientras tanto, lo pendiente sigue en Gastos › Por pagar y en el widget.</div>
+</sc-if>
+<div style="border-radius: 12px; background: var(--card); box-shadow: 0 0 0 .5px var(--line); display: flex; flex-direction: column">
+<span style="min-height: 46px; padding: 8px 12px; display: flex; align-items: center; gap: 8px"><span style="flex: 1; font-size: 14px; font-weight: 600">Avisos de recurrentes</span><span style="{{permStyle}}; font-size: 13px; font-weight: 600">{{permState}}</span></span>
+<span style="border-top: .5px solid var(--line2); min-height: 46px; padding: 8px 12px; display: flex; align-items: center; gap: 8px"><span style="flex: 1; font-size: 14px; font-weight: 600">Hora</span><span class="num" style="height: 30px; padding: 0 10px; border-radius: 8px; background: var(--line2); display: flex; align-items: center; font-size: 13px; font-weight: 600">9:00 a.m.</span></span>
+<span style="border-top: .5px solid var(--line2); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 14px; font-weight: 600">Sucursal en el widget</span><span style="font-size: 11px; color: var(--muted)">«Lolita» y «Las dos» solo las ve el dueño; un encargado ve su sucursal.</span>
+<span style="padding: 3px; border-radius: 10px; background: var(--line2); display: flex; gap: 3px"><sc-for list="{{storeOpts}}" as="o" hint-placeholder-count="3"><button onClick="{{o.pick}}" class="seg" style="{{o.style}}">{{o.label}}</button></sc-for></span></span>
+<button onClick="{{toggleAmounts}}" role="switch" aria-checked="{{showAmounts}}" style="border-top: .5px solid var(--line2); min-height: 52px; padding: 8px 12px; display: flex; align-items: center; gap: 8px"><span style="flex: 1; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 14px; font-weight: 600">Montos en la pantalla bloqueada</span><span style="font-size: 11px; color: var(--muted)">Apagado: se ve qué vence, no cuánto.</span></span><span style="{{track}}; width: 46px; height: 28px; flex: none; border-radius: 999px; position: relative"><span style="{{knob}}; position: absolute; top: 3px; width: 22px; height: 22px; border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25)"></span></span></button>
+</div>
+<span style="font-size: 11px; line-height: 1.45; color: var(--muted)">El widget se actualiza cuando abres la app y algunas veces al día; iOS decide cuándo. Siempre dice a qué hora se actualizó.</span>
+</div>
+</div>
+
+<!-- Tab bar (dueño y encargado): on every tab root and pushed screen, never on sheets -->
+<div style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; padding: 0 16px 26px">
+<nav aria-label="Principal" style="height: 54px; border-radius: 20px; background: var(--glass); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.18), inset 0 0 0 0.5px rgba(0, 0, 0, 0.07); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr))">
+<a href="Inicio.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 20V12M10 20V5M15 20v-9M20 20V8"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Inicio</span></a>
+<a href="Productos.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"></path><path d="M3 8v8l9 5 9-5V8"></path><path d="M12 13v8"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Productos</span></a>
+<a href="Inventario.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"></path><path d="M18 15v6M15 18h6"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Inventario</span></a>
+<a href="Alertas.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9.5 17h-19z"></path><path d="M12 10v4M12 17h.01"></path></svg>
+<span style="font-size: 11px; font-weight: 550">Alertas</span></a>
+<a href="Mas.dc.html" aria-current="page" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--ink)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg>
+<span style="font-size: 11px; font-weight: 650">Más</span></a>
+</nav>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;piedra&quot;,&quot;nieve&quot;,&quot;noche&quot;],&quot;default&quot;:&quot;piedra&quot;},&quot;vista&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;inicio&quot;,&quot;pantalla bloqueada&quot;,&quot;ajustes&quot;,&quot;avisos apagados&quot;],&quot;default&quot;:&quot;avisos apagados&quot;},&quot;sucursal&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;Oriente&quot;,&quot;Las dos&quot;],&quot;default&quot;:&quot;Oriente&quot;},&quot;datos&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;recientes&quot;,&quot;de hace 2 días&quot;],&quot;default&quot;:&quot;recientes&quot;},&quot;$preview&quot;:{&quot;width&quot;:402,&quot;height&quot;:874}}">
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { store: props.sucursal === 'Las dos' ? 'both' : 'ori', amounts: false, perm: props.vista === 'avisos apagados' ? 'denied' : props.vista === 'ajustes' ? 'ask' : 'on' };
+  }
+  renderVals() {
+    var THEMES = {
+      piedra: { paper:'#eff0f2', card:'#ffffff', ink:'#101114', ink2:'#33363b', muted:'#6e7178', faint:'#9c9fa6', line:'#dfe0e3', line2:'#ecedef', ok:'#1a7a52', low:'#9a5f06', out:'#b02a17', sel:'#0a64d8', selInk:'#ffffff', glass:'rgba(239, 240, 242, 0.78)' },
+      nieve:  { paper:'#f4f3f0', card:'#ffffff', ink:'#17181a', ink2:'#3a3c3f', muted:'#74736f', faint:'#a3a19b', line:'#e3e1db', line2:'#eeede8', ok:'#22694b', low:'#9a5f06', out:'#ac2f1c', sel:'#17181a', selInk:'#ffffff', glass:'rgba(244, 243, 240, 0.82)' },
+      noche:  { paper:'#101113', card:'#1b1d20', ink:'#f2f3f4', ink2:'#d3d5d8', muted:'#96999f', faint:'#73767c', line:'#2c2f33', line2:'#232629', ok:'#57c297', low:'#e0a34a', out:'#ef7a63', sel:'#f2f3f4', selInk:'#101113', glass:'rgba(16, 17, 19, 0.76)' }
+    };
+    var t = THEMES[this.props.theme] || THEMES.piedra;
+    var themeVars = Object.keys(t).map(function (k) { return '--' + k + ':' + t[k]; }).join(';');
+    var self = this, s = this.state, v = this.props.vista || 'inicio';
+    var stale = this.props.datos === 'de hace 2 días';
+    function money(n) { return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+    // Same items as Gastos › Por pagar (today lunes 23 nov), from what the app last synced. days < 0 = overdue.
+    var ORI = [
+      { name: 'Agua', days: -3, amt: 320 }, { name: 'Nómina 16 – 22 nov', days: 0, amt: 4004.60 },
+      { name: 'Luz (CFE)', days: 2, amt: 1450, est: true }, { name: 'Renta', days: 8, amt: 8500 }
+    ];
+    var LOL = [{ name: 'Nómina 16 – 22 nov', days: 0, amt: 2860.17, store: 'Lolita' }, { name: 'Internet', days: 4, amt: 399, store: 'Lolita' }];
+    var both = s.store === 'both';
+    var lol = s.store === 'lol';
+    var list = (both ? ORI.map(function (x) { return Object.assign({ store: 'Oriente' }, x); }).concat(LOL) : lol ? LOL : ORI).slice().sort(function (a, b) { return a.days - b.days; });
+    var week = list.filter(function (x) { return x.days <= 7; });
+    function when(d) { return d < 0 ? 'venció' : d === 0 ? 'hoy' : d === 1 ? 'mañana' : 'en ' + d + ' d'; }
+    var first = list[0];
+    var rows = list.slice(0, 3).map(function (x) {
+      var tone = x.days < 0 ? 'out' : x.days <= 2 ? 'low' : 'muted';
+      return { name: x.name + (both ? ' · ' + x.store : ''), when: when(x.days), whenStyle: 'color: var(--' + tone + ')', dot: 'background: var(--' + (tone === 'muted' ? 'line' : tone) + ')',
+        amt: (x.est ? '~' : '') + money(x.amt), amtStyle: '' };
+    });
+    var dueTotal = week.reduce(function (a, x) { return a + x.amt; }, 0);
+    var age = stale ? 'Abre la app · datos del sáb 21' : 'act. 9:02 a.m.';
+
+    return {
+      themeVars: themeVars,
+      isHome: v === 'inicio', isLock: v === 'pantalla bloqueada', isSetup: v === 'ajustes' || v === 'avisos apagados',
+      storeName: both ? 'las dos sucursales' : lol ? 'Farmacia Lolita' : 'Oriente', storeShort: both ? 'Las dos' : lol ? 'Lolita' : 'Oriente',
+      dueN: String(week.length),
+      firstLine: first.name + (first.days < 0 ? ' venció hace ' + (-first.days) + ' d' : ' ' + when(first.days)),
+      firstStyle: first.days < 0 ? 'color: var(--out)' : 'color: var(--ink)',
+      smallAria: week.length + ' por pagar en los próximos 7 días en ' + (both ? 'las dos sucursales' : 'Oriente'),
+      rows: rows, dueTotal: money(dueTotal) + ' · 7 días',
+      age: age, ageLong: stale ? 'Estos datos son del sábado 21. Abre la app para actualizarlos.' : (both ? 'Las dos sucursales' : lol ? 'Farmacia Lolita' : 'Oriente') + ' · actualizado 9:02 a.m. · toca para pagar',
+      ageStyle: stale ? 'color: var(--low); font-weight: 600' : 'color: var(--muted)',
+      lockLine1: s.amounts ? 'Nómina hoy · ' + money(4004.60) : 'Agua venció · nómina hoy',
+      lockLine2: s.amounts ? 'Luz en 2 d · ~' + money(1450) : 'Luz en 2 días',
+      // Reminders fire on their own schedule: nómina is set to "el mismo día", so today's 9:00 a.m. notice is payroll (Luz's, 3 days before, came Sunday).
+      notiTitle: 'Hoy toca pagar la nómina',
+      notiBody: s.amounts ? 'Semana del 16 al 22 nov · 4 personas · $4,004.60 · Oriente. Toca para revisar y pagar.' : 'Semana del 16 al 22 nov · 4 personas · Oriente. Toca para revisar y pagar.',
+      needsPermission: s.perm === 'ask', denied: s.perm === 'denied',
+      permState: s.perm === 'on' ? 'Activados' : s.perm === 'denied' ? 'Apagados en iOS' : 'Sin activar',
+      permStyle: s.perm === 'on' ? 'color: var(--ok)' : s.perm === 'denied' ? 'color: var(--low)' : 'color: var(--muted)',
+      allow: function () { self.setState({ perm: 'on' }); }, later: function () { self.setState({ perm: 'later' }); },
+      storeOpts: [['ori', 'Oriente'], ['lol', 'Lolita'], ['both', 'Las dos']].map(function (o) { var on = s.store === o[0]; return { label: o[1], style: on ? 'background: var(--card); box-shadow: 0 1px 2px rgba(0,0,0,.08); color: var(--ink)' : 'color: var(--muted)', pick: function () { self.setState({ store: o[0] }); } }; }),
+      showAmounts: s.amounts, toggleAmounts: function () { self.setState({ amounts: !self.state.amounts }); },
+      track: s.amounts ? 'background: var(--ok)' : 'background: var(--line)', knob: s.amounts ? 'left: 21px' : 'left: 3px'
+    };
+  }
+}
+</script>
+</body>
+</html>

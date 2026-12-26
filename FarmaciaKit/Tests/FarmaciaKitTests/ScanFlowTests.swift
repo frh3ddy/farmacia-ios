@@ -31,11 +31,11 @@ struct ScanNextTests {
         #expect(ScanNext.after(.matched, in: mode) == next)
     }
 
-    @Test("given several matches or an unknown code, should choose or create in any mode",
+    @Test("given several matches or an unknown code, should choose or say it is unknown in any mode, never go straight to create",
           arguments: ScanMode.allCases)
     func severalOrUnknown(mode: ScanMode) {
         #expect(ScanNext.after(.severalMatched, in: mode) == .choose)
-        #expect(ScanNext.after(.unknown, in: mode) == .create)
+        #expect(ScanNext.after(.unknown, in: mode) == .unknown)
     }
 
     @Test("given a product created from the code, should open its detail, receive form or count form",

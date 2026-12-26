@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<title>Bienvenida</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{opacity:.8}
+.cap{font-size:11px;line-height:1.1;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.card{background:var(--card);border-radius:12px;box-shadow:0 0 0 .5px var(--line)}
+.scroll::-webkit-scrollbar{display:none}
+.scroll>*{flex-shrink:0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.sechead{display:flex;align-items:center;gap:8px;padding:18px 4px 7px}
+.row{min-height:52px;padding:9px 12px;box-sizing:border-box;display:flex;align-items:flex-start;gap:10px;color:var(--ink)}
+.pill{min-height:50px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:650;text-decoration:none}
+</style>
+</helmet>
+<div style="{{themeVars}}; width: 402px; height: 874px; overflow: hidden; position: relative; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font-family: -apple-system, 'SF Pro Text', BlinkMacSystemFont, 'Instrument Sans', 'Helvetica Neue', system-ui, sans-serif; -webkit-font-smoothing: antialiased">
+<div class="scroll" style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; padding: 0 16px {{padBottom}}">
+
+<!-- Shown once per person on this phone, right after their first PIN login. Not a pushed screen: no tab bar, no back. -->
+<div style="padding: 74px 4px 0; display: flex; flex-direction: column; gap: 10px">
+<span aria-hidden="true" style="width: 56px; height: 56px; border-radius: 999px; background: var(--ink); color: var(--card); display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 700">{{ini}}</span>
+<h1 style="margin: 4px 0 0; font-size: 28px; line-height: 1.08; font-weight: 700; letter-spacing: -0.035em">{{hello}}</h1>
+<p style="margin: 0; font-size: 15px; line-height: 1.4; color: var(--ink2)">{{lead}}</p>
+</div>
+
+<div class="sechead"><span class="cap">Lo que puedes hacer</span><span style="flex: 1; height: .5px; background: var(--line)"></span></div>
+<div class="card" style="display: flex; flex-direction: column">
+<sc-for list="{{can}}" as="r" hint-placeholder-count="4">
+<div class="row" style="{{r.sep}}">
+<span aria-hidden="true" style="width: 30px; height: 30px; flex: none; border-radius: 9px; background: var(--line2); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--ink2)">{{r.ico}}</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding-top: 1px"><span style="font-size: 14px; font-weight: 600">{{r.title}}</span><span style="font-size: 12px; line-height: 1.4; color: var(--muted)">{{r.sub}}</span></span>
+</div>
+</sc-for>
+</div>
+
+<div class="sechead"><span class="cap">{{notCap}}</span><span style="flex: 1; height: .5px; background: var(--line)"></span></div>
+<div class="card" style="padding: 11px 12px">
+<p style="margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink2)">{{notText}}</p>
+</div>
+
+<div class="sechead"><span class="cap">Bueno saber</span><span style="flex: 1; height: .5px; background: var(--line)"></span></div>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 0 4px">
+<sc-for list="{{tips}}" as="t" hint-placeholder-count="2">
+<p style="margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted)">{{t}}</p>
+</sc-for>
+</div>
+
+</div>
+
+<!-- Actions: black = primary, white = navigation -->
+<div style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; padding: 14px 16px 34px; background: linear-gradient(to bottom, transparent, var(--paper) 22%); display: flex; flex-direction: column; gap: 8px">
+<a href="{{goHref}}" class="pill" style="background: var(--ink); color: var(--card)">{{goLabel}}</a>
+<sc-if value="{{hasSecond}}" hint-placeholder-val="{{ false }}">
+<a href="{{secondHref}}" class="pill" style="background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line)">{{secondLabel}}</a>
+</sc-if>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["piedra","nieve","noche"],"default":"piedra"},"rol":{"editor":"enum","options":["cajero","encargado","contador","dueño"],"default":"cajero"},"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {};
+  }
+  renderVals() {
+    var THEMES = {
+      piedra: { paper:'#eff0f2', card:'#ffffff', ink:'#101114', ink2:'#33363b', muted:'#6e7178', faint:'#9c9fa6', line:'#dfe0e3', line2:'#ecedef', ok:'#1a7a52', low:'#9a5f06', out:'#b02a17', sel:'#0a64d8', selInk:'#ffffff', glass:'rgba(239, 240, 242, 0.78)' },
+      nieve:  { paper:'#f4f3f0', card:'#ffffff', ink:'#17181a', ink2:'#3a3c3f', muted:'#74736f', faint:'#a3a19b', line:'#e3e1db', line2:'#eeede8', ok:'#22694b', low:'#9a5f06', out:'#ac2f1c', sel:'#17181a', selInk:'#ffffff', glass:'rgba(244, 243, 240, 0.82)' },
+      noche:  { paper:'#101113', card:'#1b1d20', ink:'#f2f3f4', ink2:'#d3d5d8', muted:'#96999f', faint:'#73767c', line:'#2c2f33', line2:'#232629', ok:'#57c297', low:'#e0a34a', out:'#ef7a63', sel:'#f2f3f4', selInk:'#101113', glass:'rgba(16, 17, 19, 0.76)' }
+    };
+    var t = THEMES[this.props.theme] || THEMES.piedra;
+    var themeVars = Object.keys(t).map(function (k) { return '--' + k + ':' + t[k]; }).join(';');
+    var rol = this.props.rol || 'cajero';
+    function r(ico, title, sub) { return { ico: ico, title: title, sub: sub }; }
+    // What each role can do = the API's @Roles (farmacia-ops, 23 nov). Cajero is read-only on inventory.
+    var R = {
+      cajero: {
+        ini: 'KR', hello: 'Hola, Karla', lead: 'Entraste como cajera en Oriente. Esto es lo que vas a usar.',
+        can: [
+          r('BU', 'Buscar un producto', 'Precio y existencias en Oriente.'),
+          r('ES', 'Escanear un código', 'Apunta la cámara a la caja para consultar el producto.'),
+          r('AL', 'Ver las alertas', 'Lo que falta y lo que está vencido o por vencer.')
+        ],
+        notCap: 'Lo hace la encargada',
+        notText: 'Recibir a los proveedores, contar, ajustar existencias y cambiar precios lo hacen Maria Dolores o el dueño. Gastos, nómina y reportes tampoco aparecen en tu app.',
+        tips: ['Tu PIN es solo tuyo. Si se bloquea por intentos, la encargada lo desbloquea en Empleados.', 'Todo lo que ves es de Oriente.'],
+        go: ['Empezar', 'Productos.dc.html']
+      },
+      encargado: {
+        ini: 'DS', hello: 'Hola, Maria Dolores', lead: 'Entraste como encargada de Oriente. Esto es lo que vas a usar.',
+        can: [
+          r('RE', 'Recibir a los proveedores', 'Escanea lo que llega, con lote y caducidad.'),
+          r('AJ', 'Contar y ajustar', 'Merma, dañados, vencidos y diferencias del conteo.'),
+          r('TR', 'Traspasar a Farmacia Lolita', 'Enviar lo que sobra y confirmar lo que llega.'),
+          r('GA', 'Pagar los gastos de Oriente', 'Por pagar, nómina de tu equipo y recibos.'),
+          r('EM', 'Atender a tu equipo', 'Poner PIN y desbloquear a las cajeras.')
+        ],
+        notCap: 'Lo hace el dueño',
+        notText: 'Cambiar las reglas de alertas y quién recibe a los proveedores lo hace el dueño. Farmacia Lolita y los gastos generales del negocio no aparecen en tu app.',
+        tips: ['Lo que registras entra o sale de Oriente.', 'Tu PIN es solo tuyo. Si se bloquea, el dueño lo desbloquea.'],
+        go: ['Empezar', 'Inicio.dc.html']
+      },
+      contador: {
+        ini: 'DR', hello: 'Hola, Despacho Fiscal Ramos', lead: 'Entraste como contador de las dos sucursales. Esto es lo que vas a usar.',
+        can: [
+          r('GA', 'Registrar y revisar gastos', 'De cada sucursal y los generales del negocio.'),
+          r('RC', 'Gastos recurrentes', 'Renta, luz, agua y nómina: montos y fechas.'),
+          r('NÓ', 'Nómina', 'Horas de Square por persona y por sucursal.'),
+          r('RP', 'Reportes', 'Resultados, valor del inventario y recepciones.')
+        ],
+        notCap: 'No aparece en tu app',
+        notText: 'El inventario lo mueven el dueño y la encargada: no recibes, no ajustas ni traspasas. Empleados y PIN tampoco.',
+        tips: ['Para ver la otra sucursal, toca el nombre de la sucursal arriba en cualquier pestaña.'],
+        go: ['Empezar', 'Inicio.dc.html']
+      },
+      'dueño': {
+        ini: 'FM', hello: 'Hola, Fredy', lead: 'Entraste como dueño de las dos sucursales. Todo está disponible para ti.',
+        can: [
+          r('IN', 'Ver cómo va el negocio', 'Lo que deja cada sucursal y el negocio completo.'),
+          r('IV', 'Mover el inventario', 'Recibir, ajustar, traspasar y el conteo inicial.'),
+          r('GA', 'Gastos y nómina', 'Por pagar, recurrentes y generales del negocio.'),
+          r('EM', 'Tu equipo', 'Quién entra, con qué rol y en qué sucursal.')
+        ],
+        notCap: 'Falta configurar',
+        notText: 'Oriente tiene 2 de 4 cosas listas: Karla Ruiz no tiene PIN y falta confirmar quién recibe a los proveedores.',
+        tips: ['Para trabajar en Farmacia Lolita, toca el nombre de la sucursal arriba en cualquier pestaña.'],
+        go: ['Terminar de configurar Oriente', 'Configurar.dc.html'], second: ['Ir a Inicio', 'Inicio.dc.html']
+      }
+    }[rol];
+    R.can.forEach(function (x, i) { x.sep = i ? 'border-top: .5px solid var(--line2)' : 'border-top: 0'; });
+    return {
+      themeVars: themeVars, ini: R.ini, hello: R.hello, lead: R.lead, can: R.can,
+      notCap: R.notCap, notText: R.notText, tips: R.tips,
+      goLabel: R.go[0], goHref: R.go[1],
+      hasSecond: !!R.second, secondLabel: R.second ? R.second[0] : '', secondHref: R.second ? R.second[1] : '#',
+      padBottom: R.second ? '190px' : '130px'
+    };
+  }
+}
+</script>
+</body>
+</html>
