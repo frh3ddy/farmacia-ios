@@ -31,6 +31,21 @@ class CostSupplierViewModel: ObservableObject {
         _ = await (suppliersResult, costHistoryResult)
     }
     
+    func apply(_ action: SupplierPrices.Action, supplierId: String, productId: String) async throws {
+        struct Mark: Encodable { let supplierId: String }
+        let response: ProductSuppliersResponse = action == .unmark
+            ? try await apiClient.request(endpoint: .clearPreferredSupplier(productId: productId))
+            : try await apiClient.request(endpoint: .preferredSupplier(productId: productId), body: Mark(supplierId: supplierId))
+        suppliers = response.suppliers
+    }
+
+    func quote(supplierId: String, cost: Double, productId: String) async throws {
+        struct Quote: Encodable { let supplierId: String, cost: Double }
+        let response: ProductSuppliersResponse = try await apiClient.request(endpoint: .quoteSupplier(productId: productId),
+                                                                             body: Quote(supplierId: supplierId, cost: cost))
+        suppliers = response.suppliers
+    }
+
     private func loadSuppliers(productId: String) async {
         do {
             let response: ProductSuppliersResponse = try await apiClient.request(

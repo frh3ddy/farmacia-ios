@@ -281,6 +281,7 @@ struct ProductSupplier: Decodable, Identifiable {
     let isActive: Bool?
     let cost: String
     let isPreferred: Bool
+    let preferredByHand: Bool?
     let notes: String?
     
     var costDouble: Double {

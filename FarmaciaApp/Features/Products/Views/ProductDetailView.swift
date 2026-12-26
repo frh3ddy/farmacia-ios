@@ -232,10 +232,13 @@ struct ProductDetailView: View {
                 }
             case .suppliers:
                 CostSupplierSheet(
+                    productId: displayProduct.id,
                     productName: displayProduct.displayName,
                     price: displayProduct.sellingPrice,
                     lowMarginPct: lowMarginPct,
                     viewModel: costSupplierViewModel,
+                    canEdit: authManager.isManager,
+                    allSuppliers: $inventoryViewModel.suppliers,
                     reload: loadCostSupplierData,
                     onDone: { self.sheet = nil }
                 )

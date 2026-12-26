@@ -9,6 +9,7 @@ import FarmaciaKit
 struct SupplierPickerView: View {
     @Binding var suppliers: [Supplier]
     @Binding var selectedSupplier: Supplier?
+    var allowsNone = true
 
     @Environment(\.dismiss) var dismiss
     @State private var searchText = ""
@@ -43,7 +44,7 @@ struct SupplierPickerView: View {
             } else {
                 List {
                     // A normal choice, not a clear button next to the chevron.
-                    if searchText.isEmpty {
+                    if allowsNone, searchText.isEmpty {
                         Button {
                             selectedSupplier = nil
                             dismiss()

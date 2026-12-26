@@ -20,6 +20,16 @@ It is one product's sheet, opened from its detail; not a list of suppliers.
 - [x] Sheet
 - [x] Reviewer approval, phone check, merge (PR #30)
 
-## Open, for Fredy
-- [ ] "Marcar como preferido": no server route. Every receiving makes its supplier the preferred one, so a mark lasts only until the next receiving from someone else.
-- [ ] "Agregar proveedor" (a quote): no server route, and the board doesn't say what it asks for.
+## Preferido y Agregar proveedor (branch `feature/preferred-supplier`)
+Fredy asked for both (2026-12-25). Server: farmacia-ops `feature/preferred-supplier-quote` (a8c006a).
+- A mark made by hand stays after receiving from someone else. Without one, the last receiving's supplier is the preferred one, as before.
+- "Quitar la marca" leaves that supplier preferred until the next receiving from another.
+- Agregar proveedor asks for the supplier and the cost per piece. It receives nothing and doesn't move stock, the current cost
+  or the preferred one. For a supplier already listed, it replaces the price and says so before saving.
+- Owner and manager; the accountant only reads. No confirmation, as on the board: it can be undone.
+- With a server that doesn't send `preferredByHand` yet, the mark button doesn't show.
+- [x] `SupplierPrices.Action`, `SupplierQuote`, with tests; sheet and form
+- [x] Server deployed (ops, main d2881cc, 2026-12-25)
+- [ ] Reviewer approval, phone check, merge
+Seen in the simulator: marking a supplier (its note, and the product's supplier in the detail), the form and its missing fields.
+Not seen: saving a quote (the simulator's keyboard wouldn't type), "Quitar la marca", dark, large text, accountant.

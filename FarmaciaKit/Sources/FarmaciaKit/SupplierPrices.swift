@@ -16,9 +16,27 @@ public enum SupplierPrices {
 
     public struct Supplier: Equatable, Sendable {
         let id: String, name: String, cost: Double, isPreferred: Bool, records: [Record]
+        /// Preferred because someone marked it, not because of the last receiving; nil: the server doesn't say.
+        let isByHand: Bool?
+        /// Still sells the product; false: only its history is left.
+        let isListed: Bool
 
-        public init(id: String, name: String, cost: Double, isPreferred: Bool, records: [Record]) {
+        public init(id: String, name: String, cost: Double, isPreferred: Bool, isByHand: Bool? = nil, isListed: Bool = true, records: [Record]) {
             (self.id, self.name, self.cost, self.isPreferred, self.records) = (id, name, cost, isPreferred, records)
+            (self.isByHand, self.isListed) = (isByHand, isListed)
+        }
+    }
+
+    /// What can be done with the preferred mark.
+    public enum Action: Equatable, Sendable {
+        case mark, keep, unmark
+
+        public var title: String {
+            switch self {
+            case .mark: "Marcar como preferido"
+            case .keep: "Dejar como preferido"
+            case .unmark: "Quitar la marca"
+            }
         }
     }
 
@@ -35,6 +53,9 @@ public enum SupplierPrices {
         public let isOld: Bool
         /// Newest first.
         public let history: [Entry]
+        public let action: Action?
+        /// Why it's the preferred one, and until when.
+        public let markNote: String?
     }
 
     public struct Entry: Equatable, Sendable, Identifiable {
@@ -69,8 +90,17 @@ public enum SupplierPrices {
                        isLowMargin: margin.map { $0 < lowMarginPct } ?? false,
                        origin: origin(current, count: records.count, months: months, now: now, timeZone: timeZone),
                        isOld: months >= oldMonths,
-                       history: history(records, now: now, timeZone: timeZone))
+                       history: history(records, now: now, timeZone: timeZone),
+                       action: action(supplier),
+                       markNote: !supplier.isPreferred || supplier.isByHand == nil ? nil
+                           : supplier.isByHand == true ? "Marcado a mano: sigue aunque recibas de otro."
+                           : "Lo es por la última recepción: cambia al recibir de otro.")
         }
+    }
+
+    private static func action(_ supplier: Supplier) -> Action? {
+        guard supplier.isListed, let isByHand = supplier.isByHand else { return nil }
+        return !supplier.isPreferred ? .mark : isByHand ? .unmark : .keep
     }
 
     /// Costs that read the same are the same.

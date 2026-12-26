@@ -2,29 +2,36 @@ import SwiftUI
 import FarmaciaKit
 
 /// Board Proveedores, the detail's "Costos y proveedores": who sells the product, at what cost, and how
-/// each cost has moved. The board's "Marcar como preferido" and "Agregar proveedor" need server routes
-/// that don't exist yet (tasks/proveedores-board-epic.md).
+/// each cost has moved. The preferred one can be marked by hand, and a price added without receiving.
 struct CostSupplierSheet: View {
+    let productId: String
     let productName: String
     let price: Double?
     let lowMarginPct: Double
     @ObservedObject var viewModel: CostSupplierViewModel
+    /// Owner and manager; the accountant only reads.
+    let canEdit: Bool
+    @Binding var allSuppliers: [Supplier]
     let reload: @MainActor () async -> Void
     let onDone: () -> Void
 
     @State private var openRow: String?
+    @State private var isMarking = false
+    @State private var markError: String?
+    @State private var showsQuote = false
     private static let historyLimit = 10
 
     private var rows: [SupplierPrices.Row] {
         let current = viewModel.suppliers.map { supplier in
             SupplierPrices.Supplier(id: supplier.id, name: supplier.name, cost: supplier.costDouble, isPreferred: supplier.isPreferred,
+                                    isByHand: supplier.preferredByHand,
                                     records: records(viewModel.costHistory.first { $0.supplierId == supplier.id }))
         }
         // A supplier that no longer sells it still has its history.
         let past = viewModel.costHistory.filter { group in !viewModel.suppliers.contains { $0.id == group.supplierId } }.map { group in
             SupplierPrices.Supplier(id: group.supplierId, name: group.supplierName,
                                     cost: (group.currentCost ?? group.costHistory.first)?.costDouble ?? 0,
-                                    isPreferred: false, records: records(group))
+                                    isPreferred: false, isListed: false, records: records(group))
         }
         return SupplierPrices.rows(current + past, price: price, lowMarginPct: lowMarginPct)
     }
@@ -56,6 +63,13 @@ struct CostSupplierSheet: View {
                     Button("Listo", action: onDone)
                 }
             }
+            .navigationDestination(isPresented: $showsQuote) {
+                SupplierQuoteView(suppliers: $allSuppliers,
+                                  listed: Dictionary(viewModel.suppliers.map { ($0.id, $0.costDouble) }, uniquingKeysWith: { first, _ in first })) {
+                    try await viewModel.quote(supplierId: $0, cost: $1, productId: productId)
+                    Task { await reload() } // its history
+                }
+            }
         }
     }
 
@@ -82,7 +96,8 @@ struct CostSupplierSheet: View {
                 }
             }
             .dsCardBackground()
-            Text("El costo de cada proveedor es el de su última compra. El costo vigente del producto sigue siendo el de la última compra recibida.")
+            addButton
+            Text("El costo de cada proveedor es el de su última compra, o el que se capturó después. El costo vigente del producto sigue siendo el de la última compra recibida.")
                 .font(.caption)
                 .foregroundStyle(Color.ds.muted)
                 .padding(.top, DS.Space.s5)
@@ -99,6 +114,20 @@ struct CostSupplierSheet: View {
         } else {
             ContentUnavailableView("Sin proveedores", systemImage: "building.2",
                                    description: Text("Aparecen al recibir el producto de un proveedor."))
+            addButton
+        }
+    }
+
+    @ViewBuilder private var addButton: some View {
+        if canEdit {
+            Button("Agregar proveedor", systemImage: "plus") { showsQuote = true }
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.ds.ink)
+                .frame(maxWidth: .infinity, minHeight: DS.minTapSize)
+                .dsCardBackground()
+                .contentShape(.rect)
+                .buttonStyle(.plain)
+                .padding(.top, DS.Space.s3)
         }
     }
 
@@ -107,20 +136,44 @@ struct CostSupplierSheet: View {
     @ViewBuilder private func supplier(_ row: SupplierPrices.Row) -> some View {
         let isOpen = openRow == row.id
         VStack(alignment: .leading, spacing: DS.Space.s4) {
-            if row.history.isEmpty {
+            if row.history.isEmpty && (!canEdit || row.action == nil) {
                 summary(row, chevron: nil)
             } else {
                 Button {
                     withAnimation(.easeInOut(duration: 0.2)) { openRow = isOpen ? nil : row.id }
+                    markError = nil
                 } label: {
                     summary(row, chevron: isOpen ? "chevron.down" : "chevron.right")
                 }
                 .buttonStyle(.plain)
-                .accessibilityHint(isOpen ? "Cierra su historial" : "Abre su historial")
+                .accessibilityHint(isOpen ? "Cierra el detalle" : "Abre su historial y sus opciones")
             }
-            if isOpen { history(row.history) }
+            if isOpen {
+                if !row.history.isEmpty { history(row.history) }
+                if canEdit, let action = row.action { mark(row, action) }
+            }
         }
         .padding(DS.Space.s5)
+    }
+
+    @ViewBuilder private func mark(_ row: SupplierPrices.Row, _ action: SupplierPrices.Action) -> some View {
+        if let note = row.markNote { Text(note).font(.caption).foregroundStyle(Color.ds.muted) }
+        if let markError { StatusLabel(markError, tone: .critical).font(.caption) }
+        Button(action.title) {
+            Task {
+                isMarking = true
+                defer { isMarking = false }
+                do {
+                    markError = nil
+                    try await viewModel.apply(action, supplierId: row.id, productId: productId)
+                } catch { markError = error.localizedDescription }
+            }
+        }
+        .font(.subheadline.weight(.semibold))
+        .buttonStyle(.bordered)
+        .tint(Color.ds.ink)
+        .frame(minHeight: DS.minTapSize)
+        .disabled(isMarking)
     }
 
     private func summary(_ row: SupplierPrices.Row, chevron: String?) -> some View {

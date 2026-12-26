@@ -64,6 +64,7 @@
 		63F83CA069E14080BA3B586B /* SueltosView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C515886454E4BCC9378D6C2 /* SueltosView.swift */; };
 		D9EF26F62684DD7148010BB6 /* PauseProductView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B65A727428C4B657294A9AA1 /* PauseProductView.swift */; };
 		45189532FABABECCF0EDED9F /* CostSupplierSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10123B0496C1128D111248F /* CostSupplierSheet.swift */; };
+		A3DA4E8D74DFD747CD508FF9 /* SupplierQuoteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7584B91CBC601A79E44A3C8B /* SupplierQuoteView.swift */; };
 		C0883B5F88AEF7BCE8E2C867 /* ProductDetailsCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = F170C85D3F3561FEF335AA86 /* ProductDetailsCard.swift */; };
 		79AC81C90B042E6CE13C6798 /* ProductRecentActivitySection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A9A19E514612078DB1D01CD /* ProductRecentActivitySection.swift */; };
 		FB22D13AAC6D4F181B00F0E0 /* ProductLotsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4116A55AEC45B1014E016A3 /* ProductLotsSection.swift */; };
@@ -253,6 +254,7 @@
 		2C515886454E4BCC9378D6C2 /* SueltosView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SueltosView.swift; sourceTree = "<group>"; };
 		B65A727428C4B657294A9AA1 /* PauseProductView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PauseProductView.swift; sourceTree = "<group>"; };
 		F10123B0496C1128D111248F /* CostSupplierSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CostSupplierSheet.swift; sourceTree = "<group>"; };
+		7584B91CBC601A79E44A3C8B /* SupplierQuoteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupplierQuoteView.swift; sourceTree = "<group>"; };
 		F170C85D3F3561FEF335AA86 /* ProductDetailsCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductDetailsCard.swift; sourceTree = "<group>"; };
 		3A9A19E514612078DB1D01CD /* ProductRecentActivitySection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductRecentActivitySection.swift; sourceTree = "<group>"; };
 		C4116A55AEC45B1014E016A3 /* ProductLotsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductLotsSection.swift; sourceTree = "<group>"; };
@@ -463,6 +465,7 @@
 				2C515886454E4BCC9378D6C2 /* SueltosView.swift */,
 				B65A727428C4B657294A9AA1 /* PauseProductView.swift */,
 				F10123B0496C1128D111248F /* CostSupplierSheet.swift */,
+				7584B91CBC601A79E44A3C8B /* SupplierQuoteView.swift */,
 				F170C85D3F3561FEF335AA86 /* ProductDetailsCard.swift */,
 				3A9A19E514612078DB1D01CD /* ProductRecentActivitySection.swift */,
 				C4116A55AEC45B1014E016A3 /* ProductLotsSection.swift */,
@@ -934,6 +937,7 @@
 				63F83CA069E14080BA3B586B /* SueltosView.swift in Sources */,
 				D9EF26F62684DD7148010BB6 /* PauseProductView.swift in Sources */,
 				45189532FABABECCF0EDED9F /* CostSupplierSheet.swift in Sources */,
+				A3DA4E8D74DFD747CD508FF9 /* SupplierQuoteView.swift in Sources */,
 				C0883B5F88AEF7BCE8E2C867 /* ProductDetailsCard.swift in Sources */,
 				79AC81C90B042E6CE13C6798 /* ProductRecentActivitySection.swift in Sources */,
 				FB22D13AAC6D4F181B00F0E0 /* ProductLotsSection.swift in Sources */,

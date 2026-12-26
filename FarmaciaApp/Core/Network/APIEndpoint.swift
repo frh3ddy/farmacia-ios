@@ -191,6 +191,11 @@ enum APIEndpoint {
     case receiveShipment(id: String)
     case uploadProductImage(id: String)
     case productSuppliers(productId: String)
+    /// PUT marks it by hand, DELETE clears the mark.
+    case preferredSupplier(productId: String)
+    case clearPreferredSupplier(productId: String)
+    /// POST: a price without receiving (SupplierQuote).
+    case quoteSupplier(productId: String)
     case productCostHistory(productId: String)
     /// Every open store's stock of the product (StoreStock). Never sends locationId.
     case productStock(productId: String)
@@ -366,7 +371,8 @@ enum APIEndpoint {
         case .retryTransferSquareSync(let id): return "/transfers/\(id)/retry-square-sync"
         case .receiveShipment(let id): return "/transfers/shipments/\(id)/receive"
         case .uploadProductImage(let id): return "/products/\(id)/image"
-        case .productSuppliers(let productId): return "/products/\(productId)/suppliers"
+        case .productSuppliers(let productId), .quoteSupplier(let productId): return "/products/\(productId)/suppliers"
+        case .preferredSupplier(let productId), .clearPreferredSupplier(let productId): return "/products/\(productId)/preferred-supplier"
         case .productCostHistory(let productId): return "/products/\(productId)/cost-history"
         case .productStock(let productId): return "/products/\(productId)/stock"
         case .supplierCatalog(let supplierId): return "/products/supplier-catalog/\(supplierId)"
@@ -477,15 +483,15 @@ enum APIEndpoint {
         case .archiveProduct, .unarchiveProduct, .createCategory, .mergeProduct, .linkMedication, .matchMedicationDefinition,
              .parseProductName:
             return .post
-        case .setProductBarcodes, .setProductAttributes, .relinkMedication, .updateReceivingPlan:
+        case .setProductBarcodes, .setProductAttributes, .relinkMedication, .updateReceivingPlan, .preferredSupplier:
             return .put
-        case .createProduct, .syncProductsToSquare, .createSupplier:
+        case .createProduct, .syncProductsToSquare, .createSupplier, .quoteSupplier:
             return .post
         case .updateProductPrice, .setLooseLink, .updateProduct, .setSearchAliases, .setLotExpiry, .updateStockRules:
             return .patch
         case .pauseProduct:
             return .post
-        case .resumeProduct:
+        case .resumeProduct, .clearPreferredSupplier:
             return .delete
         case .sendTransfers, .transferStock, .transferPositions, .receiveShipment, .retryTransferSquareSync, .breakBulk:
             return .post
