@@ -56,6 +56,13 @@ struct SupplierPricesTests {
         #expect(result.map(\.isLowMargin) == [false, true])
     }
 
+    @Test("given a store that asks for 30%, a 25% margin should be low")
+    func storeLimit() {
+        let supplier = SupplierPrices.Supplier(id: "a", name: "A", cost: 75, isPreferred: false, records: [])
+        #expect(SupplierPrices.rows([supplier], price: 100).map(\.isLowMargin) == [false])
+        #expect(SupplierPrices.rows([supplier], price: 100, lowMarginPct: 30).map(\.isLowMargin) == [true])
+    }
+
     @Test("Each row says where its cost comes from, when, and how many records it has")
     func origin() {
         #expect(rows(aspirina).map(\.origin) == ["última recepción 10 nov · 3 registros",

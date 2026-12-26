@@ -50,7 +50,8 @@ public enum SupplierPrices {
     /// From this many months on, a cost may no longer be what the supplier charges.
     static let oldMonths = 6
 
-    public static func rows(_ suppliers: [Supplier], price: Double?, now: Date = Date(), timeZone: TimeZone = .current) -> [Row] {
+    public static func rows(_ suppliers: [Supplier], price: Double?, lowMarginPct: Double = CostRiseWarning.defaultLowMarginPct,
+                            now: Date = Date(), timeZone: TimeZone = .current) -> [Row] {
         let sorted = suppliers.sorted {
             (cents($0.cost), $0.isPreferred ? 0 : 1, $0.name) < (cents($1.cost), $1.isPreferred ? 0 : 1, $1.name)
         }
@@ -65,7 +66,7 @@ public enum SupplierPrices {
             let months = current.map { monthsAgo($0.date, now: now, timeZone: timeZone) } ?? 0
             return Row(id: supplier.id, name: supplier.name, isPreferred: supplier.isPreferred, cost: supplier.cost,
                        comparison: comparison.compactMap { $0 }.joined(separator: " · "),
-                       isLowMargin: margin.map { $0 < CostRiseWarning.defaultLowMarginPct } ?? false,
+                       isLowMargin: margin.map { $0 < lowMarginPct } ?? false,
                        origin: origin(current, count: records.count, months: months, now: now, timeZone: timeZone),
                        isOld: months >= oldMonths,
                        history: history(records, now: now, timeZone: timeZone))

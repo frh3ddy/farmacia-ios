@@ -18,7 +18,7 @@ Board: `Main` (price card). A quiet gray line with "Revisar", which opens Editar
 - [x] Seen on screen as owner (test date on a local product, removed after): light, dark, large text, Revisar
 - [x] Reviewer approval, merge (PR #31)
 - [ ] Phone check
-- [ ] Past dates on production
+- [x] Past dates on production (2026-12-25: 2,620 products)
 
 ## Found on the way
 - A price changed in Square itself doesn't reach the app: there's no price webhook, nothing runs catalog sync, and it's refused once a store has cut over (ops, 2026-12-25).

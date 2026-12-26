@@ -44,7 +44,7 @@ struct MoreView: View {
                 }
 
                 header("App")
-                row("Ajustes", "Sucursal, sesión y este teléfono", "gearshape") { SettingsView() }
+                row("Ajustes", authManager.isOwner ? "Reglas de alertas, recepción, sesión y este teléfono" : "Sesión y este teléfono", "gearshape") { SettingsView() }
                     .dsCardBackground()
 
                 if let note = MoreMenu.note(role, storeCount: storeCount) {

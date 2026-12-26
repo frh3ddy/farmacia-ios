@@ -1,201 +1,211 @@
 import SwiftUI
+import FarmaciaKit
 
-// MARK: - Settings View
-
+/// Board Ajustes: who and where, the store's rules (owner changes them, manager reads them), this phone and the session.
 struct SettingsView: View {
     @EnvironmentObject var authManager: AuthManager
     @AppStorage("compactProductRows") private var compactProductRows = false
+    @State private var rules = StockRulesViewModel()
+    @State private var showsReceiving = false
     @State private var showLogoutAlert = false
     @State private var showDeactivateAlert = false
 
+    private var storeName: String { authManager.currentLocation?.name ?? "la sucursal" }
+    /// The server refuses the accountant and the cashier.
+    private var seesRules: Bool { authManager.isOwner || authManager.isManager }
+
     var body: some View {
-        List {
-            // User Info Section
-            Section {
-                HStack(spacing: 12) {
-                    Text(String(authManager.currentEmployee?.name.prefix(2).uppercased() ?? "??"))
-                        .font(.title2)
-                        .fontWeight(.bold)
-                        .foregroundStyle(.white)
-                        .frame(width: 60, height: 60)
-                        .background(Color.blue)
-                        .clipShape(Circle())
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(authManager.currentEmployee?.name ?? "Usuario")
-                            .font(.headline)
-
-                        Text(authManager.currentEmployee?.role.displayName ?? "")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                .padding(.vertical, 8)
-            }
-
-            Section {
-                Toggle("Filas compactas en Productos", isOn: $compactProductRows)
-            } footer: {
-                Text("Texto más pequeño, como en el diseño.")
-            }
-
-            // Location Section
-            Section {
-                HStack(spacing: 12) {
-                    // Location icon
-                    ZStack {
-                        Circle()
-                            .fill(Color.blue.opacity(0.15))
-                            .frame(width: 44, height: 44)
-
-                        Image(systemName: "building.2.fill")
-                            .font(.system(size: 18))
-                            .foregroundStyle(.blue)
-                    }
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(authManager.currentLocation?.name ?? "Sin Ubicación")
-                            .font(.headline)
-
-                        if let role = authManager.currentLocation?.role {
-                            HStack(spacing: 4) {
-                                Image(systemName: role.icon)
-                                    .font(.caption2)
-                                Text(role.displayName)
-                                    .font(.caption)
-                            }
-                            .foregroundStyle(role.color)
-                        }
-                    }
-
-                    Spacer()
-
-                    // Active indicator
-                    HStack(spacing: 4) {
-                        Circle()
-                            .fill(Color.green)
-                            .frame(width: 8, height: 8)
-                        Text("Activa")
-                            .font(.caption)
-                    }
-                    .foregroundStyle(.green)
-                }
-                .padding(.vertical, 4)
-
-                if authManager.availableLocations.count > 1 {
-                    NavigationLink {
-                        LocationSwitchView()
-                    } label: {
-                        HStack {
-                            Image(systemName: "arrow.left.arrow.right")
-                                .foregroundStyle(.blue)
-                            Text("Cambiar Ubicación")
-                            Spacer()
-                            Text("\(authManager.availableLocations.count) disponibles")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
-            } header: {
-                Text("Ubicación Actual")
-            } footer: {
-                if authManager.availableLocations.count > 1 {
-                    Text("Tu rol y permisos pueden variar en otras ubicaciones.")
-                }
-            }
-
-            // Conteo general lives in the Inventario tab (S0 D4).
-
-            // Session Info Section
-            Section("Sesión") {
-                if let expiresAt = authManager.sessionExpiresAt {
-                    HStack {
-                        Text("La Sesión Expira")
-                        Spacer()
-                        Text(expiresAt, style: .relative)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-
-                Button {
-                    showLogoutAlert = true
-                } label: {
-                    Label("Cerrar Sesión", systemImage: "rectangle.portrait.and.arrow.right")
-                }
-            }
-
-            // App Info Section
-            Section("Aplicación") {
-                HStack {
-                    Text("Versión")
-                    Spacer()
-                    Text("\(AppConfiguration.appVersion) (\(AppConfiguration.buildNumber))")
-                        .foregroundStyle(.secondary)
-                }
-
-                HStack {
-                    Text("Ambiente")
-                    Spacer()
-                    Text(environmentName)
-                        .foregroundStyle(.secondary)
-                }
-
-                #if DEBUG
-                NavigationLink("Escáner (DEBUG)") { ScannerDebugView() }
-                #endif
-            }
-
-            // Device Section
-            Section("Dispositivo") {
-                if authManager.isOwner {
-                    NavigationLink {
-                        DeviceManagementView()
-                    } label: {
-                        Label("Administrar Dispositivos", systemImage: "ipad.and.iphone")
-                    }
-                }
-
-                Button(role: .destructive) {
-                    showDeactivateAlert = true
-                } label: {
-                    Label("Desactivar Dispositivo", systemImage: "xmark.shield")
-                }
-
-                Text("Desactivar eliminará este dispositivo de Farmacia. Necesitarás credenciales de dueño o encargado para reactivarlo.")
+        AlertListScreen(title: "Ajustes", intro: authManager.currentEmployee.map { "\($0.name) · \($0.role.displayName)" } ?? "", reload: load) {
+            store
+            if let failure = rules.failure {
+                StatusLabel(failure, tone: .critical)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .padding(.top, DS.Space.s4)
             }
+            if seesRules { ruleSections }
+            phone
+            session
+            Text("Versión \(AppConfiguration.appVersion) (\(AppConfiguration.buildNumber)) · \(environmentName)")
+                .font(.caption)
+                .foregroundStyle(Color.ds.muted)
+                .padding(.top, DS.Space.s5)
         }
-        .navigationTitle("Ajustes")
-        .alert("Cerrar Sesión", isPresented: $showLogoutAlert) {
+        .overlay(alignment: .bottom) { ToastBanner(text: rules.toast) { rules.toast = nil } }
+        .animation(.default, value: rules.toast)
+        .task(id: authManager.currentLocation?.id) { await load() }
+        .task(id: rules.toast) {
+            guard rules.toast != nil, (try? await Task.sleep(for: .seconds(4))) != nil else { return }
+            rules.toast = nil
+        }
+        .sheet(isPresented: $showsReceiving) {
+            ReceivingPlanView(stores: rules.receiving) { Task { await load() } }
+        }
+        .alert("Cerrar sesión", isPresented: $showLogoutAlert) {
             Button("Cancelar", role: .cancel) {}
-            Button("Cerrar Sesión") {
-                Task {
-                    await authManager.logout()
-                }
-            }
+            Button("Cerrar sesión") { Task { await authManager.logout() } }
         } message: {
             Text("Necesitarás ingresar tu PIN para volver a iniciar sesión.")
         }
-        .alert("Desactivar Dispositivo", isPresented: $showDeactivateAlert) {
+        .alert("Desactivar este teléfono", isPresented: $showDeactivateAlert) {
             Button("Cancelar", role: .cancel) {}
-            Button("Desactivar", role: .destructive) {
-                authManager.deactivateDevice()
-            }
+            Button("Desactivar", role: .destructive) { authManager.deactivateDevice() }
         } message: {
-            Text("Esto eliminará este dispositivo de Farmacia. Todos los usuarios necesitarán iniciar sesión después de la reactivación.")
+            Text("Sale de Farmacia para todos los que lo usan. Para volver a usarlo se necesita la clave del dueño o del encargado.")
         }
+    }
+
+    private func load() async {
+        guard seesRules, let store = authManager.currentLocation?.id else { return }
+        await rules.load(storeId: store, isOwner: authManager.isOwner)
+    }
+
+    private func header(_ title: String) -> some View {
+        SectionHeader(title)
+            .padding(.top, DS.Space.s6)
+            .padding(.bottom, DS.Space.s3)
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text)
+            .font(.caption)
+            .foregroundStyle(Color.ds.muted)
+            .padding(.top, DS.Space.s3)
+            .padding(.horizontal, DS.Space.s1)
+    }
+
+    // MARK: Store
+
+    @ViewBuilder private var store: some View {
+        let canSwitch = authManager.availableLocations.count > 1
+        Group {
+            if canSwitch {
+                NavigationLink { LocationSwitchView() } label: { LinkRow(title: "Trabajando en \(storeName)", detail: "Tócalo para cambiar de sucursal") }
+                    .buttonStyle(.plain)
+            } else {
+                line("Trabajando en \(storeName)", "El dueño da acceso a otras sucursales")
+            }
+        }
+        .dsCardBackground()
+        .padding(.top, DS.Space.s4)
+        if canSwitch { note("Tu rol puede ser otro en la otra sucursal.") }
+    }
+
+    // MARK: Rules
+
+    @ViewBuilder private var ruleSections: some View {
+        if let saved = rules.draft?.saved {
+            header("Compras a proveedores")
+            receivingRow(saved).dsCardBackground()
+            header("Reglas de la sucursal")
+            StockRulesCard(draft: Binding { rules.draft ?? StockRulesDraft(saved) } set: { rules.draft = $0 },
+                           isEditable: authManager.isOwner, isSaving: rules.isSaving, error: rules.saveError, discard: rules.discard) {
+                Task { await rules.save(storeName: storeName) }
+            }
+            note(authManager.isOwner ? "Cada sucursal tiene sus propias reglas. Para cambiar las de otra, trabaja en ella." : "Solo el dueño cambia estas reglas.")
+        } else {
+            header("Reglas de la sucursal")
+            if rules.hasFailed {
+                AlertFailure()
+            } else {
+                ProgressView().frame(maxWidth: .infinity).padding(.vertical, DS.Space.s5)
+            }
+        }
+    }
+
+    @ViewBuilder private func receivingRow(_ saved: StockRules) -> some View {
+        let title = authManager.isOwner
+            ? ReceivingPlan(rules.receiving)?.title(rules.receiving) ?? "Cada sucursal tiene lo suyo"
+            : saved.receivingTitle(storeName: storeName)
+        if authManager.isOwner {
+            Button { showsReceiving = true } label: {
+                VStack(alignment: .leading, spacing: 0) {
+                    LinkRow(title: "Quién recibe a los proveedores", detail: title)
+                    StatusLabel(reviewText(saved), tone: saved.receivingReviewed == nil ? .caution : .positive)
+                        .font(.caption)
+                        .padding([.horizontal, .bottom], DS.Space.s5)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .disabled(rules.receiving.isEmpty)
+        } else {
+            line("Quién recibe a los proveedores", "\(title). Solo el dueño lo cambia.")
+        }
+    }
+
+    private func reviewText(_ saved: StockRules) -> String {
+        guard let review = saved.receivingReviewed else { return "Falta confirmar: ábrelo y confirma, aunque lo dejes igual" }
+        return review.by.map { "Revisado por \($0.name)" } ?? "Revisado"
+    }
+
+    // MARK: Phone
+
+    @ViewBuilder private var phone: some View {
+        header("Este teléfono")
+        VStack(spacing: 0) {
+            Toggle(isOn: $compactProductRows) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Filas compactas en Productos").font(.subheadline).fontWeight(.semibold).foregroundStyle(Color.ds.ink)
+                    Text("Texto más pequeño, como en el diseño").font(.caption).foregroundStyle(Color.ds.muted)
+                }
+            }
+            .padding(DS.Space.s5)
+            if authManager.isOwner {
+                CardRule()
+                NavigationLink { DeviceManagementView() } label: {
+                    LinkRow(title: "Dispositivos", detail: "Teléfonos con acceso; desactiva uno perdido")
+                }
+                .buttonStyle(.plain)
+            }
+            #if DEBUG
+            CardRule()
+            NavigationLink { ScannerDebugView() } label: { LinkRow(title: "Escáner (DEBUG)") }
+                .buttonStyle(.plain)
+            #endif
+        }
+        .dsCardBackground()
+    }
+
+    // MARK: Session
+
+    @ViewBuilder private var session: some View {
+        header("Sesión")
+        VStack(spacing: 0) {
+            if let expires = authManager.sessionExpiresAt {
+                line("Tu sesión vence a las \(DisplayDate.time(expires))", "Después pide tu PIN otra vez")
+                CardRule()
+            }
+            action("Cerrar sesión", nil, Color.ds.ink) { showLogoutAlert = true }
+            CardRule()
+            action("Desactivar este teléfono", "Sale de Farmacia. Para volver a usarlo se necesita la clave del dueño o del encargado.",
+                   Tone.critical.color) { showDeactivateAlert = true }
+        }
+        .dsCardBackground()
+    }
+
+    private func line(_ title: String, _ detail: String?, _ color: Color = Color.ds.ink) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.subheadline).fontWeight(.semibold).foregroundStyle(color)
+            if let detail { Text(detail).font(.caption).foregroundStyle(Color.ds.muted).multilineTextAlignment(.leading) }
+        }
+        .frame(maxWidth: .infinity, minHeight: DS.minTapSize, alignment: .leading)
+        .padding(.horizontal, DS.Space.s5)
+        .padding(.vertical, DS.Space.s3)
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func action(_ title: String, _ detail: String?, _ color: Color, perform: @escaping () -> Void) -> some View {
+        Button(action: perform) { line(title, detail, color) }.buttonStyle(.plain)
     }
 
     private var environmentName: String {
         switch AppConfiguration.current {
-        case .development: return "Desarrollo"
-        case .staging: return "Pruebas"
-        case .production: return "Producción"
+        case .development: "Desarrollo"
+        case .staging: "Pruebas"
+        case .production: "Producción"
         }
     }
-
 }
 
 // MARK: - Preview

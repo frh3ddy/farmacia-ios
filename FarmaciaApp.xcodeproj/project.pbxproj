@@ -126,6 +126,8 @@
 		14B351292F887AFEA830D64E /* StoreSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C206100434CD07817EECFFA2 /* StoreSetupView.swift */; };
 		D30A1F1134F411B04554370F /* InicioViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAFFDD7C7D1FE1C32BD2EAFB /* InicioViewModel.swift */; };
 		F000000100000013 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000013 /* SettingsView.swift */; };
+		CC240B01356C7EC7963FC4EF /* StockRulesViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4DAAF43F3F5988EBC8C0882 /* StockRulesViewModel.swift */; };
+		E77ABD6A7B3CCE952628F4E9 /* StockRulesCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9815F299C1103A5B1D83186 /* StockRulesCard.swift */; };
 		F000000100000015 /* ReportsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000015 /* ReportsView.swift */; };
 		F97B0B6B064B7EB0C4A8F356 /* ResultDetailViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CB45B08473541AEB99B9507 /* ResultDetailViewModel.swift */; };
 		595C47CC675CF246E2F00768 /* ResultDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06A9C96797FF6E458D1FBD97 /* ResultDetailView.swift */; };
@@ -317,6 +319,8 @@
 		C206100434CD07817EECFFA2 /* StoreSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreSetupView.swift; sourceTree = "<group>"; };
 		BAFFDD7C7D1FE1C32BD2EAFB /* InicioViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InicioViewModel.swift; sourceTree = "<group>"; };
 		F100000100000013 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		D4DAAF43F3F5988EBC8C0882 /* StockRulesViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockRulesViewModel.swift; sourceTree = "<group>"; };
+		B9815F299C1103A5B1D83186 /* StockRulesCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockRulesCard.swift; sourceTree = "<group>"; };
 		F100000100000015 /* ReportsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReportsView.swift; sourceTree = "<group>"; };
 		9CB45B08473541AEB99B9507 /* ResultDetailViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultDetailViewModel.swift; sourceTree = "<group>"; };
 		06A9C96797FF6E458D1FBD97 /* ResultDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultDetailView.swift; sourceTree = "<group>"; };
@@ -722,6 +726,8 @@
 				C206100434CD07817EECFFA2 /* StoreSetupView.swift */,
 				BAFFDD7C7D1FE1C32BD2EAFB /* InicioViewModel.swift */,
 				F100000100000013 /* SettingsView.swift */,
+				D4DAAF43F3F5988EBC8C0882 /* StockRulesViewModel.swift */,
+				B9815F299C1103A5B1D83186 /* StockRulesCard.swift */,
 				F100000100000057 /* DeviceManagementView.swift */,
 				F100000100000058 /* OpeningCountView.swift */,
 				9B0BFE5CE6445B44042DD0C6 /* StockCountChoiceSheet.swift */,
@@ -969,6 +975,8 @@
 				24FEB40BB4FA7028A8951DFF /* AlertListViewModel.swift in Sources */,
 				A4810FBD915F3D9561CF688C /* AlertsViewModel.swift in Sources */,
 				F000000100000013 /* SettingsView.swift in Sources */,
+				CC240B01356C7EC7963FC4EF /* StockRulesViewModel.swift in Sources */,
+				E77ABD6A7B3CCE952628F4E9 /* StockRulesCard.swift in Sources */,
 				F000000100000057 /* DeviceManagementView.swift in Sources */,
 				F000000100000058 /* OpeningCountView.swift in Sources */,
 				A8B8D35881A7C15BEDF9B848 /* StockCountChoiceSheet.swift in Sources */,

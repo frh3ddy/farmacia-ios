@@ -186,6 +186,7 @@ Opened from a product (Productos → product → Recibir Inventario / Ajustar In
 
 ### Reports
 - Más (board `Mas`, `MoreMenu`): who is signed in, then Gastos, Nómina, Reportes, Empleados and Ajustes by role, with badges for the current store: bills due or overdue, people on shift, employees without a PIN.
+- Ajustes (board `Ajustes`, `StockRules`): the store's rules — days of stock to cover, days without sales before suggesting a pause, sales window, low-margin limit — which the owner changes and the manager reads; who receives from the suppliers; this phone and the session. The low-margin limit also applies in the product detail.
 - Reportes (board `Reportes`, `ReportMenu`): each report with its main figure for the current store, and where the four removed reports went.
 - Scanning a code that isn't in the catalog (`UnknownCode`): a card over the camera with the code; owner and manager can create the product with it, a cashier is told to ask. Without connection it says the code couldn't be looked up.
 - Resultados (Inicio and Reportes; board `Resultados`): what each store sold, what it cost and what it leaves, by day, week, month, year or "Otras fechas". Comparar puts the stores side by side; "En pocas palabras" reads the figures in sentences (`StoreResult`, `ResultsReading`). Owner and accountant see expenses, Todo el negocio and, for a month, Falta pagar (never subtracted, `PendingBills`); a manager sees their store's goods only
