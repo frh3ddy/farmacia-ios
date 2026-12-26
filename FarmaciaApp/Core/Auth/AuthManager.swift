@@ -200,12 +200,20 @@ final class AuthManager: ObservableObject {
             if let storeId = DefaultStore.toOpen(saved: DefaultStoreChoices.storeId(for: response.employee.id),
                                                  accessible: response.accessibleLocations.map { SessionLocation(from: $0).id },
                                                  current: currentLoc?.id) {
-                // If it fails, the session stays in the phone's store, as without a choice.
-                let switched: SwitchLocationResponse? = try? await apiClient.request(
-                    endpoint: .switchLocation,
-                    body: SwitchLocationRequest(locationId: storeId)
-                )
-                if let switched { currentLoc = SessionLocation(from: switched.currentLocation) }
+                do {
+                    let switched: SwitchLocationResponse = try await apiClient.request(
+                        endpoint: .switchLocation,
+                        body: SwitchLocationRequest(locationId: storeId)
+                    )
+                    currentLoc = SessionLocation(from: switched.currentLocation)
+                } catch {
+                    let error = error as? NetworkError ?? .unknown(error)
+                    if !DefaultStore.staysInPhoneStore(after: error) {
+                        // The next PIN starts a new session, in the phone's store.
+                        apiClient.sessionToken = nil
+                        throw error
+                    }
+                }
             }
             
             // Determine role - use current location role or first accessible location role
@@ -491,6 +499,8 @@ struct ManagedDevice: Decodable, Identifiable {
     let name: String
     let type: String
     let isActive: Bool
+    /// Too many wrong PINs on it.
+    let pinLocked: Bool?
     let lastActiveAt: Date?
     let activatedAt: Date
 }

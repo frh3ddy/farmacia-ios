@@ -11,7 +11,13 @@ Asked by Fredy on 2026-12-26. Boards: `Empleados`, `Activar` (design, same day).
 - [x] PIN screen: same look, wrong PIN and locks under the dots, the phone's store (8dfc0bd, 0523d84)
 - [x] First loads show the shape of the content (`SkeletonCard`) wherever a card or a list replaces it; still, because the design system has no idle animation (f323279)
 
+- [x] The owner sets someone's activation password in Empleados (and the email, if missing); owners and encargados change their
+  own in Ajustes with the current one (`PasswordForm`, `PasswordSheet`)
+
+- [x] Dispositivos shows a phone locked by wrong PINs, and the owner unlocks it there: the app promised it and had no button
+
 ## Differences from the boards
+- No "Desbloquear" on a person: wrong PINs lock the phone, and the owner unlocks it in Ajustes › Dispositivos
 - PINs are exactly 4 digits (Fredy, 2026-12-26). The boards and the server take 4 to 6, but the app signs in at the fourth
   digit, so a longer PIN never worked here
 - Activation keeps the phone's name (Ajustes › Dispositivos needs it)
@@ -19,8 +25,8 @@ Asked by Fredy on 2026-12-26. Boards: `Empleados`, `Activar` (design, same day).
 - Empleados stays owner-only (Fredy, 2026-12-25)
 
 ## Open
-- [ ] Someone locked out shows only in their own screen: `GET /employees` doesn't send `lockedUntil` (ops)
-- [ ] Giving a store doesn't check that the PIN is free there (`assignLocation`, ops)
-- [ ] Setting a person's activation password: the server has it, no board and no screen
+- [ ] Server: refuse a PIN that matches more than one person in the store. Must be live before this merges, because giving a
+  store and reactivating can't check it (ops: built on fix/shared-pin, 409 PIN_SHARED, not deployed)
+- [ ] Server and web: `POST /auth/password/change` for "Cambiar mi contraseña". Must be live before this merges (ops: built on feature/change-password, not deployed)
 - [ ] Linking a person with Square's payroll from Empleados (on the board)
 - [ ] Reviewer approval, phone check, merge

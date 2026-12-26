@@ -32,4 +32,13 @@ struct DefaultStoreTests {
         #expect(saved == ["ana": "oriente", "luis": "lolita"])
         #expect(DefaultStore.choosing(nil, for: "ana", in: saved) == ["luis": "lolita"])
     }
+
+    @Test("Only a clear refusal of the switch keeps the phone's store; a lost answer or an ended session fails the sign-in")
+    func failedSwitch() {
+        #expect(DefaultStore.staysInPhoneStore(after: .unauthorized(message: "No tienes acceso a esta sucursal")))
+        #expect(DefaultStore.staysInPhoneStore(after: .httpError(statusCode: 404, message: nil)))
+        for error in [NetworkError.timeout, .networkUnavailable, .serverError(message: ""), .sessionExpired, .deviceNotActivated] {
+            #expect(!DefaultStore.staysInPhoneStore(after: error))
+        }
+    }
 }

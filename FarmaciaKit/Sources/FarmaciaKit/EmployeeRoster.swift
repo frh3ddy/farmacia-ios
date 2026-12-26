@@ -40,9 +40,15 @@ public struct EmployeeRoster: Sendable {
 
     public let active: [Row]
     public let inactive: [Row]
+    public enum Missing: Sendable { case store, pin }
+    public struct Need: Identifiable, Sendable {
+        public let row: Row
+        public let missing: Missing
+        public var id: String { row.id }
+    }
+
     /// Active, but can't get in yet.
-    public let needPIN: [Row]
-    private var withoutPIN: Int { needPIN.count }
+    public let needs: [Need]
 
     /// `here`: the name of the store the session is in.
     public init(_ people: [Person], here: String? = nil) {
@@ -52,13 +58,17 @@ public struct EmployeeRoster: Sendable {
         }
         active = sorted.filter(\.isActive).map { Self.row($0, here) }
         inactive = sorted.filter { !$0.isActive }.map { Self.row($0, here) }
-        needPIN = sorted.filter { $0.isActive && !$0.hasPIN }.map { Self.row($0, here) }
+        needs = sorted.filter(\.isActive).compactMap { person in
+            if person.stores.isEmpty { return Need(row: Self.row(person, here), missing: .store) }
+            return person.hasPIN ? nil : Need(row: Self.row(person, here), missing: .pin)
+        }
     }
 
     public var intro: String {
         let people = active.count == 1 ? "1 persona" : "\(active.count) personas"
-        if withoutPIN == 0 { return "\(people) \(active.count == 1 ? "puede" : "pueden") entrar con su PIN." }
-        return active.count == 1 ? "\(people). Le falta el PIN para entrar." : "\(people). A \(withoutPIN) le\(withoutPIN == 1 ? "" : "s") falta el PIN para entrar."
+        if needs.isEmpty { return "\(people) \(active.count == 1 ? "puede" : "pueden") entrar con su PIN." }
+        if active.count == 1 { return "\(people). Le falta algo para entrar." }
+        return "\(people). A \(needs.count) le\(needs.count == 1 ? "" : "s") falta algo para entrar."
     }
 
     /// What the role opens in the app, for the new employee form.

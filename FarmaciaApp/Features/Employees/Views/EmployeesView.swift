@@ -20,9 +20,9 @@ struct EmployeesView: View {
                     .padding(.top, DS.Space.s4)
             }
             if viewModel.hasLoaded {
-                if !roster.needPIN.isEmpty {
+                if !roster.needs.isEmpty {
                     SectionHeader("Necesitan algo")
-                    needPIN(roster.needPIN)
+                    needs(roster.needs)
                 }
                 SectionHeader("Activos")
                 card(roster.active)
@@ -49,27 +49,38 @@ struct EmployeesView: View {
         .task { await viewModel.load() }
     }
 
-    private func needPIN(_ rows: [EmployeeRoster.Row]) -> some View {
+    private func needs(_ needs: [EmployeeRoster.Need]) -> some View {
         VStack(spacing: 0) {
-            ForEach(rows) { row in
-                if row.id != rows.first?.id { CardRule() }
-                Button { pinFor = viewModel.employees.first { $0.id == row.id } } label: {
-                    HStack(spacing: DS.Space.s4) {
-                        EmployeeInitials(text: row.initials)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(row.name).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ds.ink)
-                            StatusLabel("Sin PIN: no puede entrar", tone: .caution, systemImage: "key.slash").font(.caption)
-                        }
-                        Spacer(minLength: DS.Space.s4)
-                        Text("Poner PIN").font(.subheadline.weight(.semibold)).foregroundStyle(Color.ds.sel)
+            ForEach(needs) { need in
+                if need.id != needs.first?.id { CardRule() }
+                switch need.missing {
+                case .pin:
+                    Button { pinFor = viewModel.employees.first { $0.id == need.id } } label: {
+                        needRow(need.row, "Sin PIN: no puede entrar", "key.slash", action: "Poner PIN")
                     }
-                    .padding(DS.Space.s5)
-                    .contentShape(.rect)
+                case .store:
+                    NavigationLink { EmployeeDetailView(employeeId: need.id, viewModel: viewModel) } label: {
+                        needRow(need.row, "Sin sucursal: no puede entrar", "building.2", action: "Dar acceso")
+                    }
                 }
-                .buttonStyle(.plain)
             }
         }
+        .buttonStyle(.plain)
         .dsCardBackground()
+    }
+
+    private func needRow(_ row: EmployeeRoster.Row, _ issue: String, _ icon: String, action: String) -> some View {
+        HStack(spacing: DS.Space.s4) {
+            EmployeeInitials(text: row.initials)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(row.name).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ds.ink)
+                StatusLabel(issue, tone: .caution, systemImage: icon).font(.caption)
+            }
+            Spacer(minLength: DS.Space.s4)
+            Text(action).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ds.sel)
+        }
+        .padding(DS.Space.s5)
+        .contentShape(.rect)
     }
 
     private func card(_ rows: [EmployeeRoster.Row]) -> some View {

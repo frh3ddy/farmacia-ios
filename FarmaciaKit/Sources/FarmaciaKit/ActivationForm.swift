@@ -24,9 +24,13 @@ public struct ActivationForm: Sendable {
     /// The first thing to fix, top to bottom; nil when it can be sent.
     public var problem: Problem? {
         if deviceName.isEmpty { return Problem(field: .deviceName, text: "Ponle un nombre a este teléfono") }
-        let parts = email.split(separator: "@", omittingEmptySubsequences: false)
-        if parts.count != 2 || parts.contains(where: \.isEmpty) { return Problem(field: .email, text: "Escribe un correo completo") }
+        if !Self.isEmail(email) { return Problem(field: .email, text: "Escribe un correo completo") }
         if password.count < 6 { return Problem(field: .password, text: "La contraseña lleva al menos 6 caracteres") }
         return nil
+    }
+
+    static func isEmail(_ text: String) -> Bool {
+        let parts = text.split(separator: "@", omittingEmptySubsequences: false)
+        return parts.count == 2 && !parts.contains(where: \.isEmpty)
     }
 }

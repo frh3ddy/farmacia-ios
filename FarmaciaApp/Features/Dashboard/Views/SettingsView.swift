@@ -7,6 +7,8 @@ struct SettingsView: View {
     @AppStorage("compactProductRows") private var compactProductRows = false
     @State private var rules = StockRulesViewModel()
     @State private var showsReceiving = false
+    @State private var showsPassword = false
+    @State private var passwordChanged = false
     @State private var openingStoreId: String?
     @State private var showLogoutAlert = false
     @State private var showDeactivateAlert = false
@@ -41,6 +43,11 @@ struct SettingsView: View {
         .sheet(isPresented: $showsReceiving) {
             ReceivingPlanView(stores: rules.receiving) { Task { await load() } }
         }
+        .sheet(isPresented: $showsPassword) {
+            PasswordSheet(title: "Mi contraseña", asksEmail: false, asksCurrent: true,
+                          note: "Los teléfonos ya activados siguen funcionando. Si no recuerdas la actual, un dueño puede ponerte otra en Empleados.",
+                          save: changePassword)
+        }
         .alert("Cerrar sesión", isPresented: $showLogoutAlert) {
             Button("Cancelar", role: .cancel) {}
             Button("Cerrar sesión") { Task { await authManager.logout() } }
@@ -52,6 +59,17 @@ struct SettingsView: View {
             Button("Desactivar", role: .destructive) { authManager.deactivateDevice() }
         } message: {
             Text("Sale de Farmacia para todos los que lo usan. Para volver a usarlo se necesita la clave del dueño o del encargado.")
+        }
+    }
+
+    private func changePassword(_ form: PasswordForm) async -> String? {
+        do {
+            let _: EmployeeActionResponse = try await APIClient.shared.request(
+                endpoint: .changeOwnPassword, body: ChangePasswordRequest(currentPassword: form.current ?? "", newPassword: form.new))
+            passwordChanged = true
+            return nil
+        } catch {
+            return (error as? NetworkError)?.errorDescription ?? error.localizedDescription
         }
     }
 
@@ -200,6 +218,12 @@ struct SettingsView: View {
         VStack(spacing: 0) {
             if let expires = authManager.sessionExpiresAt {
                 line("Tu sesión vence a las \(DisplayDate.time(expires))", "Después pide tu PIN otra vez")
+                CardRule()
+            }
+            if let role = authManager.currentEmployee?.role, PasswordForm.isUseful(roles: [role]) {
+                action("Cambiar mi contraseña", passwordChanged ? "Listo: la nueva ya sirve" : "La que usas para activar teléfonos. No es tu PIN.", Color.ds.ink) {
+                    showsPassword = true
+                }
                 CardRule()
             }
             action("Cerrar sesión", nil, Color.ds.ink) { showLogoutAlert = true }

@@ -20,9 +20,10 @@ final class EmployeesViewModel {
         }
     }
 
-    func detail(id: String) async -> EmployeeDetail? {
+    /// Nil when it couldn't be read.
+    func hasPassword(id: String) async -> Bool? {
         let response: EmployeeDetailResponse? = try? await APIClient.shared.request(endpoint: .getEmployee(id: id))
-        return response?.data
+        return response?.data.hasPassword
     }
 
     // Each returns what went wrong, for the sheet or screen that asked; nil when it worked.
@@ -41,12 +42,23 @@ final class EmployeesViewModel {
         await change { let _: EmployeeActionResponse = try await APIClient.shared.request(endpoint: .deleteEmployee(id: id)) }
     }
 
-    func unlock(id: String) async -> String? {
-        await change { let _: EmployeeActionResponse = try await APIClient.shared.request(endpoint: .resetPINLockout(employeeId: id)) }
+    /// The email goes first: without it the password can't be used, and trying again only sends what's missing.
+    func setPassword(id: String, form: PasswordForm) async -> String? {
+        await change {
+            if let email = form.email {
+                let _: EmployeeActionResponse = try await APIClient.shared.request(
+                    endpoint: .updateEmployee(id: id), body: UpdateEmployeeRequest(name: nil, email: email, isActive: nil))
+            }
+            let _: EmployeeActionResponse = try await APIClient.shared.request(
+                endpoint: .setPassword(employeeId: id), body: SetPasswordRequest(password: form.new))
+        }
     }
 
-    func reactivate(id: String) async -> String? {
+    /// Deactivating took every store away, so coming back needs one. The store goes first: if the rest fails, nobody is active without one.
+    func reactivate(id: String, storeId: String) async -> String? {
         await change {
+            let _: EmployeeActionResponse = try await APIClient.shared.request(
+                endpoint: .assignLocations(employeeId: id), body: AssignLocationRequest(locationId: storeId, role: .cashier))
             let _: EmployeeActionResponse = try await APIClient.shared.request(
                 endpoint: .updateEmployee(id: id), body: UpdateEmployeeRequest(name: nil, email: nil, isActive: true))
         }

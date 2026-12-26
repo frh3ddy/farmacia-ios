@@ -133,56 +133,10 @@ struct EmployeeAssignment: Codable, Identifiable, Equatable {
     var id: String { locationId }
 }
 
-// MARK: - Employee Detail (full employee from GET /employees/:id)
+// MARK: - Employee Detail (GET /employees/:id: only what the list doesn't have)
 
-struct EmployeeDetail: Codable, Identifiable, Equatable {
-    let id: String
-    let name: String
-    let email: String?
-    let isActive: Bool
-    let hasPIN: Bool
-    let failedPinAttempts: Int
-    let lockedUntil: Date?
-    let lastLoginAt: Date?
-    let createdAt: Date
-    let assignments: [EmployeeDetailAssignment]
-    
-    var displayName: String { name }
-    
-    var initials: String {
-        let words = name.split(separator: " ")
-        if words.count >= 2 {
-            return "\(words[0].prefix(1))\(words[1].prefix(1))".uppercased()
-        } else if let first = words.first {
-            return String(first.prefix(2)).uppercased()
-        }
-        return "??"
-    }
-    
-    var isLocked: Bool {
-        if let lockedUntil = lockedUntil {
-            return lockedUntil > Date()
-        }
-        return false
-    }
-    
-    var primaryRole: StaffRole {
-        if let first = assignments.first {
-            return first.role
-        }
-        return .cashier
-    }
-}
-
-// MARK: - Employee Detail Assignment
-
-struct EmployeeDetailAssignment: Codable, Identifiable, Equatable {
-    let id: String
-    let locationId: String
-    let locationName: String
-    let role: StaffRole
-    let isActive: Bool
-    let assignedAt: Date
+struct EmployeeDetail: Decodable {
+    let hasPassword: Bool
 }
 
 // MARK: - Legacy Location Assignment (for backward compatibility)
@@ -218,6 +172,15 @@ struct AssignLocationRequest: Encodable {
 
 struct ChangeRoleRequest: Encodable {
     let role: StaffRole
+}
+
+struct SetPasswordRequest: Encodable {
+    let password: String
+}
+
+struct ChangePasswordRequest: Encodable {
+    let currentPassword: String
+    let newPassword: String
 }
 
 struct SetPINRequest: Encodable {

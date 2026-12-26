@@ -97,7 +97,7 @@ struct PINEntryView: View {
             GridRow {
                 Color.clear.frame(width: 76, height: 76).accessibilityHidden(true)
                 digitKey(0)
-                Button { pin.removeLast() } label: { key { Image(systemName: "delete.left").font(.title2) } }
+                Button { _ = pin.popLast() } label: { key { Image(systemName: "delete.left").font(.title2) } }
                     .buttonStyle(.plain)
                     .disabled(pin.isEmpty || isLoading)
                     .accessibilityLabel("Borrar")

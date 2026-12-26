@@ -30,6 +30,7 @@ enum APIEndpoint {
     case auditLogs
     case listDevices
     case deactivateDevice(deviceId: String)
+    case unlockDevice(deviceId: String)
     
     // MARK: - Employee Endpoints
     case createEmployee
@@ -38,7 +39,8 @@ enum APIEndpoint {
     case updateEmployee(id: String)
     case deleteEmployee(id: String)
     case resetPIN(employeeId: String)
-    case resetPINLockout(employeeId: String)
+    case setPassword(employeeId: String)
+    case changeOwnPassword
     case assignLocations(employeeId: String)
     case updateEmployeeLocation(employeeId: String, locationId: String)
     case removeEmployeeLocation(employeeId: String, locationId: String)
@@ -246,12 +248,14 @@ enum APIEndpoint {
         case .auditLogs: return "/auth/audit-logs"
         case .listDevices: return "/auth/devices"
         case .deactivateDevice(let deviceId): return "/auth/device/\(deviceId)/deactivate"
+        case .unlockDevice(let id): return "/auth/device/\(id)/unlock"
             
         // Employees
         case .createEmployee, .listEmployees: return "/employees"
         case .getEmployee(let id), .updateEmployee(let id), .deleteEmployee(let id): return "/employees/\(id)"
         case .resetPIN(let id): return "/employees/\(id)/pin"
-        case .resetPINLockout(let id): return "/employees/\(id)/pin/reset-lockout"
+        case .setPassword(let id): return "/employees/\(id)/password"
+        case .changeOwnPassword: return "/auth/password/change"
         case .assignLocations(let id): return "/employees/\(id)/locations"
         case .updateEmployeeLocation(let id, let store), .removeEmployeeLocation(let id, let store): return "/employees/\(id)/locations/\(store)"
             
@@ -409,13 +413,13 @@ enum APIEndpoint {
             return .post
             
         // Auth
-        case .deviceActivate, .pinLogin, .pinRefresh, .switchLocation, .logout, .deactivateDevice:
+        case .deviceActivate, .pinLogin, .pinRefresh, .switchLocation, .logout, .deactivateDevice, .unlockDevice:
             return .post
         case .currentUser, .auditLogs, .listDevices:
             return .get
             
         // Employees
-        case .createEmployee, .resetPIN, .resetPINLockout, .assignLocations:
+        case .createEmployee, .resetPIN, .assignLocations, .setPassword, .changeOwnPassword:
             return .post
         case .listEmployees, .getEmployee:
             return .get

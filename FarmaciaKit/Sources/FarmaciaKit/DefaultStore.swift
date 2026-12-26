@@ -10,6 +10,15 @@ public enum DefaultStore {
         return saved
     }
 
+    /// When the switch fails: a clear refusal leaves the session in the phone's store. After a lost answer the server may be
+    /// in the other one, and an ended session or revoked phone can't go on, so the sign-in has to fail.
+    public static func staysInPhoneStore(after error: NetworkError) -> Bool {
+        switch error {
+        case .sessionExpired, .deviceNotActivated: false
+        default: !NetworkError.mayHaveCommitted(error)
+        }
+    }
+
     /// Nil goes back to the phone's own store.
     public static func choosing(_ storeId: String?, for employeeId: String, in choices: [String: String]) -> [String: String] {
         var choices = choices

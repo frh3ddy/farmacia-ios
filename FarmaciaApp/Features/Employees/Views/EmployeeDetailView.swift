@@ -8,8 +8,10 @@ struct EmployeeDetailView: View {
 
     @EnvironmentObject private var authManager: AuthManager
     @Environment(\.dismiss) private var dismiss
-    @State private var detail: EmployeeDetail?
+    @State private var hasPassword: Bool?
+    @State private var asksReactivate = false
     @State private var showsPIN = false
+    @State private var showsPassword = false
     @State private var asksDeactivate = false
     @State private var change: AccessChange?
     @State private var isWorking = false
@@ -19,17 +21,17 @@ struct EmployeeDetailView: View {
 
     var body: some View {
         AlertListScreen(title: employee?.name ?? "", intro: employee?.email ?? "Sin correo", reload: reload) {
-            if let error {
+            // The list's own failure too: a change may be saved while what's below is still the old one.
+            if let error = error ?? viewModel.failure {
                 StatusLabel(error, tone: .critical).font(.caption).padding(.top, DS.Space.s4)
             }
             if let employee {
-                if let until = lockedUntil { locked(until) }
                 SectionHeader("Acceso")
                 access(employee)
                 SectionHeader("Sucursales")
                 stores(employee)
                 if !employee.isActive {
-                    Button("Reactivar a \(employee.name)") { Task { await send { await viewModel.reactivate(id: employeeId) } } }
+                    Button("Reactivar a \(employee.name)") { asksReactivate = true }
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Color.ds.sel)
                         .frame(maxWidth: .infinity, minHeight: DS.minTapSize)
@@ -45,40 +47,37 @@ struct EmployeeDetailView: View {
             }
         }
         .disabled(isWorking)
-        .task { detail = await viewModel.detail(id: employeeId) }
+        .task { hasPassword = await viewModel.hasPassword(id: employeeId) }
         .sheet(isPresented: $showsPIN) {
             if let employee { EmployeePINSheet(employee: employee, viewModel: viewModel) }
+        }
+        .sheet(isPresented: $showsPassword) {
+            if let employee {
+                PasswordSheet(title: "Contraseña", asksEmail: (employee.email ?? "").isEmpty, asksCurrent: false,
+                              note: "Dásela en persona a \(employee.name). Con su correo y esta contraseña puede activar un teléfono; para entrar sigue usando su PIN.") { form in
+                    let error = await viewModel.setPassword(id: employeeId, form: form)
+                    hasPassword = await viewModel.hasPassword(id: employeeId) ?? hasPassword
+                    return error
+                }
+            }
         }
         .alert(change?.title ?? "", isPresented: Binding(get: { change != nil }, set: { if !$0 { change = nil } }), presenting: change) { change in
             Button("Cancelar", role: .cancel) {}
             Button(change.action, role: change.isRemoval ? .destructive : nil) { Task { await apply(change) } }
         } message: { Text($0.message) }
+        .confirmationDialog("¿En qué sucursal vuelve?", isPresented: $asksReactivate, titleVisibility: .visible) {
+            ForEach(authManager.availableLocations) { store in
+                Button(store.name) { Task { await send { await viewModel.reactivate(id: employeeId, storeId: store.id) } } }
+            }
+        } message: {
+            Text("Vuelve como cajero, con el PIN que tenía. Después puedes cambiarle el rol o darle otra sucursal.")
+        }
         .alert("Desactivar a \(employee?.name ?? "")", isPresented: $asksDeactivate) {
             Button("Cancelar", role: .cancel) {}
             Button("Desactivar", role: .destructive) { Task { await deactivate() } }
         } message: {
             Text("Ya no podrá entrar con su PIN en ninguna sucursal. Lo que registró se conserva.")
         }
-    }
-
-    private var lockedUntil: Date? { detail.flatMap { $0.isLocked ? $0.lockedUntil : nil } }
-
-    private func locked(_ until: Date) -> some View {
-        VStack(alignment: .leading, spacing: DS.Space.s4) {
-            StatusLabel("Bloqueado hasta las \(DisplayDate.time(until))", tone: .critical, systemImage: "lock.fill")
-                .font(.subheadline.weight(.semibold))
-            Text("Falló el PIN \(detail?.failedPinAttempts ?? 0) veces. Al desbloquear puede volver a intentar con el mismo PIN.")
-                .font(.caption)
-                .foregroundStyle(Color.ds.muted)
-            Button("Desbloquear") { Task { await unlock() } }
-                .buttonStyle(.borderedProminent)
-                .tint(Color.ds.ink)
-                .foregroundStyle(Color.ds.paper)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(DS.Space.s5)
-        .dsCardBackground()
-        .padding(.top, DS.Space.s4)
     }
 
     private func access(_ employee: Employee) -> some View {
@@ -89,6 +88,15 @@ struct EmployeeDetailView: View {
                             detail: employee.hasPIN ? "El anterior deja de servir al guardar" : "Sin PIN no puede entrar")
                 }
                 .buttonStyle(.plain)
+                // My own is changed in Ajustes, with the current one.
+                if employee.id != authManager.currentEmployee?.id, PasswordForm.isUseful(roles: (employee.assignments ?? []).map(\.role)) {
+                    CardRule()
+                    Button { showsPassword = true } label: {
+                        LinkRow(title: hasPassword == true ? "Cambiar la contraseña" : "Poner una contraseña",
+                                detail: "Para activar teléfonos, junto con su correo")
+                    }
+                    .buttonStyle(.plain)
+                }
             } else {
                 StatusLabel("Desactivado: no puede entrar", tone: .neutral)
                     .font(.subheadline)
@@ -194,14 +202,7 @@ struct EmployeeDetailView: View {
 
     private func reload() async {
         await viewModel.load()
-        detail = await viewModel.detail(id: employeeId) ?? detail
-    }
-
-    private func unlock() async {
-        isWorking = true
-        defer { isWorking = false }
-        error = await viewModel.unlock(id: employeeId)
-        if error == nil { detail = await viewModel.detail(id: employeeId) }
+        hasPassword = await viewModel.hasPassword(id: employeeId) ?? hasPassword
     }
 
     private func apply(_ change: AccessChange) async {
@@ -246,7 +247,7 @@ private enum AccessChange {
     var message: String {
         switch self {
         case .role(_, _, let text): text
-        case .add: "Entra como cajero, con el mismo PIN. Después puedes cambiarle el rol."
+        case .add: "Entra como cajero, con el mismo PIN; si alguien ahí ya usa ese PIN, hay que ponerle uno nuevo. Después puedes cambiarle el rol."
         case .remove: "Ya no podrá entrar en esa sucursal. En las demás no cambia, y lo que registró se conserva."
         }
     }

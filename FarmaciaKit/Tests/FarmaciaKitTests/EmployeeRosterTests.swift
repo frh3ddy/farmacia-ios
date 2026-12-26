@@ -45,11 +45,16 @@ struct EmployeeRosterTests {
         #expect(!EmployeeRoster.roleChange(store: "Oriente", from: .cashier, to: .manager, otherStores: []).contains("no cambia"))
     }
 
-    @Test("Without a PIN they can't get in; a deactivated person needs no warning")
-    func pinWarning() {
-        let roster = EmployeeRoster([person("Ana", [("Oriente", .cashier)], pin: false), person("Eva", [], pin: false, active: false)])
-        #expect(roster.needPIN.map(\.name) == ["Ana"])
-        #expect(roster.intro == "1 persona. Le falta el PIN para entrar.")
+    @Test("Without a PIN or a store they can't get in; a deactivated person needs nothing")
+    func missing() {
+        let roster = EmployeeRoster([
+            person("Ana", [("Oriente", .cashier)], pin: false), person("Beto", []), person("Caro", [], pin: false),
+            person("Dora", [("Oriente", .cashier)]), person("Eva", [], pin: false, active: false),
+        ])
+        #expect(roster.needs.map(\.row.name) == ["Ana", "Beto", "Caro"])
+        // The store first: a PIN alone wouldn't let Caro in.
+        #expect(roster.needs.map(\.missing) == [.pin, .store, .store])
+        #expect(roster.intro == "4 personas. A 3 les falta algo para entrar.")
     }
 
     @Test("The intro counts who can get in")
@@ -57,7 +62,8 @@ struct EmployeeRosterTests {
         let a = person("Ana", [("Oriente", .cashier)]), b = person("Beto", [("Oriente", .cashier)], pin: false)
         #expect(EmployeeRoster([a]).intro == "1 persona puede entrar con su PIN.")
         #expect(EmployeeRoster([a, person("Caro", [("Oriente", .cashier)])]).intro == "2 personas pueden entrar con su PIN.")
-        #expect(EmployeeRoster([a, b]).intro == "2 personas. A 1 le falta el PIN para entrar.")
+        #expect(EmployeeRoster([a, b]).intro == "2 personas. A 1 le falta algo para entrar.")
+        #expect(EmployeeRoster([b]).intro == "1 persona. Le falta algo para entrar.")
     }
 
     @Test("A PIN is exactly 4 digits: sign-in sends it at the fourth, so a longer one could never get in")

@@ -18,6 +18,8 @@ struct NewEmployeeView: View {
     @State private var error: String?
 
     private var trimmedName: String { name.trimmingCharacters(in: .whitespaces) }
+    /// Activation looks the email up exactly as saved.
+    private var trimmedEmail: String { email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
     private var isReady: Bool { !trimmedName.isEmpty && (pin.isEmpty || PINRule.isValid(pin)) }
 
     var body: some View {
@@ -94,7 +96,7 @@ struct NewEmployeeView: View {
         }
         guard let locationId = authManager.currentLocation?.id else { return }
         isSaving = true
-        error = await viewModel.create(CreateEmployeeRequest(name: trimmedName, email: email.isEmpty ? nil : email, pin: pin.isEmpty ? nil : pin,
+        error = await viewModel.create(CreateEmployeeRequest(name: trimmedName, email: trimmedEmail.isEmpty ? nil : trimmedEmail, pin: pin.isEmpty ? nil : pin,
                                                              locationId: locationId, role: role))
         isSaving = false
         guard error == nil else { return }

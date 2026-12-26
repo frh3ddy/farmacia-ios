@@ -188,7 +188,7 @@ Opened from a product (Productos → product → Recibir Inventario / Ajustar In
 
 ### Reports
 - Más (board `Mas`, `MoreMenu`): who is signed in, then Gastos, Nómina, Reportes, Empleados and Ajustes by role, with badges for the current store: bills due or overdue, people on shift, employees without a PIN.
-- Empleados (board `Empleados`, owner only, `EmployeeRoster`): each person with their role per store and last sign-in, who still needs a PIN, and what each role can do. The owner sets 4-digit PINs, changes a role in one store, gives or removes a store, deactivates and reactivates; access changes are confirmed first
+- Empleados (board `Empleados`, owner only, `EmployeeRoster`): each person with their role per store and last sign-in, who still needs a PIN, and what each role can do. The owner sets 4-digit PINs, changes a role in one store, gives or removes a store, deactivates and reactivates (choosing the store they come back to), and sets the password an owner or encargado needs to activate phones; access changes are confirmed first. Each owner or encargado changes their own password in Ajustes
 - Activating a phone and entering the PIN (board `Activar`, `ActivationForm`, `SignInFailure`): the button stays above the keyboard, and a refusal shows in place with who can fix it
 - A first load shows grey blocks shaped like the content (`SkeletonCard`), so nothing moves when it arrives
 - Ajustes (board `Ajustes`, `StockRules`): the store's rules — days of stock to cover, days without sales before suggesting a pause, sales window, low-margin limit — which the owner changes and the manager reads; who receives from the suppliers; this phone and the session. The low-margin limit also applies in the product detail.
