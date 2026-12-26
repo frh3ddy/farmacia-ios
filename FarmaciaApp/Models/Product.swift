@@ -192,7 +192,7 @@ struct Supplier: Codable, Identifiable, Equatable, Hashable {
     let isActive: Bool?
     let createdAt: Date?
     let updatedAt: Date?
-    /// At the session's store, for the picker's "Más usados"; nil with an older server.
+    /// At the session's store, for the picker's "Frecuentes"; nil with an older server.
     let receivings90d: Int?
     let lastReceivedAt: Date?
     

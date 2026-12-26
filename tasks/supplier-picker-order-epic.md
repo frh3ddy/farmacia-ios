@@ -25,6 +25,8 @@ would have to be maintained for every new supplier.
 - [x] Picker with sections; pins on the phone
 - [x] Without the server's counts (old server, offline): Fijados and Todos only
 
+- [x] Fredy, 2026-12-26, after trying it: "Más usados" is now "Frecuentes", the pinned ones have a pin instead of the "Fijados"
+  title, and "Sin proveedor" is last
 - [ ] Reviewer approval, phone check, merge
 Seen in the simulator: the three sections with the real local counts, and pinning by swipe.
 Also seen: unpinning, pins kept after reopening.

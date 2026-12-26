@@ -24,7 +24,7 @@ struct SupplierOrderTests {
         #expect(ids([one("A", 2, last: 1), one("B", 2, last: 9), one("D", 2), one("C", 2)])[1] == ["b", "a", "c", "d"])
     }
 
-    @Test("Pinned ones keep their own order and leave Más usados; one that no longer exists doesn't show")
+    @Test("Pinned ones keep their own order and leave Frecuentes; one that no longer exists doesn't show")
     func pins() {
         let list = [one("A", 9), one("B", 8), one("C", 7)]
         #expect(ids(list, pins: ["c", "gone", "a"]) == [["c", "a"], ["b"], ["a", "b", "c"]])

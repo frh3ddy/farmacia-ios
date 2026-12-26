@@ -3,7 +3,7 @@ import FarmaciaKit
 
 // MARK: - Supplier List
 //
-// The one supplier list: Fijados, Más usados and Todos, in SupplierOrder's order. The picker and the scanner's
+// The one supplier list: the pinned ones, Frecuentes and Todos, in SupplierOrder's order, and "Sin proveedor" last. The picker and the scanner's
 // "¿De quién recibes?" show it, so a pin made in one is in the other. Swipe pins; holding a pinned one moves it.
 
 struct SupplierList: View {
@@ -28,28 +28,6 @@ struct SupplierList: View {
 
     var body: some View {
         List {
-            // A normal choice, not a clear button next to the chevron.
-            if allowsNone, searchText.isEmpty {
-                Button {
-                    pick(nil)
-                } label: {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Sin proveedor").foregroundStyle(.primary)
-                            if let noneDetail { Text(noneDetail).font(.caption).foregroundStyle(.secondary) }
-                        }
-                        Spacer()
-                        if hasChoice && selectedId == nil {
-                            Image(systemName: "checkmark")
-                                .foregroundStyle(.tint)
-                        }
-                    }
-                    .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(hasChoice && selectedId == nil ? .isSelected : [])
-            }
-
             let order = order
             if searchText.trimmingCharacters(in: .whitespaces).isEmpty {
                 let hint = "Desliza un proveedor para fijarlo arriba en este teléfono."
@@ -57,8 +35,6 @@ struct SupplierList: View {
                     Section {
                         ForEach(order.pinned, id: \.self) { row($0) }
                             .onMove { pinnedIds = order.movingPins(from: $0, to: $1).joined(separator: ",") }
-                    } header: {
-                        Text("Fijados")
                     } footer: {
                         Text(order.pinned.count > 1 ? "Mantén presionado para mover. Desliza para quitar." : "Desliza para quitar.")
                     }
@@ -67,7 +43,7 @@ struct SupplierList: View {
                     Section {
                         ForEach(order.mostUsed, id: \.self) { row($0) }
                     } header: {
-                        Text("Más usados")
+                        Text("Frecuentes")
                     } footer: {
                         if order.pinned.isEmpty { Text(hint) }
                     }
@@ -83,6 +59,29 @@ struct SupplierList: View {
                 }
             } else {
                 ForEach(order.matches(searchText), id: \.self) { row($0) }
+            }
+            // Last: a real answer, but the rare one.
+            if allowsNone, searchText.isEmpty {
+                Section {
+                    Button {
+                        pick(nil)
+                    } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Sin proveedor").foregroundStyle(.primary)
+                                if let noneDetail { Text(noneDetail).font(.caption).foregroundStyle(.secondary) }
+                            }
+                            Spacer()
+                            if hasChoice && selectedId == nil {
+                                Image(systemName: "checkmark")
+                                    .foregroundStyle(.tint)
+                            }
+                        }
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(hasChoice && selectedId == nil ? .isSelected : [])
+                }
             }
         }
         .overlay { if !searchText.isEmpty, order.matches(searchText).isEmpty { ContentUnavailableView.search(text: searchText) } }
@@ -108,6 +107,13 @@ struct SupplierList: View {
 
                     Spacer()
 
+                    // Says why these are on top, instead of a title.
+                    if isPinned {
+                        Image(systemName: "pin.fill")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .accessibilityLabel("Fijado")
+                    }
                     if selectedId == id {
                         Image(systemName: "checkmark")
                             .foregroundStyle(.tint)
