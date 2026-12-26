@@ -13,7 +13,7 @@ Boards: `Escaneo` (no encontrado), `Mas`, `Reportes`. Branch: `feature/mas-repor
 ## Steps
 - [x] Unknown code card (`UnknownCode`): cashiers aren't sent to Nuevo producto; no connection doesn't pass for "new"
 - [x] Más (`MoreMenu`): profile, groups, badges, note
-- [x] Reportes (`ReportMenu`): a figure per report, and where the four removed reports went
+- [x] Reportes (`ReportMenu`): a figure per report, and where the four removed reports went (each role is told only what it can open)
 - [x] Seen on screen: card as cashier (light, dark, large text) and owner in Recibir (Dar de alta with the code, back, large text); Más and Reportes as owner (light, dark, large text)
 - [ ] Not seen on screen: the card without connection; "vencido", "en turno" and "sin PIN" badges; Más and Reportes as manager, accountant or cashier
 - [ ] Reviewer approval, phone check, merge

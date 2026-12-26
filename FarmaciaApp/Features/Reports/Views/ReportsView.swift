@@ -44,11 +44,11 @@ struct ReportsView: View {
             }
 
             VStack(alignment: .leading, spacing: DS.Space.s2) {
-                Text(ReportMenu.movedTitle(seesExpenses: seesExpenses))
+                Text(ReportMenu.movedTitle(authManager.currentEmployee?.role ?? .unknown))
                     .font(.subheadline)
                     .fontWeight(.semibold)
                     .foregroundStyle(Color.ds.ink)
-                Text(ReportMenu.movedText(seesExpenses: seesExpenses))
+                Text(ReportMenu.movedText(authManager.currentEmployee?.role ?? .unknown))
                     .font(.caption)
                     .foregroundStyle(Color.ds.ink2)
             }

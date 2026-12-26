@@ -535,6 +535,7 @@ struct ScanFlowSheet: View {
                 case .choose(let candidates):
                     route(.severalMatched, code: code, candidates: candidates)
                 case .unknown(let checked):
+                    guard !searchInUse else { return } // already looking for it by name
                     unknownCode = UnknownCode(code: code, wasChecked: checked, canCreate: canManageInventory, mode: mode)
                     route(.unknown, code: code)
                 }

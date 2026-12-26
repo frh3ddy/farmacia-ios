@@ -38,11 +38,17 @@ public struct ReportMenu: Equatable, Sendable {
 
     // MARK: The removed reports
 
-    public static func movedTitle(seesExpenses: Bool) -> String {
-        seesExpenses ? "¿Buscas Costo, Margen, Ajustes o Gastos?" : "¿Buscas Costo, Margen o Ajustes?"
+    public static func movedTitle(_ role: StaffRole) -> String {
+        "¿Buscas \(list(["Costo", "Margen"], "Ajustes", role))?"
     }
 
-    public static func movedText(seesExpenses: Bool) -> String {
-        "Ahora están en Resultados: toca Costo, Ganancia\(seesExpenses ? ", Merma o Gastos" : " o Merma") para ver el detalle."
+    public static func movedText(_ role: StaffRole) -> String {
+        "Ahora están en Resultados: toca \(list(["Costo", "Ganancia"], "Merma", role)) para ver el detalle."
+    }
+
+    /// The accountant can't open Merma, nor the manager Gastos.
+    private static func list(_ names: [String], _ merma: String, _ role: StaffRole) -> String {
+        let all = names + (role == .accountant ? [] : [merma]) + (role == .manager ? [] : ["Gastos"])
+        return all.dropLast().joined(separator: ", ") + " o " + all[all.count - 1]
     }
 }

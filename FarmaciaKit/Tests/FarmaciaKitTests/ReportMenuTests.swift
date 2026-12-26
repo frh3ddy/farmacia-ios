@@ -38,13 +38,13 @@ struct ReportMenuTests {
         #expect(menu.results == nil && menu.stock == nil && menu.purchases == nil)
     }
 
-    @Test("given someone looking for a removed report, should say where it went, without Gastos for a manager")
-    func moved() {
-        #expect(ReportMenu.movedTitle(seesExpenses: true) == "¿Buscas Costo, Margen, Ajustes o Gastos?")
-        #expect(ReportMenu.movedText(seesExpenses: true)
-                == "Ahora están en Resultados: toca Costo, Ganancia, Merma o Gastos para ver el detalle.")
-        #expect(ReportMenu.movedTitle(seesExpenses: false) == "¿Buscas Costo, Margen o Ajustes?")
-        #expect(ReportMenu.movedText(seesExpenses: false)
-                == "Ahora están en Resultados: toca Costo, Ganancia o Merma para ver el detalle.")
+    @Test("given someone looking for a removed report, should name only what their role can open in Resultados", arguments: [
+        (StaffRole.owner, "¿Buscas Costo, Margen, Ajustes o Gastos?", "Costo, Ganancia, Merma o Gastos"),
+        (.manager, "¿Buscas Costo, Margen o Ajustes?", "Costo, Ganancia o Merma"),
+        (.accountant, "¿Buscas Costo, Margen o Gastos?", "Costo, Ganancia o Gastos"),
+    ])
+    func moved(role: StaffRole, title: String, rows: String) {
+        #expect(ReportMenu.movedTitle(role) == title)
+        #expect(ReportMenu.movedText(role) == "Ahora están en Resultados: toca \(rows) para ver el detalle.")
     }
 }
