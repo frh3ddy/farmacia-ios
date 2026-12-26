@@ -15,7 +15,8 @@ PENDING="$BACKUP/pending" # phones still without the last renewal: when their ap
 PHONES=("00008110-001E04A92631801E:iPhone 13 Pro" "00008130-000815941122001C:iPhone lolita")
 
 notify() { osascript -e "display notification \"$2\" with title \"Farmacia\" subtitle \"$1\""; }
-alert()  { osascript -e "display alert \"Farmacia: $1\" message \"$2\" as critical giving up after 43200" >/dev/null; }
+# Puts the profiles back first: an alert can stay open for hours.
+alert()  { put_back; osascript -e "display alert \"Farmacia: $1\" message \"$2\" as critical giving up after 43200" >/dev/null; }
 
 # The profiles named $2 in folder $1.
 release_profiles() {
@@ -60,8 +61,20 @@ put_back() {
   done
 }
 
+# Whether the app or its widget has no profile for phone $1.
+lacks_phone() {
+  local name f found
+  for name in "${PROFILE_NAMES[@]}"; do
+    found=0
+    while IFS= read -r f; do security cms -D -i "$f" 2>/dev/null | grep -qF "$1" && found=1; done < <(release_profiles "$PROFILES" "$name")
+    [ "$found" = 1 ] || return 0
+  done
+  return 1
+}
+
+# Only that Xcode lists an account: its password can still be missing, which shows when building.
 signed_in() { defaults read com.apple.dt.Xcode DVTDeveloperAccountManagerAppleIDLists 2>/dev/null | grep -qE "identifier|username"; }
-signed_out_alert() { alert "Xcode is signed out" "Xcode has no Apple ID, so it can't renew the app (${left}h left). Open Xcode → Settings → Accounts and sign in."; }
+signed_out_alert() { alert "Xcode is signed out" "Xcode has no Apple ID, so it can't renew the app (${left}h left). Open Xcode → Settings → Accounts, sign in, and run this right after: FORCE=1 scripts/renew-profile.sh"; }
 
 hours_until() { echo $(( ($1 - $(date +%s)) / 3600 )); }
 
@@ -81,7 +94,7 @@ else
   exit 0
 fi
 
-failed=(); failed_ids=""
+failed=(); failed_ids=""; missing=""
 for phone in "${PHONES[@]}"; do
   udid="${phone%%:*}"; label="${phone#*:}"
   if [ -s "$PENDING" ] && ! grep -qF "$udid" "$PENDING"; then continue; fi
@@ -95,7 +108,7 @@ for phone in "${PHONES[@]}"; do
     fi
     sleep 30
   done
-  [ "$ok" = 1 ] && echo "$label installed" || { failed+=("$label"); failed_ids+="$udid"$'\n'; }
+  [ "$ok" = 1 ] && echo "$label installed" || { failed+=("$label"); failed_ids+="$udid"$'\n'; lacks_phone "$udid" && missing="$label"; }
 done
 
 after="$(expiry)"
@@ -109,5 +122,9 @@ elif [ ${#failed[@]} -eq 0 ]; then
 else
   printf '%s\n%s' "$before" "$failed_ids" > "$PENDING"
   if [ "$left" -le 0 ]; then when="The app has expired there."; else when="The app stops opening in ${left}h."; fi
+  if [ -n "$missing" ]; then
+    alert "couldn't renew ${failed[*]}" "$when The new profile doesn't include $missing. Open the project in Xcode, choose that iPhone and the Release configuration, and build once. Then run: scripts/renew-profile.sh"
+    exit 1
+  fi
   alert "couldn't renew ${failed[*]}" "$when Unlock the phone, put it on this Wi-Fi (or plug it in) and run: scripts/renew-profile.sh. Otherwise the daily run tries again tomorrow."
 fi

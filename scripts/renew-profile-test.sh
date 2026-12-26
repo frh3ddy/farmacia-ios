@@ -3,6 +3,7 @@
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP="iOS Team Provisioning Profile: com.farmacia.ios"
+BOTH="<string>00008110-001E04A92631801E</string><string>00008130-000815941122001C</string>"
 failures=0
 
 # A Mac whose profiles have $1 (the app's) and $2 (the widget's) hours left. Like Xcode, its install keeps a profile that is there and
@@ -17,20 +18,22 @@ new_mac() {
   cat > "$box/scripts/release-build-install.sh" <<END
 #!/bin/bash
 echo "INSTALL \$DEVICE_UDID"
+if [ -e "$box/no-account" ]; then echo "error: No Accounts" > "$box/build/archive.log"; exit 1; fi
 [ -e "$box/no-new" ] || [ -e "$profiles/old.mobileprovision" ] || cp "$box/fresh" "$profiles/new.mobileprovision"
 [ -e "$box/no-new" ] || [ -e "$box/no-new-widget" ] || [ -e "$profiles/oldw.mobileprovision" ] || cp "$box/freshw" "$profiles/neww.mobileprovision"
 [ ! -e "$box/dies" ] || kill -9 \$PPID
 ! grep -qsF "\${DEVICE_UDID%%-*}" "$box/offline"
 END
   printf '#!/bin/bash\ncat "${@: -1}"\n' > "$box/bin/security"
-  printf '#!/bin/bash\necho "SAYS $2"\n' > "$box/bin/osascript"
+  # An alert can stay open for hours: note which profiles are in place meanwhile.
+  printf '#!/bin/bash\necho "SAYS $2"\nls "%s" | tr "\\n" " " > "%s"\n' "$profiles" "$box/during-alert" > "$box/bin/osascript"
   printf '#!/bin/bash\n' > "$box/bin/sleep"
   account 'identifier = x;'
   chmod +x "$box"/bin/* "$box"/scripts/*
 }
 profile() {
-  printf '<?xml version="1.0"?><plist version="1.0"><dict><key>Name</key><string>%s</string><key>ExpirationDate</key><date>%s</date></dict></plist>' \
-    "$APP${2:-}" "$(date -u -v+"$1"H -v+30M +%Y-%m-%dT%H:%M:%SZ)"
+  printf '<?xml version="1.0"?><plist version="1.0"><dict><key>Name</key><string>%s</string><key>ExpirationDate</key><date>%s</date><key>ProvisionedDevices</key><array>%s</array></dict></plist>' \
+    "$APP${2:-}" "$(date -u -v+"$1"H -v+30M +%Y-%m-%dT%H:%M:%SZ)" "${3-$BOTH}"
 }
 # What Xcode's setting prints; empty when signed out.
 account() { printf '#!/bin/bash\necho '"'"'{ "IDE.Identifiers.Prod" = ( %s ); }'"'"'\n' "$1" > "$box/bin/defaults"; }
@@ -65,6 +68,15 @@ has "only the widget's is due: renews" "App renewed"
 new_mac 26 26; touch "$box/no-new-widget"; run
 has "no new one for the widget: not a renewal" "NOT renewed"
 check "and the widget's is put back" "$(ls "$profiles" | tr '\n' ' ')" "new.mobileprovision oldw.mobileprovision "
+
+new_mac 26 26; touch "$box/no-account"; run
+has "the account is gone when building: says so" "signed out"
+check "and the profiles are back while the alert is open" "$(cat "$box/during-alert")" "old.mobileprovision oldw.mobileprovision "
+new_mac 26 26; touch "$box/no-new"; run
+check "same when no new profile came" "$(cat "$box/during-alert")" "old.mobileprovision oldw.mobileprovision "
+
+new_mac 26 26; echo 00008130 > "$box/offline"; profile 167 .widget "<string>00008110-001E04A92631801E</string>" > "$box/freshw"; run
+has "a new profile without a phone: says that" "doesn't include iPhone lolita"; hasnt "not to unlock it" "Unlock"
 
 new_mac 100 100; account ''; run
 has "signed out: warns days before" "signed out"; hasnt "without installing" INSTALL
