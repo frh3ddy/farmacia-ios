@@ -13,6 +13,8 @@ struct DeviceActivationView: View {
     @State private var problem: ActivationForm.Problem?
     @State private var failure: SignInFailure?
     @FocusState private var focus: ActivationForm.Field?
+    @State private var showsRecovery = false
+    @State private var recovered = false
     @State private var showSetup = false
     @State private var needsSetup = false
     @State private var checkingSetup = true
@@ -106,6 +108,12 @@ struct DeviceActivationView: View {
                     .padding(.top, DS.Space.s3)
                     .padding(.horizontal, DS.Space.s1)
 
+                Button("Olvidé mi contraseña") { showsRecovery = true }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.ds.sel)
+                    .frame(minHeight: DS.minTapSize)
+                    .padding(.horizontal, DS.Space.s1)
+
                 if needsSetup {
                     Button { showSetup = true } label: {
                         LinkRow(title: "¿Primera vez usando Farmacia?", detail: "Configura tu farmacia")
@@ -126,6 +134,11 @@ struct DeviceActivationView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) { activateBar }
         .disabled(isSending)
         .autocorrectionDisabled()
+        .sheet(isPresented: $showsRecovery) {
+            PasswordSheet(title: "Nueva contraseña", asksEmail: true, asksCurrent: false, asksCode: true, initialEmail: email,
+                          note: "Usa uno de los códigos de recuperación que guardaste; cada uno sirve una vez. Si no tienes, un dueño puede ponerte una contraseña nueva en Empleados.",
+                          save: recover)
+        }
     }
 
     private func field(_ title: String, _ id: ActivationForm.Field, @ViewBuilder input: () -> some View) -> some View {
@@ -155,6 +168,10 @@ struct DeviceActivationView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else if let failure {
                 SignInFailureLabel(failure: failure).frame(maxWidth: .infinity, alignment: .leading)
+            } else if recovered {
+                StatusLabel("Contraseña guardada. Ya puedes activar este teléfono.", tone: .positive)
+                    .font(.footnote)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             Button { Task { await activate() } } label: {
                 Group {
@@ -198,6 +215,20 @@ struct DeviceActivationView: View {
             try await authManager.activateDevice(email: form.email, password: form.password, deviceName: form.deviceName)
         } catch {
             failure = .activation(error as? NetworkError ?? .unknown(error))
+        }
+    }
+
+    private func recover(_ form: PasswordForm) async -> String? {
+        do {
+            let _: EmployeeActionResponse = try await APIClient.shared.request(
+                endpoint: .recoverPassword,
+                body: RecoverPasswordRequest(email: form.email ?? "", code: form.code ?? "", newPassword: form.new))
+            // Ready to activate: only the button is left.
+            (email, password) = (form.email ?? "", form.new)
+            (problem, failure, recovered) = (nil, nil, true)
+            return nil
+        } catch {
+            return PasswordForm.recoveryFailure(error as? NetworkError ?? .unknown(error))
         }
     }
 

@@ -9,6 +9,8 @@ struct SettingsView: View {
     @State private var showsReceiving = false
     @State private var showsPassword = false
     @State private var passwordChanged = false
+    /// Nil until it loads, and with a server without codes.
+    @State private var codesLeft: Int?
     @State private var openingStoreId: String?
     @State private var showLogoutAlert = false
     @State private var showDeactivateAlert = false
@@ -36,6 +38,11 @@ struct SettingsView: View {
         .overlay(alignment: .bottom) { ToastBanner(text: rules.toast) { rules.toast = nil } }
         .animation(.default, value: rules.toast)
         .task(id: authManager.currentLocation?.id) { await load() }
+        .task {
+            guard let role = authManager.currentEmployee?.role, PasswordForm.isUseful(roles: [role]) else { return }
+            let response: RecoveryCodesResponse? = try? await APIClient.shared.request(endpoint: .recoveryCodes)
+            codesLeft = response?.remaining
+        }
         .task(id: rules.toast) {
             guard rules.toast != nil, (try? await Task.sleep(for: .seconds(4))) != nil else { return }
             rules.toast = nil
@@ -225,6 +232,10 @@ struct SettingsView: View {
                     showsPassword = true
                 }
                 CardRule()
+                if let codesLeft {
+                    line("Códigos para recuperar tu contraseña", PasswordForm.codesLeft(codesLeft))
+                    CardRule()
+                }
             }
             action("Cerrar sesión", nil, Color.ds.ink) { showLogoutAlert = true }
             CardRule()

@@ -183,6 +183,16 @@ struct ChangePasswordRequest: Encodable {
     let newPassword: String
 }
 
+struct RecoverPasswordRequest: Encodable {
+    let email: String
+    let code: String
+    let newPassword: String
+}
+
+struct RecoveryCodesResponse: Decodable {
+    let remaining: Int
+}
+
 struct SetPINRequest: Encodable {
     let pin: String
 }
