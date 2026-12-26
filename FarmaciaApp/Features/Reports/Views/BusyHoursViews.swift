@@ -51,15 +51,15 @@ struct BusyHoursReportView: View {
             switch loader.state {
             case .loaded(let response): figures(BusyHours(cells: response.cells), timezone: response.timezone)
             case .loading:
-                ProgressView()
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, DS.Space.s7)
+                SkeletonCard(rows: 6, hasFigure: true)
             case .failed: AlertFailure()
             case .noStore: ContentUnavailableView("Elige una sucursal", systemImage: "building.2")
             }
         }
         .task(id: "\(authManager.currentLocation?.id ?? "")-\(days)") { await load() }
         .sensoryFeedback(.selection, trigger: tapped)
+        .onChange(of: days) { tapped = nil }
+        .onChange(of: authManager.currentLocation?.id) { tapped = nil }
     }
 
     private func load() async {

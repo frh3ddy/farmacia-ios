@@ -64,9 +64,8 @@ struct ResultsView: View {
             ReportDatesBar(period: $period, dates: $dates)
             if stores.count > 1 { storePicker }
             if !isCurrent || (!hasFigures && !viewModel.refresh.hasFailed) {
-                ProgressView()
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, DS.Space.s7)
+                SkeletonCard(rows: 6, hasFigure: true)
+                    .padding(.top, DS.Space.s5)
             } else if !hasFigures {
                 AlertFailure()
             } else {

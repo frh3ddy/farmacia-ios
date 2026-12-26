@@ -232,10 +232,14 @@ struct ProductDetailView: View {
                 }
             case .suppliers:
                 CostSupplierSheet(
+                    productId: displayProduct.id,
                     productName: displayProduct.displayName,
                     price: displayProduct.sellingPrice,
                     lowMarginPct: lowMarginPct,
                     viewModel: costSupplierViewModel,
+                    canEdit: authManager.isManager,
+                    allSuppliers: $inventoryViewModel.suppliers,
+                    loadAllSuppliers: { await inventoryViewModel.loadSuppliers() },
                     reload: loadCostSupplierData,
                     onDone: { self.sheet = nil }
                 )
@@ -487,9 +491,8 @@ struct ProductDetailView: View {
     }
 
     private var costRiseWarning: String? {
-        guard authManager.canViewCosts, let unitCost, case .supplier(let name, let last) = unitCost.source,
-              let history = costSupplierViewModel.costHistory.first(where: { $0.supplierName == name }),
-              let previous = history.costHistory.dropFirst().first?.costDouble,
+        guard authManager.canViewCosts, let unitCost, case .supplier(_, let last) = unitCost.source,
+              let previous = unitCost.previousCost,
               CostRiseWarning.isActive(price: displayProduct.sellingPrice, cost: unitCost.cost, previousCost: previous,
                                        lowMarginPct: lowMarginPct)
         else { return nil }
@@ -500,27 +503,29 @@ struct ProductDetailView: View {
     /// "Mismo precio desde ene 2026 · el costo subió 25% desde entonces" (`StalePrice`).
     private var stalePrice: String? {
         guard authManager.canViewCosts else { return nil }
-        let costs = costSupplierViewModel.costHistory.flatMap(\.costHistory).map { (cost: $0.costDouble, date: $0.effectiveAt) }
+        let costs = costSupplierViewModel.costHistory.flatMap(\.costHistory).map(\.record).filter(\.isPaid).map { (cost: $0.cost, date: $0.date) }
         return StalePrice.text(since: displayProduct.priceSince, cost: unitCost?.cost, costs: costs, hasCostWarning: costRiseWarning != nil)
     }
 
     private var unitCost: UnitCost? {
-        let lastPurchase = Dictionary(
-            costSupplierViewModel.costHistory.map { ($0.supplierId, $0.currentCost?.effectiveAt) },
-            uniquingKeysWith: { first, _ in first }
-        )
+        // Without the history a supplier's price could be a quote: the stock's average is at least what was paid.
+        guard costSupplierViewModel.hasHistory else { return UnitCost.pick(suppliers: [], averageCost: displayProduct.averageCost) }
+        let listed = costSupplierViewModel.suppliers, history = costSupplierViewModel.costHistory
+        func records(_ group: SupplierCostHistoryGroup?) -> [UnitCost.Record] { (group?.costHistory ?? []).map(\.record) }
         return UnitCost.pick(
-            suppliers: costSupplierViewModel.suppliers.map {
-                UnitCost.Supplier(id: $0.id, name: $0.name, cost: $0.costDouble,
-                                  isPreferred: $0.isPreferred, lastPurchase: lastPurchase[$0.id] ?? nil)
+            suppliers: listed.map { supplier in
+                UnitCost.Supplier(id: supplier.id, name: supplier.name, cost: supplier.costDouble, isPreferred: supplier.isPreferred,
+                                  records: records(history.first { $0.supplierId == supplier.id }))
+            } + history.filter { group in !listed.contains { $0.id == group.supplierId } }.map {
+                UnitCost.Supplier(id: $0.supplierId, name: $0.supplierName, cost: 0, isPreferred: false, isListed: false, records: records($0))
             },
             averageCost: displayProduct.averageCost
         )
     }
 
-    /// Suppliers still loading: a placeholder instead of the average cost flipping to theirs.
+    /// Suppliers or their history still loading: a placeholder instead of a cost that then changes.
     private var isCostLoading: Bool {
-        costSupplierViewModel.isLoading && costSupplierViewModel.suppliers.isEmpty
+        costSupplierViewModel.isLoading && (costSupplierViewModel.suppliers.isEmpty || !costSupplierViewModel.hasHistory)
     }
 
     // MARK: - Inventory

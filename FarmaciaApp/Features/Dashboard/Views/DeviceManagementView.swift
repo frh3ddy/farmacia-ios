@@ -29,6 +29,16 @@ struct DeviceManagementView: View {
                             .foregroundStyle(.secondary)
                     }
 
+                    if device.pinLocked == true {
+                        HStack {
+                            StatusLabel("PIN bloqueado por intentos", tone: .critical, systemImage: "lock.fill").font(.caption)
+                            Spacer()
+                            Button("Desbloquear") { Task { await viewModel.unlock(device, authManager: authManager) } }
+                                .buttonStyle(.borderless)
+                                .font(.subheadline.weight(.semibold))
+                                .frame(minHeight: DS.minTapSize)
+                        }
+                    }
                     if let lastActiveAt = device.lastActiveAt {
                         Text("Última actividad: \(lastActiveAt, style: .relative)")
                             .font(.caption)
@@ -40,6 +50,8 @@ struct DeviceManagementView: View {
                     }
                 }
                 .padding(.vertical, 4)
+                // The lock's label would indent the divider.
+                .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
                 .swipeActions {
                     Button(role: .destructive) {
                         viewModel.confirmDeactivate(device)
@@ -107,6 +119,17 @@ class DeviceManagementViewModel: ObservableObject {
             showError = true
         }
         isLoading = false
+    }
+
+    /// Clears the lock too many wrong PINs put on a phone.
+    func unlock(_ device: ManagedDevice, authManager: AuthManager) async {
+        do {
+            try await apiClient.requestVoid(endpoint: .unlockDevice(deviceId: device.id))
+            await loadDevices(authManager: authManager)
+        } catch {
+            errorMessage = (error as? NetworkError)?.errorDescription ?? error.localizedDescription
+            showError = true
+        }
     }
 
     func confirmDeactivate(_ device: ManagedDevice) {

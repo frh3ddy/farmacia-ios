@@ -9,6 +9,7 @@ import FarmaciaKit
 struct SupplierPickerView: View {
     @Binding var suppliers: [Supplier]
     @Binding var selectedSupplier: Supplier?
+    var allowsNone = true
 
     @Environment(\.dismiss) var dismiss
     @State private var searchText = ""
@@ -16,16 +17,6 @@ struct SupplierPickerView: View {
     @State private var newSupplierName = ""
     @State private var isCreating = false
     @State private var createError: String?
-
-    private var filteredSuppliers: [Supplier] {
-        if searchText.isEmpty {
-            return suppliers
-        }
-        let lowercased = searchText.lowercased()
-        return suppliers.filter { supplier in
-            supplier.name.lowercased().contains(lowercased)
-        }
-    }
 
     var body: some View {
         Group {
@@ -41,57 +32,9 @@ struct SupplierPickerView: View {
                     }
                 }
             } else {
-                List {
-                    // A normal choice, not a clear button next to the chevron.
-                    if searchText.isEmpty {
-                        Button {
-                            selectedSupplier = nil
-                            dismiss()
-                        } label: {
-                            HStack {
-                                Text("Sin proveedor")
-                                    .foregroundStyle(.primary)
-                                Spacer()
-                                if selectedSupplier == nil {
-                                    Image(systemName: "checkmark")
-                                        .foregroundStyle(.tint)
-                                }
-                            }
-                            .contentShape(.rect)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(selectedSupplier == nil ? .isSelected : [])
-                    }
-
-                    ForEach(filteredSuppliers) { supplier in
-                        Button {
-                            selectedSupplier = supplier
-                            dismiss()
-                        } label: {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(supplier.name)
-                                        .foregroundStyle(.primary)
-
-                                    if let contactInfo = supplier.contactInfo {
-                                        Text(contactInfo)
-                                            .font(.caption)
-                                            .foregroundStyle(.secondary)
-                                    }
-                                }
-
-                                Spacer()
-
-                                if selectedSupplier?.id == supplier.id {
-                                    Image(systemName: "checkmark")
-                                        .foregroundStyle(.tint)
-                                }
-                            }
-                            .contentShape(.rect)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(selectedSupplier?.id == supplier.id ? .isSelected : [])
-                    }
+                SupplierList(suppliers: suppliers, selectedId: selectedSupplier?.id, searchText: searchText, allowsNone: allowsNone) {
+                    selectedSupplier = $0
+                    dismiss()
                 }
                 .searchable(text: $searchText, prompt: "Buscar proveedores")
             }

@@ -97,14 +97,14 @@ struct InitialSetupView: View {
                     
                     HStack(spacing: 12) {
                         VStack(alignment: .leading) {
-                            Text("PIN (4-6 dígitos)")
+                            Text("PIN (4 dígitos)")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                             SecureField("PIN", text: $viewModel.ownerPin)
                                 .textFieldStyle(.roundedBorder)
                                 .keyboardType(.numberPad)
                                 .onChange(of: viewModel.ownerPin) { _, newValue in
-                                    viewModel.ownerPin = String(newValue.filter { $0.isNumber }.prefix(6))
+                                    viewModel.ownerPin = PINRule.clean(newValue)
                                 }
                         }
                         
@@ -116,7 +116,7 @@ struct InitialSetupView: View {
                                 .textFieldStyle(.roundedBorder)
                                 .keyboardType(.numberPad)
                                 .onChange(of: viewModel.confirmPin) { _, newValue in
-                                    viewModel.confirmPin = String(newValue.filter { $0.isNumber }.prefix(6))
+                                    viewModel.confirmPin = PINRule.clean(newValue)
                                 }
                         }
                     }
@@ -282,7 +282,7 @@ class InitialSetupViewModel: ObservableObject {
             ownerEmail.contains("@") &&
             ownerPassword.count >= 6 &&
             ownerPassword == confirmPassword &&
-            ownerPin.count >= 4 &&
+            PINRule.isValid(ownerPin) &&
             ownerPin == confirmPin
         
         // Location validation

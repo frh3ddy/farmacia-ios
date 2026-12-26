@@ -427,21 +427,14 @@ struct ScanFlowSheet: View {
             Text("Se usa para toda la recepción: no tendrás que elegirlo en cada producto. Puedes cambiarlo arriba.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-            ScrollView {
-                VStack(spacing: DS.Spacing.s) {
-                    ForEach(inventoryViewModel.suppliers) { supplier in
-                        gateRow(supplier.name, detail: "Proveedor") {
-                            runSupplier = supplier
-                            runSupplierChosen = true
-                        }
-                    }
-                    gateRow("Sin proveedor", detail: "Cada producto usa el suyo, si tiene") {
-                        runSupplier = nil
-                        runSupplierChosen = true
-                    }
-                }
+            SupplierList(suppliers: inventoryViewModel.suppliers, selectedId: nil, hasChoice: false,
+                         noneDetail: "Cada producto usa el suyo, si tiene") {
+                runSupplier = $0
+                runSupplierChosen = true
             }
-            .frame(maxHeight: 340)
+            .scrollContentBackground(.hidden)
+            .contentMargins(.horizontal, 0, for: .scrollContent)
+            .contentMargins(.top, 0, for: .scrollContent)
             if inventoryViewModel.suppliersFailed && inventoryViewModel.suppliers.isEmpty {
                 Text("No se pudieron cargar los proveedores.")
                     .font(.caption)
@@ -449,30 +442,13 @@ struct ScanFlowSheet: View {
             }
         }
         .padding(DS.Spacing.l)
-        .background(Color.ds.card, in: .rect(cornerRadius: DS.Radius.l))
+        .background(Color.ds.paper, in: .rect(cornerRadius: DS.Radius.l))
         .padding(.horizontal)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .padding(.top, DS.Spacing.l)
         .task {
             if inventoryViewModel.suppliers.isEmpty { await inventoryViewModel.loadSuppliers() }
         }
-    }
-    private func gateRow(_ title: String, detail: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.headline)
-                    Text(detail).font(.subheadline).foregroundStyle(.secondary)
-                }
-                Spacer()
-                Image(systemName: "chevron.forward").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
-            }
-            .foregroundStyle(Color.ds.ink)
-            .padding(DS.Spacing.m)
-            .background(Color.ds.ink.opacity(0.06), in: .rect(cornerRadius: DS.Radius.m))
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
     }
 
     /// Pushes the supplier list; the camera comes back when it pops.

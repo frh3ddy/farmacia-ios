@@ -14,12 +14,13 @@ struct DueCard: View {
         case .loading:
             VStack(alignment: .leading, spacing: 0) {
                 SectionHeader("Por pagar")
-                ProgressView("Cargando lo que hay por pagar")
-                    .frame(maxWidth: .infinity, minHeight: 88)
+                    .padding(.horizontal, DS.Space.gutterList - DS.Space.s1)
+                SkeletonCard(rows: 2, hasFigure: true)
             }
         case .failed(let message):
             VStack(alignment: .leading, spacing: 0) {
                 SectionHeader("Por pagar")
+                    .padding(.horizontal, DS.Space.gutterList - DS.Space.s1)
                 RetryCard(message: message) { Task { await model.loadDue() } }
                     .padding(.horizontal, DS.Space.gutterList)
             }
@@ -41,6 +42,7 @@ struct DueCard: View {
                         .padding(.bottom, DS.Space.s3)
                 }
             }
+            .padding(.leading, DS.Space.gutterList - DS.Space.s1)
             VStack(alignment: .leading, spacing: DS.Space.rowGap) {
                 if list.showsSquareNotice {
                     SquareNotice { Task { await model.loadDue() } }

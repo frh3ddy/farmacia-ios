@@ -25,7 +25,7 @@ struct StockCountReportView: View {
             } else if loadFailed {
                 AlertFailure()
             } else {
-                ProgressView().frame(maxWidth: .infinity).padding(DS.Space.s7)
+                SkeletonCard(rows: 4, hasFigure: true).padding(.top, DS.Space.s5)
             }
         }
         .safeAreaInset(edge: .bottom) {

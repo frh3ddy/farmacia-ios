@@ -158,7 +158,7 @@ struct ReceiveInventoryFormView: View {
     /// The product's supplier cost the detail screen shows: for stock from the migration (no receivings).
     private var supplierOnRecord: ReceivingPrice.PreviousCost? {
         ReceivingPrice.supplierOnRecord(productSuppliers.map {
-            UnitCost.Supplier(id: $0.id, name: $0.name, cost: $0.costDouble, isPreferred: $0.isPreferred, lastPurchase: nil)
+            UnitCost.Supplier(id: $0.id, name: $0.name, cost: $0.costDouble, isPreferred: $0.isPreferred)
         })
     }
 

@@ -205,12 +205,14 @@ struct InventoryHubView: View {
             }
             if let failure = movements.failure {
                 StatusLabel(failure, tone: .critical).frame(maxWidth: .infinity, alignment: .leading).padding(DS.Space.s5)
+            } else if recent.isEmpty, movements.isLoading {
+                SkeletonRows(rows: 3, hasFigure: true)
             } else if recent.isEmpty {
-                Group {
-                    if movements.isLoading { ProgressView() } else { Text("Sin movimientos en 7 días").font(.caption).foregroundStyle(Color.ds.muted) }
-                }
-                .frame(maxWidth: .infinity)
-                .padding(DS.Space.s5)
+                Text("Sin movimientos en 7 días")
+                    .font(.caption)
+                    .foregroundStyle(Color.ds.muted)
+                    .frame(maxWidth: .infinity)
+                    .padding(DS.Space.s5)
             }
         }
         .dsCardBackground()

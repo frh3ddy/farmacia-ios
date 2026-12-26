@@ -30,6 +30,7 @@ enum APIEndpoint {
     case auditLogs
     case listDevices
     case deactivateDevice(deviceId: String)
+    case unlockDevice(deviceId: String)
     
     // MARK: - Employee Endpoints
     case createEmployee
@@ -38,8 +39,11 @@ enum APIEndpoint {
     case updateEmployee(id: String)
     case deleteEmployee(id: String)
     case resetPIN(employeeId: String)
-    case resetPINLockout(employeeId: String)
+    case setPassword(employeeId: String)
+    case changeOwnPassword
     case assignLocations(employeeId: String)
+    case updateEmployeeLocation(employeeId: String, locationId: String)
+    case removeEmployeeLocation(employeeId: String, locationId: String)
     
     // MARK: - Inventory Endpoints
     case receiveInventory
@@ -191,6 +195,11 @@ enum APIEndpoint {
     case receiveShipment(id: String)
     case uploadProductImage(id: String)
     case productSuppliers(productId: String)
+    /// PUT marks it by hand, DELETE clears the mark.
+    case preferredSupplier(productId: String)
+    case clearPreferredSupplier(productId: String)
+    /// POST: a price without receiving (SupplierQuote).
+    case quoteSupplier(productId: String)
     case productCostHistory(productId: String)
     /// Every open store's stock of the product (StoreStock). Never sends locationId.
     case productStock(productId: String)
@@ -239,13 +248,16 @@ enum APIEndpoint {
         case .auditLogs: return "/auth/audit-logs"
         case .listDevices: return "/auth/devices"
         case .deactivateDevice(let deviceId): return "/auth/device/\(deviceId)/deactivate"
+        case .unlockDevice(let id): return "/auth/device/\(id)/unlock"
             
         // Employees
         case .createEmployee, .listEmployees: return "/employees"
         case .getEmployee(let id), .updateEmployee(let id), .deleteEmployee(let id): return "/employees/\(id)"
         case .resetPIN(let id): return "/employees/\(id)/pin"
-        case .resetPINLockout(let id): return "/employees/\(id)/pin/reset-lockout"
+        case .setPassword(let id): return "/employees/\(id)/password"
+        case .changeOwnPassword: return "/auth/password/change"
         case .assignLocations(let id): return "/employees/\(id)/locations"
+        case .updateEmployeeLocation(let id, let store), .removeEmployeeLocation(let id, let store): return "/employees/\(id)/locations/\(store)"
             
         // Inventory Receiving
         case .receiveInventory: return "/inventory/receive"
@@ -366,7 +378,8 @@ enum APIEndpoint {
         case .retryTransferSquareSync(let id): return "/transfers/\(id)/retry-square-sync"
         case .receiveShipment(let id): return "/transfers/shipments/\(id)/receive"
         case .uploadProductImage(let id): return "/products/\(id)/image"
-        case .productSuppliers(let productId): return "/products/\(productId)/suppliers"
+        case .productSuppliers(let productId), .quoteSupplier(let productId): return "/products/\(productId)/suppliers"
+        case .preferredSupplier(let productId), .clearPreferredSupplier(let productId): return "/products/\(productId)/preferred-supplier"
         case .productCostHistory(let productId): return "/products/\(productId)/cost-history"
         case .productStock(let productId): return "/products/\(productId)/stock"
         case .supplierCatalog(let supplierId): return "/products/supplier-catalog/\(supplierId)"
@@ -400,19 +413,19 @@ enum APIEndpoint {
             return .post
             
         // Auth
-        case .deviceActivate, .pinLogin, .pinRefresh, .switchLocation, .logout, .deactivateDevice:
+        case .deviceActivate, .pinLogin, .pinRefresh, .switchLocation, .logout, .deactivateDevice, .unlockDevice:
             return .post
         case .currentUser, .auditLogs, .listDevices:
             return .get
             
         // Employees
-        case .createEmployee, .resetPIN, .resetPINLockout, .assignLocations:
+        case .createEmployee, .resetPIN, .assignLocations, .setPassword, .changeOwnPassword:
             return .post
         case .listEmployees, .getEmployee:
             return .get
-        case .updateEmployee:
+        case .updateEmployee, .updateEmployeeLocation:
             return .put
-        case .deleteEmployee:
+        case .deleteEmployee, .removeEmployeeLocation:
             return .delete
             
         // Inventory Receiving
@@ -477,15 +490,15 @@ enum APIEndpoint {
         case .archiveProduct, .unarchiveProduct, .createCategory, .mergeProduct, .linkMedication, .matchMedicationDefinition,
              .parseProductName:
             return .post
-        case .setProductBarcodes, .setProductAttributes, .relinkMedication, .updateReceivingPlan:
+        case .setProductBarcodes, .setProductAttributes, .relinkMedication, .updateReceivingPlan, .preferredSupplier:
             return .put
-        case .createProduct, .syncProductsToSquare, .createSupplier:
+        case .createProduct, .syncProductsToSquare, .createSupplier, .quoteSupplier:
             return .post
         case .updateProductPrice, .setLooseLink, .updateProduct, .setSearchAliases, .setLotExpiry, .updateStockRules:
             return .patch
         case .pauseProduct:
             return .post
-        case .resumeProduct:
+        case .resumeProduct, .clearPreferredSupplier:
             return .delete
         case .sendTransfers, .transferStock, .transferPositions, .receiveShipment, .retryTransferSquareSync, .breakBulk:
             return .post

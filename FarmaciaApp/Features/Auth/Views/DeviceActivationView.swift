@@ -5,7 +5,14 @@ import FarmaciaKit
 
 struct DeviceActivationView: View {
     @EnvironmentObject var authManager: AuthManager
-    @StateObject private var viewModel = DeviceActivationViewModel()
+    @State private var deviceName = ""
+    @State private var email = ""
+    @State private var password = ""
+    @State private var isSending = false
+    @State private var showsPassword = false
+    @State private var problem: ActivationForm.Problem?
+    @State private var failure: SignInFailure?
+    @FocusState private var focus: ActivationForm.Field?
     @State private var showSetup = false
     @State private var needsSetup = false
     @State private var checkingSetup = true
@@ -34,51 +41,166 @@ struct DeviceActivationView: View {
     }
     
     // MARK: - Loading View
-    
+
     private var loadingView: some View {
-        VStack(spacing: 16) {
-            ProgressView()
-                .scaleEffect(1.5)
-            Text("Verificando estado...")
-                .foregroundStyle(.secondary)
-        }
+        ProgressView("Revisando este teléfono…")
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color.ds.paper)
     }
-    
+
     // MARK: - Activation View
-    
+
     private var activationView: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 32) {
-                    // Logo and Title
-                    headerSection
-                    
-                    // Activation Form
-                    formSection
-                    
-                    // Activate Button
-                    activateButton
-                    
-                    // Setup Link (if needed)
-                    if needsSetup {
-                        setupLink
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Activa este teléfono")
+                    .font(.largeTitle.bold())
+                    .foregroundStyle(Color.ds.ink)
+                    .accessibilityAddTraits(.isHeader)
+                Text("Se hace una sola vez. Después, cada persona entra con su PIN.")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.ds.muted)
+                    .padding(.top, DS.Space.s3)
+
+                SectionHeader("Este teléfono")
+                VStack(spacing: 0) {
+                    field("Nombre", .deviceName) {
+                        TextField("Mostrador", text: $deviceName)
+                            .textInputAutocapitalization(.words)
                     }
-                    
-                    // Help Text
-                    helpSection
                 }
-                .padding(24)
+                .dsCardBackground()
+
+                SectionHeader("Quién lo activa")
+                VStack(spacing: 0) {
+                    field("Correo", .email) {
+                        TextField("nombre@correo.com", text: $email)
+                            .textContentType(.username)
+                            .keyboardType(.emailAddress)
+                            .textInputAutocapitalization(.never)
+                    }
+                    CardRule()
+                    field("Contraseña", .password) {
+                        HStack {
+                            Group {
+                                if showsPassword { TextField("Tu contraseña", text: $password).textInputAutocapitalization(.never) }
+                                else { SecureField("Tu contraseña", text: $password) }
+                            }
+                            .textContentType(.password)
+                            Button(showsPassword ? "Ocultar" : "Mostrar") {
+                                showsPassword.toggle()
+                                // The field is replaced: keep the keyboard up.
+                                focus = .password
+                            }
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Color.ds.ink)
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(showsPassword ? "Ocultar contraseña" : "Mostrar contraseña")
+                        }
+                    }
+                }
+                .dsCardBackground()
+                Text("Solo el dueño o un encargado puede activarlo. No es el PIN: es la contraseña de la cuenta.")
+                    .font(.caption)
+                    .foregroundStyle(Color.ds.muted)
+                    .padding(.top, DS.Space.s3)
+                    .padding(.horizontal, DS.Space.s1)
+
+                if needsSetup {
+                    Button { showSetup = true } label: {
+                        LinkRow(title: "¿Primera vez usando Farmacia?", detail: "Configura tu farmacia")
+                    }
+                    .buttonStyle(.plain)
+                    .dsCardBackground()
+                    .padding(.top, DS.Space.s6)
+                }
             }
-            .navigationTitle("Configurar Dispositivo")
-            .navigationBarTitleDisplayMode(.inline)
-            .alert("Error de Activación", isPresented: $viewModel.showError) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(viewModel.errorMessage)
+            .padding(.horizontal, DS.Space.s6)
+            .padding(.top, DS.Space.s7)
+            .padding(.bottom, DS.Space.s6)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollDismissesKeyboard(.interactively)
+        .background(Color.ds.paper)
+        // Rides on the keyboard, so the button and what went wrong are always in view.
+        .safeAreaInset(edge: .bottom, spacing: 0) { activateBar }
+        .disabled(isSending)
+        .autocorrectionDisabled()
+    }
+
+    private func field(_ title: String, _ id: ActivationForm.Field, @ViewBuilder input: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(problem?.field == id ? Tone.critical.color : Color.ds.muted)
+                .accessibilityHidden(true)
+            input()
+                .font(.body)
+                .foregroundStyle(Color.ds.ink)
+                .focused($focus, equals: id)
+                .submitLabel(id == .password ? .go : .next)
+                .onSubmit { advance(from: id) }
+                .accessibilityLabel(title)
+        }
+        .padding(DS.Space.s5)
+        .contentShape(.rect)
+        .onTapGesture { focus = id }
+    }
+
+    private var activateBar: some View {
+        VStack(spacing: DS.Space.s4) {
+            if let problem {
+                StatusLabel(problem.text, tone: .critical)
+                    .font(.footnote)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else if let failure {
+                SignInFailureLabel(failure: failure).frame(maxWidth: .infinity, alignment: .leading)
             }
+            Button { Task { await activate() } } label: {
+                Group {
+                    if isSending { ProgressView().tint(Color.ds.card) } else { Text("Activar") }
+                }
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.ds.card)
+                .frame(maxWidth: .infinity, minHeight: 50)
+                .background(Color.ds.ink, in: .capsule)
+                .contentShape(.capsule)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(isSending ? "Activando" : "Activar")
+        }
+        .padding(.horizontal, DS.Space.s6)
+        .padding(.vertical, DS.Space.s4)
+        .background(Color.ds.paper)
+    }
+
+    private func advance(from field: ActivationForm.Field) {
+        switch field {
+        case .deviceName: focus = .email
+        case .email: focus = .password
+        case .password: Task { await activate() }
         }
     }
-    
+
+    private func activate() async {
+        guard !isSending else { return }
+        let form = ActivationForm(deviceName: deviceName, email: email, password: password)
+        failure = nil
+        problem = form.problem
+        if let problem {
+            focus = problem.field
+            return
+        }
+        focus = nil
+        isSending = true
+        defer { isSending = false }
+        do {
+            try await authManager.activateDevice(email: form.email, password: form.password, deviceName: form.deviceName)
+        } catch {
+            failure = .activation(error as? NetworkError ?? .unknown(error))
+        }
+    }
+
     // MARK: - Check Setup Status
     
     private func checkSetupStatus() async {
@@ -93,183 +215,6 @@ struct DeviceActivationView: View {
             needsSetup = false
         }
         checkingSetup = false
-    }
-    
-    // MARK: - Header Section
-    
-    private var headerSection: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "building.2.crop.circle.fill")
-                .font(.system(size: 80))
-                .foregroundStyle(.blue)
-            
-            Text("Farmacia")
-                .font(.largeTitle)
-                .fontWeight(.bold)
-            
-            Text("Activa este dispositivo para comenzar")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-        }
-    }
-    
-    // MARK: - Form Section
-    
-    private var formSection: some View {
-        VStack(spacing: 20) {
-            // Device Name
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Nombre del Dispositivo")
-                    .font(.subheadline)
-                    .fontWeight(.medium)
-                
-                TextField("Ej: iPad Mostrador Principal", text: $viewModel.deviceName)
-                    .textFieldStyle(.roundedBorder)
-                    .autocorrectionDisabled()
-            }
-            
-            Divider()
-            
-            Text("Credenciales de Dueño/Encargado")
-                .font(.headline)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            
-            // Email
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Correo Electrónico")
-                    .font(.subheadline)
-                    .fontWeight(.medium)
-                
-                TextField("owner@example.com", text: $viewModel.email)
-                    .textFieldStyle(.roundedBorder)
-                    .textContentType(.emailAddress)
-                    .keyboardType(.emailAddress)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-            }
-            
-            // Password
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Contraseña")
-                    .font(.subheadline)
-                    .fontWeight(.medium)
-                
-                SecureField("Ingresa contraseña", text: $viewModel.password)
-                    .textFieldStyle(.roundedBorder)
-                    .textContentType(.password)
-            }
-        }
-        .padding(20)
-        .background(Color(.systemGray6))
-        .clipShape(.rect(cornerRadius: 16))
-    }
-    
-    // MARK: - Activate Button
-    
-    private var activateButton: some View {
-        Button {
-            Task {
-                await viewModel.activateDevice(authManager: authManager)
-            }
-        } label: {
-            HStack {
-                if viewModel.isLoading {
-                    ProgressView()
-                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                } else {
-                    Image(systemName: "checkmark.shield.fill")
-                    Text("Activar Dispositivo")
-                }
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 16)
-            .background(viewModel.isFormValid ? Color.blue : Color.gray)
-            .foregroundStyle(.white)
-            .clipShape(.rect(cornerRadius: 12))
-            .fontWeight(.semibold)
-        }
-        .disabled(!viewModel.isFormValid || viewModel.isLoading)
-    }
-    
-    // MARK: - Setup Link
-    
-    private var setupLink: some View {
-        VStack(spacing: 12) {
-            Divider()
-            
-            Text("¿Primera vez usando Farmacia?")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            
-            Button {
-                showSetup = true
-            } label: {
-                HStack {
-                    Image(systemName: "sparkles")
-                    Text("Configura Tu Farmacia")
-                }
-                .font(.headline)
-                .foregroundStyle(.green)
-            }
-        }
-        .padding(.top, 8)
-    }
-    
-    // MARK: - Help Section
-    
-    private var helpSection: some View {
-        VStack(spacing: 12) {
-            Text("La activación del dispositivo es única")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            
-            HStack(spacing: 4) {
-                Image(systemName: "lock.shield")
-                Text("Solo dueños y encargados pueden activar dispositivos")
-            }
-            .font(.caption)
-            .foregroundStyle(.secondary)
-        }
-    }
-}
-
-// MARK: - Device Activation View Model
-
-@MainActor
-class DeviceActivationViewModel: ObservableObject {
-    @Published var deviceName: String = ""
-    @Published var email: String = ""
-    @Published var password: String = ""
-    @Published var isLoading: Bool = false
-    @Published var showError: Bool = false
-    @Published var errorMessage: String = ""
-    
-    var isFormValid: Bool {
-        !deviceName.isEmpty &&
-        !email.isEmpty &&
-        email.contains("@") &&
-        password.count >= 6
-    }
-    
-    func activateDevice(authManager: AuthManager) async {
-        isLoading = true
-        
-        do {
-            try await authManager.activateDevice(
-                email: email,
-                password: password,
-                deviceName: deviceName
-            )
-        } catch let error as NetworkError {
-            errorMessage = error.errorDescription ?? "Error de activación"
-            showError = true
-        } catch {
-            errorMessage = error.localizedDescription
-            showError = true
-        }
-        
-        isLoading = false
     }
 }
 

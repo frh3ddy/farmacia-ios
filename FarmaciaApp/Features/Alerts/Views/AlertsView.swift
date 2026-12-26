@@ -72,9 +72,8 @@ struct AlertsView: View {
             }
             .dsCardBackground()
         } else if case .loading = viewModel.counts {
-            ProgressView()
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, DS.Space.s7)
+            SkeletonCard(rows: 6, hasFigure: true)
+                .padding(.top, DS.Space.s5)
         }
     }
 

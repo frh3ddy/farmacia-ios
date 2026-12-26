@@ -27,9 +27,7 @@ struct ProductActivityFullView: View {
             LazyVStack(alignment: .leading, spacing: DS.Space.s3) {
                 tabs(list)
                 if activity.isLoading && months.isEmpty {
-                    ProgressView()
-                        .frame(maxWidth: .infinity)
-                        .padding(DS.Space.s7)
+                    SkeletonCard(rows: 6, hasFigure: true)
                 } else {
                     if let message = list.message(tab) {
                         Text(message)
