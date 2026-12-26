@@ -20,6 +20,6 @@ Boards: `Escaneo` (no encontrado), `Mas`, `Reportes`. Branch: `feature/mas-repor
 
 ## Next boards (order proposed, not confirmed)
 - [ ] (in progress, `ajustes-board-epic.md`) Ajustes with the owner's rules (stock-alert settings; the product detail's low-margin limit is fixed at 20)
-- [ ] Avisos locales, then the widget (needs an extension target)
+- [x] Avisos locales (PR #34), then the widget (`tasks/widget-epic.md`)
 - [ ] Bienvenida por rol
 - [ ] Gastos and Recurrentes: check contador, encargado, dark and offline

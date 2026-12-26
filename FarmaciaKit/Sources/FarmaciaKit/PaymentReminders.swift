@@ -39,8 +39,7 @@ public enum PaymentReminders {
             let wake = snoozes.wakeDate(of: item.id)
             var found: [PaymentReminder] = []
             if let wake { found.append(.init(id: snoozeId(item.id), title: "Por pagar", body: "\(item.name) · \(body)", fireDate: wake)) }
-            // An empty payroll whose week is over is already paid.
-            if item.kind == .payroll, item.payroll?.isEmpty == true, item.periodEnd < .today(now: now) { return [] }
+            if isPaidPayroll(item, today: .today(now: now)) { return [] }
             guard let remind = item.remind else { return found }
             let isCharge = item.autoPaid && item.kind == .fixed
             for days in isCharge ? [0] : [remind.daysBefore, -1] {
@@ -52,6 +51,11 @@ public enum PaymentReminders {
             return found
         }
         return Array(all.filter { $0.fireDate > now }.sorted { ($0.fireDate, $0.id) < ($1.fireDate, $1.id) }.prefix(limit))
+    }
+
+    /// An empty payroll whose week is over is already paid.
+    static func isPaidPayroll(_ item: UpcomingExpense, today: StoreDay) -> Bool {
+        item.kind == .payroll && item.payroll?.isEmpty == true && item.periodEnd < today
     }
 
     static let general = "General del negocio"
@@ -82,7 +86,7 @@ public enum PaymentReminders {
     private static func body(_ item: UpcomingExpense, store: String?, showsAmounts: Bool) -> String {
         let place = item.locationId == nil ? general : store ?? "Sucursal"
         if item.kind == .payroll { return payrollBody(from: item.periodStart, to: item.periodEnd, people: item.payroll?.count, place: place) }
-        return billBody(amount: showsAmounts ? item.amount : nil, isEstimate: item.amountIsEstimate, vendor: item.vendor, place: place,
+        return billBody(amount: showsAmounts && item.type != .payroll ? item.amount : nil, isEstimate: item.amountIsEstimate, vendor: item.vendor, place: place,
                         isCharge: item.autoPaid && item.kind == .fixed)
     }
 }

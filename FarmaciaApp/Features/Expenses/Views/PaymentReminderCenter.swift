@@ -2,7 +2,7 @@ import Foundation
 import UserNotifications
 import FarmaciaKit
 
-/// Schedules the phone's payment reminders (`PaymentReminders` decides which). They follow the last person who signed
+/// Schedules the phone's payment reminders (`PaymentReminders` decides which) and leaves the widget its data. They follow the last person who signed
 /// in: they stay when the session ends, and someone else's sign-in replaces them.
 @MainActor @Observable
 final class PaymentReminderCenter: NSObject, UNUserNotificationCenterDelegate {
@@ -28,9 +28,11 @@ final class PaymentReminderCenter: NSObject, UNUserNotificationCenterDelegate {
     private(set) var status = UNAuthorizationStatus.notDetermined
     /// A reminder was tapped; MoreView opens Gastos once there is a session.
     var opensExpenses = false
-    var showsAmounts = UserDefaults.standard.bool(forKey: "avisos.montos") {
+    /// Which store the widget shows; nil is both. Only the owner picks.
+    var widgetStoreId = DueWidgetStore.storeId { didSet { DueWidgetStore.storeId = widgetStoreId } }
+    var showsAmounts = DueWidgetStore.showsLockAmounts {
         didSet {
-            UserDefaults.standard.set(showsAmounts, forKey: "avisos.montos")
+            DueWidgetStore.showsLockAmounts = showsAmounts
             refresh()
         }
     }
@@ -91,7 +93,7 @@ final class PaymentReminderCenter: NSObject, UNUserNotificationCenterDelegate {
     private func reschedule() async {
         let clears = clears
         await readStatus()
-        guard let person, status != .notDetermined, status != .denied else { return }
+        guard let person else { return }
         var items: [UpcomingExpense] = []
         do {
             for query in PaymentReminders.queries(role: person.role, storeId: person.storeId) {
@@ -101,6 +103,9 @@ final class PaymentReminderCenter: NSObject, UNUserNotificationCenterDelegate {
         } catch { return }
         guard !Task.isCancelled, clears == self.clears, person == self.person else { return }
         lastRefresh = .now
+        if person.role != .owner || person.storeNames.count == 1 { widgetStoreId = person.storeId }
+        DueWidgetStore.data = person.role == .cashier ? nil : DueWidget(items, snoozes: SnoozeStore.shared.snoozes, storeNames: person.storeNames, now: .now)
+        guard status != .notDetermined, status != .denied else { return }
         let plan = PaymentReminders.plan(items, snoozes: SnoozeStore.shared.snoozes, storeNames: person.storeNames, showsAmounts: showsAmounts, now: .now)
         center.removeAllPendingNotificationRequests()
         for reminder in plan { await add(reminder.id, reminder.title, reminder.body, at: reminder.fireDate, clears) }
@@ -111,6 +116,7 @@ final class PaymentReminderCenter: NSObject, UNUserNotificationCenterDelegate {
     /// Scheduled without the network; the refresh then drops the bill's own reminder for the same time.
     func snoozed(_ occurrenceId: String, name: String, until date: Date) async -> Bool {
         let clears = clears
+        DueWidgetStore.data = DueWidgetStore.data?.hiding(occurrenceId, until: date)
         guard await allow(), clears == self.clears else { return false }
         await add(PaymentReminders.snoozeId(occurrenceId), "Por pagar", name, at: date, clears)
         refresh()
@@ -127,6 +133,7 @@ final class PaymentReminderCenter: NSObject, UNUserNotificationCenterDelegate {
     /// Now, not on the next refresh: the connection or the session may end before it.
     func paid(_ occurrenceId: String) {
         center.removePendingNotificationRequests(withIdentifiers: PaymentReminders.ids(of: occurrenceId))
+        DueWidgetStore.data = DueWidgetStore.data?.without(occurrenceId)
     }
 
     /// The phone was deactivated.
@@ -134,7 +141,7 @@ final class PaymentReminderCenter: NSObject, UNUserNotificationCenterDelegate {
         person = nil
         clear()
         showsAmounts = false
-        for key in [personKey, oneOffsKey, "avisos.montos"] { defaults.removeObject(forKey: key) }
+        for key in [personKey, oneOffsKey] { defaults.removeObject(forKey: key) }
     }
 
     private func clear() {
@@ -142,6 +149,8 @@ final class PaymentReminderCenter: NSObject, UNUserNotificationCenterDelegate {
         task?.cancel()
         center.removeAllPendingNotificationRequests()
         center.removeAllDeliveredNotifications()
+        DueWidgetStore.data = nil
+        widgetStoreId = nil
     }
 
     private var oneOffs: [OneOff] {

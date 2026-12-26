@@ -6,15 +6,16 @@ struct RemindersView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
+    @EnvironmentObject private var authManager: AuthManager
     @State private var center = PaymentReminderCenter.shared
 
     var body: some View {
-        AlertListScreen(title: "Avisos", intro: "Los programa la app en este teléfono y siguen a la última persona que entró con su PIN.", reload: { await center.readStatus() }) {
+        AlertListScreen(title: "Avisos y widget", intro: "Viven en este teléfono y siguen a la última persona que entró con su PIN.", reload: { await center.readStatus() }) {
             VStack(alignment: .leading, spacing: DS.Space.s5) {
                 if center.status == .notDetermined { ask }
                 if center.status == .denied { denied }
                 settings
-                Text("Se ponen al día cuando abres la app. La nómina nunca dice cuánto.")
+                Text("Se ponen al día cuando abres la app, y el widget dice cuándo fue. La nómina nunca dice cuánto. Para ponerlo, mantén presionada la pantalla de inicio y busca Farmacia.")
                     .font(.caption)
                     .foregroundStyle(Color.ds.muted)
             }
@@ -55,7 +56,7 @@ struct RemindersView: View {
     private var denied: some View {
         VStack(alignment: .leading, spacing: DS.Space.s4) {
             StatusLabel("Los avisos están apagados en iOS", tone: .caution).font(.subheadline.weight(.semibold))
-            Text("Actívalos en los Ajustes del iPhone. Mientras tanto, lo pendiente sigue en Gastos › Por pagar.")
+            Text("Actívalos en los Ajustes del iPhone. Mientras tanto, lo pendiente sigue en Gastos › Por pagar y en el widget.")
                 .font(.footnote)
                 .foregroundStyle(Color.ds.ink2)
             Button("Abrir Ajustes del iPhone") {
@@ -74,10 +75,22 @@ struct RemindersView: View {
             CardRule()
             value("Hora", "9:00 a.m.", Color.ds.ink)
             CardRule()
+            if authManager.isOwner, authManager.availableLocations.count > 1 {
+                VStack(alignment: .leading, spacing: DS.Space.s3) {
+                    Text("Sucursal en el widget").font(.subheadline).fontWeight(.semibold).foregroundStyle(Color.ds.ink)
+                    Picker("Sucursal en el widget", selection: $center.widgetStoreId) {
+                        ForEach(authManager.availableLocations, id: \.id) { Text(DueWidget.short($0.name)).tag(String?.some($0.id)) }
+                        Text("Las dos").tag(String?.none)
+                    }
+                    .pickerStyle(.segmented)
+                }
+                .padding(DS.Space.s5)
+                CardRule()
+            }
             Toggle(isOn: $center.showsAmounts) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Montos en los avisos").font(.subheadline).fontWeight(.semibold).foregroundStyle(Color.ds.ink)
-                    Text("Apagado: en la pantalla bloqueada se ve qué vence, no cuánto.").font(.caption).foregroundStyle(Color.ds.muted)
+                    Text("Montos en la pantalla bloqueada").font(.subheadline).fontWeight(.semibold).foregroundStyle(Color.ds.ink)
+                    Text("Apagado: se ve qué vence, no cuánto. Vale para los avisos y el widget.").font(.caption).foregroundStyle(Color.ds.muted)
                 }
             }
             .padding(DS.Space.s5)
