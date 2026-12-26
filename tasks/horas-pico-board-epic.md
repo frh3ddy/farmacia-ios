@@ -16,3 +16,9 @@ Board: `docs/design/boards/HorasPico.dc.html`. Branch: `feature/horas-pico-board
 - [x] `BusyHours`: top hours with orders, tones, spoken rows, with tests
 - [x] Screen; `EmptyRow` removed (nothing else used it)
 - [x] Reviewer approval, phone check, merge (PR #30)
+
+## Tapping an hour (branch `feature/horas-pico-hora`)
+Not on the board; Fredy asked for it (2026-12-25). Above the grid: the hour, its orders and its share of that day's orders.
+No average per week: the API doesn't say whether Square's history covers the whole period.
+- [x] `BusyHours.slot` and `share`, with tests; the grid's cells select
+- [ ] Reviewer approval, phone check, merge
