@@ -26,10 +26,15 @@ Fredy asked for both (2026-12-25). Server: farmacia-ops `feature/preferred-suppl
 - "Quitar la marca" leaves that supplier preferred until the next receiving from another.
 - Agregar proveedor asks for the supplier and the cost per piece. It receives nothing and doesn't move stock, the current cost
   or the preferred one. For a supplier already listed, it replaces the price and says so before saving.
+- The product's cost (detail, margin, Editar precio, warnings) is what was last paid: the supplier of the newest purchase, at its
+  corrected cost if it was fixed. A mark or a quote never changes it (`UnitCost`). On the local database it gives the same cost as before for
+  3,388 of 3,389 products. Recibir's "Anterior" is different on purpose: the chosen supplier's price on record, a quote included.
+- Needs the server to save quotes with source `QUOTE` (asked to ops 2026-12-26); with `MANUAL` they count as paid.
 - Owner and manager; the accountant only reads. No confirmation, as on the board: it can be undone.
 - With a server that doesn't send `preferredByHand` yet, the mark button doesn't show.
 - [x] `SupplierPrices.Action`, `SupplierQuote`, with tests; sheet and form
 - [x] Server deployed (ops, main d2881cc, 2026-12-25)
+- [ ] Server: quotes saved as `QUOTE`, deployed before this is merged
 - [ ] Reviewer approval, phone check, merge
-Seen in the simulator: marking a supplier (its note, and the product's supplier in the detail), the form and its missing fields.
+Seen in the simulator: marking a supplier and its note, the form and its missing fields.
 Not seen: saving a quote (the simulator's keyboard wouldn't type), "Quitar la marca", dark, large text, accountant.

@@ -7,7 +7,60 @@ struct UnitCostTests {
     let nov1 = Date(timeIntervalSince1970: 1_793_000_000)
 
     func supplier(_ id: String, cost: Double, preferred: Bool = false, lastPurchase: Date? = nil) -> UnitCost.Supplier {
-        .init(id: id, name: id.capitalized, cost: cost, isPreferred: preferred, lastPurchase: lastPurchase)
+        supplier(id, cost: cost, preferred: preferred, records: lastPurchase.map { [.init(cost: cost, date: $0, source: "INVENTORY_UPDATE")] } ?? [])
+    }
+
+    func supplier(_ id: String, cost: Double, preferred: Bool = false, listed: Bool = true, records: [UnitCost.Record]) -> UnitCost.Supplier {
+        .init(id: id, name: id.capitalized, cost: cost, isPreferred: preferred, isListed: listed, records: records)
+    }
+
+    func record(_ cost: Double, day: Double, _ source: String = "INVENTORY_UPDATE") -> UnitCost.Record {
+        .init(cost: cost, date: nov1.addingTimeInterval(day * 86400), source: source)
+    }
+
+    @Test("a quote from the supplier of the last purchase leaves the cost at what was paid")
+    func quoteIsNotPaid() throws {
+        let pick = try #require(UnitCost.pick(
+            suppliers: [supplier("simi", cost: 120, preferred: true, records: [record(120, day: 5, "QUOTE"), record(98, day: 0)])], averageCost: 105))
+        #expect(pick.cost == 98)
+        #expect(pick.source == .supplier(name: "Simi", lastPurchase: nov1))
+    }
+
+    @Test("a supplier marked by hand doesn't set the cost: the last purchase does, also from one no longer listed")
+    func markDoesNotSetCost() throws {
+        let simi = supplier("simi", cost: 98, preferred: true, records: [record(98, day: 0)])
+        #expect(UnitCost.pick(suppliers: [simi, supplier("fanasa", cost: 110, records: [record(110, day: 3)])], averageCost: nil)?.cost == 110)
+        let gone = try #require(UnitCost.pick(suppliers: [simi, supplier("fanasa", cost: 90, listed: false, records: [record(90, day: 3)])], averageCost: nil))
+        #expect(gone.cost == 90)
+        #expect(gone.showsAllSuppliers)
+        #expect(UnitCost.pick(suppliers: [simi, supplier("gone", cost: 90, listed: false, records: [record(90, day: -3)])], averageCost: nil)?.isBestPrice == false)
+    }
+
+    @Test("a quote on a product never bought from a supplier keeps the average, or no cost at all")
+    func onlyQuotes() {
+        let quoted = [supplier("simi", cost: 120, preferred: true, records: [record(120, day: 5, "QUOTE")])]
+        #expect(UnitCost.pick(suppliers: quoted, averageCost: 105)?.source == .average)
+        #expect(UnitCost.pick(suppliers: quoted, averageCost: nil) == nil)
+    }
+
+    @Test("a corrected purchase counts at its new cost, and doesn't become the last purchase")
+    func corrected() {
+        let simi = supplier("simi", cost: 95, records: [record(95, day: 5, "MANUAL"), record(98, day: 0)])
+        #expect(UnitCost.pick(suppliers: [simi], averageCost: nil)?.cost == 95)
+        #expect(UnitCost.pick(suppliers: [simi, supplier("fanasa", cost: 110, records: [record(110, day: 3)])], averageCost: nil)?.cost == 110)
+    }
+
+    @Test("without purchases: the newest cost on record, and the preferred one on a tie")
+    func migration() {
+        let fanasa = supplier("fanasa", cost: 90, records: [record(90, day: 0, "MIGRATION")])
+        #expect(UnitCost.pick(suppliers: [fanasa, supplier("simi", cost: 98, preferred: true, records: [record(98, day: 0, "MIGRATION")])], averageCost: nil)?.cost == 98)
+        #expect(UnitCost.pick(suppliers: [supplier("simi", cost: 98, preferred: true, records: [record(98, day: -9, "MIGRATION")]), fanasa], averageCost: nil)?.cost == 90)
+    }
+
+    @Test("the cost paid before the current one skips quotes")
+    func previous() {
+        let simi = supplier("simi", cost: 130, records: [record(130, day: 9, "QUOTE"), record(98, day: 5), record(97, day: 4, "QUOTE"), record(80, day: 0)])
+        #expect(UnitCost.pick(suppliers: [simi], averageCost: nil)?.previousCost == 80)
     }
 
     @Test("given a preferred supplier at 98 and average 105, should pick 98 from that supplier")

@@ -307,6 +307,8 @@ struct CostHistoryEntry: Decodable, Identifiable {
     var costDouble: Double {
         Double(cost) ?? 0
     }
+
+    var record: UnitCost.Record { .init(cost: costDouble, date: effectiveAt, source: source) }
 }
 
 struct SupplierCostHistoryGroup: Decodable, Identifiable {

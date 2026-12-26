@@ -12,12 +12,13 @@ struct CostSupplierSheet: View {
     /// Owner and manager; the accountant only reads.
     let canEdit: Bool
     @Binding var allSuppliers: [Supplier]
+    let loadAllSuppliers: @MainActor () async -> Void
     let reload: @MainActor () async -> Void
     let onDone: () -> Void
 
     @State private var openRow: String?
     @State private var isMarking = false
-    @State private var markError: String?
+    @State private var markError: (supplierId: String, text: String)?
     @State private var showsQuote = false
     private static let historyLimit = 10
 
@@ -65,7 +66,8 @@ struct CostSupplierSheet: View {
             }
             .navigationDestination(isPresented: $showsQuote) {
                 SupplierQuoteView(suppliers: $allSuppliers,
-                                  listed: Dictionary(viewModel.suppliers.map { ($0.id, $0.costDouble) }, uniquingKeysWith: { first, _ in first })) {
+                                  listed: Dictionary(viewModel.suppliers.map { ($0.id, $0.costDouble) }, uniquingKeysWith: { first, _ in first }),
+                                  loadSuppliers: loadAllSuppliers) {
                     try await viewModel.quote(supplierId: $0, cost: $1, productId: productId)
                     Task { await reload() } // its history
                 }
@@ -158,15 +160,16 @@ struct CostSupplierSheet: View {
 
     @ViewBuilder private func mark(_ row: SupplierPrices.Row, _ action: SupplierPrices.Action) -> some View {
         if let note = row.markNote { Text(note).font(.caption).foregroundStyle(Color.ds.muted) }
-        if let markError { StatusLabel(markError, tone: .critical).font(.caption) }
+        if let markError, markError.supplierId == row.id { StatusLabel(markError.text, tone: .critical).font(.caption) }
         Button(action.title) {
+            guard !isMarking else { return }
+            isMarking = true
             Task {
-                isMarking = true
                 defer { isMarking = false }
                 do {
                     markError = nil
                     try await viewModel.apply(action, supplierId: row.id, productId: productId)
-                } catch { markError = error.localizedDescription }
+                } catch { markError = (row.id, error.localizedDescription) }
             }
         }
         .font(.subheadline.weight(.semibold))

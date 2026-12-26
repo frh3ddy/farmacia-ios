@@ -60,6 +60,8 @@ struct BusyHoursReportView: View {
         }
         .task(id: "\(authManager.currentLocation?.id ?? "")-\(days)") { await load() }
         .sensoryFeedback(.selection, trigger: tapped)
+        .onChange(of: days) { tapped = nil }
+        .onChange(of: authManager.currentLocation?.id) { tapped = nil }
     }
 
     private func load() async {

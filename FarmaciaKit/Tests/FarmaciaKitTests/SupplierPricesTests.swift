@@ -87,8 +87,9 @@ struct SupplierPricesTests {
             .init(id: "a", name: "A", cost: 1, isPreferred: false, records: [record("r", 1, "2026-11-01", "MANUAL", isCurrent: true)]),
             .init(id: "b", name: "B", cost: 2, isPreferred: false, records: [record("s", 2, "2026-11-01", "SOMETHING_NEW", isCurrent: true)]),
             .init(id: "c", name: "C", cost: 3, isPreferred: false, records: []),
+            .init(id: "d", name: "D", cost: 4, isPreferred: false, records: [record("q", 4, "2026-11-01", "QUOTE", isCurrent: true)]),
         ])
-        #expect(result.map(\.origin) == ["capturado a mano · 1 nov · 1 registro", "otro · 1 nov · 1 registro", "sin historial"])
+        #expect(result.map(\.origin) == ["capturado a mano · 1 nov · 1 registro", "otro · 1 nov · 1 registro", "sin historial", "cotización · 1 nov · 1 registro"])
     }
 
     @Test("The history goes newest first, each cost against the one before it")

@@ -6,6 +6,8 @@ struct SupplierQuoteView: View {
     @Binding var suppliers: [Supplier]
     /// The cost of each supplier that already sells the product, by id.
     let listed: [String: Double]
+    /// The picker's list, if the product page couldn't load it.
+    let loadSuppliers: @MainActor () async -> Void
     let save: @MainActor (_ supplierId: String, _ cost: Double) async throws -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -69,6 +71,7 @@ struct SupplierQuoteView: View {
         .navigationDestination(isPresented: $showsPicker) {
             SupplierPickerView(suppliers: $suppliers, selectedSupplier: $supplier, allowsNone: false)
         }
+        .task { if suppliers.isEmpty { await loadSuppliers() } }
         .onChange(of: supplier) { message = nil }
         .onChange(of: cost) { message = nil }
     }
@@ -76,7 +79,7 @@ struct SupplierQuoteView: View {
     private func submit() async {
         focus = nil
         message = quote.missing
-        guard message == nil, let supplier, let cost else { return }
+        guard !isSaving, message == nil, let supplier, let cost else { return }
         isSaving = true
         defer { isSaving = false }
         do {

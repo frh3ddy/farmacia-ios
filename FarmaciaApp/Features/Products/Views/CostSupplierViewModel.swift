@@ -15,6 +15,9 @@ class CostSupplierViewModel: ObservableObject {
     /// Something didn't load: an empty list isn't "no suppliers".
     @Published private(set) var hasFailed = false
     
+    /// Marks and quotes saved: a list asked for before one of them is already old.
+    private var edits = 0
+
     private let apiClient = APIClient.shared
     
     func loadData(productId: String) async {
@@ -37,6 +40,7 @@ class CostSupplierViewModel: ObservableObject {
             ? try await apiClient.request(endpoint: .clearPreferredSupplier(productId: productId))
             : try await apiClient.request(endpoint: .preferredSupplier(productId: productId), body: Mark(supplierId: supplierId))
         suppliers = response.suppliers
+        edits += 1
     }
 
     func quote(supplierId: String, cost: Double, productId: String) async throws {
@@ -44,14 +48,16 @@ class CostSupplierViewModel: ObservableObject {
         let response: ProductSuppliersResponse = try await apiClient.request(endpoint: .quoteSupplier(productId: productId),
                                                                              body: Quote(supplierId: supplierId, cost: cost))
         suppliers = response.suppliers
+        edits += 1
     }
 
     private func loadSuppliers(productId: String) async {
+        let before = edits
         do {
             let response: ProductSuppliersResponse = try await apiClient.request(
                 endpoint: .productSuppliers(productId: productId)
             )
-            suppliers = response.suppliers
+            if before == edits { suppliers = response.suppliers }
         } catch {
             // What was loaded stays, also when the request was cancelled (pull-to-refresh ended).
             if !NetworkError.isCancellation(error) { hasFailed = true }

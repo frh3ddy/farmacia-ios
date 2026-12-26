@@ -36,8 +36,8 @@ struct PreviousCostTests {
 
     @Test("given no receivings (stock from the migration) but suppliers on record, should use the product detail's supplier (preferred, else first), named")
     func supplierOnRecord() {
-        let fanasa = UnitCost.Supplier(id: "f", name: "Fanasa", cost: 15, isPreferred: false, lastPurchase: nil)
-        let nadroPreferred = UnitCost.Supplier(id: "n", name: "Nadro", cost: 16.5, isPreferred: true, lastPurchase: nil)
+        let fanasa = UnitCost.Supplier(id: "f", name: "Fanasa", cost: 15, isPreferred: false)
+        let nadroPreferred = UnitCost.Supplier(id: "n", name: "Nadro", cost: 16.5, isPreferred: true)
         let onRecord = ReceivingPrice.supplierOnRecord([fanasa, nadroPreferred])
         #expect(onRecord == nadro)
         #expect(ReceivingPrice.previous(supplierLast: nil, lastReceiving: nil, onRecord: onRecord, average: 12) == nadro)
@@ -46,8 +46,8 @@ struct PreviousCostTests {
 
     @Test("given the preferred supplier on record at $0, should use the next one with a cost (an out-of-stock product has no average to fall to)")
     func onRecordSkipsZero() {
-        let zeroPreferred = UnitCost.Supplier(id: "z", name: "Regalos", cost: 0, isPreferred: true, lastPurchase: nil)
-        let nadroOther = UnitCost.Supplier(id: "n", name: "Nadro", cost: 16.5, isPreferred: false, lastPurchase: nil)
+        let zeroPreferred = UnitCost.Supplier(id: "z", name: "Regalos", cost: 0, isPreferred: true)
+        let nadroOther = UnitCost.Supplier(id: "n", name: "Nadro", cost: 16.5, isPreferred: false)
         #expect(ReceivingPrice.supplierOnRecord([zeroPreferred, nadroOther]) == nadro)
         #expect(ReceivingPrice.supplierOnRecord([zeroPreferred]) == nil)
     }

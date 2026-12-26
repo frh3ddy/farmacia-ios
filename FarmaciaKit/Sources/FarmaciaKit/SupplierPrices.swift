@@ -132,12 +132,14 @@ public enum SupplierPrices {
         }
     }
 
-    /// The server's `source`. MANUAL is a cost typed with a new product, or a receiving's corrected cost.
+    /// The server's `source`. MANUAL is a cost typed with a new product, or a receiving's corrected cost;
+    /// QUOTE, a price saved without receiving.
     private static func kind(_ source: String) -> String {
         switch source {
         case "INVENTORY_UPDATE": "recepción"
         case "MIGRATION", "MIGRATION_HISTORY": "migración"
         case "MANUAL": "capturado a mano"
+        case "QUOTE": "cotización"
         default: "otro"
         }
     }
