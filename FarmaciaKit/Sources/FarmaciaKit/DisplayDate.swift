@@ -31,6 +31,9 @@ public enum DisplayDate {
         return text.prefix(1).uppercased() + text.dropFirst()
     }
 
+    /// "ene 2026"
+    public static func shortMonth(_ date: Date, timeZone: TimeZone = .current) -> String { format(date, "MMM yyyy", timeZone) }
+
     /// "lun 23 nov"
     public static func weekday(_ date: Date, timeZone: TimeZone = .current) -> String { format(date, "EEE d MMM", timeZone) }
 

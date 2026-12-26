@@ -141,7 +141,7 @@ class Component extends DCLogic {
         name: sp.name, cost: money(cur), preferred: s.preferred === sp.id, open: open,
         canPrefer: s.preferred !== sp.id,
         sub: (diff > 0.004 ? '+' + money(diff) + ' · ' : '') + pct + '% margen',
-        marginStyle: pct < 25 ? 'color: var(--low)' : 'color: var(--muted)',
+        marginStyle: pct < 20 ? 'color: var(--low)' : 'color: var(--muted)',
         meta: meta, metaStyle: STALE[sp.id] ? 'color: var(--low)' : 'color: var(--faint)',
         rowStyle: i > 0 ? 'border-top: .5px solid var(--line2)' : 'border-top: 0',
         chevron: open ? 'transform: rotate(90deg)' : 'transform: none',
