@@ -18,15 +18,6 @@ struct SupplierPickerView: View {
     @State private var isCreating = false
     @State private var createError: String?
 
-    /// This phone's pinned suppliers, ids in order.
-    @AppStorage("proveedores.fijados") private var pinnedIds = ""
-
-    private var pins: [String] { pinnedIds.split(separator: ",").map(String.init) }
-
-    private var order: SupplierOrder {
-        SupplierOrder(suppliers.map { .init(id: $0.id, name: $0.name, receivings: $0.receivings90d, lastReceived: $0.lastReceivedAt) }, pins: pins)
-    }
-
     var body: some View {
         Group {
             if suppliers.isEmpty {
@@ -41,62 +32,10 @@ struct SupplierPickerView: View {
                     }
                 }
             } else {
-                List {
-                    // A normal choice, not a clear button next to the chevron.
-                    if allowsNone, searchText.isEmpty {
-                        Button {
-                            selectedSupplier = nil
-                            dismiss()
-                        } label: {
-                            HStack {
-                                Text("Sin proveedor")
-                                    .foregroundStyle(.primary)
-                                Spacer()
-                                if selectedSupplier == nil {
-                                    Image(systemName: "checkmark")
-                                        .foregroundStyle(.tint)
-                                }
-                            }
-                            .contentShape(.rect)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(selectedSupplier == nil ? .isSelected : [])
-                    }
-
-                    let order = order
-                    if searchText.trimmingCharacters(in: .whitespaces).isEmpty {
-                        let hint = "Desliza un proveedor para fijarlo arriba en este teléfono."
-                        if !order.pinned.isEmpty {
-                            Section {
-                                ForEach(order.pinned, id: \.self) { row($0) }
-                                    .onMove { pinnedIds = order.movingPins(from: $0, to: $1).joined(separator: ",") }
-                            } header: {
-                                Text("Fijados")
-                            } footer: {
-                                Text(order.pinned.count > 1 ? "Mantén presionado para mover. Desliza para quitar." : "Desliza para quitar.")
-                            }
-                        }
-                        if !order.mostUsed.isEmpty {
-                            Section {
-                                ForEach(order.mostUsed, id: \.self) { row($0) }
-                            } header: {
-                                Text("Más usados")
-                            } footer: {
-                                if order.pinned.isEmpty { Text(hint) }
-                            }
-                        }
-                        Section {
-                            ForEach(order.all, id: \.self) { row($0) }
-                        } header: {
-                            Text("Todos")
-                        } footer: {
-                            if order.pinned.isEmpty, order.mostUsed.isEmpty { Text(hint) }
-                        }
-                    } else {
-                        ForEach(order.matches(searchText), id: \.self) { row($0) }
-                    }
+                SupplierList(suppliers: suppliers, selectedId: selectedSupplier?.id, searchText: searchText, allowsNone: allowsNone) {
+                    selectedSupplier = $0
+                    dismiss()
                 }
-                .overlay { if !searchText.isEmpty, order.matches(searchText).isEmpty { ContentUnavailableView.search(text: searchText) } }
                 .searchable(text: $searchText, prompt: "Buscar proveedores")
             }
         }
@@ -125,45 +64,6 @@ struct SupplierPickerView: View {
             Text(createError ?? "")
         }
         .disabled(isCreating)
-    }
-
-    @ViewBuilder private func row(_ id: String) -> some View {
-        if let supplier = suppliers.first(where: { $0.id == id }) {
-            let isPinned = pins.contains(id)
-            Button {
-                selectedSupplier = supplier
-                dismiss()
-            } label: {
-                HStack {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(supplier.name)
-                            .foregroundStyle(.primary)
-
-                        if let contactInfo = supplier.contactInfo {
-                            Text(contactInfo)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-
-                    Spacer()
-
-                    if selectedSupplier?.id == id {
-                        Image(systemName: "checkmark")
-                            .foregroundStyle(.tint)
-                    }
-                }
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityAddTraits(selectedSupplier?.id == id ? .isSelected : [])
-            .swipeActions {
-                Button(isPinned ? "Quitar" : "Fijar", systemImage: isPinned ? "pin.slash" : "pin") {
-                    withAnimation { pinnedIds = SupplierOrder.toggling(id, in: pins).joined(separator: ",") }
-                }
-                .tint(isPinned ? Color.ds.muted : Color.ds.sel)
-            }
-        }
     }
 
     private func createSupplier() async {

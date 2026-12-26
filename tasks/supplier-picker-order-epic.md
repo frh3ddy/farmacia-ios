@@ -19,11 +19,13 @@ would have to be maintained for every new supplier.
 
 ## Steps
 - [x] Server built (ops, feature/supplier-receiving-counts 3318dd8): one product line received counts as one
-- [ ] Server reviewed and deployed. The app can go first: without the counts, Más usados just doesn't show
+- [x] Server live (ops main 42470b1, 2026-12-26)
+- [x] The scanner's "¿De quién recibes?" uses the same list (`SupplierList`)
 - [x] `SupplierOrder` in FarmaciaKit: the three sections and the search, with tests
 - [x] Picker with sections; pins on the phone
 - [x] Without the server's counts (old server, offline): Fijados and Todos only
 
 - [ ] Reviewer approval, phone check, merge
 Seen in the simulator: the three sections with the real local counts, and pinning by swipe.
-Not seen: moving a pin, unpinning, the new place of the hint, searching, dark, large text.
+Also seen: unpinning, pins kept after reopening.
+Not seen: moving a pin, searching, dark, large text.
