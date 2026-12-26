@@ -339,7 +339,7 @@ struct RecurrenteEditorSheet: View {
                     Text(draft.pushWhen).font(.caption).foregroundStyle(Color.ds.muted)
                 }
                 Text(draft.pushTitle).font(.subheadline.weight(.semibold))
-                Text(draft.pushBody(payroll: model.staff?.estimate)).font(.footnote).foregroundStyle(Color.ds.ink2)
+                Text(draft.pushBody(people: model.staff?.estimate.people, showsAmounts: PaymentReminderCenter.shared.showsAmounts)).font(.footnote).foregroundStyle(Color.ds.ink2)
             }
             .accessibilityElement(children: .combine)
         } header: { Text("Así te llega el aviso") }

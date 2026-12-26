@@ -288,28 +288,19 @@ public struct RecurringDraft: Sendable {
     }
 
     public var pushTitle: String {
-        if sendsAutoPaid { return "\(name): se cobró hoy" }
-        if isPayroll { return "Hoy toca pagar la nómina" }
-        if remindDaysBefore == 0 { return "\(name) vence hoy" }
-        return "\(name) vence el \(schedule.startDate(today: today).fullText)"
+        if sendsAutoPaid { return PaymentReminders.chargeTitle(name) }
+        return PaymentReminders.title(name, isPayroll: isPayroll, due: schedule.startDate(today: today), daysBefore: remindDaysBefore ?? 0)
     }
 
-    /// `payroll`: the people and amount of the "Por persona" estimate.
-    public func pushBody(payroll: (people: Int, amount: Decimal)? = nil) -> String {
-        if sendsAutoPaid { return "\(ExpenseFormat.money(amount ?? 0)) · \(storeName). Ya está como pagado en Gastos." }
+    /// Reads as `PaymentReminders` will send it. `people`: how many the "Por persona" estimate counts.
+    public func pushBody(people: Int?, showsAmounts: Bool) -> String {
+        let place = isGeneral && !isPayroll ? PaymentReminders.general : storeName
         if isPayroll {
             let due = schedule.startDate(today: today)
-            var parts = ["Semana del \(Self.span(due.adding(days: -7), due.adding(days: -1)))"]
-            if let payroll { parts += ["\(payroll.people) personas", "~" + ExpenseFormat.money(payroll.amount)] }
-            parts.append(storeName)
-            return parts.joined(separator: " · ") + ". Toca para revisar y pagar."
+            return PaymentReminders.payrollBody(from: due.adding(days: -7), to: due.adding(days: -1), people: people, place: place)
         }
-        var text = ""
-        if kind == .varies, let est = shownEstimate { text += "~\(ExpenseFormat.money(est)) · " }
-        if kind == .fixed, let amount { text += "\(ExpenseFormat.money(amount)) · " }
-        let seller = vendor.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !seller.isEmpty { text += "\(seller) · " }
-        return text + "\(storeName). Toca para registrar el pago."
+        let shown = kind == .varies ? shownEstimate : amount
+        return PaymentReminders.billBody(amount: showsAmounts ? shown : nil, isEstimate: kind == .varies, vendor: vendor, place: place, isCharge: sendsAutoPaid)
     }
 
     // MARK: Create retry (POST /expenses/recurring has no clientRequestId)

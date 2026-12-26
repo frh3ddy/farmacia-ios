@@ -294,6 +294,7 @@ final class AuthManager: ObservableObject {
         apiClient.sessionToken = nil
         clearSession()
         ProductCacheManager.shared.eraseAll()
+        PaymentReminderCenter.shared.eraseAll()
         authState = .deviceNotActivated
     }
     

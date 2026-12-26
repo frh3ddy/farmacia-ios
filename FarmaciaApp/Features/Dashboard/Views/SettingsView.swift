@@ -150,6 +150,11 @@ struct SettingsView: View {
                 }
             }
             .padding(DS.Space.s5)
+            if authManager.canManageExpenses {
+                CardRule()
+                NavigationLink { RemindersView() } label: { LinkRow(title: "Avisos", detail: "Antes de que venza un pago: \(PaymentReminderCenter.shared.statusText.lowercased())") }
+                    .buttonStyle(.plain)
+            }
             if authManager.isOwner {
                 CardRule()
                 NavigationLink { DeviceManagementView() } label: {

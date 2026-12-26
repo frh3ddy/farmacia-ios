@@ -14,7 +14,7 @@ Board: `Ajustes`. Branch: `feature/ajustes-board`.
 - [x] The store's margin limit in the product detail's warning and in Costos y proveedores
 - [x] Seen as owner on the local server: light, dark, large text, change and save
 - [ ] Not seen: manager, contador, cajero, a failed save, a limit other than 20% in the product detail
-- [ ] Reviewer approval, phone check, merge
+- [x] Reviewer approval, phone check, merge (PR #33)
 
 ## Open
 - [ ] Resultados' product list still marks low margin under 20% (it says so on screen); it can cover several stores with different limits.

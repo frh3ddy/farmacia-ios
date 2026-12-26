@@ -182,6 +182,9 @@ public struct PayDraft: Sendable {
 
     // MARK: Payroll
 
+    /// Nothing is left to remind of once this is booked.
+    public var settlesOccurrence: Bool { !isPayroll || (!people.isEmpty && people.allSatisfy(\.isOn)) }
+
     public var people: [PersonRow] {
         (occurrence.payroll ?? []).map { person in
             let others = person.otherStores
