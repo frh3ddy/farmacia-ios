@@ -11,6 +11,7 @@ struct WelcomeView: View {
 
     @EnvironmentObject private var authManager: AuthManager
     @State private var setup: StoreSetup?
+    @State private var showsConfigurar = false
 
     private var storeName: String { authManager.currentLocation?.name ?? "" }
     private var pending: String? { Welcome.pending(setup, store: storeName) }
@@ -55,6 +56,8 @@ struct WelcomeView: View {
             .background(Color.ds.paper)
             .safeAreaInset(edge: .bottom) { actions }
             .toolbar(.hidden, for: .navigationBar)
+            // Not a link beside the list: clearing it on a store switch would close Configurar.
+            .navigationDestination(isPresented: $showsConfigurar) { StoreSetupView() }
             // Also after coming back from Configurar.
             .onAppear { if showsSetup { Task { await loadSetup() } } }
             // Configurar can switch the store: the old list isn't the new one's.
@@ -106,7 +109,7 @@ struct WelcomeView: View {
     private var actions: some View {
         VStack(spacing: DS.Space.s3) {
             if pending != nil {
-                NavigationLink { StoreSetupView() } label: { pill("Terminar de configurar \(PayrollEntry.shortStore(storeName))", isPrimary: true) }
+                Button { showsConfigurar = true } label: { pill("Terminar de configurar \(PayrollEntry.shortStore(storeName))", isPrimary: true) }
                 Button(action: onDone) { pill("Ir a Inicio", isPrimary: false) }
             } else {
                 Button(action: onDone) { pill("Empezar", isPrimary: true) }
