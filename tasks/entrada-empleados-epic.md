@@ -12,8 +12,8 @@ Asked by Fredy on 2026-12-26. Boards: `Empleados`, `Activar` (design, same day).
 - [x] First loads show the shape of the content (`SkeletonCard`) wherever a card or a list replaces it; still, because the design system has no idle animation (f323279)
 
 ## Differences from the boards
-- PINs are exactly 4 digits. The boards and the server take 4 to 6, but the app has always signed in at the fourth digit, so a
-  longer PIN never worked here. Fredy decides: keep 4, or 4 to 6 with an Entrar button
+- PINs are exactly 4 digits (Fredy, 2026-12-26). The boards and the server take 4 to 6, but the app signs in at the fourth
+  digit, so a longer PIN never worked here
 - Activation keeps the phone's name (Ajustes › Dispositivos needs it)
 - Refusals show above the button instead of on a screen of their own; the store the phone was activated for shows on the PIN screen
 - Empleados stays owner-only (Fredy, 2026-12-25)
