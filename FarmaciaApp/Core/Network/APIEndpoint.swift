@@ -40,6 +40,8 @@ enum APIEndpoint {
     case resetPIN(employeeId: String)
     case resetPINLockout(employeeId: String)
     case assignLocations(employeeId: String)
+    case updateEmployeeLocation(employeeId: String, locationId: String)
+    case removeEmployeeLocation(employeeId: String, locationId: String)
     
     // MARK: - Inventory Endpoints
     case receiveInventory
@@ -251,6 +253,7 @@ enum APIEndpoint {
         case .resetPIN(let id): return "/employees/\(id)/pin"
         case .resetPINLockout(let id): return "/employees/\(id)/pin/reset-lockout"
         case .assignLocations(let id): return "/employees/\(id)/locations"
+        case .updateEmployeeLocation(let id, let store), .removeEmployeeLocation(let id, let store): return "/employees/\(id)/locations/\(store)"
             
         // Inventory Receiving
         case .receiveInventory: return "/inventory/receive"
@@ -416,9 +419,9 @@ enum APIEndpoint {
             return .post
         case .listEmployees, .getEmployee:
             return .get
-        case .updateEmployee:
+        case .updateEmployee, .updateEmployeeLocation:
             return .put
-        case .deleteEmployee:
+        case .deleteEmployee, .removeEmployeeLocation:
             return .delete
             
         // Inventory Receiving

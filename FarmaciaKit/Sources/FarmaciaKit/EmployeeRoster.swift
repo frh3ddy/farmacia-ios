@@ -17,8 +17,9 @@ public struct EmployeeRoster: Sendable {
         let stores: [Store]
         let hasPIN: Bool
         let isActive: Bool
-        public init(id: String, name: String, stores: [Store], hasPIN: Bool, isActive: Bool) {
-            (self.id, self.name, self.stores, self.hasPIN, self.isActive) = (id, name, stores, hasPIN, isActive)
+        var lastLogin: Date?
+        public init(id: String, name: String, stores: [Store], hasPIN: Bool, isActive: Bool, lastLogin: Date? = nil) {
+            (self.id, self.name, self.stores, self.hasPIN, self.isActive, self.lastLogin) = (id, name, stores, hasPIN, isActive, lastLogin)
         }
     }
 
@@ -26,22 +27,32 @@ public struct EmployeeRoster: Sendable {
         public let id: String
         public let name: String
         public let initials: String
-        public let detail: String
-        public let warning: String?
+        public let tags: [Tag]
+        public let lastLogin: String
+    }
+
+    /// "Oriente · Cajero"
+    public struct Tag: Hashable, Sendable {
+        public let label: String
+        /// The store the session is in.
+        public let isHere: Bool
     }
 
     public let active: [Row]
     public let inactive: [Row]
-    private let withoutPIN: Int
+    /// Active, but can't get in yet.
+    public let needPIN: [Row]
+    private var withoutPIN: Int { needPIN.count }
 
-    public init(_ people: [Person]) {
+    /// `here`: the name of the store the session is in.
+    public init(_ people: [Person], here: String? = nil) {
         let sorted = people.sorted { a, b in
             let x = Self.rank(a), y = Self.rank(b)
             return x == y ? a.name.localizedStandardCompare(b.name) == .orderedAscending : x < y
         }
-        active = sorted.filter(\.isActive).map(Self.row)
-        inactive = sorted.filter { !$0.isActive }.map(Self.row)
-        withoutPIN = people.count { $0.isActive && !$0.hasPIN }
+        active = sorted.filter(\.isActive).map { Self.row($0, here) }
+        inactive = sorted.filter { !$0.isActive }.map { Self.row($0, here) }
+        needPIN = sorted.filter { $0.isActive && !$0.hasPIN }.map { Self.row($0, here) }
     }
 
     public var intro: String {
@@ -61,19 +72,25 @@ public struct EmployeeRoster: Sendable {
         }
     }
 
-    private static func row(_ person: Person) -> Row {
-        Row(id: person.id, name: person.name, initials: PayrollStaff.initials(person.name), detail: detail(person.stores),
-            warning: person.isActive && !person.hasPIN ? "Sin PIN" : nil)
+    /// "Entró hoy 9:02 a.m.", "Entró hace 6 días"
+    public static func lastLogin(_ date: Date?, now: Date = Date(), timeZone: TimeZone = .current) -> String {
+        guard let date else { return "Todavía no entra" }
+        let day = DisplayDate.relative(date, now: now, timeZone: timeZone)
+        return "Entró \(day)" + (["hoy", "ayer"].contains(day) ? " \(DisplayDate.time(date, timeZone: timeZone))" : "")
     }
 
-    private static func detail(_ stores: [Store]) -> String {
-        guard let first = stores.first else { return "Sin sucursal" }
-        let names = stores.map { PayrollEntry.shortStore($0.name) }
-        if stores.allSatisfy({ $0.role == first.role }) {
-            let list = names.count == 1 ? names[0] : names.dropLast().joined(separator: ", ") + " y " + names[names.count - 1]
-            return "\(first.role.displayName) · \(list)"
-        }
-        return zip(stores, names).map { "\($0.role.displayName) en \($1)" }.joined(separator: ", ")
+    /// To confirm a role change in one store.
+    public static func roleChange(store: String, from old: StaffRole, to new: StaffRole, otherStores: [String]) -> String {
+        let others = otherStores.map { PayrollEntry.shortStore($0) }.formatted(.list(type: .and).locale(Locale(identifier: "es_MX")))
+        return "En \(PayrollEntry.shortStore(store)): \(old.displayName) → \(new.displayName). \(access(new))"
+            + (otherStores.isEmpty ? "" : " En \(others) no cambia.")
+    }
+
+    private static func row(_ person: Person, _ here: String?) -> Row {
+        let stores = person.stores.filter { $0.name == here } + person.stores.filter { $0.name != here }
+        let tags = stores.map { Tag(label: "\(PayrollEntry.shortStore($0.name)) · \($0.role.displayName)", isHere: $0.name == here) }
+        return Row(id: person.id, name: person.name, initials: PayrollStaff.initials(person.name),
+                   tags: tags.isEmpty ? [Tag(label: "Sin sucursal", isHere: false)] : tags, lastLogin: lastLogin(person.lastLogin))
     }
 
     private static func rank(_ person: Person) -> Int {

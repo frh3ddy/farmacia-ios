@@ -72,10 +72,11 @@ struct NetworkErrorMappingTests {
         #expect(describe(from(401, json)) == "deviceNotActivated")
     }
 
-    @Test("given 'Account not set up for device activation…' with no code, should keep the message, not deviceNotActivated")
+    @Test("given 'Account not set up for device activation…' with no code, should say which refusal, not deviceNotActivated")
     func activationNotAllowed() {
         let json = #"{"success":false,"message":"Account not set up for device activation. Contact administrator."}"#
-        #expect(describe(from(401, json)) == "httpError(401, Account not set up for device activation. Contact administrator.)")
+        guard case .refused(let refusal)? = from(401, json) else { Issue.record("expected refused"); return }
+        #expect(refusal.code == "ACTIVATION_NOT_ALLOWED")
     }
 
     @Test("given 401 with no body, should be unauthorized")

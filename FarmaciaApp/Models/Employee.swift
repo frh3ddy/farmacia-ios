@@ -211,6 +211,15 @@ struct UpdateEmployeeRequest: Encodable {
     let isActive: Bool?
 }
 
+struct AssignLocationRequest: Encodable {
+    let locationId: String
+    let role: StaffRole
+}
+
+struct ChangeRoleRequest: Encodable {
+    let role: StaffRole
+}
+
 struct SetPINRequest: Encodable {
     let pin: String
 }

@@ -64,6 +64,11 @@ final class AuthManager: ObservableObject {
     @Published private(set) var currentEmployee: SessionEmployee?
     @Published private(set) var currentLocation: SessionLocation?
     @Published private(set) var availableLocations: [SessionLocation] = []
+    /// The store this phone was activated for, for the PIN screen.
+    @Published private(set) var phoneStoreName = UserDefaults.standard.string(forKey: phoneStoreKey) {
+        didSet { UserDefaults.standard.set(phoneStoreName, forKey: Self.phoneStoreKey) }
+    }
+    private static let phoneStoreKey = "telefono.sucursal"
     @Published private(set) var sessionExpiresAt: Date?
     /// When this PIN session began (a refresh keeps it). Screens key session-only caches on it (S24 D10).
     private(set) var sessionStartedAt: Date?
@@ -151,6 +156,7 @@ final class AuthManager: ObservableObject {
             
             // Store device token in Keychain
             keychain.deviceToken = response.deviceToken
+            phoneStoreName = response.location.name
             apiClient.deviceToken = response.deviceToken
             
             // Update state
@@ -189,6 +195,8 @@ final class AuthManager: ObservableObject {
             
             // Convert response to session types
             var currentLoc = response.currentLocation.map { SessionLocation(from: $0) }
+            // The PIN always opens the phone's store first.
+            if let currentLoc { phoneStoreName = currentLoc.name }
             if let storeId = DefaultStore.toOpen(saved: DefaultStoreChoices.storeId(for: response.employee.id),
                                                  accessible: response.accessibleLocations.map { SessionLocation(from: $0).id },
                                                  current: currentLoc?.id) {
@@ -308,6 +316,7 @@ final class AuthManager: ObservableObject {
         PaymentReminderCenter.shared.eraseAll()
         WelcomeStore.eraseAll()
         DefaultStoreChoices.eraseAll()
+        phoneStoreName = nil
         authState = .deviceNotActivated
     }
     

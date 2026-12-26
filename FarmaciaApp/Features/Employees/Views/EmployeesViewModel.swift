@@ -45,6 +45,33 @@ final class EmployeesViewModel {
         await change { let _: EmployeeActionResponse = try await APIClient.shared.request(endpoint: .resetPINLockout(employeeId: id)) }
     }
 
+    func reactivate(id: String) async -> String? {
+        await change {
+            let _: EmployeeActionResponse = try await APIClient.shared.request(
+                endpoint: .updateEmployee(id: id), body: UpdateEmployeeRequest(name: nil, email: nil, isActive: true))
+        }
+    }
+
+    func changeRole(id: String, storeId: String, to role: StaffRole) async -> String? {
+        await change {
+            let _: EmployeeActionResponse = try await APIClient.shared.request(
+                endpoint: .updateEmployeeLocation(employeeId: id, locationId: storeId), body: ChangeRoleRequest(role: role))
+        }
+    }
+
+    func addStore(id: String, storeId: String, role: StaffRole) async -> String? {
+        await change {
+            let _: EmployeeActionResponse = try await APIClient.shared.request(
+                endpoint: .assignLocations(employeeId: id), body: AssignLocationRequest(locationId: storeId, role: role))
+        }
+    }
+
+    func removeStore(id: String, storeId: String) async -> String? {
+        await change {
+            let _: EmployeeActionResponse = try await APIClient.shared.request(endpoint: .removeEmployeeLocation(employeeId: id, locationId: storeId))
+        }
+    }
+
     private func change(_ send: () async throws -> Void) async -> String? {
         do {
             try await send()

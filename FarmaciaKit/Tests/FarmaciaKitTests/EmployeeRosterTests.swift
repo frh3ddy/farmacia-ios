@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import FarmaciaKit
 
@@ -18,20 +19,36 @@ struct EmployeeRosterTests {
         #expect(roster.inactive.map(\.name) == ["Eva"])
     }
 
-    @Test("One role: the role and where; different roles: each with its store")
-    func detail() {
-        func text(_ stores: [(String, StaffRole)]) -> String { EmployeeRoster([person("Ana", stores)]).active[0].detail }
-        #expect(text([("Farmacia Lolita", .cashier)]) == "Cajero · Lolita")
-        #expect(text([("Farmacia Lolita", .owner), ("Oriente", .owner)]) == "Dueño · Lolita y Oriente")
-        #expect(text([("Farmacia Lolita", .manager), ("Oriente", .cashier)]) == "Encargado en Lolita, Cajero en Oriente")
-        #expect(text([]) == "Sin sucursal")
+    @Test("One tag per store with its role; the store you're in first and marked")
+    func tags() {
+        let roster = EmployeeRoster([person("Ana", [("Farmacia Lolita", .manager), ("Oriente", .cashier)])], here: "Oriente")
+        #expect(roster.active[0].tags == [.init(label: "Oriente · Cajero", isHere: true), .init(label: "Lolita · Encargado", isHere: false)])
+        #expect(EmployeeRoster([person("Ana", [])]).active[0].tags == [.init(label: "Sin sucursal", isHere: false)])
+    }
+
+    @Test("When they last got in, with the time only today and yesterday")
+    func lastLogin() {
+        let zone = TimeZone(identifier: "America/Mexico_City")!, now = Date(timeIntervalSince1970: 1_798_321_500)
+        func meta(_ date: Date?) -> String { EmployeeRoster.lastLogin(date, now: now, timeZone: zone) }
+        #expect(meta(now) == "Entró hoy 3:45 p.m.")
+        #expect(meta(now.addingTimeInterval(-86_400)) == "Entró ayer 3:45 p.m.")
+        #expect(meta(now.addingTimeInterval(-6 * 86_400)) == "Entró hace 6 días")
+        #expect(meta(nil) == "Todavía no entra")
+    }
+
+    @Test("A role change says from what to what, what it opens there, and that the other stores stay the same")
+    func roleChange() {
+        let text = EmployeeRoster.roleChange(store: "Oriente", from: .cashier, to: .manager, otherStores: ["Farmacia Lolita"])
+        #expect(text.hasPrefix("En Oriente: Cajero → Encargado."))
+        #expect(text.contains(EmployeeRoster.access(.manager)))
+        #expect(text.hasSuffix("En Lolita no cambia."))
+        #expect(!EmployeeRoster.roleChange(store: "Oriente", from: .cashier, to: .manager, otherStores: []).contains("no cambia"))
     }
 
     @Test("Without a PIN they can't get in; a deactivated person needs no warning")
     func pinWarning() {
         let roster = EmployeeRoster([person("Ana", [("Oriente", .cashier)], pin: false), person("Eva", [], pin: false, active: false)])
-        #expect(roster.active[0].warning == "Sin PIN")
-        #expect(roster.inactive[0].warning == nil)
+        #expect(roster.needPIN.map(\.name) == ["Ana"])
         #expect(roster.intro == "1 persona. Le falta el PIN para entrar.")
     }
 

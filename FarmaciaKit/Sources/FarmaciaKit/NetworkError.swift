@@ -141,7 +141,10 @@ extension NetworkError {
                 return .deviceNotActivated
             case .tooManyAttempts:
                 return .accountLocked(until: errorResponse.lockedUntil.flatMap(parseTimestamp))
-            case .pinInvalid, .credentialsInvalid, .employeeInactive, .activationNotAllowed, nil:
+            case .employeeInactive, .activationNotAllowed:
+                let code = AuthErrorCode.resolve(errorResponse)?.rawValue ?? ""
+                return .refused(Refusal(code: code, message: errorResponse.displayMessage, productId: nil, available: nil))
+            case .pinInvalid, .credentialsInvalid, nil:
                 return .httpError(statusCode: statusCode, message: errorResponse.displayMessage)
             }
         case 403:

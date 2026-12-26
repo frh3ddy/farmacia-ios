@@ -8,7 +8,7 @@ struct PINEntryView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pin = ""
     @State private var isLoading = false
-    @State private var error: String?
+    @State private var failure: SignInFailure?
     /// Goes up with each refusal: shakes the dots and vibrates.
     @State private var refusals = 0
     @State private var showDeactivateAlert = false
@@ -22,6 +22,12 @@ struct PINEntryView: View {
                         .font(.title2.bold())
                         .foregroundStyle(Color.ds.ink)
                         .accessibilityAddTraits(.isHeader)
+                    if let store = authManager.phoneStoreName {
+                        Text("Para entrar en \(store)")
+                            .font(.subheadline)
+                            .foregroundStyle(Color.ds.muted)
+                            .padding(.top, -DS.Space.s5)
+                    }
                     dots
                     // Always there, so the keypad doesn't move when a message comes or goes.
                     message.frame(minHeight: 44, alignment: .top)
@@ -69,8 +75,8 @@ struct PINEntryView: View {
     @ViewBuilder private var message: some View {
         if isLoading {
             ProgressView().accessibilityLabel("Entrando")
-        } else if let error {
-            StatusLabel(error, tone: .critical).font(.footnote).multilineTextAlignment(.center)
+        } else if let failure {
+            SignInFailureLabel(failure: failure).multilineTextAlignment(.center)
         } else if case .sessionExpired = authManager.error {
             // The server ended the session while the app was in use.
             StatusLabel(NetworkError.sessionExpired.errorDescription ?? "", tone: .caution, systemImage: "clock.badge.exclamationmark")
@@ -117,7 +123,7 @@ struct PINEntryView: View {
 
     private func add(_ digit: Int) {
         guard pin.count < PINRule.length else { return }
-        error = nil
+        failure = nil
         pin += "\(digit)"
         if pin.count == PINRule.length { Task { await login() } }
     }
@@ -133,7 +139,7 @@ struct PINEntryView: View {
                 authManager.deactivateDevice()
                 return
             }
-            self.error = (error as? NetworkError)?.errorDescription ?? error.localizedDescription
+            failure = .pin(error as? NetworkError ?? .unknown(error))
             pin = ""
             refusals += 1
         }

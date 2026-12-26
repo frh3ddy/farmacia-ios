@@ -120,6 +120,7 @@
 		F000000100000007 /* KeychainManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000007 /* KeychainManager.swift */; };
 		F000000100000008 /* DeviceActivationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000008 /* DeviceActivationView.swift */; };
 		F000000100000009 /* PINEntryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000009 /* PINEntryView.swift */; };
+		17B34079A5C1D519732B0776 /* SignInFailureLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D4428B800FA4038BBB2CCBE /* SignInFailureLabel.swift */; };
 		F000000100000010 /* LocationSwitchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000010 /* LocationSwitchView.swift */; };
 		F000000100000011 /* MainTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000011 /* MainTabView.swift */; };
 		9C5507AF745B2779BAC57F35 /* ResultHelpView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A503B1390ADFC8AEE71CAC29 /* ResultHelpView.swift */; };
@@ -144,6 +145,7 @@
 		3248CBA615A20B0EA0F19A04 /* ReportDatesBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6FDEB18C9F28A491052C8D7 /* ReportDatesBar.swift */; };
 		F0000001000009A1 /* BusyHoursViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000001000009A1 /* BusyHoursViews.swift */; };
 		F000000100000016 /* EmployeesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000016 /* EmployeesView.swift */; };
+		45F633CA6E3DBCCA0D2E3E02 /* RoleGuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A539D87575D9E7D951EBDACA /* RoleGuideView.swift */; };
 		4EC3FF111C7A39B536297B08 /* EmployeePINSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9A5651BE6137C1D1166CEDD /* EmployeePINSheet.swift */; };
 		93E1E37C45780A9E91C89F1D /* EmployeeDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67B0CC3C96685A61C2AD916D /* EmployeeDetailView.swift */; };
 		7308675464251E58CC1E1ECA /* NewEmployeeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D82DF420CFA0919098CFC223 /* NewEmployeeView.swift */; };
@@ -323,6 +325,7 @@
 		F100000100000007 /* KeychainManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainManager.swift; sourceTree = "<group>"; };
 		F100000100000008 /* DeviceActivationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceActivationView.swift; sourceTree = "<group>"; };
 		F100000100000009 /* PINEntryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PINEntryView.swift; sourceTree = "<group>"; };
+		1D4428B800FA4038BBB2CCBE /* SignInFailureLabel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInFailureLabel.swift; sourceTree = "<group>"; };
 		F100000100000010 /* LocationSwitchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationSwitchView.swift; sourceTree = "<group>"; };
 		F100000100000011 /* MainTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainTabView.swift; sourceTree = "<group>"; };
 		A503B1390ADFC8AEE71CAC29 /* ResultHelpView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultHelpView.swift; sourceTree = "<group>"; };
@@ -347,6 +350,7 @@
 		C6FDEB18C9F28A491052C8D7 /* ReportDatesBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReportDatesBar.swift; sourceTree = "<group>"; };
 		F1000001000009A1 /* BusyHoursViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BusyHoursViews.swift; sourceTree = "<group>"; };
 		F100000100000016 /* EmployeesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmployeesView.swift; sourceTree = "<group>"; };
+		A539D87575D9E7D951EBDACA /* RoleGuideView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoleGuideView.swift; sourceTree = "<group>"; };
 		A9A5651BE6137C1D1166CEDD /* EmployeePINSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmployeePINSheet.swift; sourceTree = "<group>"; };
 		67B0CC3C96685A61C2AD916D /* EmployeeDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmployeeDetailView.swift; sourceTree = "<group>"; };
 		D82DF420CFA0919098CFC223 /* NewEmployeeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewEmployeeView.swift; sourceTree = "<group>"; };
@@ -732,6 +736,7 @@
 			children = (
 				F100000100000008 /* DeviceActivationView.swift */,
 				F100000100000009 /* PINEntryView.swift */,
+				1D4428B800FA4038BBB2CCBE /* SignInFailureLabel.swift */,
 				F100000100000010 /* LocationSwitchView.swift */,
 				37E6973F2F34065A00F6CB5D /* InitialSetupView.swift */,
 			);
@@ -808,6 +813,7 @@
 			isa = PBXGroup;
 			children = (
 				F100000100000016 /* EmployeesView.swift */,
+				A539D87575D9E7D951EBDACA /* RoleGuideView.swift */,
 				A9A5651BE6137C1D1166CEDD /* EmployeePINSheet.swift */,
 				67B0CC3C96685A61C2AD916D /* EmployeeDetailView.swift */,
 				D82DF420CFA0919098CFC223 /* NewEmployeeView.swift */,
@@ -938,6 +944,7 @@
 				F000000100000007 /* KeychainManager.swift in Sources */,
 				F000000100000008 /* DeviceActivationView.swift in Sources */,
 				F000000100000009 /* PINEntryView.swift in Sources */,
+				17B34079A5C1D519732B0776 /* SignInFailureLabel.swift in Sources */,
 				F000000100000010 /* LocationSwitchView.swift in Sources */,
 				F000000100000011 /* MainTabView.swift in Sources */,
 				37E6973C2F32F2A400F6CB5D /* ProductDetailView.swift in Sources */,
@@ -1043,6 +1050,7 @@
 				F000000100000034 /* ValuationReportView.swift in Sources */,
 				F000000100000038 /* ReceivingSummaryReportView.swift in Sources */,
 				F000000100000016 /* EmployeesView.swift in Sources */,
+				45F633CA6E3DBCCA0D2E3E02 /* RoleGuideView.swift in Sources */,
 				4EC3FF111C7A39B536297B08 /* EmployeePINSheet.swift in Sources */,
 				93E1E37C45780A9E91C89F1D /* EmployeeDetailView.swift in Sources */,
 				7308675464251E58CC1E1ECA /* NewEmployeeView.swift in Sources */,

@@ -11,6 +11,7 @@ struct EmployeeDetailView: View {
     @State private var detail: EmployeeDetail?
     @State private var showsPIN = false
     @State private var asksDeactivate = false
+    @State private var change: AccessChange?
     @State private var isWorking = false
     @State private var error: String?
 
@@ -26,7 +27,14 @@ struct EmployeeDetailView: View {
                 SectionHeader("Acceso")
                 access(employee)
                 SectionHeader("Sucursales")
-                stores(employee.assignments ?? [])
+                stores(employee)
+                if !employee.isActive {
+                    Button("Reactivar a \(employee.name)") { Task { await send { await viewModel.reactivate(id: employeeId) } } }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.ds.sel)
+                        .frame(maxWidth: .infinity, minHeight: DS.minTapSize)
+                        .padding(.top, DS.Space.s6)
+                }
                 if employee.isActive, employee.id != authManager.currentEmployee?.id {
                     Button("Desactivar a \(employee.name)", role: .destructive) { asksDeactivate = true }
                         .font(.subheadline.weight(.semibold))
@@ -41,6 +49,10 @@ struct EmployeeDetailView: View {
         .sheet(isPresented: $showsPIN) {
             if let employee { EmployeePINSheet(employee: employee, viewModel: viewModel) }
         }
+        .alert(change?.title ?? "", isPresented: Binding(get: { change != nil }, set: { if !$0 { change = nil } }), presenting: change) { change in
+            Button("Cancelar", role: .cancel) {}
+            Button(change.action, role: change.isRemoval ? .destructive : nil) { Task { await apply(change) } }
+        } message: { Text($0.message) }
         .alert("Desactivar a \(employee?.name ?? "")", isPresented: $asksDeactivate) {
             Button("Cancelar", role: .cancel) {}
             Button("Desactivar", role: .destructive) { Task { await deactivate() } }
@@ -89,15 +101,84 @@ struct EmployeeDetailView: View {
         .dsCardBackground()
     }
 
-    private func stores(_ assignments: [EmployeeAssignment]) -> some View {
-        VStack(spacing: 0) {
+    private func stores(_ employee: Employee) -> some View {
+        let assignments = employee.assignments ?? []
+        let missing = authManager.availableLocations.filter { store in !assignments.contains { $0.locationId == store.id } }
+        return VStack(spacing: 0) {
             if assignments.isEmpty { line("Sin sucursal", "") }
             ForEach(assignments) { assignment in
                 if assignment.id != assignments.first?.id { CardRule() }
-                line(assignment.locationName, assignment.role.displayName)
+                store(assignment, of: employee, others: assignments.filter { $0.id != assignment.id }.map(\.locationName))
+            }
+            if employee.isActive {
+                ForEach(missing) { store in
+                    CardRule()
+                    Button { change = .add(storeId: store.id, storeName: store.name) } label: {
+                        Label("Darle acceso a \(PayrollEntry.shortStore(store.name))", systemImage: "plus")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Color.ds.sel)
+                            .frame(maxWidth: .infinity, minHeight: DS.minTapSize, alignment: .leading)
+                            .padding(.horizontal, DS.Space.s5)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                }
             }
         }
         .dsCardBackground()
+    }
+
+    /// An owner's role isn't changed from here, so nobody can leave a store without its owner.
+    @ViewBuilder
+    private func store(_ assignment: EmployeeAssignment, of employee: Employee, others: [String]) -> some View {
+        if employee.isActive, assignment.role != .owner {
+            Menu {
+                Section("Rol en \(assignment.locationName)") {
+                    ForEach([StaffRole.manager, .cashier, .accountant], id: \.self) { role in
+                        if role == assignment.role {
+                            Button(role.displayName, systemImage: "checkmark") {}
+                        } else {
+                            Button(role.displayName) {
+                                change = .role(storeId: assignment.locationId, new: role,
+                                               text: EmployeeRoster.roleChange(store: assignment.locationName, from: assignment.role, to: role, otherStores: others))
+                            }
+                        }
+                    }
+                }
+                if !others.isEmpty {
+                    Button("Quitar acceso", systemImage: "minus.circle", role: .destructive) {
+                        change = .remove(storeId: assignment.locationId, storeName: assignment.locationName)
+                    }
+                }
+            } label: {
+                HStack(spacing: DS.Space.s4) {
+                    storeText(assignment)
+                    Image(systemName: "chevron.up.chevron.down").font(.caption).foregroundStyle(Color.ds.muted).accessibilityHidden(true)
+                }
+                .padding(DS.Space.s5)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Cambia el rol o quita el acceso")
+        } else {
+            storeText(assignment).padding(DS.Space.s5)
+        }
+    }
+
+    private func storeText(_ assignment: EmployeeAssignment) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            LabeledContent {
+                Text(assignment.role.displayName).foregroundStyle(Color.ds.ink)
+            } label: {
+                Text(assignment.locationName).fontWeight(.semibold).foregroundStyle(Color.ds.ink)
+            }
+            .font(.subheadline)
+            Text(EmployeeRoster.access(assignment.role))
+                .font(.caption)
+                .foregroundStyle(Color.ds.muted)
+                .multilineTextAlignment(.leading)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func line(_ title: String, _ value: String) -> some View {
@@ -123,10 +204,60 @@ struct EmployeeDetailView: View {
         if error == nil { detail = await viewModel.detail(id: employeeId) }
     }
 
+    private func apply(_ change: AccessChange) async {
+        await send {
+            switch change {
+            case .role(let storeId, let new, _): await viewModel.changeRole(id: employeeId, storeId: storeId, to: new)
+            // The role with the least access: the owner raises it after.
+            case .add(let storeId, _): await viewModel.addStore(id: employeeId, storeId: storeId, role: .cashier)
+            case .remove(let storeId, _): await viewModel.removeStore(id: employeeId, storeId: storeId)
+            }
+        }
+    }
+
+    private func send(_ action: () async -> String?) async {
+        isWorking = true
+        defer { isWorking = false }
+        error = await action()
+    }
+
     private func deactivate() async {
         isWorking = true
         defer { isWorking = false }
         error = await viewModel.deactivate(id: employeeId)
         if error == nil { dismiss() }
     }
+}
+
+/// A change to someone's access, asked before it's sent.
+private enum AccessChange {
+    case role(storeId: String, new: StaffRole, text: String)
+    case add(storeId: String, storeName: String)
+    case remove(storeId: String, storeName: String)
+
+    var title: String {
+        switch self {
+        case .role: "Cambiar el rol"
+        case .add(_, let store): "Darle acceso a \(store)"
+        case .remove(_, let store): "Quitar el acceso a \(store)"
+        }
+    }
+
+    var message: String {
+        switch self {
+        case .role(_, _, let text): text
+        case .add: "Entra como cajero, con el mismo PIN. Después puedes cambiarle el rol."
+        case .remove: "Ya no podrá entrar en esa sucursal. En las demás no cambia, y lo que registró se conserva."
+        }
+    }
+
+    var action: String {
+        switch self {
+        case .role: "Cambiar"
+        case .add: "Dar acceso"
+        case .remove: "Quitar"
+        }
+    }
+
+    var isRemoval: Bool { if case .remove = self { true } else { false } }
 }

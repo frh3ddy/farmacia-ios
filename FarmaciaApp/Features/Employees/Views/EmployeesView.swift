@@ -4,9 +4,12 @@ import FarmaciaKit
 /// Who can get in, with which role and where (owner only). Rows and words come from `EmployeeRoster`.
 struct EmployeesView: View {
     @State private var viewModel = EmployeesViewModel()
+    @EnvironmentObject private var authManager: AuthManager
     @State private var showsNew = false
+    @State private var showsRoles = false
+    @State private var pinFor: Employee?
 
-    private var roster: EmployeeRoster { EmployeeRoster(viewModel.employees.map(\.rosterPerson)) }
+    private var roster: EmployeeRoster { EmployeeRoster(viewModel.employees.map(\.rosterPerson), here: authManager.currentLocation?.name) }
 
     var body: some View {
         let roster = roster
@@ -17,11 +20,20 @@ struct EmployeesView: View {
                     .padding(.top, DS.Space.s4)
             }
             if viewModel.hasLoaded {
-                card(roster.active).padding(.top, DS.Space.s4)
+                if !roster.needPIN.isEmpty {
+                    SectionHeader("Necesitan algo")
+                    needPIN(roster.needPIN)
+                }
+                SectionHeader("Activos")
+                card(roster.active)
                 if !roster.inactive.isEmpty {
                     SectionHeader("Desactivados")
                     card(roster.inactive)
                 }
+                Button { showsRoles = true } label: { LinkRow(title: "Qué puede hacer cada rol") }
+                    .buttonStyle(.plain)
+                    .dsCardBackground()
+                    .padding(.top, DS.Space.s6)
             } else if viewModel.failure == nil {
                 SkeletonCard(rows: 4).padding(.top, DS.Space.s4)
             }
@@ -32,7 +44,32 @@ struct EmployeesView: View {
             }
         }
         .sheet(isPresented: $showsNew) { NewEmployeeView(viewModel: viewModel) }
+        .sheet(isPresented: $showsRoles) { RoleGuideView() }
+        .sheet(item: $pinFor) { EmployeePINSheet(employee: $0, viewModel: viewModel) }
         .task { await viewModel.load() }
+    }
+
+    private func needPIN(_ rows: [EmployeeRoster.Row]) -> some View {
+        VStack(spacing: 0) {
+            ForEach(rows) { row in
+                if row.id != rows.first?.id { CardRule() }
+                Button { pinFor = viewModel.employees.first { $0.id == row.id } } label: {
+                    HStack(spacing: DS.Space.s4) {
+                        EmployeeInitials(text: row.initials)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(row.name).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ds.ink)
+                            StatusLabel("Sin PIN: no puede entrar", tone: .caution, systemImage: "key.slash").font(.caption)
+                        }
+                        Spacer(minLength: DS.Space.s4)
+                        Text("Poner PIN").font(.subheadline.weight(.semibold)).foregroundStyle(Color.ds.sel)
+                    }
+                    .padding(DS.Space.s5)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .dsCardBackground()
     }
 
     private func card(_ rows: [EmployeeRoster.Row]) -> some View {
@@ -59,12 +96,14 @@ private struct EmployeeRow: View {
                 Text(row.name)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.ds.ink)
-                Text(row.detail)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: DS.Space.s2) { tags }
+                    VStack(alignment: .leading, spacing: DS.Space.s1) { tags }
+                }
+                .padding(.vertical, 2)
+                Text(row.lastLogin)
                     .font(.caption)
                     .foregroundStyle(Color.ds.muted)
-                if let warning = row.warning {
-                    StatusLabel(warning, tone: .caution, systemImage: "key.slash").font(.caption)
-                }
             }
             Spacer(minLength: DS.Space.s4)
             AlertChevron()
@@ -72,6 +111,18 @@ private struct EmployeeRow: View {
         .padding(DS.Space.s5)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
+    }
+
+    private var tags: some View {
+        ForEach(row.tags, id: \.self) { tag in
+            Text(tag.label)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(tag.isHere ? Color.ds.ink : Color.ds.muted)
+                .padding(.horizontal, DS.Space.s3)
+                .padding(.vertical, 2)
+                .background(tag.isHere ? Color.ds.line2 : .clear, in: .rect(cornerRadius: DS.Radius.s))
+                .overlay { RoundedRectangle(cornerRadius: DS.Radius.s).strokeBorder(tag.isHere ? .clear : Color.ds.line, lineWidth: 0.5) }
+        }
     }
 }
 
@@ -92,7 +143,7 @@ struct EmployeeInitials: View {
 extension Employee {
     var rosterPerson: EmployeeRoster.Person {
         .init(id: id, name: name, stores: (assignments ?? []).map { .init(name: $0.locationName, role: $0.role) },
-              hasPIN: hasPIN, isActive: isActive)
+              hasPIN: hasPIN, isActive: isActive, lastLogin: lastLoginAt)
     }
 }
 

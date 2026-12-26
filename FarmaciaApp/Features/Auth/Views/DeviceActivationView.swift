@@ -9,8 +9,9 @@ struct DeviceActivationView: View {
     @State private var email = ""
     @State private var password = ""
     @State private var isSending = false
-    /// The field to fix, or none when the server or the network refused.
-    @State private var error: (field: ActivationForm.Field?, text: String)?
+    @State private var showsPassword = false
+    @State private var problem: ActivationForm.Problem?
+    @State private var failure: SignInFailure?
     @FocusState private var focus: ActivationForm.Field?
     @State private var showSetup = false
     @State private var needsSetup = false
@@ -80,8 +81,22 @@ struct DeviceActivationView: View {
                     }
                     CardRule()
                     field("Contraseña", .password) {
-                        SecureField("Tu contraseña", text: $password)
+                        HStack {
+                            Group {
+                                if showsPassword { TextField("Tu contraseña", text: $password).textInputAutocapitalization(.never) }
+                                else { SecureField("Tu contraseña", text: $password) }
+                            }
                             .textContentType(.password)
+                            Button(showsPassword ? "Ocultar" : "Mostrar") {
+                                showsPassword.toggle()
+                                // The field is replaced: keep the keyboard up.
+                                focus = .password
+                            }
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Color.ds.ink)
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(showsPassword ? "Ocultar contraseña" : "Mostrar contraseña")
+                        }
                     }
                 }
                 .dsCardBackground()
@@ -117,7 +132,7 @@ struct DeviceActivationView: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(error?.field == id ? Tone.critical.color : Color.ds.muted)
+                .foregroundStyle(problem?.field == id ? Tone.critical.color : Color.ds.muted)
                 .accessibilityHidden(true)
             input()
                 .font(.body)
@@ -134,10 +149,12 @@ struct DeviceActivationView: View {
 
     private var activateBar: some View {
         VStack(spacing: DS.Space.s4) {
-            if let error {
-                StatusLabel(error.text, tone: .critical)
+            if let problem {
+                StatusLabel(problem.text, tone: .critical)
                     .font(.footnote)
                     .frame(maxWidth: .infinity, alignment: .leading)
+            } else if let failure {
+                SignInFailureLabel(failure: failure).frame(maxWidth: .infinity, alignment: .leading)
             }
             Button { Task { await activate() } } label: {
                 Group {
@@ -155,7 +172,6 @@ struct DeviceActivationView: View {
         .padding(.horizontal, DS.Space.s6)
         .padding(.vertical, DS.Space.s4)
         .background(Color.ds.paper)
-        .animation(.default, value: error?.text)
     }
 
     private func advance(from field: ActivationForm.Field) {
@@ -169,19 +185,19 @@ struct DeviceActivationView: View {
     private func activate() async {
         guard !isSending else { return }
         let form = ActivationForm(deviceName: deviceName, email: email, password: password)
-        if let problem = form.problem {
-            error = (problem.field, problem.text)
+        failure = nil
+        problem = form.problem
+        if let problem {
             focus = problem.field
             return
         }
-        error = nil
         focus = nil
         isSending = true
         defer { isSending = false }
         do {
             try await authManager.activateDevice(email: form.email, password: form.password, deviceName: form.deviceName)
         } catch {
-            self.error = (nil, (error as? NetworkError)?.errorDescription ?? error.localizedDescription)
+            failure = .activation(error as? NetworkError ?? .unknown(error))
         }
     }
 
