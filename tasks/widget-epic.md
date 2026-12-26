@@ -18,9 +18,7 @@ Board: `Widget`. Small and medium on the home screen, rectangular and circular o
 - [x] Ajustes › Avisos y widget: Sucursal en el widget (owner), Montos en la pantalla bloqueada
 - [x] Signed Release archive: app and `.widget` profiles both have the app group
 - [x] `scripts/renew-profile.sh` also watches the widget's profile
-- [ ] Before merging: the `.widget` profile must include both phones. Today it only has the iPhone 13 Pro, so installing on lolita
-  would fail. With Xcode signed in, build Release for lolita's id once, then archive again. The daily renewal builds whatever is
-  on main; if that fails, both phones lose the app when the profile ends (2027-01-02 11:18 a.m.)
+- [x] Both profiles include both phones, and `scripts/renew-profile.sh` renews both (tested with fake phones)
 - [ ] Reviewer approval, phone check, merge
 
 ## Seen in the simulator
