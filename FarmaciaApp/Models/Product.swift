@@ -192,6 +192,9 @@ struct Supplier: Codable, Identifiable, Equatable, Hashable {
     let isActive: Bool?
     let createdAt: Date?
     let updatedAt: Date?
+    /// At the session's store, for the picker's "Frecuentes"; nil with an older server.
+    let receivings90d: Int?
+    let lastReceivedAt: Date?
     
     static func == (lhs: Supplier, rhs: Supplier) -> Bool {
         lhs.id == rhs.id
@@ -281,6 +284,7 @@ struct ProductSupplier: Decodable, Identifiable {
     let isActive: Bool?
     let cost: String
     let isPreferred: Bool
+    let preferredByHand: Bool?
     let notes: String?
     
     var costDouble: Double {
@@ -306,6 +310,8 @@ struct CostHistoryEntry: Decodable, Identifiable {
     var costDouble: Double {
         Double(cost) ?? 0
     }
+
+    var record: UnitCost.Record { .init(cost: costDouble, date: effectiveAt, source: source) }
 }
 
 struct SupplierCostHistoryGroup: Decodable, Identifiable {

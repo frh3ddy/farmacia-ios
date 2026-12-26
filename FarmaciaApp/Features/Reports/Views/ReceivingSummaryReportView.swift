@@ -65,9 +65,8 @@ struct ReceivingSummaryReportView: View {
             } else if isCurrent && viewModel.refresh.hasFailed {
                 AlertFailure()
             } else {
-                ProgressView()
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, DS.Space.s7)
+                SkeletonCard(rows: 5, hasFigure: true)
+                    .padding(.top, DS.Space.s5)
             }
         }
         .navigationDestination(item: $opened) { AlertProductDestination(productId: $0.id, name: $0.name) }

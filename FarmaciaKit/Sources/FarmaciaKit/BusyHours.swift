@@ -69,10 +69,22 @@ public struct BusyHours: Equatable, Sendable {
         let mondayFirst = { (day: Int) in (day + 6) % 7 }
         return cells.sorted {
             ($1.orders, mondayFirst($0.dayOfWeek), $0.hour) < ($0.orders, mondayFirst($1.dayOfWeek), $1.hour)
-        }.prefix(3).map {
-            let name = Self.names[$0.dayOfWeek]
-            return Slot(when: "\(name.prefix(1).uppercased())\(name.dropFirst()), \(Self.span($0.hour))", orders: $0.orders)
-        }
+        }.prefix(3).map { slot(day: $0.dayOfWeek, hour: $0.hour) }
+    }
+
+    public func slot(day: Int, hour: Int) -> Slot {
+        let name = Self.names[day]
+        return Slot(when: "\(name.prefix(1).uppercased())\(name.dropFirst()), \(Self.span(hour))", orders: orders(day: day, hour: hour))
+    }
+
+    /// "34% de los pedidos del lunes"; nil for an hour without orders. No average per week: the
+    /// API doesn't say whether Square's history covers the whole period.
+    public func share(day: Int, hour: Int) -> String? {
+        let orders = orders(day: day, hour: hour)
+        guard orders > 0 else { return nil }
+        let all = cells.filter { $0.dayOfWeek == day }.reduce(0) { $0 + $1.orders }
+        let percent = Int((Double(orders) / Double(all) * 100).rounded())
+        return "\(percent == 0 ? "Menos de 1" : "\(percent)")% de los pedidos del \(Self.names[day])"
     }
 
     /// An hour's row for VoiceOver, so the grid isn't color alone: "9 a 10 h: lunes 67, martes 56".

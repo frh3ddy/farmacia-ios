@@ -17,8 +17,14 @@ struct MainTabView<SyncStatus: View>: View {
     let syncStatus: SyncStatus
     let showsSyncStatus: Bool
 
+    init(syncStatus: SyncStatus, showsSyncStatus: Bool, firstTab: AppTab = .inicio) {
+        self.syncStatus = syncStatus
+        self.showsSyncStatus = showsSyncStatus
+        _selectedTab = State(initialValue: firstTab)
+    }
+
     @EnvironmentObject var authManager: AuthManager
-    @State private var selectedTab: AppTab = .inicio
+    @State private var selectedTab: AppTab
 
     /// Bumped every time a tab is selected; observed by child views to trigger a re-fetch.
     @State private var refreshTrigger: UUID = UUID()

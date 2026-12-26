@@ -44,7 +44,7 @@ struct PauseSuggestionsView: View {
             } else if viewModel.page.hasFailed {
                 AlertFailure()
             } else {
-                ProgressView().frame(maxWidth: .infinity).padding(DS.Space.s7)
+                SkeletonCard(rows: 5).padding(.top, DS.Space.s5)
             }
         }
         .safeAreaInset(edge: .bottom) {

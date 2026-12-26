@@ -47,7 +47,7 @@ struct TransferSuggestionsView: View {
             } else if load.hasFailed {
                 AlertFailure()
             } else {
-                ProgressView().frame(maxWidth: .infinity).padding(DS.Space.s7)
+                SkeletonCard(rows: 6, hasFigure: true).padding(.top, DS.Space.s5)
             }
         }
         .safeAreaInset(edge: .bottom) {

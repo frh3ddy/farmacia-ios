@@ -41,7 +41,7 @@ public struct MedicationInfoDraft: Equatable, Sendable {
     private static let formUnit = [
         "TABLET": "tabletas", "CAPSULE": "cápsulas", "SUSPENSION": "ml", "SYRUP": "ml", "SOLUTION": "ml", "DROPS": "ml",
         "SPRAY": "ml", "CREAM": "g", "GEL": "g", "OINTMENT": "g", "INJECTION": "ampolletas", "SUPPOSITORY": "piezas",
-        "PATCH": "piezas",
+        "PATCH": "piezas", "EFFERVESCENT_TABLET": "tabletas", "OVULE": "piezas", "POWDER": "g",
     ]
     private static let quick: [String: [Int]] = [
         "tabletas": [10, 14, 20, 30], "cápsulas": [10, 14, 20, 30], "ml": [15, 60, 100, 120], "g": [15, 30, 40, 60],

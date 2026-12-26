@@ -74,9 +74,8 @@ struct ResultDetailView: View {
             } else if viewModel.refresh.hasFailed {
                 AlertFailure()
             } else {
-                ProgressView()
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, DS.Space.s7)
+                SkeletonCard(rows: 6, hasFigure: true)
+                    .padding(.top, DS.Space.s5)
             }
         }
         .task(id: storeId) { await load() }

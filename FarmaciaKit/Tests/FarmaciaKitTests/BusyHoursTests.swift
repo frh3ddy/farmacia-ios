@@ -24,6 +24,17 @@ struct BusyHoursTests {
         #expect(busy.days.map(\.label) == ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"])
     }
 
+    @Test("given a tapped hour, should say its orders and its share of that day")
+    func tapped() {
+        let busy = BusyHours(cells: [.init(dayOfWeek: 1, hour: 9, orders: 67), .init(dayOfWeek: 1, hour: 10, orders: 133),
+                                     .init(dayOfWeek: 6, hour: 11, orders: 1), .init(dayOfWeek: 6, hour: 12, orders: 300)])
+        #expect(busy.slot(day: 1, hour: 9) == .init(when: "Lunes, 9 a 10 h", orders: 67))
+        #expect(busy.share(day: 1, hour: 9) == "34% de los pedidos del lunes")
+        #expect(busy.share(day: 6, hour: 11) == "Menos de 1% de los pedidos del sábado")
+        #expect(busy.slot(day: 3, hour: 9) == .init(when: "Miércoles, 9 a 10 h", orders: 0))
+        #expect(busy.share(day: 3, hour: 9) == nil && busy.share(day: 1, hour: 11) == nil)
+    }
+
     @Test("given an hour the API left out, should count it as 0")
     func missingIsZero() {
         let busy = BusyHours(cells: reference)

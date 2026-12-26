@@ -73,8 +73,11 @@ struct NominaView: View {
     private var content: some View {
         switch model.teamState {
         case .loading:
-            ProgressView("Cargando los turnos de Square…")
-                .frame(maxWidth: .infinity, minHeight: 120)
+            VStack(alignment: .leading, spacing: DS.Space.s3) {
+                // Square can take a few seconds: say what the wait is for.
+                Text("Cargando los turnos de Square…").font(.caption).foregroundStyle(Color.ds.muted)
+                SkeletonCard(rows: 3, hasFigure: true)
+            }
         case .offlineNoTeam:
             OfflineCard(text: "Los empleados y sus turnos vienen de Square y aún no se han cargado. Conéctate a internet y vuelve a intentar.") {
                 Task { await model.refresh() }
@@ -251,8 +254,11 @@ struct NominaView: View {
         case .idle:
             EmptyView()
         case .loading:
-            ProgressView("Cargando los turnos de Square…")
-                .frame(maxWidth: .infinity, minHeight: 120)
+            VStack(alignment: .leading, spacing: DS.Space.s3) {
+                // Square can take a few seconds: say what the wait is for.
+                Text("Cargando los turnos de Square…").font(.caption).foregroundStyle(Color.ds.muted)
+                SkeletonCard(rows: 3, hasFigure: true)
+            }
         case .offlineNothing(let saved):
             let who = model.selectedChip?.short ?? ""
             OfflineCard(text: "No hay nada guardado de \(who) para \(model.period.label(today: .today())). La nómina viene de Square: conéctate para verla.",

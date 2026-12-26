@@ -14,7 +14,12 @@ class CostSupplierViewModel: ObservableObject {
     @Published var isLoading = true
     /// Something didn't load: an empty list isn't "no suppliers".
     @Published private(set) var hasFailed = false
+    /// The history answered at least once: until then nobody knows what was last paid.
+    @Published private(set) var hasHistory = false
     
+    /// Marks and quotes saved: a list asked for before one of them is already old.
+    private var edits = 0
+
     private let apiClient = APIClient.shared
     
     func loadData(productId: String) async {
@@ -31,12 +36,30 @@ class CostSupplierViewModel: ObservableObject {
         _ = await (suppliersResult, costHistoryResult)
     }
     
+    func apply(_ action: SupplierPrices.Action, supplierId: String, productId: String) async throws {
+        struct Mark: Encodable { let supplierId: String }
+        let response: ProductSuppliersResponse = action == .unmark
+            ? try await apiClient.request(endpoint: .clearPreferredSupplier(productId: productId))
+            : try await apiClient.request(endpoint: .preferredSupplier(productId: productId), body: Mark(supplierId: supplierId))
+        suppliers = response.suppliers
+        edits += 1
+    }
+
+    func quote(supplierId: String, cost: Double, productId: String) async throws {
+        struct Quote: Encodable { let supplierId: String, cost: Double }
+        let response: ProductSuppliersResponse = try await apiClient.request(endpoint: .quoteSupplier(productId: productId),
+                                                                             body: Quote(supplierId: supplierId, cost: cost))
+        suppliers = response.suppliers
+        edits += 1
+    }
+
     private func loadSuppliers(productId: String) async {
+        let before = edits
         do {
             let response: ProductSuppliersResponse = try await apiClient.request(
                 endpoint: .productSuppliers(productId: productId)
             )
-            suppliers = response.suppliers
+            if before == edits { suppliers = response.suppliers }
         } catch {
             // What was loaded stays, also when the request was cancelled (pull-to-refresh ended).
             if !NetworkError.isCancellation(error) { hasFailed = true }
@@ -49,6 +72,7 @@ class CostSupplierViewModel: ObservableObject {
                 endpoint: .productCostHistory(productId: productId)
             )
             costHistory = response.suppliers
+            hasHistory = true
         } catch {
             // What was loaded stays, also when the request was cancelled (pull-to-refresh ended).
             if !NetworkError.isCancellation(error) { hasFailed = true }

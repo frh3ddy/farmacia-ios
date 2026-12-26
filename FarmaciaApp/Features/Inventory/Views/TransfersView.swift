@@ -420,7 +420,7 @@ struct TransfersView: View {
                 shipmentCard(recent) { _, row in row }
             }
         } else {
-            ProgressView().frame(maxWidth: .infinity)
+            SkeletonCard(rows: 3, hasFigure: true)
         }
     }
 

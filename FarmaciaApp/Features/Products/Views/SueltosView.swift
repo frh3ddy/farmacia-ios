@@ -58,7 +58,7 @@ struct SueltosView: View {
             } else if links.hasFailed {
                 AlertFailure()
             } else {
-                ProgressView().frame(maxWidth: .infinity).padding(DS.Space.s7)
+                SkeletonCard(rows: 5).padding(.top, DS.Space.s5)
             }
         }
         .scrollDismissesKeyboard(.immediately)

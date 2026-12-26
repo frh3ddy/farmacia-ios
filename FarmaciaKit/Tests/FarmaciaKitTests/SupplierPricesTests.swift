@@ -87,8 +87,9 @@ struct SupplierPricesTests {
             .init(id: "a", name: "A", cost: 1, isPreferred: false, records: [record("r", 1, "2026-11-01", "MANUAL", isCurrent: true)]),
             .init(id: "b", name: "B", cost: 2, isPreferred: false, records: [record("s", 2, "2026-11-01", "SOMETHING_NEW", isCurrent: true)]),
             .init(id: "c", name: "C", cost: 3, isPreferred: false, records: []),
+            .init(id: "d", name: "D", cost: 4, isPreferred: false, records: [record("q", 4, "2026-11-01", "QUOTE", isCurrent: true)]),
         ])
-        #expect(result.map(\.origin) == ["capturado a mano · 1 nov · 1 registro", "otro · 1 nov · 1 registro", "sin historial"])
+        #expect(result.map(\.origin) == ["capturado a mano · 1 nov · 1 registro", "otro · 1 nov · 1 registro", "sin historial", "cotización · 1 nov · 1 registro"])
     }
 
     @Test("The history goes newest first, each cost against the one before it")
@@ -113,5 +114,33 @@ struct SupplierPricesTests {
         let row = rows([.init(id: "a", name: "A", cost: 9, isPreferred: false, records: [
             record("new", 10, "2026-11-10"), record("now", 9, "2026-11-02", "MANUAL", isCurrent: true)])])[0]
         #expect(row.origin == "capturado a mano · 2 nov · 2 registros")
+    }
+
+    @Test("Each supplier offers the preferred mark that fits it; one that no longer sells the product, none")
+    func preferredMark() {
+        func one(_ preferred: Bool, _ byHand: Bool?, listed: Bool = true) -> SupplierPrices.Row {
+            rows([.init(id: "a", name: "A", cost: 10, isPreferred: preferred, isByHand: byHand, isListed: listed, records: [])])[0]
+        }
+        #expect(one(false, false).action == .mark && one(false, false).markNote == nil)
+        #expect(one(true, false).action == .keep)
+        #expect(one(true, false).markNote == "Lo es por la última recepción: cambia al recibir de otro.")
+        #expect(one(true, true).action == .unmark)
+        #expect(one(true, true).markNote == "Marcado a mano: sigue aunque recibas de otro.")
+        #expect(one(false, nil).action == nil) // a server without the routes
+        #expect(one(false, false, listed: false).action == nil)
+        #expect([SupplierPrices.Action.mark, .keep, .unmark].map(\.title) == ["Marcar como preferido", "Dejar como preferido", "Quitar la marca"])
+    }
+
+    @Test("A quote needs a supplier and a cost; for one that already sells it, says what changes")
+    func quote() {
+        let listed = ["gil": 157.29]
+        #expect(SupplierQuote(supplierId: nil, cost: 10).missing == "Elige un proveedor")
+        #expect(SupplierQuote(supplierId: "gil", cost: nil).missing == "Escribe el costo")
+        #expect(SupplierQuote(supplierId: "gil", cost: 0).missing == "Escribe el costo")
+        #expect(SupplierQuote(supplierId: "gil", cost: 150).missing == nil)
+        #expect(SupplierQuote(supplierId: "gil", cost: 150).notice(listed: listed) == "Ya lo vende: su costo pasa de $157.29 a $150.00.")
+        #expect(SupplierQuote(supplierId: "gil", cost: nil).notice(listed: listed) == "Ya lo vende a $157.29.")
+        #expect(SupplierQuote(supplierId: "gil", cost: 157.29).notice(listed: listed) == "Ya lo vende a $157.29.")
+        #expect(SupplierQuote(supplierId: "otro", cost: 150).notice(listed: listed) == nil)
     }
 }

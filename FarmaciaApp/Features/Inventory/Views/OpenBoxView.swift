@@ -273,7 +273,7 @@ private struct BoxOpeningView: View {
             } else if loadFailed {
                 AlertFailure()
             } else {
-                ProgressView().frame(maxWidth: .infinity).padding(DS.Space.s7)
+                SkeletonCard(rows: 4).padding(.top, DS.Space.s5)
             }
         }
         .navigationBarTitleDisplayMode(.inline)

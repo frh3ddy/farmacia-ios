@@ -399,14 +399,11 @@ struct ProductsView: View {
     // MARK: - Loading View
     
     private var loadingView: some View {
-        VStack(spacing: DS.Spacing.l) {
-            ProgressView()
-                .scaleEffect(1.5)
-            Text("Cargando productos...")
-                .foregroundStyle(.secondary)
-        }
+        SkeletonCard(rows: 7, hasFigure: true, hasPhoto: true)
+            .padding(DS.Space.gutterList)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
-    
+
     // MARK: - Empty State View
     
     private var emptyStateView: some View {
@@ -441,8 +438,8 @@ struct ProductsView: View {
             // Products Section
             Section {
                 if listProducts.isEmpty && (viewModel.isLoading || settledKey != listLoadKey) {
-                    ProgressView("Cargando productos...")
-                        .frame(maxWidth: .infinity, minHeight: 240)
+                    SkeletonCard(rows: 7, hasFigure: true, hasPhoto: true)
+                        .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
                 } else if listProducts.isEmpty && viewModel.loadFailed {
                     // Not "no matches": this list didn't load.

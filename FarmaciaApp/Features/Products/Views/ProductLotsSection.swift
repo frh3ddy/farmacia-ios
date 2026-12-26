@@ -26,21 +26,20 @@ struct ProductLotsSection: View {
         let batches = batches
         return VStack(alignment: .leading, spacing: DS.Spacing.m) {
             CardHeader(title: "Lotes · FIFO") {
-                if isLoading {
-                    ProgressView()
-                        .controlSize(.small)
-                } else if !batches.isEmpty {
+                if !batches.isEmpty {
                     Text("\(batches.count) lote\(batches.count == 1 ? "" : "s")")
                         .font(.caption)
                         .foregroundStyle(Color.ds.muted)
                 }
             }
 
-            if batches.isEmpty && !isLoading {
+            if batches.isEmpty && isLoading {
+                SkeletonRows(rows: 2, hasFigure: true)
+            } else if batches.isEmpty {
                 Text("Sin lotes de inventario")
                     .font(.subheadline)
                     .foregroundStyle(Color.ds.muted)
-            } else if !batches.isEmpty {
+            } else {
                 // One chip, neutral unless something needs attention; shelf age in words.
                 if let sentence = AgingSentence.text(lots: batches) {
                     Text(sentence)

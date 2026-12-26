@@ -45,9 +45,8 @@ struct StoreSetupView: View {
             } else if hasFailed {
                 AlertFailure()
             } else {
-                ProgressView()
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, DS.Space.s7)
+                SkeletonCard(rows: 4)
+                    .padding(.top, DS.Space.s5)
             }
         }
         // Each time it shows: back from any of its screens, an item may be done.
