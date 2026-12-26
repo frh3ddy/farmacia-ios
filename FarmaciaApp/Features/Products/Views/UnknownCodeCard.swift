@@ -19,6 +19,8 @@ struct UnknownCodeCard: View {
                     .accessibilityAddTraits(.isHeader)
                 Label(unknown.code, systemImage: "barcode")
                     .font(.title3.monospaced())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5) // a code cut in two is hard to read out
                     .textSelection(.enabled)
                     .accessibilityLabel("Código \(unknown.code)")
                 Text(unknown.hint)
