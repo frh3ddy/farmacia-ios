@@ -22,22 +22,22 @@ struct MoreView: View {
                     .buttonStyle(.plain)
                     .dsCardBackground()
 
-                if authManager.canManageExpenses || authManager.canViewReports {
-                    header("Dinero")
-                    VStack(spacing: 0) {
-                        if authManager.canManageExpenses {
-                            row("Gastos", "Por pagar y pagados", "creditcard", viewModel.bills) { GastosView() }
-                            CardRule()
-                            row("Nómina", "Turnos de Square y lo que se paga", "person.badge.clock", viewModel.onShift) { NominaView() }
-                        }
-                        if authManager.canViewReports {
-                            if authManager.canManageExpenses { CardRule() }
-                            row("Reportes", role == .accountant ? "Resultados y valor del inventario" : "Resultados, inventario, recepciones",
-                                "doc.text.magnifyingglass") { ReportsView() }
-                        }
+                header("Dinero")
+                VStack(spacing: 0) {
+                    if authManager.canManageExpenses {
+                        row("Gastos", "Por pagar y pagados", "creditcard", viewModel.bills) { GastosView() }
+                        CardRule()
+                        row("Nómina", "Turnos de Square y lo que se paga", "person.badge.clock", viewModel.onShift) { NominaView() }
                     }
-                    .dsCardBackground()
+                    if authManager.canViewReports {
+                        if authManager.canManageExpenses { CardRule() }
+                        row("Reportes", role == .accountant ? "Resultados y valor del inventario" : "Resultados, inventario, recepciones",
+                            "doc.text.magnifyingglass") { ReportsView() }
+                    }
+                    if authManager.canManageExpenses || authManager.canViewReports { CardRule() }
+                    row("Yastás", "Saldo, retiros y movimientos", "banknote") { YastasView() }
                 }
+                .dsCardBackground()
 
                 if authManager.canManageEmployees {
                     header("Equipo")

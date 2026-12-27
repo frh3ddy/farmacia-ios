@@ -52,6 +52,8 @@ struct ExpenseEditSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() }.disabled(isSaving) }
+                // Reachable while typing, when the button below hides.
+                ToolbarItem(placement: .confirmationAction) { Button("Guardar", action: save).disabled(!canSave) }
             }
         }
         .presentationDetents([.large])

@@ -8,10 +8,10 @@ import Foundation
 // through OfflineQueueManager instead, replayed once the network returns.
 
 public enum RetryPolicy {
-    /// Once for opening a box: a 5xx can come after it was saved, and without the
-    /// server's replay (`clientRequestId`) each repeat opens another one.
+    /// Once for opening a box and for Yastás' money: a 5xx can come after it was saved. The person sends it again
+    /// from the same form, with the same `clientRequestId`.
     public static func attempts(method: String, path: String) -> Int {
-        method == "POST" && path == "/inventory/break-bulk" ? 1 : 3
+        method == "POST" && (path == "/inventory/break-bulk" || path.hasPrefix("/yastas/")) ? 1 : 3
     }
 
     public static func withBackoff<T>(

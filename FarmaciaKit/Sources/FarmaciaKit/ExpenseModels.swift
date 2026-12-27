@@ -102,7 +102,7 @@ extension LenientEnum {
 
 extension KeyedDecodingContainer {
     /// Money arrives as a string ("584.07"); a bare number is accepted too.
-    fileprivate func decodeMoneyIfPresent(forKey key: Key) throws -> Decimal? {
+    func decodeMoneyIfPresent(forKey key: Key) throws -> Decimal? {
         guard contains(key), try !decodeNil(forKey: key) else { return nil }
         if let text = try? decode(String.self, forKey: key) {
             guard let value = Decimal(string: text, locale: Locale(identifier: "en_US_POSIX")) else {
@@ -113,7 +113,7 @@ extension KeyedDecodingContainer {
         return Decimal(try decode(Double.self, forKey: key))
     }
 
-    fileprivate func decodeMoney(forKey key: Key) throws -> Decimal {
+    func decodeMoney(forKey key: Key) throws -> Decimal {
         guard let value = try decodeMoneyIfPresent(forKey: key) else {
             throw DecodingError.keyNotFound(key, .init(codingPath: codingPath, debugDescription: "Missing amount"))
         }
@@ -197,7 +197,7 @@ public struct ExpenseRecord: Decodable, Identifiable, Sendable {
     }
 
     /// The API's timestamps carry milliseconds (JS toISOString); `.iso8601` would reject them.
-    private static func timestamp(_ text: String) -> Date? {
+    static func timestamp(_ text: String) -> Date? {
         let withMillis = ISO8601DateFormatter()
         withMillis.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         return withMillis.date(from: text) ?? ISO8601DateFormatter().date(from: text)
