@@ -7,6 +7,7 @@ Fredy, 2026-12-27: Luz (CFE), every 2 months, paid Dec 27, counted in Oct and No
 - [x] Gastos: "Falta pagar del mes" counts bills due up to a year later; Por pagar still lists 30 days
 - [x] `BILL_MONTHS_WITH_DUE` ("A los meses del recibo, con el del pago"), only for every 2 months and yearly
 - [x] "Editar gasto" (Fredy asked how to change or delete one): `PUT /expenses/:id` with only what changed, so it stays linked to its bill; `DELETE` for owner and accountant
+- [x] A payroll payment saved as "Por pagar" can be marked paid from its row (Fredy had one; the old form saved them so by default)
 - [ ] Payroll payments still can't be edited or deleted in the app
 - [x] Seen in the simulator against ops on :3001 with the same bill
 - [ ] ops deploys the rule. **Merge and install only after that**: the server refuses it until then

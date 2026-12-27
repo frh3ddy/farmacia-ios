@@ -33,6 +33,8 @@ public struct ExpenseMonth: Sendable {
         /// Opens Editar gasto. Payroll doesn't: it's one payment per person and week.
         public var canEdit: Bool { chip != .payroll }
         public let chip: Chip
+        /// Payroll payments of this row still owed: the row offers to mark them paid.
+        public let owedPayrollIds: [String]
         let sortDate: Date
     }
 
@@ -183,7 +185,8 @@ public struct ExpenseMonth: Sendable {
             id: "payroll|\(first.locationId ?? "")|\(period.lowerBound.string)", name: "Nómina de \(storeName) · \(period.lowerBound.rangeText(to: period.upperBound))",
             icon: ExpenseFormat.initials("Nómina"), meta: meta.joined(separator: " · "), amount: share, amountText: ExpenseFormat.money(share),
             isPaid: paid, statusText: paid ? "Pagado" : "Por pagar", isRecurring: group.contains { $0.record.recurringExpenseId != nil },
-            isGeneral: false, isAhead: false, chip: .payroll, sortDate: latest ?? .distantPast)
+            isGeneral: false, isAhead: false, chip: .payroll, owedPayrollIds: group.filter { !$0.record.isPaid }.map(\.record.id),
+            sortDate: latest ?? .distantPast)
     }
 
     /// "aquí cuenta 1 de sus 7 días" when only part of the week falls in the month.
@@ -218,7 +221,8 @@ public struct ExpenseMonth: Sendable {
         return Row(
             id: r.id, name: name, icon: general ? "GE" : ExpenseFormat.initials(r.description ?? r.type.title), meta: meta.joined(separator: " · "),
             amount: share, amountText: ExpenseFormat.money(share), isPaid: r.isPaid, statusText: r.isPaid ? "Pagado" : "Por pagar",
-            isRecurring: r.recurringExpenseId != nil, isGeneral: general, isAhead: ahead, chip: chip(for: r.type), sortDate: r.date ?? .distantPast)
+            isRecurring: r.recurringExpenseId != nil, isGeneral: general, isAhead: ahead, chip: chip(for: r.type),
+            owedPayrollIds: r.type == .payroll && !r.isPaid ? [r.id] : [], sortDate: r.date ?? .distantPast)
     }
 
     private static func monthsList(_ period: ClosedRange<StoreDay>, type: ExpenseCategory, amount: Decimal) -> String {

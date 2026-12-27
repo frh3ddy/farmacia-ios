@@ -198,8 +198,7 @@ final class GastosViewModel {
 
     func editDraft(_ row: ExpenseMonth.Row) -> ExpenseEditDraft? {
         guard let role, let record = (expenses + generalExpenses).first(where: { $0.id == row.id }) else { return nil }
-        let isAutoPaid = rules.contains { $0.id == record.recurringExpenseId && $0.autoPaid }
-        return ExpenseEditDraft(record, role: role, isAutoPaid: isAutoPaid, today: today)
+        return ExpenseEditDraft(record, role: role, today: today)
     }
 
     /// Nil when saved, else what to show.
@@ -214,10 +213,21 @@ final class GastosViewModel {
         await change("Eliminamos \(draft.name).") { try await client.requestVoid(endpoint: .deleteExpense(id: draft.id)) }
     }
 
+    func markPayrollPaid(_ row: ExpenseMonth.Row) async {
+        let error = await change("\(row.name): pagada.") {
+            for id in row.owedPayrollIds {
+                try await client.requestVoid(endpoint: .updateExpense(id: id), body: ExpenseEditDraft.Request.paid)
+            }
+        }
+        if let error { show(error) }
+    }
+
     private func change(_ done: String, _ request: () async throws -> Void) async -> String? {
         do {
             try await request()
         } catch {
+            // It may have been saved and only the answer lost, or some of several.
+            await reload()
             return Self.message(error, fallback: "No se pudo guardar. Intenta de nuevo.")
         }
         show(done)

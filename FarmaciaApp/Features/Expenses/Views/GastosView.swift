@@ -14,6 +14,7 @@ struct GastosView: View {
     @State private var chip: ExpenseMonth.Chip = .all
     @State private var showAddExpense = false
     @State private var editing: ExpenseEditDraft?
+    @State private var owedPayroll: ExpenseMonth.Row?
 
     var body: some View {
         ScrollView {
@@ -25,7 +26,16 @@ struct GastosView: View {
                     .padding(.top, DS.Space.s3)
 
                 DueCard(model: model)
-                MonthSection(model: model, chip: $chip) { editing = model.editDraft($0) }
+                MonthSection(model: model, chip: $chip) { row in
+                    if row.canEdit { editing = model.editDraft(row) } else { owedPayroll = row }
+                }
+                .confirmationDialog(owedPayroll?.name ?? "", isPresented: Binding(get: { owedPayroll != nil }, set: { if !$0 { owedPayroll = nil } }),
+                                    titleVisibility: .visible, presenting: owedPayroll) { row in
+                    Button("Marcar como pagada") { Task { await model.markPayrollPaid(row) } }
+                    Button("Cancelar", role: .cancel) {}
+                } message: { _ in
+                    Text("Quedó registrada como por pagar. Ya cuenta en los gastos del mes: esto solo cambia si está pagada.")
+                }
             }
             .padding(.bottom, DS.Space.s7)
         }

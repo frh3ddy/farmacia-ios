@@ -12,6 +12,8 @@ public struct ExpenseEditDraft: Identifiable, Sendable {
         var isPaid: Bool?
         var periodStart: String?
         var periodEnd: String?
+
+        public static let paid = Request(isPaid: true)
     }
 
     public let id: String
@@ -21,7 +23,15 @@ public struct ExpenseEditDraft: Identifiable, Sendable {
         // Without a period, it counts in the month of its date.
         didSet { if !hasPeriod && from == oldValue && to == oldValue { from = date; to = date } }
     }
-    public var isPaid: Bool
+    public var isPaid: Bool {
+        didSet {
+            guard isPaid, date > today else { return }
+            // It was dated the day it's due. Paying it now doesn't change the month it's for.
+            let months = (from, to), isSameMonth = (date.year, date.month) == (today.year, today.month)
+            date = today
+            if !isSameMonth { (from, to) = months }
+        }
+    }
     public var from: StoreDay
     public var to: StoreDay
 
@@ -35,7 +45,7 @@ public struct ExpenseEditDraft: Identifiable, Sendable {
     private let today: StoreDay
 
     /// Nil for payroll, which is one payment per person and week, and for an expense without a date.
-    public init?(_ record: ExpenseRecord, role: StaffRole, isAutoPaid: Bool, today: StoreDay) {
+    public init?(_ record: ExpenseRecord, role: StaffRole, today: StoreDay) {
         guard record.type != .payroll, let period = record.coveredDays, let paid = record.date else { return nil }
         id = record.id
         original = record
@@ -50,9 +60,7 @@ public struct ExpenseEditDraft: Identifiable, Sendable {
         from = period.lowerBound
         to = period.upperBound
         canDelete = role == .owner || role == .accountant
-        let bill = record.recurringExpenseId == nil ? "" : isAutoPaid
-            ? "Se cobra solo, así que puede volver a registrarse. Si ya no lo pagas, primero pausa el recurrente. "
-            : "El recibo volverá a Por pagar. "
+        let bill = record.recurringExpenseId == nil ? "" : "Su recibo quedará sin pagar. Si se cobra solo, puede volver a registrarse. "
         deleteMessage = bill + "No se puede deshacer."
     }
 
@@ -76,8 +84,9 @@ public struct ExpenseEditDraft: Identifiable, Sendable {
         if let amount, amount != original.amount { r.amount = amount }
         if date != originalDate { r.date = date.string }
         if isPaid != original.isPaid { r.isPaid = isPaid }
-        let followsDate = !hasPeriod && from == date && to == date
-        if !followsDate, from != originalPeriod.lowerBound || to != originalPeriod.upperBound {
+        // Without a period, the server counts it on its date.
+        let saved = hasPeriod ? originalPeriod : date...date
+        if from != saved.lowerBound || to != saved.upperBound {
             r.periodStart = from.string
             r.periodEnd = to.string
         }

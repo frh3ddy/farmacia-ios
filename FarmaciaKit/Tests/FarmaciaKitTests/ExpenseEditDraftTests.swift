@@ -10,8 +10,8 @@ struct ExpenseEditDraftTests {
                               periodStart: "2026-10-01", periodEnd: "2026-11-30", recurring: "r1", description: "Luz (CFE)")
     private let gas = expense("g1", type: "UTILITIES", amount: "80.5", date: "2026-12-20T18:00:00.000Z")
 
-    private func edit(_ record: ExpenseRecord, role: StaffRole = .owner, autoPaid: Bool = false) throws -> ExpenseEditDraft {
-        try #require(ExpenseEditDraft(record, role: role, isAutoPaid: autoPaid, today: today))
+    private func edit(_ record: ExpenseRecord, role: StaffRole = .owner) throws -> ExpenseEditDraft {
+        try #require(ExpenseEditDraft(record, role: role, today: today))
     }
     private func body(_ draft: ExpenseEditDraft) throws -> NSDictionary {
         try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(draft.request)) as? NSDictionary)
@@ -84,9 +84,30 @@ struct ExpenseEditDraftTests {
         draft.name = "Agua"
         #expect(draft.canSave)
         draft.isPaid = true
-        #expect(!draft.canSave)
-        draft.date = today
-        #expect(try body(draft) == ["description": "Agua", "isPaid": true, "date": "2026-12-27"])
+        #expect(draft.date == today)
+        #expect(draft.monthsHint == "Cuenta completo en enero.")
+        #expect(try body(draft) == ["description": "Agua", "isPaid": true, "date": "2026-12-27", "periodStart": "2027-01-05", "periodEnd": "2027-01-05"])
+    }
+
+    @Test("given it was due later this month, paying it today needs no period; one already due keeps its date")
+    func markPaidSameMonth() throws {
+        var soon = try edit(expense("o1", amount: "10", date: "2026-12-30T18:00:00.000Z", paid: false))
+        soon.isPaid = true
+        #expect(soon.canSave)
+        #expect(try body(soon) == ["isPaid": true, "date": "2026-12-27"])
+        var late = try edit(expense("o1", amount: "10", date: "2026-12-05T18:00:00.000Z", paid: false))
+        late.isPaid = true
+        #expect(try body(late) == ["isPaid": true])
+    }
+
+    @Test("given the date moved and then the months were set back, should send the months the hint says")
+    func monthsAfterDate() throws {
+        var draft = try edit(gas)
+        draft.date = StoreDay("2026-11-30")!
+        draft.to = StoreDay("2026-12-20")!
+        draft.from = StoreDay("2026-12-20")!
+        #expect(draft.monthsHint == "Cuenta completo en diciembre.")
+        #expect(try body(draft) == ["date": "2026-11-30", "periodStart": "2026-12-20", "periodEnd": "2026-12-20"])
     }
 
     @Test("given the dates cross, should say so and not save")
@@ -113,17 +134,29 @@ struct ExpenseEditDraftTests {
     @Test("deleting says what happens to the bill it paid")
     func deleteMessage() throws {
         #expect(try edit(gas).deleteMessage == "No se puede deshacer.")
-        #expect(try edit(luz).deleteMessage == "El recibo volverá a Por pagar. No se puede deshacer.")
-        #expect(try edit(luz, autoPaid: true).deleteMessage
-            == "Se cobra solo, así que puede volver a registrarse. Si ya no lo pagas, primero pausa el recurrente. No se puede deshacer.")
+        #expect(try edit(luz).deleteMessage == "Su recibo quedará sin pagar. Si se cobra solo, puede volver a registrarse. No se puede deshacer.")
     }
 
     @Test("payroll is one payment per person and week: its row doesn't open")
     func payroll() {
         let week = expense("p1", type: "PAYROLL", amount: "10", date: "2026-12-27T18:00:00.000Z", periodStart: "2026-12-14", periodEnd: "2026-12-20")
-        #expect(ExpenseEditDraft(week, role: .owner, isAutoPaid: false, today: today) == nil)
+        #expect(ExpenseEditDraft(week, role: .owner, today: today) == nil)
         let month = ExpenseMonth.make(expenses: [week, gas], general: [], upcoming: [], payrollUnavailable: false, month: MonthYear(year: 2026, month: 12),
                                       today: today, storeName: "Oriente", canSeeGeneral: true)
         #expect(month.rows.filter(\.canEdit).map(\.id) == ["g1"])
+    }
+
+    @Test("a payroll row that's owed can be marked paid: one or several people, only the ones still owed")
+    func payrollOwed() {
+        func week(_ id: String, _ start: String, _ end: String, paid: Bool) -> ExpenseRecord {
+            expense(id, type: "PAYROLL", amount: "10", date: "2026-12-20T18:00:00.000Z", periodStart: start, periodEnd: end, paid: paid)
+        }
+        let loose = expense("p4", type: "PAYROLL", amount: "10", date: "2026-12-20T18:00:00.000Z", paid: false)
+        let month = ExpenseMonth.make(expenses: [week("p1", "2026-12-14", "2026-12-20", paid: true), week("p2", "2026-12-14", "2026-12-20", paid: false),
+                                                 week("p3", "2026-12-07", "2026-12-13", paid: true), loose,
+                                                 expense("o1", amount: "10", date: "2026-12-20T18:00:00.000Z", paid: false)],
+                                      general: [], upcoming: [], payrollUnavailable: false, month: MonthYear(year: 2026, month: 12),
+                                      today: today, storeName: "Oriente", canSeeGeneral: true)
+        #expect(Set(month.rows.map(\.owedPayrollIds)) == [["p2"], ["p4"], []])
     }
 }
