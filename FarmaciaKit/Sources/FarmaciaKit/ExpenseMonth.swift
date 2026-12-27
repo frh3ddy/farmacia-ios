@@ -30,6 +30,8 @@ public struct ExpenseMonth: Sendable {
         public let isGeneral: Bool
         /// Paid this month for a later one: listed, but not in this month's totals.
         public let isAhead: Bool
+        /// One payment whose months can be corrected; payroll's week can't.
+        public var canCorrectMonths: Bool { chip != .payroll }
         public let chip: Chip
         let sortDate: Date
     }
@@ -231,21 +233,28 @@ public struct ExpenseMonth: Sendable {
         var rows: Int
         var approximate: Bool
         var payrollWithoutAmount: Bool
+        /// Set when everything owed is due after the month.
+        var firstLaterDue: StoreDay?
 
         func countText(monthName: String) -> String {
-            payrollWithoutAmount ? "\(ExpenseMonth.count(rows)) · nómina sin monto" : "\(ExpenseMonth.count(rows)) de \(monthName)"
+            if payrollWithoutAmount { return "\(ExpenseMonth.count(rows)) · nómina sin monto" }
+            guard let due = firstLaterDue else { return "\(ExpenseMonth.count(rows)) de \(monthName)" }
+            return "\(ExpenseMonth.count(rows)) · \(rows == 1 ? "vence" : "el primero vence") el \(due.shortText)"
         }
     }
 
     private static func owedFigures(unpaidShares: [Decimal], unpaidRows: Int, upcoming: [UpcomingExpense], month: MonthYear, unavailable: Bool) -> Owed {
         var owed = Owed(total: unpaidShares.reduce(0, +), rows: unpaidRows, approximate: false, payrollWithoutAmount: false)
+        var dues: [StoreDay] = []
         for u in upcoming where u.locationId != nil && u.periodStart <= month.days.upperBound && u.periodEnd >= month.days.lowerBound {
             owed.rows += 1
+            dues.append(u.dueDate)
             if u.kind == .payroll && unavailable { owed.payrollWithoutAmount = true; continue }
             guard let amount = u.amount else { continue }
             owed.total += ExpenseShare.share(type: u.type, amount: amount, covering: u.periodStart...u.periodEnd, in: month)
             if u.amountIsEstimate || u.kind == .varies { owed.approximate = true }
         }
+        if unpaidRows == 0, let first = dues.min(), first > month.days.upperBound { owed.firstLaterDue = first }
         return owed
     }
 

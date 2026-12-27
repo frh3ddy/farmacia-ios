@@ -13,7 +13,7 @@ struct GastosView: View {
     @State private var model = GastosViewModel()
     @State private var chip: ExpenseMonth.Chip = .all
     @State private var showAddExpense = false
-    @State private var selectedExpenseId: String?
+    @State private var correcting: ExpensePeriodDraft?
 
     var body: some View {
         ScrollView {
@@ -25,7 +25,7 @@ struct GastosView: View {
                     .padding(.top, DS.Space.s3)
 
                 DueCard(model: model)
-                MonthSection(model: model, chip: $chip)
+                MonthSection(model: model, chip: $chip) { correcting = model.monthsDraft($0) }
             }
             .padding(.bottom, DS.Space.s7)
         }
@@ -40,7 +40,6 @@ struct GastosView: View {
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {
-                // S22: "+" opens Nuevo gasto. Editing still uses ExpenseFormView.
                 Button("Agregar gasto", systemImage: "plus") { showAddExpense = true }
             }
         }
@@ -54,6 +53,7 @@ struct GastosView: View {
         .sheet(isPresented: Binding(get: { model.draft != nil }, set: { if !$0 { model.closePay() } })) {
             PaySheet(model: model)
         }
+        .sheet(item: $correcting) { ExpenseMonthsSheet(model: model, draft: $0) }
         .pullToRefresh { await model.reload() }
         .task(id: authManager.currentLocation?.id) {
             _ = model.configure(role: authManager.currentEmployee?.role, store: authManager.currentLocation,

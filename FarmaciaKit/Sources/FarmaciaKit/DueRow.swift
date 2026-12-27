@@ -102,7 +102,7 @@ public struct DueRow: Equatable, Sendable, Identifiable {
             if squareDown { parts.append("sin las horas de Square") }
             else if people > 0 { parts.append("\(people) \(people == 1 ? "persona" : "personas")" + (u.amountIsEstimate ? " · estimado" : "")) }
         } else {
-            if rule?.periodRule == .billMonths { parts.append("recibo de \(u.periodStart.monthsText(to: u.periodEnd))") }
+            if rule?.periodRule.isBill == true { parts.append("recibo de \(u.periodStart.monthsText(to: u.periodEnd))") }
             if let vendor = u.vendor, !vendor.isEmpty { parts.append(vendor) }
             if u.kind == .varies && u.amount != nil { parts.append("estimado de los últimos 3 recibos") }
             if u.autoPaid { parts.append("domiciliado") }

@@ -147,6 +147,11 @@ public enum RecurringFrequency: String, Sendable, LenientEnum {
 
 public enum RecurringPeriodRule: String, Sendable, LenientEnum {
     case dueMonth = "DUE_MONTH", previousMonth = "PREVIOUS_MONTH", billMonths = "BILL_MONTHS", unknown
+    /// The months of the bill, the last one being the month it's due.
+    case billMonthsWithDue = "BILL_MONTHS_WITH_DUE"
+
+    /// It covers the receipt's months, which can be changed when paying.
+    public var isBill: Bool { self == .billMonths || self == .billMonthsWithDue }
 }
 
 // MARK: GET /expenses

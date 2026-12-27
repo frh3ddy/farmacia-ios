@@ -21,6 +21,7 @@
 		D21000000000000000000102 /* DueCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000102 /* DueCard.swift */; };
 		D21000000000000000000103 /* MonthSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000103 /* MonthSection.swift */; };
 		D21000000000000000000104 /* PaySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000104 /* PaySheet.swift */; };
+		207841B6233D2D79D20F8CC4 /* ExpenseMonthsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD0B26CFE5DE78AE47EB8C1F /* ExpenseMonthsSheet.swift */; };
 		D21000000000000000000105 /* GastosViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000105 /* GastosViewModel.swift */; };
 		D21000000000000000000303 /* RecurrenteEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000303 /* RecurrenteEditorSheet.swift */; };
 		D21000000000000000000302 /* RecurrentesViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000302 /* RecurrentesViewModel.swift */; };
@@ -263,6 +264,7 @@
 		D21100000000000000000102 /* DueCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DueCard.swift; sourceTree = "<group>"; };
 		D21100000000000000000103 /* MonthSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonthSection.swift; sourceTree = "<group>"; };
 		D21100000000000000000104 /* PaySheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaySheet.swift; sourceTree = "<group>"; };
+		FD0B26CFE5DE78AE47EB8C1F /* ExpenseMonthsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseMonthsSheet.swift; sourceTree = "<group>"; };
 		D21100000000000000000105 /* GastosViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GastosViewModel.swift; sourceTree = "<group>"; };
 		D21100000000000000000303 /* RecurrenteEditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecurrenteEditorSheet.swift; sourceTree = "<group>"; };
 		D21100000000000000000302 /* RecurrentesViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecurrentesViewModel.swift; sourceTree = "<group>"; };
@@ -491,6 +493,7 @@
 				D21100000000000000000102 /* DueCard.swift */,
 				D21100000000000000000103 /* MonthSection.swift */,
 				D21100000000000000000104 /* PaySheet.swift */,
+				FD0B26CFE5DE78AE47EB8C1F /* ExpenseMonthsSheet.swift */,
 				D21100000000000000000105 /* GastosViewModel.swift */,
 				D21100000000000000000303 /* RecurrenteEditorSheet.swift */,
 				D21100000000000000000302 /* RecurrentesViewModel.swift */,
@@ -1162,6 +1165,7 @@
 				D21000000000000000000102 /* DueCard.swift in Sources */,
 				D21000000000000000000103 /* MonthSection.swift in Sources */,
 				D21000000000000000000104 /* PaySheet.swift in Sources */,
+				207841B6233D2D79D20F8CC4 /* ExpenseMonthsSheet.swift in Sources */,
 				D21000000000000000000105 /* GastosViewModel.swift in Sources */,
 				D21000000000000000000303 /* RecurrenteEditorSheet.swift in Sources */,
 				D21000000000000000000302 /* RecurrentesViewModel.swift in Sources */,

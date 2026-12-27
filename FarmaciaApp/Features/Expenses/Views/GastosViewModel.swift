@@ -141,7 +141,7 @@ final class GastosViewModel {
     private var generalExpenses: [ExpenseRecord] = []
 
     private func fetchDue(store: String, general: Bool) async throws -> (upcoming: [UpcomingExpense], unavailable: Bool, rules: [RecurringRule]) {
-        async let own: UpcomingResponse = client.request(endpoint: .upcomingExpenses, queryParams: ExpenseQuery.upcoming(locationId: store))
+        async let own: UpcomingResponse = client.request(endpoint: .upcomingExpenses, queryParams: ExpenseQuery.upcoming(locationId: store, days: ExpenseQuery.farthestDays))
         async let ownRules: RecurringRulesEnvelope = client.request(endpoint: .recurringExpenses, queryParams: ExpenseQuery.rules(locationId: store))
         var all = try await own
         var rules = try await ownRules.data
@@ -149,7 +149,7 @@ final class GastosViewModel {
         var unavailable = all.payrollUnavailable
         if general {
             // D8: the business's own bills, listed after the store's.
-            async let more: UpcomingResponse = client.request(endpoint: .upcomingExpenses, queryParams: ExpenseQuery.upcoming(locationId: nil, general: true))
+            async let more: UpcomingResponse = client.request(endpoint: .upcomingExpenses, queryParams: ExpenseQuery.upcoming(locationId: nil, general: true, days: ExpenseQuery.farthestDays))
             async let moreRules: RecurringRulesEnvelope = client.request(endpoint: .recurringExpenses, queryParams: ExpenseQuery.rules(locationId: nil, general: true))
             all = try await more
             items += all.data
@@ -171,8 +171,9 @@ final class GastosViewModel {
     private var today: StoreDay { StoreDay.today() }
 
     private func makeDueList(rules: [RecurringRule]) -> DueList {
-        let store = upcoming.filter { $0.locationId != nil }
-        let general = upcoming.filter { $0.locationId == nil }
+        let soon = upcoming.dueSoon(today: today)
+        let store = soon.filter { $0.locationId != nil }
+        let general = soon.filter { $0.locationId == nil }
         return DueList.make(store: store, general: general, rules: rules, payrollUnavailable: payrollUnavailable,
                             snoozes: snoozes.snoozes, storeName: storeName, today: today, now: .now)
     }
@@ -189,6 +190,24 @@ final class GastosViewModel {
         let scheduled = await snoozes.snooze(rowId, name: row.name)
         due = .loaded(makeDueList(rules: rules))
         show(scheduled ? Snoozes.toast(for: row.name) : "Lo ocultamos hasta mañana a las 9:00 a.m. Activa las notificaciones para que te avisemos.")
+    }
+
+    // MARK: - Corregir meses
+
+    func monthsDraft(_ row: ExpenseMonth.Row) -> ExpensePeriodDraft? {
+        (expenses + generalExpenses).first { $0.id == row.id }.flatMap(ExpensePeriodDraft.init)
+    }
+
+    /// Nil when saved, else what to show.
+    func correctMonths(_ draft: ExpensePeriodDraft) async -> String? {
+        do {
+            try await client.requestVoid(endpoint: .updateExpense(id: draft.id), body: draft.request)
+        } catch {
+            return Self.message(error, fallback: "No se pudo guardar. Intenta de nuevo.")
+        }
+        show("Listo: \(draft.name) \(draft.hint.prefix(1).lowercased() + draft.hint.dropFirst())")
+        await reload()
+        return nil
     }
 
     // MARK: - Pay

@@ -302,6 +302,7 @@ struct RecurrenteEditorSheet: View {
                 }
             }
             Text(draft.periodHint).font(.footnote).foregroundStyle(Color.ds.muted)
+            if let note = draft.periodChangeNote { Text(note).font(.footnote).foregroundStyle(Color.ds.muted) }
         } header: { Text("Cada pago corresponde a") }
     }
 
