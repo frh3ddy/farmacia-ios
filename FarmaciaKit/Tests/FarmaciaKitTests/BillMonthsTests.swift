@@ -2,8 +2,8 @@ import Foundation
 import Testing
 @testable import FarmaciaKit
 
-/// A bill's months: the rule that ends in the month it's paid, bills due later than the month, and
-/// correcting the months of a saved payment. Luz: every 2 months, due the 27th.
+/// A bill's months: the rule that ends in the month it's paid, and bills due later than the month.
+/// Luz: every 2 months, due the 27th.
 @Suite("The months a bill counts in")
 struct BillMonthsTests {
     private let december = MonthYear(year: 2026, month: 12)
@@ -112,48 +112,5 @@ struct BillMonthsTests {
     func payable() {
         #expect(PayDraft(february, rule: rule(freq: "BIMONTHLY", day: 27, periodRule: "BILL_MONTHS_WITH_DUE"), storeName: "Oriente",
                          today: today, canJoinOtherStores: false).isBill)
-    }
-
-    // MARK: Corregir
-
-    private let paid = expense("e1", type: "UTILITIES", amount: "319.00", date: "2026-12-27T18:00:00.000Z",
-                               periodStart: "2026-10-01", periodEnd: "2026-11-30", recurring: "r1", description: "Luz (CFE)")
-
-    @Test("given a payment's months are corrected, should say how it splits and send only the dates")
-    func correct() throws {
-        var draft = try #require(ExpensePeriodDraft(paid))
-        #expect(draft.hint == "Cuenta en octubre y noviembre: $159.50 cada mes.")
-        #expect(!draft.canSave)
-        draft.from = StoreDay("2026-11-01")!
-        draft.to = StoreDay("2026-12-31")!
-        #expect(draft.hint == "Cuenta en noviembre y diciembre: $159.50 cada mes.")
-        #expect(draft.canSave)
-        let body = try JSONSerialization.jsonObject(with: JSONEncoder().encode(draft.request)) as? [String: String]
-        #expect(body == ["periodStart": "2026-11-01", "periodEnd": "2026-12-31"])
-    }
-
-    @Test("given the dates cross, should say so and not save")
-    func crossed() throws {
-        var draft = try #require(ExpensePeriodDraft(paid))
-        draft.from = StoreDay("2026-12-02")!
-        #expect(draft.hint == "El fin del periodo no puede ser antes del inicio.")
-        #expect(!draft.canSave)
-    }
-
-    @Test("given one month, or parts of months, should say the amounts")
-    func uneven() throws {
-        var draft = try #require(ExpensePeriodDraft(paid))
-        draft.from = StoreDay("2026-11-01")!
-        #expect(draft.hint == "Cuenta completo en noviembre.")
-        draft.from = StoreDay("2026-10-17")!
-        #expect(draft.hint.hasPrefix("Cuenta en octubre y noviembre: $") && draft.hint.contains(" + $"))
-    }
-
-    @Test("payroll's week can't be moved, so its row doesn't open")
-    func payroll() {
-        let week = expense("p1", type: "PAYROLL", amount: "10", date: "2026-12-27T18:00:00.000Z", periodStart: "2026-12-14", periodEnd: "2026-12-20")
-        #expect(ExpensePeriodDraft(week) == nil)
-        let gas = expense("g1", type: "UTILITIES", amount: "10", date: "2026-12-27T18:00:00.000Z")
-        #expect(month([], expenses: [week, gas]).rows.filter(\.canCorrectMonths).map(\.id) == ["g1"])
     }
 }

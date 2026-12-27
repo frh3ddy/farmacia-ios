@@ -30,8 +30,8 @@ public struct ExpenseMonth: Sendable {
         public let isGeneral: Bool
         /// Paid this month for a later one: listed, but not in this month's totals.
         public let isAhead: Bool
-        /// One payment whose months can be corrected; payroll's week can't.
-        public var canCorrectMonths: Bool { chip != .payroll }
+        /// Opens Editar gasto. Payroll doesn't: it's one payment per person and week.
+        public var canEdit: Bool { chip != .payroll }
         public let chip: Chip
         let sortDate: Date
     }

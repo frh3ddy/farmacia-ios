@@ -23,6 +23,7 @@ final class GastosViewModel {
     private(set) var storeId = ""
     private(set) var storeName = "Sucursal"
     private(set) var canSeeGeneral = false
+    private var role: StaffRole?
     private(set) var canJoinOtherStores = false
     private(set) var locationNames: [String: String] = [:]
 
@@ -66,6 +67,7 @@ final class GastosViewModel {
         storeName = store?.name ?? "Sucursal"
         // D6: the encargado never sees general rows. Contador gets the owner's view.
         canSeeGeneral = role == .owner || role == .accountant
+        self.role = role
         canJoinOtherStores = locations.count > 1
         locationNames = Dictionary(locations.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         return changed
@@ -192,20 +194,33 @@ final class GastosViewModel {
         show(scheduled ? Snoozes.toast(for: row.name) : "Lo ocultamos hasta mañana a las 9:00 a.m. Activa las notificaciones para que te avisemos.")
     }
 
-    // MARK: - Corregir meses
+    // MARK: - Editar gasto
 
-    func monthsDraft(_ row: ExpenseMonth.Row) -> ExpensePeriodDraft? {
-        (expenses + generalExpenses).first { $0.id == row.id }.flatMap(ExpensePeriodDraft.init)
+    func editDraft(_ row: ExpenseMonth.Row) -> ExpenseEditDraft? {
+        guard let role, let record = (expenses + generalExpenses).first(where: { $0.id == row.id }) else { return nil }
+        let isAutoPaid = rules.contains { $0.id == record.recurringExpenseId && $0.autoPaid }
+        return ExpenseEditDraft(record, role: role, isAutoPaid: isAutoPaid, today: today)
     }
 
     /// Nil when saved, else what to show.
-    func correctMonths(_ draft: ExpensePeriodDraft) async -> String? {
-        do {
+    func save(_ draft: ExpenseEditDraft) async -> String? {
+        await change("Guardamos los cambios de \(draft.name).") {
             try await client.requestVoid(endpoint: .updateExpense(id: draft.id), body: draft.request)
+        }
+    }
+
+    /// Nil when deleted, else what to show.
+    func delete(_ draft: ExpenseEditDraft) async -> String? {
+        await change("Eliminamos \(draft.name).") { try await client.requestVoid(endpoint: .deleteExpense(id: draft.id)) }
+    }
+
+    private func change(_ done: String, _ request: () async throws -> Void) async -> String? {
+        do {
+            try await request()
         } catch {
             return Self.message(error, fallback: "No se pudo guardar. Intenta de nuevo.")
         }
-        show("Listo: \(draft.name) \(draft.hint.prefix(1).lowercased() + draft.hint.dropFirst())")
+        show(done)
         await reload()
         return nil
     }

@@ -9,7 +9,7 @@ import FarmaciaKit
 struct MonthSection: View {
     let model: GastosViewModel
     @Binding var chip: ExpenseMonth.Chip
-    let correct: (ExpenseMonth.Row) -> Void
+    let edit: (ExpenseMonth.Row) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -45,10 +45,10 @@ struct MonthSection: View {
         } else {
             DSCardStack {
                 ForEach(rows) { row in
-                    if row.canCorrectMonths {
-                        Button { correct(row) } label: { MonthRowView(row: row).contentShape(.rect) }
+                    if row.canEdit {
+                        Button { edit(row) } label: { MonthRowView(row: row).contentShape(.rect) }
                             .buttonStyle(.plain)
-                            .accessibilityHint("Corregir los meses en que cuenta")
+                            .accessibilityHint("Editar el gasto")
                     } else {
                         MonthRowView(row: row)
                     }
@@ -170,7 +170,7 @@ private struct MonthRowView: View {
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(row.isPaid ? Tone.positive.color : Tone.caution.color)
             }
-            if row.canCorrectMonths {
+            if row.canEdit {
                 Image(systemName: "chevron.right")
                     .font(.caption.weight(.semibold)).foregroundStyle(Color.ds.faint)
                     .frame(maxHeight: .infinity)
