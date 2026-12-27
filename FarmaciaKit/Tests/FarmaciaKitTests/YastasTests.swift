@@ -148,6 +148,14 @@ struct YastasTests {
         #expect(!YastasError.isMissingWallet(NetworkError.timeout))
     }
 
+    @Test("a store without an opening balance is said in Spanish, not with the server's words")
+    func missingWallet() {
+        let error = NetworkError.httpError(statusCode: 404, message: "No YastasWallet for location b — run the opening-balance cutover first")
+        let draft = YastasTransferDraft(fromLocationId: "a", balance: 10, stores: [.init(id: "b", name: "Oriente")])
+        #expect(YastasError.text(error, notFound: draft.missingWalletText) == "Oriente todavía no tiene saldo inicial en Yastás. El dueño tiene que registrarlo primero.")
+        #expect(YastasError.text(error) == "No se encontró. Actualiza la pantalla e intenta de nuevo.")
+    }
+
     @Test("the app never sends one twice by itself, now or later from the offline queue")
     func neverRepeated() {
         for path in ["/yastas/operations/out", "/yastas/wallet-transfers", "/yastas/settlements"] {

@@ -13,7 +13,8 @@ The web's Yastás screen (farmacia-ops `YastasScreen.tsx`), in the app's cards. 
 ## Server gaps (ops)
 
 - [ ] Top-ups can't be recorded (`LOAD`; planned in ops `yastas-float-top-up-epic.md`), so the balance only drifts down
+- [ ] The transfer checks the balance before its transaction, so two at once can both pass
 - [ ] No request id: repeating a withdrawal whose answer was lost books it twice
-- [ ] `POST /yastas/wallet-transfers` doesn't check that the person has access to either store
+- [ ] `POST /yastas/wallet-transfers` doesn't check access to the destination store (it does check the source)
 - [ ] An opening balance of 0 is refused, though the web says it can be 0
 - [ ] Transfers can't be listed

@@ -174,6 +174,11 @@ public struct YastasTransferDraft: Sendable {
         return "Quedan \(ExpenseFormat.money(balance - amount)) aquí. \(storeName.prefix(1).uppercased() + storeName.dropFirst()) lo recibe al momento."
     }
 
+    /// The API's 404: the other store has no opening balance.
+    public var missingWalletText: String {
+        "\(storeName.prefix(1).uppercased() + storeName.dropFirst()) todavía no tiene saldo inicial en Yastás. El dueño tiene que registrarlo primero."
+    }
+
     public var toast: String { "Transferimos \(ExpenseFormat.money(amount ?? 0)) a \(storeName)." }
 }
 
@@ -286,8 +291,9 @@ public struct YastasAccess: Sendable {
 
 public enum YastasError {
     /// The API takes no request id, so repeating one whose answer was lost could book it twice.
-    public static func text(_ error: Error) -> String {
+    public static func text(_ error: Error, notFound: String = "No se encontró. Actualiza la pantalla e intenta de nuevo.") -> String {
         switch error as? NetworkError {
+        case .httpError(statusCode: 404, _): notFound
         // Also how a connection lost halfway is reported.
         case .networkUnavailable, .timeout, .serverError, .noData, .decodingError, .unknown, nil:
             "No supimos si se guardó. Revisa el saldo y los movimientos antes de repetirlo."

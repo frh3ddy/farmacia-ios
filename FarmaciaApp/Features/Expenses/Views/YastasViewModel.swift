@@ -95,12 +95,12 @@ final class YastasViewModel {
 
     // MARK: Changes: nil when saved, else what to show
 
-    func save(_ request: some Encodable, to endpoint: APIEndpoint, toast: String) async -> String? {
+    func save(_ request: some Encodable, to endpoint: APIEndpoint, toast: String, notFound: String? = nil) async -> String? {
         do {
             try await client.requestVoid(endpoint: endpoint, body: request)
         } catch {
             await reload()
-            return YastasError.text(error)
+            return notFound.map { YastasError.text(error, notFound: $0) } ?? YastasError.text(error)
         }
         show(toast)
         await reload()

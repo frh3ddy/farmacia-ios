@@ -52,7 +52,7 @@ private struct YastasTransferSheet: View {
 
     var body: some View {
         YastasFormSheet(title: "Transferir saldo", amountTitle: "Monto", amount: $draft.amountText, isReady: draft.request != nil,
-                        save: { await model.save(draft.request, to: .yastasTransfer, toast: draft.toast) }) { _ in
+                        save: { await model.save(draft.request, to: .yastasTransfer, toast: draft.toast, notFound: draft.missingWalletText) }) { _ in
             SectionHeader("A qué sucursal")
             DSCard {
                 VStack(alignment: .leading, spacing: DS.Space.s4) {
@@ -197,6 +197,7 @@ private struct YastasFormSheet<Content: View>: View {
     }
 
     private func submit() {
+        guard canSave else { return }
         focus = nil
         isSaving = true
         Task {
