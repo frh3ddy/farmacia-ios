@@ -207,19 +207,27 @@ public struct RecurringDraft: Sendable {
         (schedule.isWeekly && periodRule == .previousMonth) || (!spansMonths && periodRule == .billMonthsWithDue) ? .dueMonth : periodRule
     }
 
+    /// An example with this bill's own next payment.
     public var periodHint: String {
-        switch effectivePeriodRule {
-        case .previousMonth: return "Ej.: lo que pagas el 5 dic es del servicio de noviembre."
-        case .billMonths:
-            return schedule.isWeekly
+        let rule = effectivePeriodRule
+        if schedule.isWeekly {
+            return rule == .billMonths
                 ? "Ej.: lo que pagas el lunes 7 dic cuenta en los \(schedule.freq == .biweekly ? 14 : 7) días anteriores."
-                : "Ej.: lo que pagas el 27 dic cuenta en \(schedule.freq == .yearly ? "los 12 meses anteriores" : schedule.freq == .bimonthly ? "octubre y noviembre" : "noviembre")."
-        case .billMonthsWithDue:
-            return "Ej.: lo que pagas el 27 dic cuenta en \(schedule.freq == .yearly ? "los 12 meses de enero a diciembre" : "noviembre y diciembre")."
-        default:
-            return schedule.isWeekly ? "Ej.: lo que pagas el 1 dic cuenta en diciembre."
-                : "Ej.: la renta del 1 dic cuenta en diciembre aunque la pagues el 28 nov."
+                : "Ej.: lo que pagas el 1 dic cuenta en diciembre."
         }
+        let due = schedule.startDate(today: today), dueMonth = MonthYear(year: due.year, month: due.month)
+        func name(_ offset: Int) -> String { MonthYear.monthNames[dueMonth.adding(months: offset).month - 1].lowercased() }
+        guard rule == .previousMonth || rule.isBill else {
+            return "Ej.: lo que vence el \(due.shortText) cuenta en \(name(0)), aunque lo pagues antes."
+        }
+        let last = rule == .billMonthsWithDue ? 0 : -1
+        let months: String
+        switch schedule.freq {
+        case .bimonthly where rule.isBill: months = "\(name(last - 1)) y \(name(last))"
+        case .yearly where rule.isBill: months = "los 12 meses de \(name(last - 11)) a \(name(last))"
+        default: months = name(last)
+        }
+        return "Ej.: lo que pagas el \(due.shortText) cuenta en \(months)."
     }
 
     /// Changing an existing bill's rule leaves what's already recorded where it was.
