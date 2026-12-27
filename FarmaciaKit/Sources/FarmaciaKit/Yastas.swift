@@ -120,7 +120,7 @@ public enum YastasOperations {
             .map { day, rows in
                 let name = DisplayDate.weekday(day, timeZone: timeZone)
                 let back = calendar.dateComponents([.day], from: day, to: calendar.startOfDay(for: now)).day
-                let title = back == 0 ? "Hoy · \(name)" : back == 1 ? "Ayer · \(name)" : name
+                let title = back == 0 ? "Hoy · \(name)" : back == 1 ? "Ayer · \(name)" : name.prefix(1).uppercased() + name.dropFirst()
                 return Day(title: title, rows: rows.sorted { $0.0 > $1.0 }.map(\.1))
             }
     }

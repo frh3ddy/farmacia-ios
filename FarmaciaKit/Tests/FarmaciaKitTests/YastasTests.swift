@@ -53,12 +53,13 @@ struct YastasTests {
             try operation("1", "OUT", "500", at: "2026-12-27T19:05:00.000Z", ref: "\"A-12\""),
             try operation("2", "IN", "300.5", at: "2026-12-27T15:00:00.000Z", by: "e2"),
             try operation("3", "IN", "20", at: "2026-12-27T05:30:00.000Z"),
+            try operation("4", "IN", "10", at: "2026-12-25T18:00:00.000Z", by: "e2"),
         ], names: ["e1": "Noemi"], now: now, timeZone: mexico)
-        #expect(days.map(\.title) == ["Hoy · dom 27 dic", "Ayer · sáb 26 dic"])
+        #expect(days.map(\.title) == ["Hoy · dom 27 dic", "Ayer · sáb 26 dic", "Vie 25 dic"])
         let rows = days.flatMap(\.rows)
-        #expect(rows.map(\.title) == ["Retiro", "Cobro", "Cobro"])
-        #expect(rows.map(\.amountText) == ["+$500.00", "−$300.50", "−$20.00"])
-        #expect(rows.map(\.detail) == ["1:05 p.m. · Noemi · Ref. A-12", "9:00 a.m.", "11:30 p.m. · Noemi"])
+        #expect(rows.map(\.title) == ["Retiro", "Cobro", "Cobro", "Cobro"])
+        #expect(rows.map(\.amountText) == ["+$500.00", "−$300.50", "−$20.00", "−$10.00"])
+        #expect(rows.map(\.detail) == ["1:05 p.m. · Noemi · Ref. A-12", "9:00 a.m.", "11:30 p.m. · Noemi", "12:00 p.m."])
     }
 
     @Test("a direction this version doesn't know still lists, without a sign")

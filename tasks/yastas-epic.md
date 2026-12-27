@@ -21,4 +21,4 @@ The web's Yastás screen (farmacia-ops `YastasScreen.tsx`), in the app's cards. 
 ## Server gaps (ops)
 
 - [ ] A transfer can go to a store the person has no access to (the source is checked)
-- [ ] A transfer's movements don't say who made it
+- [x] Transfers and withdrawals say who made them (on the server's branch, not live yet; null for older ones)
