@@ -17,3 +17,5 @@ Fredy, 2026-12-27: Luz (CFE), every 2 months, paid Dec 27, counted in Oct and No
 
 Inicio's amount is up to today ($139); Gastos' is the whole month ($159.50).
 `ExpenseDetailView` / `ExpenseFormView` / `ExpensesViewModel` aren't opened from anywhere since S21; removing them needs Fredy's OK.
+- [x] Merged (4c7959c) and installed on both phones 2026-12-27
+- [x] The rule's example uses the bill's own next payment (Fredy read "27 dic … octubre y noviembre" on a bill due January 1)

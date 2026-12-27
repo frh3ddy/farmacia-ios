@@ -74,6 +74,23 @@ struct BillMonthsTests {
         }
     }
 
+    @Test("the example uses the bill's own next payment", arguments: [
+        ("BIMONTHLY", "BILL_MONTHS", "2027-01-01", "Ej.: lo que pagas el 1 ene cuenta en noviembre y diciembre."),
+        ("BIMONTHLY", "BILL_MONTHS_WITH_DUE", "2027-02-27", "Ej.: lo que pagas el 27 feb cuenta en enero y febrero."),
+        ("MONTHLY", "BILL_MONTHS", "2027-01-15", "Ej.: lo que pagas el 15 ene cuenta en diciembre."),
+        ("MONTHLY", "PREVIOUS_MONTH", "2027-01-15", "Ej.: lo que pagas el 15 ene cuenta en diciembre."),
+        ("MONTHLY", "DUE_MONTH", "2027-01-01", "Ej.: lo que vence el 1 ene cuenta en enero, aunque lo pagues antes."),
+        ("YEARLY", "BILL_MONTHS", "2027-03-10", "Ej.: lo que pagas el 10 mar cuenta en los 12 meses de marzo a febrero."),
+        ("YEARLY", "BILL_MONTHS_WITH_DUE", "2027-03-10", "Ej.: lo que pagas el 10 mar cuenta en los 12 meses de abril a marzo."),
+    ])
+    func example(freq: String, periodRule: String, next: String, expected: String) throws {
+        let day = try #require(StoreDay(next))
+        var draft = RecurringDraft(rule: rule(freq: freq, day: day.day, periodRule: periodRule), estimate: nil, overdue: 0,
+                                   storeId: "loc-oriente", storeName: "Oriente", today: today, storeHasPayroll: false)
+        draft.schedule.setNextPayment(day)
+        #expect(draft.periodHint == expected)
+    }
+
     @Test("given a monthly or weekly bill, that option is the month it's due")
     func otherFrequencies() {
         var draft = RecurringDraft(rule: rule(freq: "BIMONTHLY", day: 27, periodRule: "BILL_MONTHS_WITH_DUE"), estimate: nil, overdue: 0,
