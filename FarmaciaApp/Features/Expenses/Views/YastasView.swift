@@ -72,12 +72,12 @@ struct YastasView: View {
                     Text("Saldo").font(.caption).foregroundStyle(Color.ds.muted)
                     Text(wallet.balanceText)
                         .font(.largeTitle.monospaced().weight(.semibold))
-                        .foregroundStyle(wallet.warning == nil ? Color.ds.ink : Tone.critical.color)
+                        .foregroundStyle(wallet.warning(canLoad: model.access.canLoad) == nil ? Color.ds.ink : Tone.critical.color)
                         .minimumScaleFactor(0.6).lineLimit(1)
                     if let text = wallet.updatedText() {
                         Text(text).font(.caption).foregroundStyle(Color.ds.muted)
                     }
-                    if let warning = wallet.warning {
+                    if let warning = wallet.warning(canLoad: model.access.canLoad) {
                         Label(warning, systemImage: "exclamationmark.triangle.fill")
                             .font(.footnote).foregroundStyle(Tone.critical.color)
                             .padding(.top, DS.Space.s2)
@@ -91,22 +91,29 @@ struct YastasView: View {
     private func actions(_ wallet: YastasWallet) -> some View {
         VStack(spacing: DS.Space.s4) {
             inkButton("Registrar retiro") { sheet = .withdrawal(model.storeId) }
+            if model.access.canLoad {
+                plainButton("Registrar recarga") { sheet = .load(model.storeId) }
+            }
             if model.access.canTransfer {
-                Button {
+                plainButton("Transferir a otra sucursal") {
                     sheet = .transfer(.init(fromLocationId: model.storeId, balance: wallet.balance, stores: model.otherStores))
-                } label: {
-                    Text("Transferir a otra sucursal")
-                        .font(.headline)
-                        .foregroundStyle(Color.ds.ink)
-                        .frame(maxWidth: .infinity, minHeight: DS.minTapSize)
-                        .dsCardBackground()
-                        .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
-                .disabled(!network.isConnected)
             }
         }
         .padding(.top, DS.Space.s4)
+    }
+
+    private func plainButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.headline)
+                .foregroundStyle(Color.ds.ink)
+                .frame(maxWidth: .infinity, minHeight: DS.minTapSize)
+                .dsCardBackground()
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .disabled(!network.isConnected)
     }
 
     private func inkButton(_ title: String, action: @escaping () -> Void) -> some View {
@@ -139,7 +146,7 @@ struct YastasView: View {
                 Text("Sin movimientos todavía. Los cobros llegan solos desde Square.")
                     .font(.footnote).foregroundStyle(Color.ds.muted)
             } else {
-                Text("Un cobro baja el saldo; un retiro lo sube." + (model.access.canTransfer ? " Las transferencias lo cambian, pero no salen en esta lista." : ""))
+                Text("Un cobro baja el saldo; un retiro o una recarga lo sube.")
                     .font(.caption).foregroundStyle(Color.ds.muted)
                     .padding(.top, DS.Space.s6)
             }
@@ -165,7 +172,7 @@ struct YastasView: View {
             Spacer(minLength: 0)
             Text(row.amountText)
                 .font(.subheadline.monospaced().weight(.semibold))
-                .foregroundStyle(row.isWithdrawal ? Tone.positive.color : Color.ds.ink)
+                .foregroundStyle(row.raises ? Tone.positive.color : Color.ds.ink)
         }
         .padding(DS.Space.s5)
         .accessibilityElement(children: .combine)

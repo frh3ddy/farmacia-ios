@@ -12,7 +12,17 @@ struct YastasTests {
         try JSONDecoder().decode(type, from: Data(json.utf8))
     }
     private func body(_ value: some Encodable) throws -> NSDictionary {
-        try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(value)) as? NSDictionary)
+        let all = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(value)) as? [String: Any])
+        return all.filter { $0.key != "clientRequestId" } as NSDictionary
+    }
+    private func requestId(_ value: some Encodable) throws -> String {
+        let all = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(value)) as? [String: Any])
+        return try #require(all["clientRequestId"] as? String)
+    }
+    private func movement(_ id: String, _ type: String, _ amount: String, at: String, transfer: String = "null") throws -> YastasMovement {
+        try decode(YastasMovement.self, """
+        {"id":"\(id)","type":"\(type)","amount":"\(amount)","createdAt":"\(at)","createdBy":"e1","transfer":\(transfer)}
+        """)
     }
     private func operation(_ id: String, _ direction: String, _ amount: String, at: String, by: String = "e1", ref: String = "null") throws -> YastasOperation {
         try decode(YastasOperation.self, """
@@ -27,11 +37,12 @@ struct YastasTests {
         let wallet = try decode(YastasWallet.self, #"{"locationId":"a","balance":"1250.5","updatedAt":"2026-12-27T19:05:00.000Z"}"#)
         #expect(wallet.balanceText == "$1,250.50")
         #expect(wallet.updatedText(now: now, timeZone: mexico) == "Último movimiento: hoy, 1:05 p.m.")
-        #expect(wallet.warning == nil)
+        #expect(wallet.warning(canLoad: true) == nil)
         let short = try decode(YastasWallet.self, #"{"balance":"-74084","updatedAt":"2026-12-20T19:05:00Z"}"#)
         #expect(short.balanceText == "-$74,084.00")
         #expect(short.updatedText(now: now, timeZone: mexico) == "Último movimiento: 20 dic, 1:05 p.m.")
-        #expect(short.warning == "El saldo está en negativo: puede faltar una recarga que aquí todavía no se puede registrar. El saldo real es el del portal de Yastás.")
+        #expect(short.warning(canLoad: true) == "El saldo está en negativo: falta registrar una recarga. El saldo real es el del portal de Yastás.")
+        #expect(short.warning(canLoad: false) == "El saldo está en negativo: falta registrar una recarga. Avisa al dueño o al encargado.")
     }
 
     // MARK: Operations
@@ -54,6 +65,51 @@ struct YastasTests {
     func unknownDirection() throws {
         let days = YastasOperations.days([try operation("1", "LOAD", "500", at: "2026-12-27T19:05:00.000Z")], names: [:], now: now, timeZone: mexico)
         #expect(days[0].rows[0].title == "Movimiento" && days[0].rows[0].amountText == "$500.00")
+    }
+
+    @Test("top-ups, transfers and the opening balance list with the operations, each once and in its place")
+    func movements() throws {
+        let days = YastasOperations.days(
+            [try operation("1", "IN", "300", at: "2026-12-27T15:00:00.000Z")],
+            movements: [
+                try movement("m5", "SOMETHING_NEW", "-7", at: "2026-12-27T19:30:00.000Z"),
+                try movement("m4", "TRANSFER_IN", "50", at: "2026-12-27T19:00:00.000Z", transfer: #"{"fromLocationId":"x","toLocationId":"a"}"#),
+                try movement("m3", "TRANSFER_OUT", "-250", at: "2026-12-27T18:00:00.000Z", transfer: #"{"fromLocationId":"a","toLocationId":"b"}"#),
+                try movement("m2", "OPERATION_DEBIT", "-300", at: "2026-12-27T15:00:01.000Z"),
+                try movement("m1", "LOAD", "5000", at: "2026-12-27T14:00:00.000Z"),
+                try movement("m0", "OPENING_BALANCE", "0", at: "2026-12-26T14:00:00.000Z"),
+            ],
+            names: ["e1": "Noemi"], stores: ["b": "Oriente"], now: now, timeZone: mexico)
+        let rows = days.flatMap(\.rows)
+        #expect(rows.map(\.title) == ["Movimiento", "Transferencia de otra sucursal", "Transferencia a Oriente", "Cobro", "Recarga", "Saldo inicial"])
+        #expect(rows.map(\.amountText) == ["−$7.00", "+$50.00", "−$250.00", "−$300.00", "+$5,000.00", "$0.00"])
+        #expect(rows.map(\.raises) == [false, true, false, false, true, false])
+        #expect(rows[4].detail == "8:00 a.m. · Noemi")
+        #expect(days.map(\.rows.count) == [5, 1])
+    }
+
+    // MARK: Top-up
+
+    @Test("a top-up sends its store and amount")
+    func load() throws {
+        var draft = YastasLoadDraft(locationId: "a")
+        #expect(draft.request == nil)
+        draft.amountText = "5,000"
+        #expect(try body(#require(draft.request)) == ["locationId": "a", "amount": 5000])
+        #expect(draft.toast == "Recarga de $5,000.00 registrada.")
+    }
+
+    @Test("a form keeps its request id when it's sent again; another form has its own")
+    func requestIds() throws {
+        let today = StoreDay("2026-12-27")!
+        func id(_ request: (some Encodable)?) throws -> String { try requestId(#require(request)) }
+        var withdrawal = YastasWithdrawalDraft(locationId: "a"); withdrawal.amountText = "1"
+        var load = YastasLoadDraft(locationId: "a"); load.amountText = "1"
+        var transfer = YastasTransferDraft(fromLocationId: "a", balance: 5, stores: [.init(id: "b", name: "B")]); transfer.amountText = "1"
+        var commission = YastasCommissionDraft(locationId: "a", today: today); commission.amountText = "1"
+        let first = try [id(withdrawal.request), id(load.request), id(transfer.request), id(commission.request)]
+        let again = try [id(withdrawal.request), id(load.request), id(transfer.request), id(commission.request)]
+        #expect(first == again && Set(first).count == 4)
     }
 
     // MARK: Withdrawal
@@ -96,10 +152,14 @@ struct YastasTests {
 
     // MARK: Opening balance
 
-    @Test("the opening balance needs an amount above zero, as in the API")
+    @Test("the opening balance can be zero, but not empty")
     func opening() throws {
         var draft = YastasOpeningDraft()
         #expect(draft.request == nil)
+        draft.amountText = "-5"
+        #expect(draft.request == nil)
+        draft.amountText = "0.00"
+        #expect(try body(#require(draft.request)) == ["amount": 0])
         draft.amountText = "8000"
         #expect(try body(#require(draft.request)) == ["amount": 8000])
     }
@@ -137,15 +197,22 @@ struct YastasTests {
 
     // MARK: Errors
 
-    @Test("when the answer is lost, says to check the list before repeating it")
+    @Test("when the answer is lost, says it can be sent again without doubling it")
     func lostAnswer() {
-        let check = "No supimos si se guardó. Revisa el saldo y los movimientos antes de repetirlo."
+        let check = "No supimos si se guardó. Inténtalo otra vez desde aquí: no se registra dos veces."
         for error in [NetworkError.timeout, .networkUnavailable, .serverError(message: "x"), .noData, .unknown(URLError(.networkConnectionLost))] {
             #expect(YastasError.text(error) == check)
         }
         #expect(YastasError.text(NetworkError.httpError(statusCode: 400, message: "No hay saldo suficiente en la sucursal de origen")) == "No hay saldo suficiente en la sucursal de origen")
         #expect(YastasError.isMissingWallet(NetworkError.httpError(statusCode: 404, message: "No YastasWallet")))
         #expect(!YastasError.isMissingWallet(NetworkError.timeout))
+    }
+
+    @Test("an edited form sent again after a lost answer says the first one was saved")
+    func editedResend() {
+        let error = NetworkError.httpError(statusCode: 409, message: "x")
+        #expect(YastasError.text(error) == "El primer intento sí se guardó, con otros datos. Cierra esta ventana y revísalo en la lista antes de registrar otro.")
+        #expect(YastasError.text(error, conflict: YastasOpeningDraft.conflictText) == "Esta sucursal ya tiene saldo inicial. Cierra esta ventana para verlo.")
     }
 
     @Test("a store without an opening balance is said in Spanish, not with the server's words")
@@ -158,7 +225,7 @@ struct YastasTests {
 
     @Test("the app never sends one twice by itself, now or later from the offline queue")
     func neverRepeated() {
-        for path in ["/yastas/operations/out", "/yastas/wallet-transfers", "/yastas/settlements"] {
+        for path in ["/yastas/operations/out", "/yastas/wallet-transfers", "/yastas/settlements", "/yastas/wallet-loads"] {
             #expect(RetryPolicy.attempts(method: "POST", path: path) == 1)
             #expect(!OfflineReplay.isReplaySafe(method: "POST", path: path))
         }
@@ -179,5 +246,6 @@ struct YastasTests {
         #expect([StaffRole.owner, .manager, .accountant, .cashier].map { YastasAccess(role: $0, storeCount: 2).seesCommissions } == [true, true, true, false])
         #expect([StaffRole.owner, .manager, .accountant, .cashier].map { YastasAccess(role: $0, storeCount: 2).canSetOpening } == [true, false, false, false])
         #expect(!YastasAccess(role: .manager, storeCount: 1).canTransfer)
+        #expect([StaffRole.owner, .manager, .accountant, .cashier].map { YastasAccess(role: $0, storeCount: 1).canLoad } == [true, true, true, false])
     }
 }

@@ -107,6 +107,8 @@ enum APIEndpoint {
     case yastasOperations
     case yastasWithdrawal
     case yastasTransfer
+    case yastasLoad
+    case yastasMovements(locationId: String)
     case yastasCommissions
     case createYastasCommission
     case confirmYastasCommission(id: String)
@@ -326,6 +328,8 @@ enum APIEndpoint {
         case .yastasOperations: return "/yastas/operations"
         case .yastasWithdrawal: return "/yastas/operations/out"
         case .yastasTransfer: return "/yastas/wallet-transfers"
+        case .yastasLoad: return "/yastas/wallet-loads"
+        case .yastasMovements(let locationId): return "/yastas/wallets/\(locationId)/movements"
         case .yastasCommissions, .createYastasCommission: return "/yastas/settlements"
         case .confirmYastasCommission(let id): return "/yastas/settlements/\(id)"
             
@@ -489,9 +493,9 @@ enum APIEndpoint {
             return .delete
 
         // Yastás
-        case .yastasWallet, .yastasOperations, .yastasCommissions:
+        case .yastasWallet, .yastasOperations, .yastasMovements, .yastasCommissions:
             return .get
-        case .yastasOpeningBalance, .yastasWithdrawal, .yastasTransfer, .createYastasCommission:
+        case .yastasOpeningBalance, .yastasWithdrawal, .yastasTransfer, .yastasLoad, .createYastasCommission:
             return .post
         case .confirmYastasCommission:
             return .patch

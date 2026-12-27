@@ -2,7 +2,7 @@ import Foundation
 
 // MARK: - Yastás
 //
-// The store's Yastás account: its balance, the withdrawals handed out in cash, transfers between stores and the
+// The store's Yastás account: its balance, top-ups, the withdrawals handed out in cash, transfers between stores and the
 // commissions Yastás reports. Charges come from Square; the server books them (ops `yastas.service.ts`).
 
 public struct YastasWallet: Decodable, Sendable {
@@ -26,9 +26,10 @@ public struct YastasWallet: Decodable, Sendable {
         return "Último movimiento: \(text), \(DisplayDate.time(updatedAt, timeZone: timeZone))"
     }
 
-    /// Top-ups can't be recorded yet (ops yastas-float-top-up epic), so the balance drifts below the real one.
-    public var warning: String? {
-        balance < 0 ? "El saldo está en negativo: puede faltar una recarga que aquí todavía no se puede registrar. El saldo real es el del portal de Yastás." : nil
+    public func warning(canLoad: Bool) -> String? {
+        guard balance < 0 else { return nil }
+        return "El saldo está en negativo: falta registrar una recarga. "
+            + (canLoad ? "El saldo real es el del portal de Yastás." : "Avisa al dueño o al encargado.")
     }
 }
 
@@ -61,6 +62,35 @@ public struct YastasOperation: Decodable, Sendable {
     }
 }
 
+/// What moved the balance: the only place top-ups and transfers are listed.
+public struct YastasMovement: Decodable, Sendable {
+    struct Transfer: Decodable { let fromLocationId: String, toLocationId: String }
+
+    let id: String
+    let type: String
+    /// Signed, as it moved the balance.
+    let amount: Decimal
+    let createdAt: Date
+    let createdBy: String?
+    let transfer: Transfer?
+
+    private enum CodingKeys: String, CodingKey { case id, type, amount, createdAt, createdBy, transfer }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        type = try c.decode(String.self, forKey: .type)
+        amount = try c.decodeMoney(forKey: .amount)
+        createdBy = try c.decodeIfPresent(String.self, forKey: .createdBy)
+        transfer = try c.decodeIfPresent(Transfer.self, forKey: .transfer)
+        let text = try c.decode(String.self, forKey: .createdAt)
+        guard let date = ExpenseRecord.timestamp(text) else {
+            throw DecodingError.dataCorruptedError(forKey: .createdAt, in: c, debugDescription: "Not a date: \(text)")
+        }
+        createdAt = date
+    }
+}
+
 public enum YastasOperations {
     public struct Row: Identifiable, Equatable, Sendable {
         public let id: String
@@ -68,7 +98,7 @@ public enum YastasOperations {
         public let detail: String
         /// Signed as it moves the balance: a charge takes from it, a withdrawal adds to it.
         public let amountText: String
-        public let isWithdrawal: Bool
+        public let raises: Bool
     }
 
     public struct Day: Identifiable, Equatable, Sendable {
@@ -77,20 +107,25 @@ public enum YastasOperations {
         public var id: String { title }
     }
 
-    /// `names` by employee id: only who may see the team has them all.
-    public static func days(_ operations: [YastasOperation], names: [String: String], now: Date = Date(), timeZone: TimeZone = .current) -> [Day] {
+    /// Charges and withdrawals come from `operations` (their own time and ticket), the rest from `movements`, which books
+    /// those too. `names` by employee id: only who may see the team has them all. `stores`: names by store id.
+    // ponytail: each list is the server's newest 200, so the oldest days can lack a top-up; page both if that matters.
+    public static func days(_ operations: [YastasOperation], movements: [YastasMovement] = [], names: [String: String],
+                            stores: [String: String] = [:], now: Date = Date(), timeZone: TimeZone = .current) -> [Day] {
         let calendar = StoreMovements.calendar(timeZone)
-        return Dictionary(grouping: operations) { calendar.startOfDay(for: $0.occurredAt) }
+        let rows = operations.map { ($0.occurredAt, row($0, names: names, timeZone: timeZone)) }
+            + movements.filter { !$0.type.hasPrefix("OPERATION_") }.map { ($0.createdAt, row($0, names: names, stores: stores, timeZone: timeZone)) }
+        return Dictionary(grouping: rows) { calendar.startOfDay(for: $0.0) }
             .sorted { $0.key > $1.key }
-            .map { day, operations in
+            .map { day, rows in
                 let name = DisplayDate.weekday(day, timeZone: timeZone)
                 let back = calendar.dateComponents([.day], from: day, to: calendar.startOfDay(for: now)).day
-                let title = back == 0 ? "Hoy · \(name)" : back == 1 ? "Ayer · \(name)" : name.prefix(1).uppercased() + name.dropFirst()
-                return Day(title: title, rows: operations.sorted { $0.occurredAt > $1.occurredAt }.map { row($0, names, timeZone) })
+                let title = back == 0 ? "Hoy · \(name)" : back == 1 ? "Ayer · \(name)" : name
+                return Day(title: title, rows: rows.sorted { $0.0 > $1.0 }.map(\.1))
             }
     }
 
-    private static func row(_ o: YastasOperation, _ names: [String: String], _ timeZone: TimeZone) -> Row {
+    private static func row(_ o: YastasOperation, names: [String: String], timeZone: TimeZone) -> Row {
         let (title, sign) = switch o.direction {
         case "IN": ("Cobro", "−")
         case "OUT": ("Retiro", "+")
@@ -98,7 +133,20 @@ public enum YastasOperations {
         }
         let parts = [DisplayDate.time(o.occurredAt, timeZone: timeZone), names[o.employeeId], o.reference.map { "Ref. \($0)" }]
         return Row(id: o.id, title: title, detail: parts.compactMap { $0 }.joined(separator: " · "),
-                   amountText: sign + ExpenseFormat.money(o.faceAmount), isWithdrawal: o.direction == "OUT")
+                   amountText: sign + ExpenseFormat.money(o.faceAmount), raises: o.direction == "OUT")
+    }
+
+    private static func row(_ m: YastasMovement, names: [String: String], stores: [String: String], timeZone: TimeZone) -> Row {
+        let title = switch m.type {
+        case "LOAD": "Recarga"
+        case "OPENING_BALANCE": "Saldo inicial"
+        case "TRANSFER_OUT": "Transferencia a " + (m.transfer.flatMap { stores[$0.toLocationId] } ?? "otra sucursal")
+        case "TRANSFER_IN": "Transferencia de " + (m.transfer.flatMap { stores[$0.fromLocationId] } ?? "otra sucursal")
+        default: "Movimiento"
+        }
+        let parts = [DisplayDate.time(m.createdAt, timeZone: timeZone), m.createdBy.flatMap { names[$0] }]
+        return Row(id: m.id, title: title, detail: parts.compactMap { $0 }.joined(separator: " · "),
+                   amountText: (m.amount > 0 ? "+" : m.amount < 0 ? "−" : "") + ExpenseFormat.money(abs(m.amount)), raises: m.amount > 0)
     }
 }
 
@@ -109,11 +157,14 @@ public struct YastasWithdrawalDraft: Sendable {
         let locationId: String
         let faceAmount: Decimal
         let yastasReceiptRef: String?
+        let clientRequestId: String
     }
 
     public var amountText = ""
     public var reference = ""
     private let locationId: String
+    /// The same for this form until it closes, so sending it again can't book it twice.
+    private let requestId = UUID().uuidString
 
     public init(locationId: String) { self.locationId = locationId }
 
@@ -122,10 +173,29 @@ public struct YastasWithdrawalDraft: Sendable {
     /// Nil until it can be saved, as in the other forms.
     public var request: Request? {
         let reference = reference.trimmingCharacters(in: .whitespacesAndNewlines)
-        return amount.map { Request(locationId: locationId, faceAmount: $0, yastasReceiptRef: reference.isEmpty ? nil : reference) }
+        return amount.map { Request(locationId: locationId, faceAmount: $0, yastasReceiptRef: reference.isEmpty ? nil : reference, clientRequestId: requestId) }
     }
 
     public var toast: String { "Retiro de \(ExpenseFormat.money(amount ?? 0)) registrado." }
+}
+
+/// Balance bought from Yastás.
+public struct YastasLoadDraft: Sendable {
+    public struct Request: Encodable, Sendable {
+        let locationId: String
+        let amount: Decimal
+        let clientRequestId: String
+    }
+
+    public var amountText = ""
+    private let locationId: String
+    private let requestId = UUID().uuidString
+
+    public init(locationId: String) { self.locationId = locationId }
+
+    private var amount: Decimal? { ExpenseDraft.amount(from: amountText) }
+    public var request: Request? { amount.map { Request(locationId: locationId, amount: $0, clientRequestId: requestId) } }
+    public var toast: String { "Recarga de \(ExpenseFormat.money(amount ?? 0)) registrada." }
 }
 
 public struct YastasTransferDraft: Sendable {
@@ -142,12 +212,14 @@ public struct YastasTransferDraft: Sendable {
         let fromLocationId: String
         let toLocationId: String
         let amount: Decimal
+        let clientRequestId: String
     }
 
     public var amountText = ""
     public var toLocationId: String?
     public let stores: [Store]
     private let fromLocationId: String
+    private let requestId = UUID().uuidString
     private let balance: Decimal
 
     /// `stores`: the other ones.
@@ -164,7 +236,7 @@ public struct YastasTransferDraft: Sendable {
 
     public var request: Request? {
         guard let amount, let toLocationId, !isOverBalance else { return nil }
-        return Request(fromLocationId: fromLocationId, toLocationId: toLocationId, amount: amount)
+        return Request(fromLocationId: fromLocationId, toLocationId: toLocationId, amount: amount, clientRequestId: requestId)
     }
 
     public var hint: String {
@@ -185,10 +257,16 @@ public struct YastasTransferDraft: Sendable {
 public struct YastasOpeningDraft: Sendable {
     public struct Request: Encodable, Sendable { let amount: Decimal }
 
+    public static let conflictText = "Esta sucursal ya tiene saldo inicial. Cierra esta ventana para verlo."
+
     public var amountText = ""
     public init() {}
 
-    public var request: Request? { ExpenseDraft.amount(from: amountText).map(Request.init) }
+    /// Zero is a real balance here; the other amounts need more.
+    public var request: Request? {
+        if amountText.range(of: #"^\s*\$?0+(\.0{1,2})?\s*$"#, options: .regularExpression) != nil { return Request(amount: 0) }
+        return ExpenseDraft.amount(from: amountText).map(Request.init)
+    }
 }
 
 // MARK: Commissions
@@ -232,6 +310,7 @@ public struct YastasCommissionDraft: Sendable {
         let periodEnd: String
         let amountEarned: Decimal
         let notes: String?
+        let clientRequestId: String
     }
 
     public var amountText = ""
@@ -240,6 +319,7 @@ public struct YastasCommissionDraft: Sendable {
     public var notes = ""
     private let locationId: String
     private let today: StoreDay
+    private let requestId = UUID().uuidString
 
     public init(locationId: String, today: StoreDay) {
         self.locationId = locationId
@@ -256,7 +336,8 @@ public struct YastasCommissionDraft: Sendable {
     public var request: Request? {
         guard problem == nil, let amount = ExpenseDraft.amount(from: amountText) else { return nil }
         let notes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
-        return Request(locationId: locationId, periodStart: from.string, periodEnd: to.string, amountEarned: amount, notes: notes.isEmpty ? nil : notes)
+        return Request(locationId: locationId, periodStart: from.string, periodEnd: to.string, amountEarned: amount, notes: notes.isEmpty ? nil : notes,
+                       clientRequestId: requestId)
     }
 
     public var toast: String { "Comisión de \(ExpenseFormat.money(ExpenseDraft.amount(from: amountText) ?? 0)) registrada." }
@@ -275,6 +356,7 @@ public struct YastasConfirmation: Encodable, Sendable {
 
 public struct YastasAccess: Sendable {
     public let canTransfer: Bool
+    public let canLoad: Bool
     /// The cashier sees only the period's sales, so no commissions.
     public let seesCommissions: Bool
     public let canSetOpening: Bool
@@ -284,19 +366,24 @@ public struct YastasAccess: Sendable {
     public init(role: StaffRole, storeCount: Int) {
         seesCommissions = role == .owner || role == .manager || role == .accountant
         canTransfer = seesCommissions && storeCount > 1
+        canLoad = seesCommissions
         canSetOpening = role == .owner
         seesTeam = role == .owner || role == .manager
     }
 }
 
 public enum YastasError {
-    /// The API takes no request id, so repeating one whose answer was lost could book it twice.
-    public static func text(_ error: Error, notFound: String = "No se encontró. Actualiza la pantalla e intenta de nuevo.") -> String {
+    /// Sending the same form again is safe: each carries its own request id, and the opening balance and a confirmation
+    /// count once.
+    /// `conflict`: the 409 of an id already booked with other data. A new id would book the edited form as a second one.
+    public static func text(_ error: Error, notFound: String? = nil, conflict: String? = nil) -> String {
         switch error as? NetworkError {
-        case .httpError(statusCode: 404, _): notFound
+        case .httpError(statusCode: 409, _):
+            conflict ?? "El primer intento sí se guardó, con otros datos. Cierra esta ventana y revísalo en la lista antes de registrar otro."
+        case .httpError(statusCode: 404, _): notFound ?? "No se encontró. Actualiza la pantalla e intenta de nuevo."
         // Also how a connection lost halfway is reported.
         case .networkUnavailable, .timeout, .serverError, .noData, .decodingError, .unknown, nil:
-            "No supimos si se guardó. Revisa el saldo y los movimientos antes de repetirlo."
+            "No supimos si se guardó. Inténtalo otra vez desde aquí: no se registra dos veces."
         case let known?: known.errorDescription ?? "No se pudo guardar. Intenta de nuevo."
         }
     }

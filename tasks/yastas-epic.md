@@ -10,11 +10,15 @@ The web's Yastás screen (farmacia-ops `YastasScreen.tsx`), in the app's cards. 
 - [x] Never sent twice: no automatic retry, no offline queue
 - [ ] Reviewer approval, phone check, merge
 
+## Top-ups (branch `feature/yastas-top-up`, needs the server's `feature/yastas-top-up` live first)
+
+- [x] Registrar recarga (owner, manager, accountant)
+- [x] Top-ups, transfers and the opening balance in the movements list
+- [x] A request id per form: sending it again after a lost answer can't book it twice; if it was edited, the 409 says the first one was saved
+- [x] Opening balance of 0
+- [ ] Server live, reviewer approval, phone check, merge
+
 ## Server gaps (ops)
 
-- [ ] Top-ups can't be recorded (`LOAD`; planned in ops `yastas-float-top-up-epic.md`), so the balance only drifts down
-- [ ] The transfer checks the balance before its transaction, so two at once can both pass
-- [ ] No request id: repeating a withdrawal whose answer was lost books it twice
-- [ ] `POST /yastas/wallet-transfers` doesn't check access to the destination store (it does check the source)
-- [ ] An opening balance of 0 is refused, though the web says it can be 0
-- [ ] Transfers can't be listed
+- [ ] A transfer can go to a store the person has no access to (the source is checked)
+- [ ] A transfer's movements don't say who made it

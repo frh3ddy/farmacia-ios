@@ -2,8 +2,7 @@ import Foundation
 import Observation
 import FarmaciaKit
 
-/// Yastás of the session store. Rules and words come from FarmaciaKit's `Yastas.swift`. Nothing queues offline: the
-/// API can't tell a repeat from a second one.
+/// Yastás of the session store. Rules and words come from FarmaciaKit's `Yastas.swift`. Nothing queues offline.
 @MainActor
 @Observable
 final class YastasViewModel {
@@ -69,14 +68,27 @@ final class YastasViewModel {
         do {
             // Only the owner and the manager may list the team; the others see their own name.
             async let staff: EmployeeListResponse? = access.seesTeam ? try? client.request(endpoint: .listEmployees) : nil
+            async let booked = movements(store)
             let answer: Envelope<[YastasOperation]> = try await client.request(endpoint: .yastasOperations, queryParams: ["locationId": store])
             var names = Dictionary((await staff)?.data.map { ($0.id, $0.name) } ?? [], uniquingKeysWith: { first, _ in first })
             if let me { names[me.id] = me.name }
+            let movements = try await booked
             guard store == storeId else { return }
-            days = .loaded(YastasOperations.days(answer.data, names: names))
+            let stores = Dictionary(otherStores.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+            days = .loaded(YastasOperations.days(answer.data, movements: movements, names: names, stores: stores))
         } catch {
             guard store == storeId, !Task.isCancelled else { return }
             days = .failed
+        }
+    }
+
+    /// Empty on a 404: a store without a balance yet.
+    private func movements(_ store: String) async throws -> [YastasMovement] {
+        do {
+            let answer: Envelope<[YastasMovement]> = try await client.request(endpoint: .yastasMovements(locationId: store))
+            return answer.data
+        } catch where YastasError.isMissingWallet(error) {
+            return []
         }
     }
 
@@ -95,12 +107,12 @@ final class YastasViewModel {
 
     // MARK: Changes: nil when saved, else what to show
 
-    func save(_ request: some Encodable, to endpoint: APIEndpoint, toast: String, notFound: String? = nil) async -> String? {
+    func save(_ request: some Encodable, to endpoint: APIEndpoint, toast: String, notFound: String? = nil, conflict: String? = nil) async -> String? {
         do {
             try await client.requestVoid(endpoint: endpoint, body: request)
         } catch {
             await reload()
-            return notFound.map { YastasError.text(error, notFound: $0) } ?? YastasError.text(error)
+            return YastasError.text(error, notFound: notFound, conflict: conflict)
         }
         show(toast)
         await reload()

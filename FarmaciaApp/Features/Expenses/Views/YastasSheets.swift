@@ -4,6 +4,7 @@ import FarmaciaKit
 /// The forms of Yastás, each with its own draft.
 enum YastasSheet: Identifiable {
     case withdrawal(String)
+    case load(String)
     case transfer(YastasTransferDraft)
     case opening(String)
     case commission(String)
@@ -11,6 +12,7 @@ enum YastasSheet: Identifiable {
     var id: String {
         switch self {
         case .withdrawal: "withdrawal"
+        case .load: "load"
         case .transfer: "transfer"
         case .opening: "opening"
         case .commission: "commission"
@@ -21,6 +23,7 @@ enum YastasSheet: Identifiable {
     func form(_ model: YastasViewModel) -> some View {
         switch self {
         case .withdrawal(let store): YastasWithdrawalSheet(model: model, draft: .init(locationId: store))
+        case .load(let store): YastasLoadSheet(model: model, draft: .init(locationId: store))
         case .transfer(let draft): YastasTransferSheet(model: model, draft: draft)
         case .opening(let store): YastasOpeningSheet(model: model, storeId: store)
         case .commission(let store): YastasCommissionSheet(model: model, draft: .init(locationId: store, today: .today()))
@@ -41,6 +44,19 @@ private struct YastasWithdrawalSheet: View {
                     .formField(YastasField.text, focus: focus)
             }
             Text("Es el efectivo que le diste al cliente. No se registra en Square.")
+                .font(.footnote).foregroundStyle(Color.ds.muted)
+        }
+    }
+}
+
+private struct YastasLoadSheet: View {
+    let model: YastasViewModel
+    @State var draft: YastasLoadDraft
+
+    var body: some View {
+        YastasFormSheet(title: "Registrar recarga", amountTitle: "Saldo recargado", amount: $draft.amountText, isReady: draft.request != nil,
+                        save: { await model.save(draft.request, to: .yastasLoad, toast: draft.toast) }) { _ in
+            Text("Es el saldo que le compraste a Yastás para esta sucursal, tal como aparece en su portal. Aquí solo se registra.")
                 .font(.footnote).foregroundStyle(Color.ds.muted)
         }
     }
@@ -84,7 +100,8 @@ private struct YastasOpeningSheet: View {
 
     var body: some View {
         YastasFormSheet(title: "Saldo inicial", amountTitle: "Saldo en Yastás", amount: $draft.amountText, isReady: draft.request != nil,
-                        save: { await model.save(draft.request, to: .yastasOpeningBalance(locationId: storeId), toast: "Saldo inicial registrado.") }) { _ in
+                        save: { await model.save(draft.request, to: .yastasOpeningBalance(locationId: storeId), toast: "Saldo inicial registrado.",
+                                              conflict: YastasOpeningDraft.conflictText) }) { _ in
             Text("Escribe el saldo que muestra hoy el portal de Yastás para esta sucursal. Se hace una sola vez y no se puede cambiar.")
                 .font(.footnote).foregroundStyle(Color.ds.muted)
         }
