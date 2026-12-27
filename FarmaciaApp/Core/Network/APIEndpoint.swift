@@ -100,6 +100,16 @@ enum APIEndpoint {
     case createRecurringExpense
     case updateRecurringExpense(id: String)
     case deleteRecurringExpense(id: String)
+
+    // MARK: - Yastás
+    case yastasWallet(locationId: String)
+    case yastasOpeningBalance(locationId: String)
+    case yastasOperations
+    case yastasWithdrawal
+    case yastasTransfer
+    case yastasCommissions
+    case createYastasCommission
+    case confirmYastasCommission(id: String)
     
     // MARK: - Labor / Payroll Endpoints (Square Team + Labor API)
     case laborTeamMembers
@@ -309,6 +319,15 @@ enum APIEndpoint {
         case .pendingExpenses: return "/expenses/pending"
         case .recurringExpenses, .createRecurringExpense: return "/expenses/recurring"
         case .updateRecurringExpense(let id), .deleteRecurringExpense(let id): return "/expenses/recurring/\(id)"
+
+        // Yastás
+        case .yastasWallet(let locationId): return "/yastas/wallets/\(locationId)"
+        case .yastasOpeningBalance(let locationId): return "/yastas/wallets/\(locationId)/opening-balance"
+        case .yastasOperations: return "/yastas/operations"
+        case .yastasWithdrawal: return "/yastas/operations/out"
+        case .yastasTransfer: return "/yastas/wallet-transfers"
+        case .yastasCommissions, .createYastasCommission: return "/yastas/settlements"
+        case .confirmYastasCommission(let id): return "/yastas/settlements/\(id)"
             
         // Labor / Payroll
         case .laborTeamMembers: return "/labor/team-members"
@@ -468,6 +487,14 @@ enum APIEndpoint {
             return .put
         case .deleteExpense, .deleteRecurringExpense:
             return .delete
+
+        // Yastás
+        case .yastasWallet, .yastasOperations, .yastasCommissions:
+            return .get
+        case .yastasOpeningBalance, .yastasWithdrawal, .yastasTransfer, .createYastasCommission:
+            return .post
+        case .confirmYastasCommission:
+            return .patch
             
         // Labor / Payroll
         case .laborTeamMembers, .laborPayrollSummary, .laborActiveShifts, .payrollConfig:

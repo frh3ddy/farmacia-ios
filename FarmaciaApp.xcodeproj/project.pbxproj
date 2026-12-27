@@ -18,6 +18,10 @@
 		37E697342F32AC3200F6CB5D /* ExpenseFormView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37E697302F32AC3200F6CB5D /* ExpenseFormView.swift */; };
 		D21000000000000000000100 /* ExpensesViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000100 /* ExpensesViewModel.swift */; };
 		D21000000000000000000101 /* GastosView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000101 /* GastosView.swift */; };
+		5F1CC53E1ECB35F2C38E4393 /* YastasSheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 849A3D0037E2E2F1A63E729F /* YastasSheets.swift */; };
+		068DC55B41AB2EE06BF5EA8B /* YastasCommissionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1ED58BA0CC0905084BC466B6 /* YastasCommissionsView.swift */; };
+		CDB40DD5183C98DB7692B391 /* YastasView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EB35865008627E01ABD7C30 /* YastasView.swift */; };
+		E07A0819EDA1C3AEA363210C /* YastasViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D2EF5D35A97ADAB7315A853 /* YastasViewModel.swift */; };
 		D21000000000000000000102 /* DueCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000102 /* DueCard.swift */; };
 		D21000000000000000000103 /* MonthSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000103 /* MonthSection.swift */; };
 		D21000000000000000000104 /* PaySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000104 /* PaySheet.swift */; };
@@ -261,6 +265,10 @@
 		37E697302F32AC3200F6CB5D /* ExpenseFormView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseFormView.swift; sourceTree = "<group>"; };
 		D21100000000000000000100 /* ExpensesViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpensesViewModel.swift; sourceTree = "<group>"; };
 		D21100000000000000000101 /* GastosView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GastosView.swift; sourceTree = "<group>"; };
+		849A3D0037E2E2F1A63E729F /* YastasSheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YastasSheets.swift; sourceTree = "<group>"; };
+		1ED58BA0CC0905084BC466B6 /* YastasCommissionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YastasCommissionsView.swift; sourceTree = "<group>"; };
+		6EB35865008627E01ABD7C30 /* YastasView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YastasView.swift; sourceTree = "<group>"; };
+		3D2EF5D35A97ADAB7315A853 /* YastasViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YastasViewModel.swift; sourceTree = "<group>"; };
 		D21100000000000000000102 /* DueCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DueCard.swift; sourceTree = "<group>"; };
 		D21100000000000000000103 /* MonthSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonthSection.swift; sourceTree = "<group>"; };
 		D21100000000000000000104 /* PaySheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaySheet.swift; sourceTree = "<group>"; };
@@ -490,6 +498,10 @@
 				37E697302F32AC3200F6CB5D /* ExpenseFormView.swift */,
 				D21100000000000000000100 /* ExpensesViewModel.swift */,
 				D21100000000000000000101 /* GastosView.swift */,
+				849A3D0037E2E2F1A63E729F /* YastasSheets.swift */,
+				1ED58BA0CC0905084BC466B6 /* YastasCommissionsView.swift */,
+				6EB35865008627E01ABD7C30 /* YastasView.swift */,
+				3D2EF5D35A97ADAB7315A853 /* YastasViewModel.swift */,
 				D21100000000000000000102 /* DueCard.swift */,
 				D21100000000000000000103 /* MonthSection.swift */,
 				D21100000000000000000104 /* PaySheet.swift */,
@@ -1162,6 +1174,10 @@
 				37E697342F32AC3200F6CB5D /* ExpenseFormView.swift in Sources */,
 				D21000000000000000000100 /* ExpensesViewModel.swift in Sources */,
 				D21000000000000000000101 /* GastosView.swift in Sources */,
+				5F1CC53E1ECB35F2C38E4393 /* YastasSheets.swift in Sources */,
+				068DC55B41AB2EE06BF5EA8B /* YastasCommissionsView.swift in Sources */,
+				CDB40DD5183C98DB7692B391 /* YastasView.swift in Sources */,
+				E07A0819EDA1C3AEA363210C /* YastasViewModel.swift in Sources */,
 				D21000000000000000000102 /* DueCard.swift in Sources */,
 				D21000000000000000000103 /* MonthSection.swift in Sources */,
 				D21000000000000000000104 /* PaySheet.swift in Sources */,
