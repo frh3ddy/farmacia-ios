@@ -197,11 +197,14 @@ public struct RecurringDraft: Sendable {
         }
         return [.init(value: .dueMonth, label: "Al mes en que vence"), .init(value: .previousMonth, label: "Al mes anterior"),
                 .init(value: .billMonths, label: "A los meses del recibo")]
+            + (spansMonths ? [.init(value: .billMonthsWithDue, label: "A los meses del recibo, con el del pago")] : [])
     }
 
-    /// Al mes anterior is for monthly-and-longer only.
+    private var spansMonths: Bool { schedule.freq == .bimonthly || schedule.freq == .yearly }
+
+    /// Al mes anterior is for monthly-and-longer only; con el del pago, for bills of several months.
     public var effectivePeriodRule: RecurringPeriodRule {
-        schedule.isWeekly && periodRule == .previousMonth ? .dueMonth : periodRule
+        (schedule.isWeekly && periodRule == .previousMonth) || (!spansMonths && periodRule == .billMonthsWithDue) ? .dueMonth : periodRule
     }
 
     public var periodHint: String {
@@ -210,11 +213,19 @@ public struct RecurringDraft: Sendable {
         case .billMonths:
             return schedule.isWeekly
                 ? "Ej.: lo que pagas el lunes 7 dic cuenta en los \(schedule.freq == .biweekly ? 14 : 7) días anteriores."
-                : "Ej.: un recibo bimestral se reparte en sus 2 meses."
+                : "Ej.: lo que pagas el 27 dic cuenta en \(schedule.freq == .yearly ? "los 12 meses anteriores" : schedule.freq == .bimonthly ? "octubre y noviembre" : "noviembre")."
+        case .billMonthsWithDue:
+            return "Ej.: lo que pagas el 27 dic cuenta en \(schedule.freq == .yearly ? "los 12 meses de enero a diciembre" : "noviembre y diciembre")."
         default:
             return schedule.isWeekly ? "Ej.: lo que pagas el 1 dic cuenta en diciembre."
                 : "Ej.: la renta del 1 dic cuenta en diciembre aunque la pagues el 28 nov."
         }
+    }
+
+    /// Changing an existing bill's rule leaves what's already recorded where it was.
+    public var periodChangeNote: String? {
+        guard let original, !isPayroll, effectivePeriodRule != original.periodRule else { return nil }
+        return "Cambia los próximos pagos. Si uno ya registrado cuenta en otros meses, tócalo en Gastos para corregirlo."
     }
 
     // MARK: Words

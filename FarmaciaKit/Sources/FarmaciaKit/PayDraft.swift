@@ -123,7 +123,7 @@ public struct PayDraft: Sendable {
 
     // MARK: Period (bills)
 
-    public var isBill: Bool { !isPayroll && rule?.periodRule == .billMonths }
+    public var isBill: Bool { !isPayroll && rule?.periodRule.isBill == true }
 
     private var periodIsDefault: Bool { periodFrom == occurrence.periodStart && periodTo == occurrence.periodEnd }
     private var periodIsValid: Bool { periodFrom <= periodTo }

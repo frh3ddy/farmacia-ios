@@ -199,7 +199,7 @@ struct PaySheet: View {
     }
 
     /// Noon on the store day, so any phone time zone shows the same calendar day.
-    private static func date(from day: StoreDay) -> Date {
+    static func date(from day: StoreDay) -> Date {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "America/Mexico_City")!
         return calendar.date(from: DateComponents(year: day.year, month: day.month, day: day.day, hour: 12)) ?? .now

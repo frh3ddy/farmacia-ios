@@ -46,6 +46,41 @@ struct UnpaidExpensesTests {
         #expect(try unpaid([], payrollUnavailable: true).note(storeName: "Oriente", monthName: "mayo") == nil)
     }
 
+    private func bill(_ name: String, _ amount: String?, due: String) -> String {
+        #"{"name":"\#(name)","amount":\#(amount.map { "\"\($0)\"" } ?? "null"),"amountIsEstimate":true,"dueDate":"\#(due)"}"#
+    }
+    private func note(_ bills: String...) throws -> String? {
+        try JSONDecoder().decode(UnpaidExpenses.self, from: Data(#"{"items":[\#(bills.joined(separator: ","))]}"#.utf8))
+            .note(storeName: "Oriente", monthName: "diciembre", today: StoreDay("2026-12-27")!)
+    }
+
+    @Test("given a bill due after this month, should say when, not that it's missing")
+    func dueLater() throws {
+        #expect(try note(bill("Luz (CFE)", "138.92", due: "2027-02-27"))
+            == "Diciembre lleva ~$139 de Luz (CFE), que vence el 27 feb. Aún no se resta de lo que deja Oriente.")
+        #expect(try note(bill("Luz (CFE)", nil, due: "2027-02-27"))
+            == "Diciembre lleva una parte de Luz (CFE) (sin monto), que vence el 27 feb. Aún no se resta de lo que deja Oriente.")
+    }
+
+    @Test("given several due later, should name them with the total")
+    func manyLater() throws {
+        #expect(try note(bill("Luz (CFE)", "138.92", due: "2027-02-27"), bill("Agua", "300", due: "2027-01-05"))
+            == "Diciembre lleva unos $439 de gastos que vencen después: Agua ~$300 y Luz (CFE) ~$139. Aún no se restan de lo que deja Oriente.")
+    }
+
+    @Test("given one of them without an amount, the total is at least that")
+    func laterFloor() throws {
+        #expect(try note(bill("Luz (CFE)", "138.92", due: "2027-02-27"), bill("Agua", nil, due: "2027-01-05"))
+            == "Diciembre lleva unos $139 o más de gastos que vencen después: Luz (CFE) ~$139 y Agua (sin monto). Aún no se restan de lo que deja Oriente.")
+    }
+
+    @Test("given both, should say what's missing first, with only its amount")
+    func both() throws {
+        #expect(try note(bill("Luz (CFE)", "138.92", due: "2027-02-27"), bill("Agua", "300", due: "2026-12-31"))
+            == "Faltan por pagar gastos de diciembre: Agua ~$300. Lo que deja Oriente va a bajar unos $300. "
+            + "Diciembre lleva ~$139 de Luz (CFE), que vence el 27 feb. Aún no se resta de lo que deja Oriente.")
+    }
+
     @Test("given nothing unpaid, there's no note")
     func none() throws {
         #expect(try unpaid([]).note(storeName: "Oriente", monthName: "mayo") == nil)

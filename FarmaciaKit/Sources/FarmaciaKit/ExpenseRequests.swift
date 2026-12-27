@@ -9,6 +9,8 @@ import Foundation
 public enum ExpenseQuery {
     /// The API's largest page. Its default is 100, which a busy month can exceed.
     public static let maxRows = 500
+    /// The API's limit. A month's part of a bill can be due up to a year later.
+    public static let farthestDays = 366
 
     /// GET /expenses/upcoming
     public static func upcoming(locationId: String?, general: Bool = false, days: Int = 30) -> [String: String] {
@@ -37,6 +39,11 @@ public enum ExpenseQuery {
         if general { return ["scope": "general"] }
         return locationId.map { ["locationId": $0] } ?? [:]
     }
+}
+
+extension [UpcomingExpense] {
+    /// Por pagar: overdue ones and those of the next 30 days.
+    public func dueSoon(today: StoreDay) -> Self { filter { today.days(until: $0.dueDate) <= 30 } }
 }
 
 public struct ExpenseListEnvelope: Decodable, Sendable { public let data: [ExpenseRecord] }

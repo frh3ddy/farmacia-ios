@@ -13,7 +13,8 @@ struct GastosView: View {
     @State private var model = GastosViewModel()
     @State private var chip: ExpenseMonth.Chip = .all
     @State private var showAddExpense = false
-    @State private var selectedExpenseId: String?
+    @State private var editing: ExpenseEditDraft?
+    @State private var owedPayroll: ExpenseMonth.Row?
 
     var body: some View {
         ScrollView {
@@ -25,7 +26,16 @@ struct GastosView: View {
                     .padding(.top, DS.Space.s3)
 
                 DueCard(model: model)
-                MonthSection(model: model, chip: $chip)
+                MonthSection(model: model, chip: $chip) { row in
+                    if row.canEdit { editing = model.editDraft(row) } else { owedPayroll = row }
+                }
+                .confirmationDialog(owedPayroll?.name ?? "", isPresented: Binding(get: { owedPayroll != nil }, set: { if !$0 { owedPayroll = nil } }),
+                                    titleVisibility: .visible, presenting: owedPayroll) { row in
+                    Button("Marcar como pagada") { Task { await model.markPayrollPaid(row) } }
+                    Button("Cancelar", role: .cancel) {}
+                } message: { _ in
+                    Text("Quedó registrada como por pagar. Ya cuenta en los gastos del mes: esto solo cambia si está pagada.")
+                }
             }
             .padding(.bottom, DS.Space.s7)
         }
@@ -40,7 +50,6 @@ struct GastosView: View {
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {
-                // S22: "+" opens Nuevo gasto. Editing still uses ExpenseFormView.
                 Button("Agregar gasto", systemImage: "plus") { showAddExpense = true }
             }
         }
@@ -54,6 +63,7 @@ struct GastosView: View {
         .sheet(isPresented: Binding(get: { model.draft != nil }, set: { if !$0 { model.closePay() } })) {
             PaySheet(model: model)
         }
+        .sheet(item: $editing) { ExpenseEditSheet(model: model, draft: $0) }
         .pullToRefresh { await model.reload() }
         .task(id: authManager.currentLocation?.id) {
             _ = model.configure(role: authManager.currentEmployee?.role, store: authManager.currentLocation,
