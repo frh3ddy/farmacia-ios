@@ -32,7 +32,7 @@ public struct UnpaidExpenses: Decodable, Sendable {
             let amount = bills.total > 0 ? "\(bills.isEstimate ? "~" : "")\(StoreMonthResult.money(bills.total)) de \(item.name)" : "una parte de \(bills.list)"
             return "\(month) lleva \(amount), que vence el \(due.shortText). Aún no se resta de lo que deja \(storeName)."
         }
-        let total = bills.total > 0 ? "unos \(StoreMonthResult.money(bills.total)) de gastos" : "gastos"
+        let total = bills.total > 0 ? "unos \(StoreMonthResult.money(bills.total))\(bills.isFloor ? " o más" : "") de gastos" : "gastos"
         return "\(month) lleva \(total) que vencen después: \(bills.list). Aún no se restan de lo que deja \(storeName)."
     }
 

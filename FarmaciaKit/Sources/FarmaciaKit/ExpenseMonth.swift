@@ -99,7 +99,7 @@ public struct ExpenseMonth: Sendable {
             },
             paidTotal: paidTotal, paidText: ExpenseFormat.money(paidTotal), paidCountText: count(paidRows.count),
             owedTotal: owed.total, owedText: (owed.approximate ? "~" : "") + ExpenseFormat.money(owed.total),
-            owedCountText: owed.countText(monthName: MonthYear.monthNames[month.month - 1].lowercased()),
+            owedCountText: owed.countText(monthName: MonthYear.monthNames[month.month - 1].lowercased(), today: today),
             generalSentence: sentence, showsReportsLink: link,
             canGoNext: month < MonthYear(year: today.year, month: today.month),
             title: title, shortName: MonthYear.monthNames[month.month - 1].lowercased(),
@@ -236,10 +236,11 @@ public struct ExpenseMonth: Sendable {
         /// Set when everything owed is due after the month.
         var firstLaterDue: StoreDay?
 
-        func countText(monthName: String) -> String {
+        func countText(monthName: String, today: StoreDay) -> String {
             if payrollWithoutAmount { return "\(ExpenseMonth.count(rows)) · nómina sin monto" }
             guard let due = firstLaterDue else { return "\(ExpenseMonth.count(rows)) de \(monthName)" }
-            return "\(ExpenseMonth.count(rows)) · \(rows == 1 ? "vence" : "el primero vence") el \(due.shortText)"
+            let when = due == today ? "vence hoy" : "\(due < today ? "venció" : "vence") el \(due.shortText)"
+            return "\(ExpenseMonth.count(rows)) · \(rows == 1 ? "" : "el primero ")\(when)"
         }
     }
 

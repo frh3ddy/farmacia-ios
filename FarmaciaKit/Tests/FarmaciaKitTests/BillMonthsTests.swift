@@ -31,6 +31,19 @@ struct BillMonthsTests {
         #expect(month([february, water]).owedCountText == "2 gastos · el primero vence el 5 ene")
     }
 
+    @Test("given a past month's bill whose date also passed, should say it was due")
+    func overdue() {
+        let water = upcoming("Agua", due: "2026-12-05", periodStart: "2026-11-01", periodEnd: "2026-11-30", amount: "300", ruleId: "r2")
+        let gas = upcoming("Gas", due: "2026-12-27", periodStart: "2026-11-01", periodEnd: "2026-11-30", amount: "300", ruleId: "r3")
+        func november(_ bills: [UpcomingExpense]) -> String {
+            ExpenseMonth.make(expenses: [], general: [], upcoming: bills, payrollUnavailable: false, month: MonthYear(year: 2026, month: 11),
+                              today: today, storeName: "Oriente", canSeeGeneral: true).owedCountText
+        }
+        #expect(november([water]) == "1 gasto · venció el 5 dic")
+        #expect(november([water, gas]) == "2 gastos · el primero venció el 5 dic")
+        #expect(november([gas]) == "1 gasto · vence hoy")
+    }
+
     @Test("given one due within the month, the caption stays")
     func mixed() {
         let water = upcoming("Agua", due: "2026-12-30", periodStart: "2026-12-01", periodEnd: "2026-12-31", amount: "300", ruleId: "r2")

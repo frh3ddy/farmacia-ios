@@ -68,6 +68,12 @@ struct UnpaidExpensesTests {
             == "Diciembre lleva unos $439 de gastos que vencen después: Agua ~$300 y Luz (CFE) ~$139. Aún no se restan de lo que deja Oriente.")
     }
 
+    @Test("given one of them without an amount, the total is at least that")
+    func laterFloor() throws {
+        #expect(try note(bill("Luz (CFE)", "138.92", due: "2027-02-27"), bill("Agua", nil, due: "2027-01-05"))
+            == "Diciembre lleva unos $139 o más de gastos que vencen después: Luz (CFE) ~$139 y Agua (sin monto). Aún no se restan de lo que deja Oriente.")
+    }
+
     @Test("given both, should say what's missing first, with only its amount")
     func both() throws {
         #expect(try note(bill("Luz (CFE)", "138.92", due: "2027-02-27"), bill("Agua", "300", due: "2026-12-31"))
