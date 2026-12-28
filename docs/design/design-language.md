@@ -11,11 +11,12 @@ where Fredy decided otherwise (see "Decided by Fredy"). Create and edit forms ha
 | Screen background, card | `paper`, `card` |
 | Text: main, helper, hint | `ink`, `muted`, `faint` |
 | Anything you tap to act: buttons, links, toolbar icons | `ink` |
-| **Selected**, and nothing else: tab bar, checkmarks | `sel` (blue) |
+| **Selected**, and nothing else: tab bar, checkmarks | `sel` (blue in light, near white in dark) |
 | Good, attention, bad | `ok`, `low`, `out`, through `Tone` (`.positive`, `.caution`, `.critical`) |
 | A switch that is on | `ok` (set once for the whole app in `MainTabView`) |
 
 - Status color comes from what it means (`Tone`), chosen in FarmaciaKit where a test covers it, not in the view.
+- Selected always needs a shape too (checkmark, filled circle, background): in dark mode `sel` is the same color as `ink`.
 - Never color alone: a status also says it in words or with a symbol.
 - Exceptions on the boards: pale blue note boxes and the Horas pico heatmap.
 
@@ -53,15 +54,17 @@ where Fredy decided otherwise (see "Decided by Fredy"). Create and edit forms ha
 ## Buttons
 
 - Saving: one full-width `PrimaryActionBar` at the bottom, always ink, with what's missing above it.
+  If it hides while a field has focus, the top bar also has "Guardar" (see `ExpenseEditSheet`, `YastasSheets`).
 - Any other filled button: `.inkProminent()`. A text link: `InkLinkLabel`. "+" in the bar: `ToolbarAddButton`.
 - A sheet that saves uses the bottom bar; a sheet to choose or read closes with "Listo" in the corner.
 - Create and edit open full screen with "Cancelar". Small choices open as sheets.
-- Destructive: red, and a confirmation that names what is affected.
+- Destructive: the action itself is red, in a confirmation that names what is affected. A row that only opens that
+  confirmation stays ink ("Desactivar" in Dispositivos).
 
 ## By role
 
 - Don't show what the person can't use: no dead buttons, and no request the server would refuse.
-- A cashier never sees costs, nor a product's Descripción. A manager never sees expenses or net profit in Inicio and Reportes.
+- A cashier never sees costs, nor a product's Descripción, Dinero detenido or Margen bajo. A manager never sees expenses or net profit in Inicio and Reportes.
 - The rule is a tested function in FarmaciaKit; the view only asks it.
 
 ## Decided by Fredy (over the boards)
