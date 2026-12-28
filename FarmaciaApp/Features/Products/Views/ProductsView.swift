@@ -25,7 +25,6 @@ enum ProductSortOption: String, CaseIterable {
     case name = "Nombre"
     case stockAsc = "Existencias (Menor)"
     case stockDesc = "Existencias (Mayor)"
-    case margin = "Margen"
     case priceAsc = "Precio (Menor)"
     case priceDesc = "Precio (Mayor)"
 }
@@ -76,12 +75,13 @@ struct ProductsView: View {
     @State private var quickId: String?
     @State private var quickDetent: PresentationDetent = .quickOpen
     @State private var fullProduct: Product?
+    /// "Ver todo" in the quick sheet, or a scanned product: pushed once that has closed. Pushed while it closes, the
+    /// detail lost its title from the second time on.
+    @State private var productAfterSheet: Product?
     @StateObject private var startFacets = ProductFacetsModel()
     @StateObject private var outside = OutsideChipModel()
 
     // A scanned product opens here (the scan flow closes its sheet first)
-    @State private var scannedProduct: Product? = nil
-    @State private var navigateToScannedProduct = false
     
     /// Tab-switch refresh trigger (set by MainTabView)
     var refreshTrigger: UUID = UUID()
@@ -236,7 +236,7 @@ struct ProductsView: View {
                 async let aging: () = loadAgingData()
                 _ = await (products, aging)
             }
-            .fullScreenCover(item: $sheet) { sheet in
+            .fullScreenCover(item: $sheet, onDismiss: openProductAfterSheet) { sheet in
                 switch sheet {
                 case .newProduct:
                     CreateProductView(onCreated: viewModel.upsertProduct)
@@ -244,10 +244,7 @@ struct ProductsView: View {
                     ScanFlowSheet(
                         lookup: lookupScannedCode,
                         canManageInventory: authManager.canManageInventory,
-                        onOpen: { product in
-                            scannedProduct = product
-                            navigateToScannedProduct = true
-                        },
+                        onOpen: { productAfterSheet = $0 },
                         onCreated: viewModel.upsertProduct,
                         onStockChanged: { product in
                             Task { await refreshRow(product) }
@@ -262,7 +259,7 @@ struct ProductsView: View {
                     .allowsHitTesting(false)
                     .animation(.easeInOut(duration: 0.2), value: quickId)
             }
-            .sheet(isPresented: Binding(get: { quickId != nil }, set: { if !$0 { quickId = nil } })) {
+            .sheet(isPresented: Binding(get: { quickId != nil }, set: { if !$0 { quickId = nil } }), onDismiss: openProductAfterSheet) {
                 ProductQuickSheet(
                     products: quickList,
                     selection: $quickId,
@@ -273,7 +270,7 @@ struct ProductsView: View {
                     canSeeLots: authManager.isOwner || authManager.isManager,
                     onOpenFull: { product in
                         quickId = nil
-                        Task { try? await Task.sleep(for: .milliseconds(350)); fullProduct = product }
+                        productAfterSheet = product
                     },
                     onProductUpdated: { viewModel.updateProduct($0) })
                 .compactProductText()
@@ -295,18 +292,6 @@ struct ProductsView: View {
                     facetSelection: $facets)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
-            }
-            .navigationDestination(isPresented: $navigateToScannedProduct) {
-                if let product = scannedProduct {
-                    ProductDetailView(
-                        product: product,
-                        onProductUpdated: { updatedProduct in
-                            viewModel.updateProduct(updatedProduct)
-                        },
-                        onProductArchived: { _ in viewModel.productArchived(product) },
-                        onProductMerged: { viewModel.removeProduct(id: $0) }
-                    )
-                }
             }
             .task(id: OutsideKey(search: searchText.trimmingCharacters(in: .whitespaces), hasChip: activeStateFilter != nil,
                                  locationId: authManager.currentLocation?.id, facets: facets)) {
@@ -680,7 +665,7 @@ struct ProductsView: View {
             }
             .foregroundStyle(Color.ds.ink)
             .padding(.horizontal, DS.Space.s5)
-            .frame(minHeight: DS.minTapSize - 8)
+            .frame(minHeight: DS.minTapSize)
             .background(Color.ds.card, in: .rect(cornerRadius: DS.Radius.chip))
         }
         .buttonStyle(.plain)
@@ -749,6 +734,12 @@ struct ProductsView: View {
         quickList = list
         quickDetent = .quickOpen
         quickId = product.id
+    }
+
+    private func openProductAfterSheet() {
+        guard let product = productAfterSheet else { return }
+        productAfterSheet = nil
+        fullProduct = product
     }
 
     private func productDetail(_ product: Product) -> some View {

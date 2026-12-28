@@ -99,8 +99,6 @@ class ProductsViewModel: ObservableObject {
             result.sort { ($0.totalInventory ?? 0) < ($1.totalInventory ?? 0) }
         case .stockDesc:
             result.sort { ($0.totalInventory ?? 0) > ($1.totalInventory ?? 0) }
-        case .margin:
-            result.sort { ($0.profitMargin ?? 0) > ($1.profitMargin ?? 0) }
         case .priceAsc:
             result.sort { ($0.sellingPrice ?? 0) < ($1.sellingPrice ?? 0) }
         case .priceDesc:

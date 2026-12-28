@@ -70,7 +70,7 @@ struct ActiveFilterPill: View {
             }
             .foregroundStyle(Color.ds.card)
             .padding(.horizontal, DS.Space.s5)
-            .frame(minHeight: DS.minTapSize - 8)
+            .frame(minHeight: DS.minTapSize)
             .background(Color.ds.ink, in: .rect(cornerRadius: DS.Radius.chip))
         }
         .buttonStyle(.plain)
