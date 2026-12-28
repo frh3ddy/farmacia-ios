@@ -68,3 +68,5 @@ Board: `docs/design/boards/Inicio.dc.html`. Screen: `DashboardView`. Part of S32
 - [x] Review follow-up: the filter and sort pills are 44 pt tall.
 - [ ] The catalog's sort (Existencias, Precio) only orders the products already loaded (50 per page), not the whole
   catalog: `GET /products` has no sort. Needs ops, or sorting the phone's cache.
+- [x] Product detail: from the second time on it had no title and a gap on top. It was pushed while the quick sheet or the
+  scanner was still closing; now it waits for `onDismiss` (Productos, Por pedir, Inventario, Configurar sucursal).

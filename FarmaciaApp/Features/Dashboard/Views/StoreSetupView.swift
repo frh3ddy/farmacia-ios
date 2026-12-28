@@ -12,6 +12,8 @@ struct StoreSetupView: View {
     @State private var showsReceiving = false
     @State private var scanEntry: ScanEntry?
     @State private var openedProduct: Product?
+    /// A scanned product: pushed once the scanner has closed, or the detail loses its title.
+    @State private var productAfterScan: Product?
 
     private var locationId: String? { authManager.currentLocation?.id }
     private var storeName: String { authManager.currentLocation?.name ?? "la sucursal" }
@@ -54,11 +56,15 @@ struct StoreSetupView: View {
         .sheet(isPresented: $showsReceiving) {
             ReceivingPlanView(stores: receiving) { Task { await load() } }
         }
-        .fullScreenCover(item: $scanEntry, onDismiss: { Task { await load() } }) { entry in
+        .fullScreenCover(item: $scanEntry, onDismiss: {
+            openedProduct = productAfterScan
+            productAfterScan = nil
+            Task { await load() }
+        }) { entry in
             ScanFlowSheet(
                 lookup: { await products.lookup(code: $0, locationId: locationId) },
                 canManageInventory: authManager.canManageInventory,
-                onOpen: { openedProduct = $0 },
+                onOpen: { productAfterScan = $0 },
                 onCreated: products.upsertProduct,
                 onStockChanged: { products.updateProduct($0) },
                 entry: entry

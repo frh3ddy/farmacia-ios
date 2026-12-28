@@ -14,6 +14,9 @@ struct PurchaseNeedsView: View {
     /// Ajustar or Recibir in the sheet: the list loads again when it closes, not under it.
     @State private var changed = false
     @State private var fullProduct: Product?
+    /// "Ver todo" in the quick sheet: pushed once the sheet has closed. Pushed while it closes, the detail lost its
+    /// title from the second time on.
+    @State private var productAfterSheet: Product?
     @FocusState private var searchFocused: Bool
 
     private var locationId: String? { authManager.currentLocation?.id }
@@ -78,6 +81,8 @@ struct PurchaseNeedsView: View {
                 .animation(.easeInOut(duration: 0.2), value: quickId)
         }
         .sheet(isPresented: Binding(get: { quickId != nil }, set: { if !$0 { quickId = nil } }), onDismiss: {
+            fullProduct = productAfterSheet
+            productAfterSheet = nil
             guard changed else { return }
             changed = false
             Task { await load() }
@@ -92,7 +97,7 @@ struct PurchaseNeedsView: View {
                 canSeeLots: authManager.isManager,
                 onOpenFull: { product in
                     quickId = nil
-                    Task { try? await Task.sleep(for: .milliseconds(350)); fullProduct = product }
+                    productAfterSheet = product
                 },
                 onProductUpdated: { viewModel.update($0); changed = true })
             .compactProductText()
