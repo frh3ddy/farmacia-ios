@@ -129,7 +129,7 @@ struct ProductDetailView: View {
                     ) { activityFullView(tab: .all) }
                 }
 
-                ProductDetailsCard(product: displayProduct)
+                ProductDetailsCard(product: displayProduct, role: authManager.currentEmployee?.role)
 
                 pauseRow
             }

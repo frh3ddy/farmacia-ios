@@ -5,6 +5,7 @@ import FarmaciaKit
 
 struct ProductDetailsCard: View {
     let product: Product
+    let role: StaffRole?
 
     var body: some View {
         detailsCard
@@ -15,8 +16,7 @@ struct ProductDetailsCard: View {
             CardHeader(title: "Detalles") { EmptyView() }
 
             // The Square description only when it says something the name doesn't.
-            if let description = product.squareDescription, !description.isEmpty,
-               description != product.displayName {
+            if let description = ProductDescription.shown(product.squareDescription, name: product.displayName, role: role) {
                 detailRow(title: "Descripción", value: description)
                 Divider()
             }

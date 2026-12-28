@@ -21,7 +21,8 @@ Fredy: go through the app as each role, and fix what doesn't follow one design l
 
 **Open**
 - [ ] `InitialSetupView` (the first setup of a new business) still has its old look; nobody sees it again on this account
-- [ ] A cashier can read a product's Descripción, where costs were typed by hand ("Mx $ 124.86 agosto"): ask Fredy
+- [x] A cashier no longer sees a product's Descripción, where costs were typed by hand (Fredy, 2026-12-27)
+- [ ] Server: `withoutCosts` should also drop the description for a cashier
 - [ ] Nómina with data as manager: Square doesn't answer on the local server
 - [ ] Mark "Este teléfono" in Dispositivos: the server doesn't say which device is asking (`isCurrent` in GET /auth/devices would)
 - [x] Reviewer approval of 3ff76ae; its four small findings: Nómina's Reintentar in dark mode, the supplier checkmarks, the
