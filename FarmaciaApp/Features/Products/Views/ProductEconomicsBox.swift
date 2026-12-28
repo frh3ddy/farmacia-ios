@@ -42,7 +42,7 @@ struct ProductEconomicsBox: View {
         return VStack(alignment: .leading, spacing: DS.Spacing.s) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                    capHeader("Precio · \(product.currency ?? "MXN")", editLabel: "Editar precio", edit: onEditPrice)
+                    capHeader("Precio · MXN", editLabel: "Editar precio", edit: onEditPrice)
                     if let price = product.sellingPrice {
                         MoneyText(amount: price)
                             .fontDesign(.monospaced)

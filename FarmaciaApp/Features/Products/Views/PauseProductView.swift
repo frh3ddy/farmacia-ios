@@ -64,6 +64,8 @@ struct PauseProductView: View {
                         .formField(.note, focus: $focusedField)
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Color.ds.paper)
             .navigationTitle("Pausar")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

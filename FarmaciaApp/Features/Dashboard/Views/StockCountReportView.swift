@@ -132,7 +132,7 @@ struct StockCountReportView: View {
                         DisclosureGroup("Ver productos") {
                             LazyVStack(spacing: DS.Space.s4) {
                                 ForEach(rows) { row in
-                                    LabeledContent(row.name, value: "\(row.units) uds").monospacedDigit()
+                                    LabeledContent(row.name, value: Units.text(row.units)).monospacedDigit()
                                 }
                             }
                             .padding(.top, DS.Space.s4)

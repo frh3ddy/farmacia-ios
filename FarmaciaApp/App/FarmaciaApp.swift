@@ -154,6 +154,8 @@ struct RootView: View {
                 syncBanner(style: .bar)
             }
         }
+        // Actions are ink; only the tab bar has its own tint.
+        .tint(Color.ds.ink)
         .alert("Sin conexión", isPresented: $networkMonitor.justWentOffline) {
             Button("OK") {}
         } message: {
@@ -165,6 +167,7 @@ struct RootView: View {
                 onRetry: offlineQueue.retryFailed,
                 onDismiss: offlineQueue.dismissFailed
             )
+            .tint(Color.ds.ink)
         }
     }
 }

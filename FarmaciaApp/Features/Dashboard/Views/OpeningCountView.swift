@@ -181,7 +181,7 @@ struct UncountedListView: View {
                 HStack {
                     VStack(alignment: .leading, spacing: DS.Spacing.xs) {
                         Text(row.name)
-                        Text("\(row.units) uds · \(ReportFormat.currency(row.value))")
+                        Text("\(Units.text(row.units)) · \(ReportFormat.currency(row.value))")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .monospacedDigit()

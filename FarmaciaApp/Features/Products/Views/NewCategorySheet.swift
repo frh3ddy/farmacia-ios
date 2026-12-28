@@ -32,6 +32,8 @@ struct NewCategorySheet: View {
                     if let parent { Text("Dentro de \(parent.name)") }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Color.ds.paper)
             .navigationTitle(parent == nil ? "Nueva categoría" : "Nueva subcategoría")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

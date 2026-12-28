@@ -31,7 +31,8 @@ public struct CatalogSyncStatus: Equatable, Sendable {
         n.formatted(.number.locale(Locale(identifier: "es_MX")))
     }
 
-    private static func age(_ seconds: TimeInterval) -> String {
+    /// "hace 10 min", also for the devices and the changes waiting to be sent.
+    public static func age(_ seconds: TimeInterval) -> String {
         let minutes = Int(seconds / 60)
         if minutes < 1 { return "hace un momento" }
         if minutes < 60 { return "hace \(minutes) min" }

@@ -728,7 +728,7 @@ private struct ScanSessionSummary: View {
             Button("Deshacer recepción", role: .destructive) { Task { await undo(item) } }
             Button("Cancelar", role: .cancel) {}
         } message: { item in
-            Text("\(item.name): se quitan \(item.quantity) uds del inventario.")
+            Text("\(item.name): se \(item.quantity == 1 ? "quita" : "quitan") \(Units.text(item.quantity)) del inventario.")
         }
         .presentationDetents([.medium, .large])
     }
@@ -813,7 +813,7 @@ private struct BarcodeCandidatesList: View {
                                             .bold()
                                     }
                                     if let stock = product.totalInventory {
-                                        Text("\(stock) uds")
+                                        Text(Units.text(stock))
                                             .font(.caption)
                                             .foregroundStyle(stock > 0 ? Color.secondary : Tone.critical.color)
                                     }

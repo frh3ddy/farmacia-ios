@@ -587,9 +587,12 @@ struct ProductDetailView: View {
                 HStack(spacing: DS.Spacing.m) {
                     Button { selectAdjustment(.expired) } label: {
                         Label("Ajustar", systemImage: "slider.horizontal.3")
+                            .foregroundStyle(Color.ds.ink)
+                            .padding(.horizontal, DS.Space.s5)
+                            .frame(minHeight: 50)
+                            .dsCardBackground(radius: DS.Radius.card)
                     }
-                    .buttonStyle(.bordered)
-                    .tint(Color.ds.ink)
+                    .buttonStyle(.plain)
 
                     if canAddStock {
                         Button {

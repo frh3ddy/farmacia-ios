@@ -1,4 +1,5 @@
 import SwiftUI
+import FarmaciaKit
 
 // MARK: - Offline Sync Issues
 //
@@ -15,38 +16,21 @@ struct OfflineSyncIssuesView: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            ScrollView {
                 if items.isEmpty {
                     AppEmptyStateView(
                         title: "Todo sincronizado",
                         systemImage: "checkmark.circle",
                         message: "No hay cambios pendientes por revisar."
                     )
-                    .listRowSeparator(.hidden)
                 } else {
-                    ForEach(items) { item in
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(item.summary)
-                                .font(.subheadline.weight(.medium))
-                            if let lastError = item.lastError {
-                                Text(lastError)
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Text(item.queuedAt, style: .relative)
-                                .font(.caption2)
-                                .foregroundStyle(.tertiary)
-                            HStack {
-                                Button("Reintentar") { onRetry(item) }
-                                    .buttonStyle(.bordered)
-                                Button("Descartar", role: .destructive) { onDismiss(item) }
-                                    .buttonStyle(.bordered)
-                            }
-                            .padding(.top, 4)
-                        }
+                    VStack(spacing: DS.Space.s4) {
+                        ForEach(items) { item in card(item) }
                     }
+                    .padding(DS.Space.gutterList)
                 }
             }
+            .background(Color.ds.paper)
             .navigationTitle("Cambios sin sincronizar")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -55,5 +39,33 @@ struct OfflineSyncIssuesView: View {
                 }
             }
         }
+    }
+
+    private func card(_ item: QueuedRequest) -> some View {
+        VStack(alignment: .leading, spacing: DS.Space.s2) {
+            Text(item.summary)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.ds.ink)
+            if let lastError = item.lastError {
+                Text(lastError)
+                    .font(.footnote)
+                    .foregroundStyle(Color.ds.ink2)
+            }
+            Text(CatalogSyncStatus.age(Date().timeIntervalSince(item.queuedAt)))
+                .font(.caption)
+                .foregroundStyle(Color.ds.muted)
+            HStack(spacing: DS.Space.s5) {
+                Button("Reintentar") { onRetry(item) }
+                    .foregroundStyle(Color.ds.ink)
+                Button("Descartar", role: .destructive) { onDismiss(item) }
+                    .foregroundStyle(Tone.critical.color)
+            }
+            .font(.subheadline.weight(.semibold))
+            .buttonStyle(.plain)
+            .frame(minHeight: DS.minTapSize)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(DS.Space.s5)
+        .dsCardBackground()
     }
 }
