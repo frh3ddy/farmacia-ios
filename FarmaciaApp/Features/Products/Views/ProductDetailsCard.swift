@@ -12,41 +12,39 @@ struct ProductDetailsCard: View {
     }
 
     private var detailsCard: some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.s) {
-            CardHeader(title: "Detalles") { EmptyView() }
-
-            // The Square description only when it says something the name doesn't.
-            if let description = ProductDescription.shown(product.squareDescription, name: product.displayName, role: role) {
-                detailRow(title: "Descripción", value: description)
-                Divider()
-            }
-
-            if let category = product.category {
-                detailRow(title: "Categoría", value: category.name)
-                Divider()
-            }
-
-            if product.rowTags != nil {
-                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                    Text("Nombre en ticket y Square")
-                        .font(.subheadline)
-                        .foregroundStyle(Color.ds.muted)
-                    Text(product.displayName)
-                        .font(.subheadline)
-                        .fixedSize(horizontal: false, vertical: true)
+        TitledCard(title: "Detalles") {} content: {
+            VStack(alignment: .leading, spacing: DS.Spacing.s) {
+                // The Square description only when it says something the name doesn't.
+                if let description = ProductDescription.shown(product.squareDescription, name: product.displayName, role: role) {
+                    detailRow(title: "Descripción", value: description)
+                    Divider()
                 }
-                Divider()
-            }
 
-            if let createdAt = product.createdAt {
-                detailRow(title: "Creado", value: DisplayDate.day(createdAt))
-                Divider()
-            }
+                if let category = product.category {
+                    detailRow(title: "Categoría", value: category.name)
+                    Divider()
+                }
 
-            squareSyncLine
+                if product.rowTags != nil {
+                    VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                        Text("Nombre en ticket y Square")
+                            .font(.subheadline)
+                            .foregroundStyle(Color.ds.muted)
+                        Text(product.displayName)
+                            .font(.subheadline)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Divider()
+                }
+
+                if let createdAt = product.createdAt {
+                    detailRow(title: "Creado", value: DisplayDate.day(createdAt))
+                    Divider()
+                }
+
+                squareSyncLine
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .card()
     }
 
     private func detailRow(title: String, value: String) -> some View {

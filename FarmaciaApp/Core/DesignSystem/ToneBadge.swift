@@ -48,6 +48,22 @@ extension View {
     }
 }
 
+/// A titled group: the title above, its content in a card below.
+struct TitledCard<Trailing: View, Content: View>: View {
+    let title: String
+    @ViewBuilder var trailing: Trailing
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DS.Space.s3) {
+            CardHeader(title: title) { trailing }
+                .padding(.horizontal, DS.Space.s1 + 1)
+            content.card()
+        }
+        .padding(.top, DS.Space.s3)
+    }
+}
+
 /// A card's caption with the boards' hairline rule; `trailing` sits after the rule.
 struct CardHeader<Trailing: View>: View {
     let title: String

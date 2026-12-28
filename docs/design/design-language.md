@@ -24,7 +24,7 @@ where Fredy decided otherwise (see "Decided by Fredy"). Create and edit forms ha
 
 - Dynamic Type styles only (`.subheadline`, `.caption`…), no fixed sizes. Every screen must work with accessibility-large.
 - An amount on its own: SF Mono, `.monospaced()`. A line that mixes words and numbers: the text font with `.monospacedDigit()`.
-- Group titles: `SectionHeader("…")`, or `CardHeader(title:)` inside a card. Not a font of your own.
+- Group titles: `SectionHeader("…")`, or `CardHeader(title:)` when something sits at its right. Always above the card, never inside it (`TitledCard` does both). Not a font of your own.
 - Units: `Units.text(_:)` ("1 ud", "3 uds"). Days: `LocalDay`. Expiry: `Expiry`. All in FarmaciaKit.
 - Copy is Spanish, short, and says what happens next. An error says what to do next.
 

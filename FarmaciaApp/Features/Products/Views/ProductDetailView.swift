@@ -41,6 +41,8 @@ struct ProductDetailView: View {
     @State private var uploadedImageUrl: String? = nil
     @State private var showImageUploadError = false
     @State private var showImageViewer = false
+    /// Chosen in the viewer; started once the viewer has closed.
+    @State private var photoSourceAfterViewer: PhotoSource?
     /// Camera/library → crop → preview (FarmaciaKit `PhotoFlow`, shared with
     /// Nuevo Producto); Listo uploads.
     @State private var photoFlow = PhotoFlow<UIImage>()
@@ -335,61 +337,48 @@ struct ProductDetailView: View {
         .card()
     }
 
+    /// Owners and managers, and not while a photo is on its way.
+    private var canChangePhoto: Bool {
+        (authManager.isOwner || authManager.isManager) && !isUploadingImage && !isLiftingPhoto
+    }
+
     private var productPhoto: some View {
-        ZStack(alignment: .bottomTrailing) {
-            // Image area — tapping opens the full-screen viewer (cached +
-            // downsampled). A Button, so VoiceOver can reach it; the viewer's
-            // cover sits here, apart from the photo flow's.
-            Group {
-                let displayUrl = uploadedImageUrl ?? displayProduct.squareImageUrl
-                if displayUrl != nil {
-                    Button {
-                        showImageViewer = true
-                    } label: {
-                        CachedProductImage(url: displayUrl, targetSize: CGSize(width: Self.photoSize, height: Self.photoSize)) {
-                            productPlaceholder
-                        }
-                        .frame(width: Self.photoSize, height: Self.photoSize)
-                        .clipShape(.rect(cornerRadius: DS.Radius.l))
+        ZStack {
+            // Tapping opens the full-screen viewer, where the photo is changed. A Button, so VoiceOver can reach
+            // it; the viewer's cover sits here, apart from the photo flow's.
+            if let displayUrl = uploadedImageUrl ?? displayProduct.squareImageUrl {
+                Button {
+                    showImageViewer = true
+                } label: {
+                    CachedProductImage(url: displayUrl, targetSize: CGSize(width: Self.photoSize, height: Self.photoSize)) {
+                        productPlaceholder
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Ver foto del producto")
-                    .fullScreenCover(isPresented: $showImageViewer) {
-                        if let imageUrl = uploadedImageUrl ?? displayProduct.squareImageUrl {
-                            ProductImageViewer(
-                                imageUrl: imageUrl,
-                                productName: displayProduct.displayName
-                            )
-                        }
-                    }
-                } else {
+                    .frame(width: Self.photoSize, height: Self.photoSize)
+                    .clipShape(.rect(cornerRadius: DS.Radius.l))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Ver foto del producto")
+                .fullScreenCover(isPresented: $showImageViewer, onDismiss: {
+                    guard let source = photoSourceAfterViewer else { return }
+                    photoSourceAfterViewer = nil
+                    photoFlow.start(source)
+                }) {
+                    ProductImageViewer(
+                        imageUrl: displayUrl,
+                        productName: displayProduct.displayName,
+                        onChangePhoto: canChangePhoto ? { photoSourceAfterViewer = $0 } : nil
+                    )
+                }
+            } else if canChangePhoto {
+                // Nothing to view yet: the empty photo itself adds one.
+                Menu {
+                    PhotoSourceButtons { photoFlow.start($0) }
+                } label: {
                     productPlaceholder
                 }
-            }
-
-            // Change-photo badge (owners/managers): a Menu, like Nuevo
-            // Producto — no dialog to animate away before the camera opens.
-            // Offset past the corner so it doesn't cover the package art.
-            if (authManager.isOwner || authManager.isManager) && !isUploadingImage && !isLiftingPhoto {
-                Menu {
-                    if CameraPicker.isAvailable {
-                        Button("Tomar Foto", systemImage: "camera") {
-                            photoFlow.start(.camera)
-                        }
-                    }
-                    Button("Elegir de la Biblioteca", systemImage: "photo.on.rectangle") {
-                        photoFlow.start(.library)
-                    }
-                } label: {
-                    Image(systemName: "camera.circle.fill")
-                        .font(.body)
-                        .foregroundStyle(.white)
-                        .background(Circle().fill(.tint).frame(width: 22, height: 22))
-                        .frame(width: DS.minTapSize, height: DS.minTapSize)
-                        .contentShape(.rect)
-                }
-                .offset(x: DS.Spacing.l, y: DS.Spacing.l)
-                .accessibilityLabel("Cambiar foto")
+                .accessibilityLabel("Agregar foto")
+            } else {
+                productPlaceholder
             }
 
             if isUploadingImage {
@@ -447,7 +436,7 @@ struct ProductDetailView: View {
                 .fill(.fill.tertiary)
                 .frame(width: Self.photoSize, height: Self.photoSize)
 
-            Image(systemName: "shippingbox.fill")
+            Image(systemName: canChangePhoto ? "camera" : "shippingbox.fill")
                 .font(.title2)
                 .foregroundStyle(Color.ds.muted)
         }
