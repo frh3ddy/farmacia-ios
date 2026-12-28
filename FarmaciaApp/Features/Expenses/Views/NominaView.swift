@@ -379,7 +379,7 @@ private struct LoadErrorCard: View {
             Image(systemName: "exclamationmark.triangle").font(.title2).foregroundStyle(Color.ds.faint)
             Text("No se pudo cargar de Square").font(.headline).foregroundStyle(Color.ds.ink)
             Text(message).font(.footnote).foregroundStyle(Color.ds.muted).multilineTextAlignment(.center)
-            Button("Reintentar", action: retry).buttonStyle(.borderedProminent).tint(Color.ds.ink)
+            Button("Reintentar", action: retry).inkProminent()
         }
         .padding(DS.Space.s7)
         .frame(maxWidth: .infinity)
@@ -400,7 +400,7 @@ private struct OfflineCard: View {
             Image(systemName: "wifi.slash").font(.title2).foregroundStyle(Color.ds.faint)
             Text("Sin conexión").font(.headline).foregroundStyle(Color.ds.ink)
             Text(text).font(.footnote).foregroundStyle(Color.ds.muted).multilineTextAlignment(.center)
-            Button("Reintentar", action: retry).buttonStyle(.borderedProminent).tint(Color.ds.ink)
+            Button("Reintentar", action: retry).inkProminent()
             if let savedLabel {
                 Button(savedLabel, action: goSaved).font(.footnote.weight(.semibold))
             }
