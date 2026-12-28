@@ -15,8 +15,6 @@
 		EE07EDE4FB6C0C6646592E3C /* FixReceivingCostView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 401DB84BE48806AB293BE72A /* FixReceivingCostView.swift */; };
 		81F1A65B432049666628D345 /* SquareSyncRetry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F9FC2FE062800625B91B0BC /* SquareSyncRetry.swift */; };
 		1BF65B9A5EE3C1F2071746E1 /* SquareSyncStatusLine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53CFC80EDDE3F38D515DD6D0 /* SquareSyncStatusLine.swift */; };
-		37E697342F32AC3200F6CB5D /* ExpenseFormView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37E697302F32AC3200F6CB5D /* ExpenseFormView.swift */; };
-		D21000000000000000000100 /* ExpensesViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000100 /* ExpensesViewModel.swift */; };
 		D21000000000000000000101 /* GastosView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000101 /* GastosView.swift */; };
 		5F1CC53E1ECB35F2C38E4393 /* YastasSheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 849A3D0037E2E2F1A63E729F /* YastasSheets.swift */; };
 		068DC55B41AB2EE06BF5EA8B /* YastasCommissionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1ED58BA0CC0905084BC466B6 /* YastasCommissionsView.swift */; };
@@ -26,6 +24,7 @@
 		D21000000000000000000103 /* MonthSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000103 /* MonthSection.swift */; };
 		D21000000000000000000104 /* PaySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000104 /* PaySheet.swift */; };
 		207841B6233D2D79D20F8CC4 /* ExpenseEditSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD0B26CFE5DE78AE47EB8C1F /* ExpenseEditSheet.swift */; };
+		FA3EEB93C9DCE6F2160585BD /* PayrollPaymentsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C0F47931C025F0FC3C5CDE3 /* PayrollPaymentsSheet.swift */; };
 		D21000000000000000000105 /* GastosViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000105 /* GastosViewModel.swift */; };
 		D21000000000000000000303 /* RecurrenteEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000303 /* RecurrenteEditorSheet.swift */; };
 		D21000000000000000000302 /* RecurrentesViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000302 /* RecurrentesViewModel.swift */; };
@@ -34,7 +33,6 @@
 		DAC3868B3ACD1C958DAFED30 /* PaymentReminderCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF4664B4B999F41F168A697C /* PaymentReminderCenter.swift */; };
 		D21000000000000000000201 /* GastoNuevoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000201 /* GastoNuevoView.swift */; };
 		D21000000000000000000202 /* GastoNuevoViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D21100000000000000000202 /* GastoNuevoViewModel.swift */; };
-		37E697362F32AC3200F6CB5D /* ExpenseDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37E6972F2F32AC3200F6CB5D /* ExpenseDetailView.swift */; };
 		37E6973C2F32F2A400F6CB5D /* ProductDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37E697382F32F2A400F6CB5D /* ProductDetailView.swift */; };
 		37E6973D2F32F2A400F6CB5D /* ProductsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37E697392F32F2A400F6CB5D /* ProductsView.swift */; };
 		B748D5226B8001853AC49955 /* CatalogSyncDock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4390890C83B0D6C669E9B46D /* CatalogSyncDock.swift */; };
@@ -49,7 +47,6 @@
 		37E697402F34065A00F6CB5D /* InitialSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37E6973F2F34065A00F6CB5D /* InitialSetupView.swift */; };
 		37E697422F3408EF00F6CB5D /* Setup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37E697412F3408EF00F6CB5D /* Setup.swift */; };
 		60F1A074105F42A169FD4F72 /* ProductActivityModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE1BABB646D2A0D186E009DB /* ProductActivityModels.swift */; };
-		6251561FA87E93ECDA322277 /* ProductRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B554D9AF0B85104FDC78630 /* ProductRow.swift */; };
 		97B4322BA491DDB4777735D7 /* ProductTagChips.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F0B3E26A326241AC675A0E9 /* ProductTagChips.swift */; };
 		C1127555D7D025F01D555959 /* OutsideChipModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73A23757D47A7D8C8777A2EB /* OutsideChipModel.swift */; };
 		F21B6ED587636E73A27B280B /* ProductQuickSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A62AB77665D9D144F1CEB893 /* ProductQuickSheet.swift */; };
@@ -205,10 +202,8 @@
 		FF00000100000001 /* CodeScanner in Frameworks */ = {isa = PBXBuildFile; productRef = FF00000200000001 /* CodeScanner */; };
 		FF00000100000002 /* SwiftyCrop in Frameworks */ = {isa = PBXBuildFile; productRef = FF00000200000002 /* SwiftyCrop */; };
 		FF00000100000003 /* FarmaciaKit in Frameworks */ = {isa = PBXBuildFile; productRef = FF00000200000003 /* FarmaciaKit */; };
-		GG00000100000001 /* Payroll.swift in Sources */ = {isa = PBXBuildFile; fileRef = GG00000200000001 /* Payroll.swift */; };
 		GG00000100000002 /* NominaView.swift in Sources */ = {isa = PBXBuildFile; fileRef = GG00000200000002 /* NominaView.swift */; };
 		D24000000000000000000101 /* NominaViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D24100000000000000000101 /* NominaViewModel.swift */; };
-		GG00000100000003 /* PayrollViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = GG00000200000003 /* PayrollViewModel.swift */; };
 		JJ00000100000001 /* NetworkMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = JJ00000200000001 /* NetworkMonitor.swift */; };
 		JJ00000100000002 /* OfflineQueueManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = JJ00000200000002 /* OfflineQueueManager.swift */; };
 		DD00000100000011 /* OfflinePhotoStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD00000200000011 /* OfflinePhotoStore.swift */; };
@@ -261,9 +256,6 @@
 		BA00000200000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		0F15BF3D21F89E5EBF003160 /* ExpiringProductsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpiringProductsViewModel.swift; sourceTree = "<group>"; };
 		2F07F452947561CD91FFF44E /* ProductsAgingViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductsAgingViewModel.swift; sourceTree = "<group>"; };
-		37E6972F2F32AC3200F6CB5D /* ExpenseDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseDetailView.swift; sourceTree = "<group>"; };
-		37E697302F32AC3200F6CB5D /* ExpenseFormView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseFormView.swift; sourceTree = "<group>"; };
-		D21100000000000000000100 /* ExpensesViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpensesViewModel.swift; sourceTree = "<group>"; };
 		D21100000000000000000101 /* GastosView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GastosView.swift; sourceTree = "<group>"; };
 		849A3D0037E2E2F1A63E729F /* YastasSheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YastasSheets.swift; sourceTree = "<group>"; };
 		1ED58BA0CC0905084BC466B6 /* YastasCommissionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YastasCommissionsView.swift; sourceTree = "<group>"; };
@@ -273,6 +265,7 @@
 		D21100000000000000000103 /* MonthSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonthSection.swift; sourceTree = "<group>"; };
 		D21100000000000000000104 /* PaySheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaySheet.swift; sourceTree = "<group>"; };
 		FD0B26CFE5DE78AE47EB8C1F /* ExpenseEditSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseEditSheet.swift; sourceTree = "<group>"; };
+		0C0F47931C025F0FC3C5CDE3 /* PayrollPaymentsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PayrollPaymentsSheet.swift; sourceTree = "<group>"; };
 		D21100000000000000000105 /* GastosViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GastosViewModel.swift; sourceTree = "<group>"; };
 		D21100000000000000000303 /* RecurrenteEditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecurrenteEditorSheet.swift; sourceTree = "<group>"; };
 		D21100000000000000000302 /* RecurrentesViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecurrentesViewModel.swift; sourceTree = "<group>"; };
@@ -293,7 +286,6 @@
 		1C8E871681C0B3955CFBB2B1 /* UnknownCodeCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnknownCodeCard.swift; sourceTree = "<group>"; };
 		37E6973F2F34065A00F6CB5D /* InitialSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InitialSetupView.swift; sourceTree = "<group>"; };
 		37E697412F3408EF00F6CB5D /* Setup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Setup.swift; sourceTree = "<group>"; };
-		3B554D9AF0B85104FDC78630 /* ProductRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductRow.swift; sourceTree = "<group>"; };
 		8F0B3E26A326241AC675A0E9 /* ProductTagChips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductTagChips.swift; sourceTree = "<group>"; };
 		73A23757D47A7D8C8777A2EB /* OutsideChipModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutsideChipModel.swift; sourceTree = "<group>"; };
 		A62AB77665D9D144F1CEB893 /* ProductQuickSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductQuickSheet.swift; sourceTree = "<group>"; };
@@ -451,10 +443,8 @@
 		F100000100000058 /* OpeningCountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpeningCountView.swift; sourceTree = "<group>"; };
 		9B0BFE5CE6445B44042DD0C6 /* StockCountChoiceSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockCountChoiceSheet.swift; sourceTree = "<group>"; };
 		4E353781AE45949FB41C69A0 /* StockCountReportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockCountReportView.swift; sourceTree = "<group>"; };
-		GG00000200000001 /* Payroll.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Payroll.swift; sourceTree = "<group>"; };
 		GG00000200000002 /* NominaView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NominaView.swift; sourceTree = "<group>"; };
 		D24100000000000000000101 /* NominaViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NominaViewModel.swift; sourceTree = "<group>"; };
-		GG00000200000003 /* PayrollViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PayrollViewModel.swift; sourceTree = "<group>"; };
 		JJ00000200000001 /* NetworkMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkMonitor.swift; sourceTree = "<group>"; };
 		JJ00000200000002 /* OfflineQueueManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineQueueManager.swift; sourceTree = "<group>"; };
 		DD00000200000011 /* OfflinePhotoStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflinePhotoStore.swift; sourceTree = "<group>"; };
@@ -494,9 +484,6 @@
 		37E697322F32AC3200F6CB5D /* Views */ = {
 			isa = PBXGroup;
 			children = (
-				37E6972F2F32AC3200F6CB5D /* ExpenseDetailView.swift */,
-				37E697302F32AC3200F6CB5D /* ExpenseFormView.swift */,
-				D21100000000000000000100 /* ExpensesViewModel.swift */,
 				D21100000000000000000101 /* GastosView.swift */,
 				849A3D0037E2E2F1A63E729F /* YastasSheets.swift */,
 				1ED58BA0CC0905084BC466B6 /* YastasCommissionsView.swift */,
@@ -506,6 +493,7 @@
 				D21100000000000000000103 /* MonthSection.swift */,
 				D21100000000000000000104 /* PaySheet.swift */,
 				FD0B26CFE5DE78AE47EB8C1F /* ExpenseEditSheet.swift */,
+				0C0F47931C025F0FC3C5CDE3 /* PayrollPaymentsSheet.swift */,
 				D21100000000000000000105 /* GastosViewModel.swift */,
 				D21100000000000000000303 /* RecurrenteEditorSheet.swift */,
 				D21100000000000000000302 /* RecurrentesViewModel.swift */,
@@ -516,7 +504,6 @@
 				D21100000000000000000202 /* GastoNuevoViewModel.swift */,
 				GG00000200000002 /* NominaView.swift */,
 				D24100000000000000000101 /* NominaViewModel.swift */,
-				GG00000200000003 /* PayrollViewModel.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -569,7 +556,6 @@
 				SC00000200000003 /* ScannerDebugView.swift */,
 				DD00000200000010 /* ScanFlowSheet.swift */,
 				1C8E871681C0B3955CFBB2B1 /* UnknownCodeCard.swift */,
-				3B554D9AF0B85104FDC78630 /* ProductRow.swift */,
 				8F0B3E26A326241AC675A0E9 /* ProductTagChips.swift */,
 				73A23757D47A7D8C8777A2EB /* OutsideChipModel.swift */,
 				A62AB77665D9D144F1CEB893 /* ProductQuickSheet.swift */,
@@ -728,7 +714,6 @@
 				F100000100000024 /* Reports.swift */,
 				F100000100000030 /* InventoryAging.swift */,
 				37E697412F3408EF00F6CB5D /* Setup.swift */,
-				GG00000200000001 /* Payroll.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -1087,7 +1072,6 @@
 				SC00000100000003 /* ScannerDebugView.swift in Sources */,
 				DD00000100000010 /* ScanFlowSheet.swift in Sources */,
 				AF2F53791BBE1816BAAB41FE /* UnknownCodeCard.swift in Sources */,
-				6251561FA87E93ECDA322277 /* ProductRow.swift in Sources */,
 				97B4322BA491DDB4777735D7 /* ProductTagChips.swift in Sources */,
 				C1127555D7D025F01D555959 /* OutsideChipModel.swift in Sources */,
 				F21B6ED587636E73A27B280B /* ProductQuickSheet.swift in Sources */,
@@ -1170,8 +1154,6 @@
 				A7C3E1F2B4D5469788990004 /* Transfer.swift in Sources */,
 				DD00000100000008 /* ImageUploadResponse.swift in Sources */,
 				F000000100000021 /* Inventory.swift in Sources */,
-				37E697342F32AC3200F6CB5D /* ExpenseFormView.swift in Sources */,
-				D21000000000000000000100 /* ExpensesViewModel.swift in Sources */,
 				D21000000000000000000101 /* GastosView.swift in Sources */,
 				5F1CC53E1ECB35F2C38E4393 /* YastasSheets.swift in Sources */,
 				068DC55B41AB2EE06BF5EA8B /* YastasCommissionsView.swift in Sources */,
@@ -1181,6 +1163,7 @@
 				D21000000000000000000103 /* MonthSection.swift in Sources */,
 				D21000000000000000000104 /* PaySheet.swift in Sources */,
 				207841B6233D2D79D20F8CC4 /* ExpenseEditSheet.swift in Sources */,
+				FA3EEB93C9DCE6F2160585BD /* PayrollPaymentsSheet.swift in Sources */,
 				D21000000000000000000105 /* GastosViewModel.swift in Sources */,
 				D21000000000000000000303 /* RecurrenteEditorSheet.swift in Sources */,
 				D21000000000000000000302 /* RecurrentesViewModel.swift in Sources */,
@@ -1189,7 +1172,6 @@
 				DAC3868B3ACD1C958DAFED30 /* PaymentReminderCenter.swift in Sources */,
 				D21000000000000000000201 /* GastoNuevoView.swift in Sources */,
 				D21000000000000000000202 /* GastoNuevoViewModel.swift in Sources */,
-				37E697362F32AC3200F6CB5D /* ExpenseDetailView.swift in Sources */,
 				F000000100000022 /* Adjustment.swift in Sources */,
 				F000000100000023 /* Expense.swift in Sources */,
 				F000000100000024 /* Reports.swift in Sources */,
@@ -1232,10 +1214,8 @@
 				DD000001000000F8 /* ProductPhotoReader.swift in Sources */,
 				EE00000100000009 /* ProductPhotoPreviewView.swift in Sources */,
 				DD00000100000006 /* ProductPhotoFlow.swift in Sources */,
-				GG00000100000001 /* Payroll.swift in Sources */,
 				GG00000100000002 /* NominaView.swift in Sources */,
 				D24000000000000000000101 /* NominaViewModel.swift in Sources */,
-				GG00000100000003 /* PayrollViewModel.swift in Sources */,
 				CA00000100000001 /* CachedProduct.swift in Sources */,
 				CA00000100000002 /* ProductCacheManager.swift in Sources */,
 				E28D269011ED8C911438B8A1 /* DueWidgetStore.swift in Sources */,

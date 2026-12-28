@@ -31,16 +31,6 @@ struct AgingBucketSummaryItem: Decodable, Identifiable {
 
 // MARK: - Aging Summary Response (GET /inventory/aging/summary)
 
-struct AgingOverviewResponse: Decodable {
-    let buckets: [AgingBucketSummaryItem]
-    let totalCashTiedUp: Double
-    let totalUnits: Int
-    
-    var formattedTotalCash: String {
-        ReportFormat.currency(totalCashTiedUp)
-    }
-}
-
 // MARK: - Product Aging Analysis (GET /inventory/aging/products)
 
 // InventoryRiskLevel lives in FarmaciaKit; its color is its tone's.
@@ -74,45 +64,7 @@ struct ProductAgingResponse: Decodable {
 
 // MARK: - Location Aging Analysis (GET /inventory/aging/location)
 
-struct LocationAgingAnalysis: Decodable, Identifiable {
-    let locationId: String
-    let locationName: String
-    let totalCashTiedUp: Double
-    let totalUnits: Int
-    let bucketDistribution: [AgingBucketSummaryItem]
-    let atRiskProducts: Int
-    
-    var id: String { locationId }
-    
-    var formattedCashTiedUp: String {
-        ReportFormat.currency(totalCashTiedUp)
-    }
-}
-
-struct LocationAgingResponse: Decodable {
-    let locations: [LocationAgingAnalysis]
-}
-
 // MARK: - Category Aging Analysis (GET /inventory/aging/category)
-
-struct CategoryAgingAnalysis: Decodable, Identifiable {
-    let categoryId: String
-    let categoryName: String
-    let totalCashTiedUp: Double
-    let totalUnits: Int
-    let bucketDistribution: [AgingBucketSummaryItem]
-    let averageAge: Double
-    
-    var id: String { categoryId }
-    
-    var formattedCashTiedUp: String {
-        ReportFormat.currency(totalCashTiedUp)
-    }
-}
-
-struct CategoryAgingResponse: Decodable {
-    let categories: [CategoryAgingAnalysis]
-}
 
 // MARK: - Batch Detail Models
 // Maps to: GET /inventory/reports/batch/:batchId

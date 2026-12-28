@@ -14,7 +14,8 @@ struct DeviceActivationView: View {
     @State private var failure: SignInFailure?
     @FocusState private var focus: ActivationForm.Field?
     @State private var showsRecovery = false
-    @State private var recovered = false
+    /// What just worked elsewhere (a new password, a new account): only activating is left.
+    @State private var ready: String?
     @State private var showSetup = false
     @State private var needsSetup = false
     @State private var checkingSetup = true
@@ -25,7 +26,9 @@ struct DeviceActivationView: View {
                 loadingView
             } else if showSetup && needsSetup {
                 InitialSetupView(
-                    onSetupComplete: {
+                    onSetupComplete: { form in
+                        (email, password) = (form.email, form.password)
+                        (problem, failure, ready) = (nil, nil, "Cuenta creada. Ponle nombre a este teléfono y actívalo.")
                         showSetup = false
                         needsSetup = false
                     },
@@ -168,8 +171,8 @@ struct DeviceActivationView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else if let failure {
                 SignInFailureLabel(failure: failure).frame(maxWidth: .infinity, alignment: .leading)
-            } else if recovered {
-                StatusLabel("Contraseña guardada. Ya puedes activar. Si fallaste varias veces, espera 15 minutos.", tone: .positive)
+            } else if let ready {
+                StatusLabel(ready, tone: .positive)
                     .font(.footnote)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -225,7 +228,7 @@ struct DeviceActivationView: View {
                 body: RecoverPasswordRequest(email: form.email ?? "", code: form.code ?? "", newPassword: form.new))
             // Ready to activate: only the button is left.
             (email, password) = (form.email ?? "", form.new)
-            (problem, failure, recovered) = (nil, nil, true)
+            (problem, failure, ready) = (nil, nil, "Contraseña guardada. Ya puedes activar. Si fallaste varias veces, espera 15 minutos.")
             return nil
         } catch {
             return PasswordForm.recoveryFailure(error as? NetworkError ?? .unknown(error))

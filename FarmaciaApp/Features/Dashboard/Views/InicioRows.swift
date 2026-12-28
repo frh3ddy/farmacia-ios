@@ -75,6 +75,8 @@ struct LinkRow: View {
     let title: String
     var detail: String?
     var figure: String?
+    /// False: the same row, but it opens nothing.
+    var opens = true
 
     var body: some View {
         HStack(spacing: DS.Space.s4) {
@@ -100,7 +102,7 @@ struct LinkRow: View {
                     .monospacedDigit()
                     .foregroundStyle(Color.ds.ink)
             }
-            AlertChevron()
+            if opens { AlertChevron() }
         }
         .padding(DS.Space.s5)
         .frame(minHeight: DS.minTapSize)

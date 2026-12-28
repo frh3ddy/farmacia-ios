@@ -30,25 +30,33 @@ struct ExpenseEditSheet: View {
                         Label(error, systemImage: "exclamationmark.triangle.fill")
                             .font(.footnote).foregroundStyle(Tone.critical.color)
                     }
+                    if draft.isPayroll {
+                        VStack(alignment: .leading, spacing: DS.Space.s1) {
+                            Text(draft.name).font(.headline).foregroundStyle(Color.ds.ink)
+                            Text(draft.from.rangeText(to: draft.to)).font(.subheadline).foregroundStyle(Color.ds.muted)
+                        }
+                    }
                     amountCard
-                    SectionHeader("Qué fue")
-                    DSCard {
-                        TextField("Qué fue", text: $draft.name)
-                            .formField(Field.name, focus: $focusedField)
+                    if !draft.isPayroll {
+                        SectionHeader("Qué fue")
+                        DSCard {
+                            TextField("Qué fue", text: $draft.name)
+                                .formField(Field.name, focus: $focusedField)
+                        }
                     }
                     paidCard
-                    monthsCard
+                    if !draft.isPayroll { monthsCard }
                     if draft.canDelete { deleteButton }
                 }
                 .padding(DS.Space.s5)
             }
             .background(Color.ds.paper)
             .disabled(isSaving)
-            .formKeyboard(focus: $focusedField, order: FocusOrder([.amount, .name]))
+            .formKeyboard(focus: $focusedField, order: FocusOrder(draft.isPayroll ? [.amount] : [.amount, .name]))
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if focusedField == nil { bottomBar }
             }
-            .navigationTitle("Editar gasto")
+            .navigationTitle(draft.isPayroll ? "Editar pago" : "Editar gasto")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() }.disabled(isSaving) }
@@ -112,7 +120,7 @@ struct ExpenseEditSheet: View {
 
     private var deleteButton: some View {
         Button(role: .destructive) { confirmDelete = true } label: {
-            Text("Eliminar gasto")
+            Text(draft.isPayroll ? "Eliminar pago" : "Eliminar gasto")
                 .font(.body.weight(.semibold))
                 .foregroundStyle(Tone.critical.color)
                 .frame(maxWidth: .infinity, minHeight: DS.minTapSize)

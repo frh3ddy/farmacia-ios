@@ -146,11 +146,6 @@ struct CreatedBatch: Decodable {
 
 // MARK: - Receiving Get Response
 
-struct ReceivingGetResponse: Decodable {
-    let success: Bool
-    let data: InventoryReceiving
-}
-
 // MARK: - Receiving List Response
 
 struct ReceivingListResponse: Decodable {
@@ -162,40 +157,6 @@ struct ReceivingListResponse: Decodable {
 }
 
 // MARK: - Receiving Summary Response
-
-struct ReceivingSummaryResponse: Decodable {
-    let success: Bool
-    let data: ReceivingSummary
-}
-
-struct ReceivingSummary: Decodable {
-    let totalReceivings: Int
-    let totalQuantity: Int
-    let totalCost: String
-    let bySupplier: [SupplierSummary]?
-    let byProduct: [ProductSummary]?
-    
-    var formattedTotalCost: String {
-        let cost = Double(totalCost) ?? 0
-        return String(format: "$%.2f", cost)
-    }
-}
-
-struct SupplierSummary: Decodable {
-    let supplierId: String?
-    let supplierName: String?
-    let count: Int
-    let totalQuantity: Int
-    let totalCost: String
-}
-
-struct ProductSummary: Decodable {
-    let productId: String
-    let productName: String?
-    let count: Int
-    let totalQuantity: Int
-    let totalCost: String
-}
 
 // MARK: - Square Sync Result
 
@@ -212,36 +173,6 @@ struct SquareSyncResult: Decodable {
 
 // MARK: - Product List Response
 
-struct ProductsResponse: Decodable {
-    let success: Bool
-    let data: [Product]
-    let count: Int
-}
-
 // MARK: - Supplier List Response
 
-struct SuppliersResponse: Decodable {
-    let success: Bool
-    let suppliers: [SupplierInfo]
-}
-
-struct SupplierInfo: Codable, Identifiable, Equatable {
-    let id: String
-    let name: String
-    let initials: [String]?
-    let contactInfo: String?
-    let isActive: Bool
-    let createdAt: String?
-    let updatedAt: String?
-    
-    static func == (lhs: SupplierInfo, rhs: SupplierInfo) -> Bool {
-        lhs.id == rhs.id
-    }
-}
-
 // MARK: - Supplier Search Response
-
-struct SupplierSearchResponse: Decodable {
-    let success: Bool
-    let suppliers: [SupplierInfo]
-}

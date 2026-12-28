@@ -329,34 +329,6 @@ struct SwitchLocationRequest: Encodable {
 
 // Receive and adjustment request types live in FarmaciaKit
 
-struct CreateExpenseRequest: Encodable {
-    let locationId: String
-    let type: String
-    let amount: Double
-    let date: String  // Date-only string in YYYY-MM-DD format
-    let description: String?
-    let vendor: String?
-    let reference: String?
-    let isPaid: Bool?
-    let paidAt: Date?
-    let notes: String?
-    let createdBy: String?
-    // Dedup key for safe offline-queue replay — see OfflineQueueManager.
-    let clientRequestId: String
-}
-
-struct UpdateExpenseRequest: Encodable {
-    let type: String?
-    let amount: Double?
-    let date: String?  // Date-only string in YYYY-MM-DD format
-    let description: String?
-    let vendor: String?
-    let reference: String?
-    let isPaid: Bool?
-    let paidAt: Date?
-    let notes: String?
-}
-
 // MARK: - Store Stock
 
 extension APIClient {

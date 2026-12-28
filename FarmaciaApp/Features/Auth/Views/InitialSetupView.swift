@@ -1,386 +1,259 @@
 import SwiftUI
 import FarmaciaKit
 
-// MARK: - Initial Setup View
-
+/// The very first use, before any account exists: the owner's account and their first store.
 struct InitialSetupView: View {
-    @EnvironmentObject var authManager: AuthManager
-    @StateObject private var viewModel = InitialSetupViewModel()
-    var onSetupComplete: () -> Void
+    var onSetupComplete: (SetupForm) -> Void
     var onSwitchToLogin: () -> Void
-    
+
+    @FocusState private var focus: SetupForm.Field?
+    @State private var name = ""
+    @State private var email = ""
+    @State private var password = ""
+    @State private var repeatedPassword = ""
+    @State private var pin = ""
+    @State private var repeatedPin = ""
+    @State private var showsText = false
+    /// nil until loaded.
+    @State private var stores: [SetupAvailableLocation]?
+    @State private var storesFailed = false
+    /// nil: a new store.
+    @State private var storeId: String?
+    @State private var storeName = ""
+    @State private var isSyncing = false
+    @State private var storesNote: String?
+    @State private var isSaving = false
+    /// After the first try, what's missing shows and follows what's typed.
+    @State private var tried = false
+    @State private var failure: String?
+
+    private var form: SetupForm {
+        SetupForm(name: name, email: email, password: password, repeatedPassword: repeatedPassword, pin: pin, repeatedPin: repeatedPin,
+                  store: storeId.map { .existing($0) } ?? .new(storeName))
+    }
+
+    private var problem: SetupForm.Problem? { tried ? form.problem : nil }
+
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 24) {
-                    // Header
-                    headerSection
-                    
-                    // Form
-                    formSection
-                    
-                    // Submit Button
-                    submitButton
-                    
-                    // Switch to Login
-                    switchToLoginButton
-                }
-                .padding(24)
-            }
-            .navigationTitle("Bienvenido")
-            .navigationBarTitleDisplayMode(.inline)
-            .task {
-                await viewModel.loadAvailableLocations()
-            }
-            .alert("Error de Configuración", isPresented: $viewModel.showError) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(viewModel.errorMessage)
-            }
-            .alert("¡Configuración Completa!", isPresented: $viewModel.showSuccess) {
-                Button("Continuar") {
-                    onSetupComplete()
-                }
-            } message: {
-                Text("Tu cuenta ha sido creada. Ya puedes iniciar sesión.")
-            }
-        }
-    }
-    
-    // MARK: - Header Section
-    
-    private var headerSection: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "sparkles")
-                .font(.system(size: 60))
-                .foregroundStyle(.green)
-            
-            Text("Configura Tu Farmacia")
-                .font(.title)
-                .fontWeight(.bold)
-            
-            Text("Crea tu cuenta de dueño y ubicación de farmacia para comenzar")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-        }
-    }
-    
-    // MARK: - Form Section
-    
-    private var formSection: some View {
-        VStack(spacing: 24) {
-            // Owner Info Section
-            VStack(alignment: .leading, spacing: 16) {
-                Label("Cuenta de Dueño", systemImage: "person.fill")
-                    .font(.headline)
-                
-                VStack(spacing: 12) {
-                    TextField("Tu Nombre", text: $viewModel.ownerName)
-                        .textFieldStyle(.roundedBorder)
-                        .autocorrectionDisabled()
-                    
-                    TextField("Correo Electrónico", text: $viewModel.ownerEmail)
-                        .textFieldStyle(.roundedBorder)
-                        .textContentType(.emailAddress)
-                        .keyboardType(.emailAddress)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                    
-                    SecureField("Contraseña (mín 6 caracteres)", text: $viewModel.ownerPassword)
-                        .textFieldStyle(.roundedBorder)
-                        .textContentType(.newPassword)
-                    
-                    SecureField("Confirmar Contraseña", text: $viewModel.confirmPassword)
-                        .textFieldStyle(.roundedBorder)
-                        .textContentType(.newPassword)
-                    
-                    HStack(spacing: 12) {
-                        VStack(alignment: .leading) {
-                            Text("PIN (4 dígitos)")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                            SecureField("PIN", text: $viewModel.ownerPin)
-                                .textFieldStyle(.roundedBorder)
-                                .keyboardType(.numberPad)
-                                .onChange(of: viewModel.ownerPin) { _, newValue in
-                                    viewModel.ownerPin = PINRule.clean(newValue)
-                                }
-                        }
-                        
-                        VStack(alignment: .leading) {
-                            Text("Confirmar PIN")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                            SecureField("Confirmar", text: $viewModel.confirmPin)
-                                .textFieldStyle(.roundedBorder)
-                                .keyboardType(.numberPad)
-                                .onChange(of: viewModel.confirmPin) { _, newValue in
-                                    viewModel.confirmPin = PINRule.clean(newValue)
-                                }
-                        }
-                    }
-                }
-            }
-            .padding(16)
-            .background(Color(.systemGray6))
-            .clipShape(.rect(cornerRadius: 12))
-            
-            // Location Section
-            VStack(alignment: .leading, spacing: 16) {
-                HStack {
-                    Label("Ubicación de Farmacia", systemImage: "building.2.fill")
-                        .font(.headline)
-                    
-                    Spacer()
-                    
-                    // Sync from Square button
-                    Button {
-                        Task {
-                            await viewModel.syncFromSquare()
-                        }
-                    } label: {
-                        HStack(spacing: 4) {
-                            if viewModel.isSyncingSquare {
-                                ProgressView()
-                                    .scaleEffect(0.7)
-                            } else {
-                                Image(systemName: "arrow.triangle.2.circlepath.icloud")
-                            }
-                            Text("Sincronizar Square")
-                                .font(.caption)
-                        }
-                    }
-                    .disabled(viewModel.isSyncingSquare)
-                    .foregroundStyle(.blue)
-                }
-                
-                // Show location choice if locations exist
-                if viewModel.isLoadingLocations {
-                    HStack {
-                        Spacer()
-                        ProgressView("Buscando ubicaciones...")
-                        Spacer()
-                    }
-                    .padding(.vertical, 8)
-                } else if !viewModel.availableLocations.isEmpty {
-                    Picker("Opción de Ubicación", selection: $viewModel.useExistingLocation) {
-                        Text("Usar ubicación existente").tag(true)
-                        Text("Crear nueva ubicación").tag(false)
-                    }
-                    .pickerStyle(.segmented)
-                    
-                    if viewModel.useExistingLocation {
-                        // Location picker
-                        Picker("Seleccionar Ubicación", selection: $viewModel.selectedLocationId) {
-                            ForEach(viewModel.availableLocations, id: \.id) { location in
-                                HStack {
-                                    Text(location.name)
-                                    if location.squareId != nil {
-                                        Text("(Square)")
-                                            .font(.caption)
-                                            .foregroundStyle(.secondary)
-                                    }
-                                }
-                                .tag(location.id)
-                            }
-                        }
-                        .pickerStyle(.menu)
-                        
-                        Text("\(viewModel.availableLocations.count) ubicación(es) disponibles de la sincronización con Square")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    } else {
-                        TextField("Nombre de Farmacia", text: $viewModel.locationName)
-                            .textFieldStyle(.roundedBorder)
-                            .autocorrectionDisabled()
-                    }
-                } else {
-                    Text("No se encontraron ubicaciones. Toca 'Sincronizar Square' para importar de Square, o ingresa un nombre abajo.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    
-                    TextField("Nombre de Farmacia", text: $viewModel.locationName)
-                        .textFieldStyle(.roundedBorder)
-                        .autocorrectionDisabled()
-                }
-            }
-            .padding(16)
-            .background(Color(.systemGray6))
-            .clipShape(.rect(cornerRadius: 12))
-        }
-    }
-    
-    // MARK: - Submit Button
-    
-    private var submitButton: some View {
-        Button {
-            Task {
-                await viewModel.submitSetup()
-            }
-        } label: {
-            HStack {
-                if viewModel.isLoading {
-                    ProgressView()
-                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                } else {
-                    Image(systemName: "checkmark.circle.fill")
-                    Text("Completar Configuración")
-                }
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 16)
-            .background(viewModel.isFormValid ? Color.green : Color.gray)
-            .foregroundStyle(.white)
-            .clipShape(.rect(cornerRadius: 12))
-            .fontWeight(.semibold)
-        }
-        .disabled(!viewModel.isFormValid || viewModel.isLoading)
-    }
-    
-    // MARK: - Switch to Login Button
-    
-    private var switchToLoginButton: some View {
-        Button {
-            onSwitchToLogin()
-        } label: {
-            Text("¿Ya tienes cuenta? Iniciar sesión")
-                .font(.subheadline)
-                .foregroundStyle(.blue)
-        }
-    }
-}
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Configura tu farmacia")
+                    .font(.largeTitle.bold())
+                    .foregroundStyle(Color.ds.ink)
+                    .accessibilityAddTraits(.isHeader)
+                Text("Crea la cuenta del dueño y la primera sucursal. Se hace una sola vez.")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.ds.muted)
+                    .padding(.top, DS.Space.s3)
 
-// MARK: - Initial Setup View Model
+                SectionHeader("Tu cuenta")
+                VStack(spacing: 0) {
+                    field("Nombre", .name) {
+                        TextField("Nombre y apellido", text: $name).textContentType(.name).textInputAutocapitalization(.words)
+                    }
+                    CardRule()
+                    field("Correo", .email) {
+                        TextField("nombre@correo.com", text: $email)
+                            .textContentType(.username).keyboardType(.emailAddress).textInputAutocapitalization(.never)
+                    }
+                    CardRule()
+                    field("Contraseña", .password) { secret("Al menos 8 caracteres", $password).textContentType(.newPassword) }
+                    CardRule()
+                    field("Repite la contraseña", .repeatedPassword) { secret("La misma", $repeatedPassword).textContentType(.newPassword) }
+                }
+                .dsCardBackground()
+                note("Con el correo y la contraseña activas teléfonos nuevos.")
 
-@MainActor
-class InitialSetupViewModel: ObservableObject {
-    @Published var ownerName = ""
-    @Published var ownerEmail = ""
-    @Published var ownerPassword = ""
-    @Published var confirmPassword = ""
-    @Published var ownerPin = ""
-    @Published var confirmPin = ""
-    @Published var locationName = ""
-    
-    // Location selection
-    @Published var availableLocations: [SetupAvailableLocation] = []
-    @Published var useExistingLocation = false
-    @Published var selectedLocationId = ""
-    @Published var isLoadingLocations = true
-    @Published var isSyncingSquare = false
-    
-    @Published var isLoading = false
-    @Published var showError = false
-    @Published var errorMessage = ""
-    @Published var showSuccess = false
-    
-    var isFormValid: Bool {
-        let ownerValid = !ownerName.isEmpty &&
-            ownerName.count >= 2 &&
-            !ownerEmail.isEmpty &&
-            ownerEmail.contains("@") &&
-            ownerPassword.count >= 6 &&
-            ownerPassword == confirmPassword &&
-            PINRule.isValid(ownerPin) &&
-            ownerPin == confirmPin
-        
-        // Location validation
-        let locationValid: Bool
-        if useExistingLocation {
-            locationValid = !selectedLocationId.isEmpty
+                SectionHeader("Tu PIN")
+                VStack(spacing: 0) {
+                    field("PIN", .pin) { pinInput("\(PINRule.length) números", $pin) }
+                    CardRule()
+                    field("Repite el PIN", .repeatedPin) { pinInput("El mismo", $repeatedPin) }
+                }
+                .dsCardBackground()
+                note("Con el PIN entras a la app todos los días.")
+                Toggle("Mostrar lo que escribo", isOn: $showsText)
+                    .font(.subheadline)
+                    .foregroundStyle(Color.ds.ink)
+                    .padding(.top, DS.Space.s4)
+                    .padding(.horizontal, DS.Space.s1)
+
+                SectionHeader("Primera sucursal")
+                storeSection
+
+                Button("Ya tengo cuenta", action: onSwitchToLogin)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.ds.ink)
+                    .frame(minHeight: DS.minTapSize)
+                    .padding(.horizontal, DS.Space.s1)
+                    .padding(.top, DS.Space.s4)
+            }
+            .padding(.horizontal, DS.Space.s6)
+            .padding(.top, DS.Space.s7)
+        }
+        .background(Color.ds.paper)
+        .autocorrectionDisabled()
+        .formKeyboard(focus: $focus, order: FocusOrder([.name, .email, .password, .repeatedPassword, .pin, .repeatedPin] + (storeId == nil ? [.store] : [])))
+        .primaryActionBar(PrimaryActionBar(title: "Crear cuenta", doneTitle: "Cuenta creada", summary: failure ?? problem?.text, summaryTone: .critical,
+                                           isSubmitting: isSaving, isDone: false, isReady: form.problem == nil) { Task { await save() } })
+        .disabled(isSaving)
+        .task { await loadStores() }
+    }
+
+    // MARK: - Store
+
+    @ViewBuilder private var storeSection: some View {
+        if storesFailed {
+            RetryCard(message: "No pudimos ver si ya hay sucursales.") { Task { await loadStores() } }
+        } else if let list = stores {
+            VStack(spacing: 0) {
+                if !list.isEmpty {
+                    ForEach(list, id: \.id) { store in
+                        choice(store.name, isOn: storeId == store.id) { storeId = store.id }
+                        CardRule()
+                    }
+                    choice("Una sucursal nueva", isOn: storeId == nil) { storeId = nil }
+                }
+                if storeId == nil {
+                    if !list.isEmpty { CardRule() }
+                    field("Nombre de la sucursal", .store) {
+                        TextField("Farmacia Centro", text: $storeName).textInputAutocapitalization(.words)
+                    }
+                }
+            }
+            .dsCardBackground()
         } else {
-            locationValid = !locationName.isEmpty && locationName.count >= 2
+            SkeletonCard(rows: 2)
         }
-        
-        return ownerValid && locationValid
-    }
-    
-    func loadAvailableLocations() async {
-        isLoadingLocations = true
-        
-        do {
-            let response: SetupStatusResponse = try await APIClient.shared.request(
-                endpoint: .setupStatus
-            )
-            
-            if let locations = response.data.locations, !locations.isEmpty {
-                availableLocations = locations
-                useExistingLocation = true
-                selectedLocationId = locations.first?.id ?? ""
+        Button { Task { await syncFromSquare() } } label: {
+            HStack(spacing: DS.Space.s3) {
+                if isSyncing { ProgressView() }
+                Text("Traer sucursales de Square")
             }
-        } catch {
-            print("[Setup] Failed to load locations: \(error)")
-            // Not critical - just means user will create a new location
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Color.ds.ink)
+            .frame(minHeight: DS.minTapSize)
+            .contentShape(.rect)
         }
-        
-        isLoadingLocations = false
+        .buttonStyle(.plain)
+        .disabled(isSyncing)
+        .padding(.horizontal, DS.Space.s1)
+        if let storesNote { note(storesNote) }
     }
-    
-    func syncFromSquare() async {
-        isSyncingSquare = true
-        
-        do {
-            let response: SyncLocationsResponse = try await APIClient.shared.request(
-                endpoint: .setupSyncLocations
-            )
-            
-            if let locations = response.data.locations, !locations.isEmpty {
-                availableLocations = locations
-                useExistingLocation = true
-                selectedLocationId = locations.first?.id ?? ""
+
+    private func choice(_ title: String, isOn: Bool, pick: @escaping () -> Void) -> some View {
+        Button(action: pick) {
+            HStack {
+                Text(title).foregroundStyle(Color.ds.ink)
+                Spacer()
+                if isOn { Image(systemName: "checkmark").foregroundStyle(Color.ds.sel).accessibilityHidden(true) }
             }
-        } catch let error as NetworkError {
-            errorMessage = error.errorDescription ?? "Error al sincronizar con Square"
-            showError = true
-        } catch {
-            errorMessage = error.localizedDescription
-            showError = true
+            .padding(DS.Space.s5)
+            .frame(minHeight: DS.minTapSize)
+            .contentShape(.rect)
         }
-        
-        isSyncingSquare = false
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
-    
-    func submitSetup() async {
-        guard isFormValid else { return }
-        
-        isLoading = true
-        
+
+    // MARK: - Fields
+
+    private func field(_ title: String, _ id: SetupForm.Field, @ViewBuilder input: () -> some View) -> some View {
+        let isWrong = problem?.field == id
+        return VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(isWrong ? Tone.critical.color : Color.ds.muted)
+                .accessibilityHidden(true)
+            input()
+                .font(.body)
+                .foregroundStyle(Color.ds.ink)
+                .focused($focus, equals: id)
+                .accessibilityLabel(title)
+            // The bar hides behind the keyboard, so what's wrong is said here too.
+            if isWrong, let problem { StatusLabel(problem.text, tone: .critical).font(.footnote) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(DS.Space.s5)
+        .contentShape(.rect)
+        .onTapGesture { focus = id }
+        .id(id)
+    }
+
+    @ViewBuilder private func secret(_ placeholder: String, _ text: Binding<String>) -> some View {
+        if showsText { TextField(placeholder, text: text).textInputAutocapitalization(.never) } else { SecureField(placeholder, text: text) }
+    }
+
+    private func pinInput(_ placeholder: String, _ text: Binding<String>) -> some View {
+        secret(placeholder, text)
+            .keyboardType(.numberPad)
+            .textContentType(.oneTimeCode)
+            .onChange(of: text.wrappedValue) { _, new in text.wrappedValue = PINRule.clean(new) }
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text)
+            .font(.caption)
+            .foregroundStyle(Color.ds.muted)
+            .padding(.top, DS.Space.s3)
+            .padding(.horizontal, DS.Space.s1)
+    }
+
+    // MARK: - Server
+
+    private func loadStores() async {
+        storesFailed = false
         do {
-            let request = InitialSetupRequest(
-                ownerName: ownerName,
-                ownerEmail: ownerEmail,
-                ownerPassword: ownerPassword,
-                ownerPin: ownerPin,
-                locationId: useExistingLocation ? selectedLocationId : nil,
-                locationName: useExistingLocation ? nil : locationName,
-                squareLocationId: nil
-            )
-            
+            let response: SetupStatusResponse = try await APIClient.shared.request(endpoint: .setupStatus)
+            show(response.data.locations)
+        } catch {
+            storesFailed = true
+        }
+    }
+
+    private func syncFromSquare() async {
+        isSyncing = true
+        defer { isSyncing = false }
+        storesNote = nil
+        do {
+            let response: SyncLocationsResponse = try await APIClient.shared.request(endpoint: .setupSyncLocations)
+            show(response.data.locations)
+            if response.data.locations?.isEmpty != false { storesNote = "Square no tiene sucursales. Escribe el nombre de la tuya." }
+        } catch {
+            storesNote = (error as? NetworkError)?.errorDescription ?? "No pudimos traer las sucursales de Square."
+        }
+    }
+
+    private func show(_ list: [SetupAvailableLocation]?) {
+        stores = list ?? []
+        storesFailed = false
+        storeId = list?.first?.id
+    }
+
+    private func save() async {
+        guard !isSaving else { return }
+        failure = nil
+        tried = true
+        if let problem {
+            focus = problem.field
+            return
+        }
+        focus = nil
+        isSaving = true
+        defer { isSaving = false }
+        let form = form
+        do {
             let _: InitialSetupResponse = try await APIClient.shared.request(
                 endpoint: .initialSetup,
-                body: request
-            )
-            
-            showSuccess = true
-        } catch let error as NetworkError {
-            errorMessage = error.errorDescription ?? "Error de configuración"
-            showError = true
+                body: InitialSetupRequest(ownerName: form.name, ownerEmail: form.email, ownerPassword: form.password, ownerPin: form.pin,
+                                          locationId: form.existingStoreId, locationName: form.newStoreName, squareLocationId: nil))
+            onSetupComplete(form)
         } catch {
-            errorMessage = error.localizedDescription
-            showError = true
+            failure = SetupForm.failure(error as? NetworkError ?? .unknown(error))
         }
-        
-        isLoading = false
     }
 }
 
-// MARK: - Preview
-
 #Preview {
-    InitialSetupView(
-        onSetupComplete: {},
-        onSwitchToLogin: {}
-    )
-    .environmentObject(AuthManager.shared)
+    InitialSetupView(onSetupComplete: { _ in }, onSwitchToLogin: {})
 }

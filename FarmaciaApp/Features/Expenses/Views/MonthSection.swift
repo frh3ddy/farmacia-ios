@@ -45,13 +45,9 @@ struct MonthSection: View {
         } else {
             DSCardStack {
                 ForEach(rows) { row in
-                    if row.canEdit || !row.owedPayrollIds.isEmpty {
-                        Button { edit(row) } label: { MonthRowView(row: row).contentShape(.rect) }
-                            .buttonStyle(.plain)
-                            .accessibilityHint(row.canEdit ? "Editar el gasto" : "Marcar la nómina como pagada")
-                    } else {
-                        MonthRowView(row: row)
-                    }
+                    Button { edit(row) } label: { MonthRowView(row: row).contentShape(.rect) }
+                        .buttonStyle(.plain)
+                        .accessibilityHint(row.canEdit ? "Editar el gasto" : "Ver los pagos de la nómina")
                     if row.id != rows.last?.id { Divider().overlay(Color.ds.line) }
                 }
             }
@@ -170,12 +166,10 @@ private struct MonthRowView: View {
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(row.isPaid ? Tone.positive.color : Tone.caution.color)
             }
-            if row.canEdit || !row.owedPayrollIds.isEmpty {
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold)).foregroundStyle(Color.ds.faint)
-                    .frame(maxHeight: .infinity)
-                    .accessibilityHidden(true)
-            }
+            Image(systemName: "chevron.right")
+                .font(.caption.weight(.semibold)).foregroundStyle(Color.ds.faint)
+                .frame(maxHeight: .infinity)
+                .accessibilityHidden(true)
         }
         .padding(DS.Space.s5)
         .frame(minHeight: DS.minTapSize)

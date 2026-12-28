@@ -543,13 +543,6 @@ struct SwitchLocationResponse: Decodable {
     let currentLocation: PINLoginLocation
 }
 
-struct CurrentUserResponse: Decodable {
-    let employee: Employee
-    let location: Location
-    let availableLocations: [Location]
-    let sessionExpiresAt: Date
-}
-
 // MARK: - Default Store Choices
 
 /// Each person's "Sucursal al entrar" on this phone.
