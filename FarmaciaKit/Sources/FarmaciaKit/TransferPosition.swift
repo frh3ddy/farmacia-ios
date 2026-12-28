@@ -17,7 +17,7 @@ public struct TransferPosition: Decodable, Equatable, Sendable {
 
     var isSoon: Bool { firstLotDaysToExpiry.map { $0 > 0 && $0 <= Expiry.warningDays } ?? false }
 
-    func note(quantity: Int, store: String) -> TransferSuggestion.Note? {
+    func note(quantity: Int, store: String, now: Date) -> TransferSuggestion.Note? {
         if hasLaterExpired(quantity: quantity) {
             let units = expired == 1 ? "1 ud vencida en otro lote" : "\(expired) uds vencidas en otro lote"
             return .init(text: "Hay \(units). Más de \(firstLotQuantity) pueden no enviarse hasta que \(expired == 1 ? "la" : "las") registres como merma.", tone: .caution)
@@ -25,9 +25,9 @@ public struct TransferPosition: Decodable, Equatable, Sendable {
         if isSoon, let days = firstLotDaysToExpiry {
             if let rate = destination?.ratePerWeek {
                 let atRisk = min(quantity, firstLotQuantity) - Int(rate / 7 * Double(days))
-                if atRisk > 0 { return .atRisk(atRisk, of: quantity, store: store, days: days) }
+                if atRisk > 0 { return .atRisk(atRisk, of: quantity, store: store, days: days, now: now) }
             }
-            return .init(text: "Salen de un lote que vence en \(days) d.", tone: .caution)
+            return .init(text: "Salen de un lote que \(Expiry.when(daysUntil: days, now: now)).", tone: .caution)
         }
         return nil
     }

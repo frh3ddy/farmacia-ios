@@ -93,7 +93,7 @@ public enum ProductRowLine {
         case .vencidos:
             return .init(big: "\(f.expiredUnits)", unit: f.expiredUnits == 1 ? "ud vencida" : "uds vencidas", tone: .critical)
         case .porVencer:
-            return .init(big: "\(f.soonDays ?? 0)", unit: "d para vencer", tone: .caution)
+            return .init(big: "\(f.soonUnits)", unit: f.soonUnits == 1 ? "ud por vencer" : "uds por vencer", tone: .caution)
         case .sinExistencia:
             return .init(big: "\(f.daysAtZero ?? 0)", unit: "d en cero", tone: f.alertsWhenOut ? .critical : .neutral)
         case .stockBajo:
@@ -109,7 +109,7 @@ public enum ProductRowLine {
     }
 
     /// The line under the name; nil when the row has no state.
-    public static func context(_ state: ProductRowState?, _ f: ProductRowFacts, canViewCosts: Bool) -> RowContext? {
+    public static func context(_ state: ProductRowState?, _ f: ProductRowFacts, canViewCosts: Bool, now: Date = Date()) -> RowContext? {
         switch state {
         case .vencidos:
             if canViewCosts, let total = f.expiredCost ?? f.cost.map({ Double(f.expiredUnits) * $0 }) {
@@ -117,7 +117,7 @@ public enum ProductRowLine {
             }
             return .init(text: "No vendibles · regístralos como merma", tone: .critical)
         case .porVencer:
-            return .init(text: "\(units(f.soonUnits)) \(f.soonUnits == 1 ? "vence" : "vencen") en \(f.soonDays ?? 0) d", tone: .caution)
+            return .init(text: Expiry.capitalized(Expiry.when(daysUntil: f.soonDays ?? 0, now: now, plural: f.soonUnits != 1)), tone: .caution)
         case .sinExistencia:
             guard f.alertsWhenOut, let lost = f.lostSales else {
                 return .init(text: "Se vende poco · no alerta", tone: .neutral)

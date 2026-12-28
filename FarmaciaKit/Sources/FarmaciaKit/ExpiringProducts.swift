@@ -27,10 +27,6 @@ public struct ExpiringBatchInfo: Decodable, Identifiable, Sendable {
     public var formattedUnitCost: String? {
         unitCost.map { ReportFormat.currency($0) }
     }
-
-    public var expiryLabel: String {
-        Expiry.label(daysUntil: daysUntilExpiry, isExpired: isExpired, expiry: expiryDate)
-    }
 }
 
 public struct ExpiringProduct: Decodable, Identifiable, Sendable {

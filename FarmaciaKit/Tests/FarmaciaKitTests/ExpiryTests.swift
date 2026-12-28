@@ -53,23 +53,6 @@ struct ExpiryTests {
         #expect(Expiry.display(expiry, locale: Locale(identifier: "es_MX")) == "15 nov 2026")
     }
 
-    @Test("given an expired lot on its expiry day (0 days), should say 'Venció hoy'")
-    func labelExpiryDay() {
-        #expect(Expiry.label(daysUntil: 0, isExpired: true, expiry: expiry) == "Venció hoy")
-    }
-
-    @Test("given days until expiry, should label relative days up to 30, then the date",
-          arguments: [(-3, true, "Venció hace 3d"), (1, false, "Vence en 1d"), (30, false, "Vence en 30d")])
-    func labelRelative(days: Int, expired: Bool, expected: String) {
-        #expect(Expiry.label(daysUntil: days, isExpired: expired, expiry: expiry) == expected)
-    }
-
-    @Test("given 31+ days, should show the expiry date")
-    func labelDate() {
-        let es = Locale(identifier: "es_MX")
-        #expect(Expiry.label(daysUntil: 31, isExpired: false, expiry: expiry, locale: es) == "15 nov 2026")
-    }
-
     @Test("given a 90-day window, should include the 90th day and exclude the 91st",
           arguments: [("2026-08-17T12:00:00-06:00", true), ("2026-08-16T12:00:00-06:00", false)])
     func warningWindow(now: String, expected: Bool) {
@@ -100,18 +83,41 @@ extension ExpiryTests {
     }
 }
 
-/// How far off a lot's expiry is, for the lot row ("Vence 15 feb 2028 · 15 meses").
-struct ExpiryCountdownTests {
-    @Test("given 456 days, should be \"15 meses\"")
-    func months() {
-        #expect(Expiry.countdown(daysUntil: 456) == "15 meses")
+/// A lot's expiry in words: the month on the box, never a count of days.
+struct ExpiryWordsTests {
+    private let mx = TimeZone(identifier: "America/Mexico_City")!
+    private func at(_ s: String) -> Date { ISO8601DateFormatter().date(from: s)! }
+
+    @Test("given an expiry on 28 Dec 2026, should say its month; the year only past six months and in another year",
+          arguments: [("2027-01-01", "vence en enero"), ("2027-06-01", "vence en junio"), ("2027-07-01", "vence en julio de 2027"), ("2028-02-01", "vence en febrero de 2028"),
+                      ("2026-12-01", "vence este mes"), ("2026-12-31", "vence este mes"), ("2026-12-20", "venció este mes"), ("2026-02-01", "venció en febrero"),
+                      ("2025-12-01", "venció en diciembre de 2025")])
+    func words(day: String, expected: String) {
+        #expect(Expiry.when(at("\(day)T18:00:00Z"), now: at("2026-12-28T18:00:00Z"), timeZone: mx) == expected)
     }
 
-    @Test("given a day count, should read naturally",
-          arguments: [(61, "2 meses"), (60, "60 días"), (1, "1 día"), (0, "vence hoy"), (-1, "venció hace 1 día"), (-3, "venció hace 3 días")])
-    func cases(days: Int, expected: String) {
-        #expect(Expiry.countdown(daysUntil: days) == expected)
+    @Test("given either stored form, late in the evening, should keep the box's month and the store's day", arguments: ["2027-01-01T18:00:00Z", "2027-01-01T00:00:00Z"])
+    func storedForms(expiry: String) {
+        #expect(Expiry.when(at(expiry), now: at("2027-01-01T05:30:00Z"), timeZone: mx) == "vence en enero")
+        #expect(Expiry.when(at(expiry), now: at("2027-01-01T06:30:00Z"), timeZone: mx) == "vence este mes")
     }
+
+    @Test("should agree in number, and start a line with a capital")
+    func forms() {
+        let now = at("2026-12-28T18:00:00Z")
+        #expect(Expiry.when(at("2027-01-01T18:00:00Z"), now: now, timeZone: mx, plural: true) == "vencen en enero")
+        #expect(Expiry.when(at("2026-11-01T18:00:00Z"), now: now, timeZone: mx, plural: true) == "vencieron en noviembre")
+        #expect(Expiry.line(at("2027-01-01T18:00:00Z"), now: now, timeZone: mx) == "Vence en enero")
+    }
+
+    @Test("given only the server's day count, should say the same month", arguments: [(3, "vence este mes"), (4, "vence en enero"), (35, "vence en febrero")])
+    func fromDays(days: Int, expected: String) {
+        #expect(Expiry.when(daysUntil: days, now: at("2026-12-28T18:00:00Z"), timeZone: mx) == expected)
+        #expect(Expiry.when(daysUntil: days, now: at("2026-12-29T05:30:00Z"), timeZone: mx) == expected) // 28 Dec, 23:30
+    }
+
+    @Test("should show the month as on the box")
+    func month() { #expect(Expiry.month(at("2027-06-01T00:00:00Z")) == "jun 2027") }
 
     @Test("given a lot saved on the 1st, should count as expired from that day, not the day after",
           arguments: [("2026-12-31T18:00:00Z", false), ("2027-01-01T18:00:00Z", true), ("2027-01-02T18:00:00Z", true)])

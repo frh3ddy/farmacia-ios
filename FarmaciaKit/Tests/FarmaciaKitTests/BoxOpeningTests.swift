@@ -30,9 +30,9 @@ struct BoxOpeningTests {
     @Test("should take the oldest received first, and the pieces the soonest date among the boxes taken")
     func expiry() {
         var o = opening([lot(1, received: 1, expires: 300), lot(1, received: 2, expires: 40), lot(1, received: 3, expires: nil)])
-        #expect(o.note?.tone == .neutral)
+        #expect(o.note == .init(text: "Las piezas vencen en octubre de 2027, como la caja más próxima a vencer de las que abres.", tone: .neutral))
         o.setCount(2)
-        #expect(o.note?.tone == .caution && o.note?.text.hasPrefix("Las piezas vencen en 40 d (") == true)
+        #expect(o.note == .init(text: "Las piezas vencen en febrero: véndelas primero.", tone: .caution))
         #expect(opening([lot(1, received: 1, expires: nil)]).note?.text == "Esta caja no tiene caducidad registrada: las piezas tampoco.")
     }
 
@@ -122,7 +122,7 @@ struct BoxOpeningTests {
     @Test("given an expired first box, should say when it expired")
     func blockedText() {
         #expect(opening([lot(1, received: 1, expires: -12)]).blockedText
-            == "La caja que sale primero venció el \(Expiry.display(now.addingTimeInterval(-12 * 86_400))): sus piezas saldrían vencidas. Regístrala como merma y después abre la siguiente.")
+            == "La caja que sale primero está por retirar (venció este mes): sus piezas tampoco se podrían vender. Regístrala como merma y después abre la siguiente.")
         #expect(opening([lot(1, received: 1, expires: 90)]).blockedText == nil)
     }
 

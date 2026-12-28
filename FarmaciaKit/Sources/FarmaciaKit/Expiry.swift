@@ -26,30 +26,48 @@ public enum Expiry {
         daysUntil(expiry, now: now, timeZone: timeZone) <= 0
     }
 
-    /// Short status for a lot, from the server's day count.
-    public static func label(daysUntil: Int, isExpired: Bool, expiry: Date, locale: Locale = MonthYear.locale) -> String {
-        if isExpired {
-            return daysUntil == 0 ? "Venció hoy" : "Venció hace \(abs(daysUntil))d"
-        } else if daysUntil <= 30 {
-            return "Vence en \(daysUntil)d"
-        } else {
-            return display(expiry, locale: locale)
-        }
-    }
-
     /// The expiry day as text, e.g. "15 nov 2026".
     public static func display(_ expiry: Date, locale: Locale = MonthYear.locale) -> String {
         expiry.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: locale, timeZone: TimeZone(identifier: "UTC")!))
     }
 
-    /// How far off the expiry is: "15 meses" past 60 days, "20 días" up to them, "vence hoy", "venció hace 3 días".
-    public static func countdown(daysUntil days: Int) -> String {
-        func plural(_ n: Int, _ one: String, _ many: String) -> String { "\(n) \(n == 1 ? one : many)" }
-        if days < 0 { return "venció hace \(plural(-days, "día", "días"))" }
-        if days == 0 { return "vence hoy" }
-        if days <= 60 { return plural(days, "día", "días") }
-        return plural(days / 30, "mes", "meses")
+    /// The month as printed on the box: "jun 2027".
+    public static func month(_ expiry: Date) -> String { MonthYear(date: expiry, timeZone: utc).display() }
+
+    /// "vence en enero", "vence este mes", "venció en octubre": the month on the box, never a count of days. The year
+    /// only when it's another one and more than six months away. A lot is saved as the 1st of its month, so all that
+    /// month it "vence este mes" though it can't be sold; only a full date already passed "venció este mes".
+    public static func when(_ expiry: Date, now: Date = Date(), timeZone: TimeZone = .current, plural: Bool = false) -> String {
+        let month = MonthYear(date: expiry, timeZone: utc), today = MonthYear(date: now, timeZone: timeZone)
+        let ahead = month.months(since: today)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = utc
+        let fullDatePassed = calendar.component(.day, from: expiry) != 1 && isExpired(expiry, now: now, timeZone: timeZone)
+        let past = ahead < 0 || (ahead == 0 && fullDatePassed)
+        let verb = past ? (plural ? "vencieron" : "venció") : (plural ? "vencen" : "vence")
+        guard ahead != 0 else { return "\(verb) este mes" }
+        let year = month.year != today.year && abs(ahead) > 6 ? " de \(month.year)" : ""
+        return "\(verb) en \(MonthYear.monthNames[month.month - 1].lowercased())\(year)"
     }
+
+    /// The same from the server's day count, when the date itself isn't sent.
+    static func when(daysUntil days: Int, now: Date = Date(), timeZone: TimeZone = .current, plural: Bool = false) -> String {
+        var local = Calendar(identifier: .gregorian), stored = local
+        local.timeZone = timeZone
+        stored.timeZone = utc
+        var day = local.dateComponents([.year, .month, .day], from: now)
+        day.day! += days
+        return when(stored.date(from: day) ?? now, now: now, timeZone: timeZone, plural: plural)
+    }
+
+    /// `when` at the start of a line: "Vence en enero".
+    public static func line(_ expiry: Date, now: Date = Date(), timeZone: TimeZone = .current) -> String {
+        capitalized(when(expiry, now: now, timeZone: timeZone))
+    }
+
+    static func capitalized(_ text: String) -> String { text.prefix(1).uppercased() + text.dropFirst() }
+
+    private static let utc = TimeZone(identifier: "UTC")!
 
     /// Days of warning before a lot's expiry turns it to caution.
     public static let warningDays = 90

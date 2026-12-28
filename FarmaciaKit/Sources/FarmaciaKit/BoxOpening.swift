@@ -85,7 +85,7 @@ public struct BoxOpening: Equatable, Sendable {
     /// Why it can't be opened now; nil when the first box isn't expired.
     public var blockedText: String? {
         guard isBlocked, let expiry = lots.first?.expiryDate else { return nil }
-        return "La caja que sale primero venció el \(Expiry.display(expiry)): sus piezas saldrían vencidas. Regístrala como merma y después abre la siguiente."
+        return "La caja que sale primero está por retirar (\(Expiry.when(expiry, now: now))): sus piezas tampoco se podrían vender. Regístrala como merma y después abre la siguiente."
     }
 
     /// The pieces take the soonest date among the boxes opened.
@@ -99,10 +99,10 @@ public struct BoxOpening: Equatable, Sendable {
         guard let soonest = dates.min() else {
             return Note(text: "\(count == 1 ? "Esta caja no tiene" : "Estas cajas no tienen") caducidad registrada: las piezas tampoco.", tone: .neutral)
         }
-        let days = Expiry.daysUntil(soonest, now: now)
-        return days <= 60
-            ? Note(text: "Las piezas vencen en \(days) d (\(Expiry.display(soonest))): véndelas primero.", tone: .caution)
-            : Note(text: "Las piezas vencen el \(Expiry.display(soonest)), como la caja más próxima a vencer de las que abres.", tone: .neutral)
+        let when = Expiry.when(soonest, now: now, plural: true)
+        return Expiry.daysUntil(soonest, now: now) <= 60
+            ? Note(text: "Las piezas \(when): véndelas primero.", tone: .caution)
+            : Note(text: "Las piezas \(when), como la caja más próxima a vencer de las que abres.", tone: .neutral)
     }
 
     /// A repeat refused because the server has this opening with another count: the first try did open. Nil for any other error.

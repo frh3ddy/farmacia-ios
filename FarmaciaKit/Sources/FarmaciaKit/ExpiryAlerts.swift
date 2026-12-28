@@ -58,7 +58,7 @@ public struct ExpiryAlerts: Equatable, Sendable {
         typealias Dated = (lot: ExpiringBatchInfo, days: Int, month: MonthYear, ahead: Int)
         let utc = TimeZone(identifier: "UTC")!
         let today = MonthYear(date: now, timeZone: timeZone)
-        var expired: [Row] = [], lastChance: [Row] = [], soon: [Row] = [], unitsByMonth: [Int: (units: Int, month: MonthYear)] = [:]
+        var expired: [Row] = [], lastChance: [Row] = [], soon: [Row] = [], unitsByMonth: [Int: (units: Int, expiry: Date)] = [:]
         for product in products {
             let lots: [Dated] = product.batches.filter { $0.quantity > 0 }
                 .map {
@@ -71,8 +71,7 @@ public struct ExpiryAlerts: Equatable, Sendable {
                 guard let first = lots.first else { return nil }
                 let cash = lots.compactMap(\.lot.cashValue)
                 let sameMonth = lots.allSatisfy { $0.month == first.month }
-                let when = Self.when(first.month, ahead: first.ahead, past: first.ahead < 0 || (first.days <= 0 && !first.lot.isFirstOfMonth),
-                                     plural: lots.count > 1 && sameMonth)
+                let when = Expiry.when(first.lot.expiryDate, now: now, timeZone: timeZone, plural: lots.count > 1 && sameMonth)
                 return Row(productId: product.productId, name: product.productName, units: lots.reduce(0) { $0 + $1.lot.quantity },
                            lots: lots.count, cash: cash.count == lots.count ? cash.reduce(0, +) : nil, days: first.days,
                            monthsAhead: first.ahead, when: sameMonth ? when : "el primero \(when)")
@@ -80,13 +79,13 @@ public struct ExpiryAlerts: Equatable, Sendable {
             if let row = row(lots.filter { $0.days <= 0 }) { expired.append(row) }
             if let row = row(lots.filter { $0.days > 0 && $0.ahead <= 1 }) { lastChance.append(row) }
             if let row = row(lots.filter { $0.days > 0 && $0.ahead > 1 }) { soon.append(row) }
-            for lot in lots where lot.days > 0 { unitsByMonth[lot.ahead, default: (0, lot.month)].units += lot.lot.quantity }
+            for lot in lots where lot.days > 0 { unitsByMonth[lot.ahead, default: (0, lot.lot.expiryDate)].units += lot.lot.quantity }
         }
         self.expired = Self.sorted(expired)
         self.lastChance = Self.sorted(lastChance)
         self.soon = Self.sorted(soon)
-        next = unitsByMonth.min { $0.key < $1.key }.map { ahead, next in
-            "\(next.units) \(Self.when(next.month, ahead: ahead, past: false, plural: next.units != 1))"
+        next = unitsByMonth.min { $0.key < $1.key }.map { _, next in
+            "\(next.units) \(Expiry.when(next.expiry, now: now, timeZone: timeZone, plural: next.units != 1))"
         }
     }
 
@@ -125,21 +124,5 @@ public struct ExpiryAlerts: Equatable, Sendable {
         }
     }
 
-    /// "vence en enero", "vence este mes", "venció en octubre"; with the year from 12 months back.
-    private static func when(_ month: MonthYear, ahead: Int, past: Bool, plural: Bool) -> String {
-        let verb = past ? (plural ? "vencieron" : "venció") : (plural ? "vencen" : "vence")
-        guard ahead != 0 else { return "\(verb) este mes" }
-        return "\(verb) en \(MonthYear.monthNames[month.month - 1].lowercased())\(ahead <= -12 ? " de \(month.year)" : "")"
-    }
-
     fileprivate static func units(_ n: Int) -> String { n == 1 ? "1 ud" : "\(n) uds" }
-}
-
-private extension ExpiringBatchInfo {
-    /// Saved from a printed month, not a full date: all that month the box still says it expires in it.
-    var isFirstOfMonth: Bool {
-        var utc = Calendar(identifier: .gregorian)
-        utc.timeZone = TimeZone(identifier: "UTC")!
-        return utc.component(.day, from: expiryDate) == 1
-    }
 }

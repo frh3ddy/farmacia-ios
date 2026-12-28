@@ -117,7 +117,7 @@ struct ExpiryAlertsTests {
 
     @Test("a row says units and the printed month, with no day count",
           arguments: [("2026-12-01", "2 uds · vence en diciembre"), ("2027-01-01", "2 uds · vence en enero"), ("2026-11-01", "2 uds · vence este mes"),
-                      ("2026-11-20", "2 uds · venció este mes"), ("2026-10-01", "2 uds · venció en octubre"), ("2025-12-01", "2 uds · venció en diciembre"),
+                      ("2026-11-20", "2 uds · venció este mes"), ("2026-10-01", "2 uds · venció en octubre"), ("2025-12-01", "2 uds · venció en diciembre de 2025"),
                       ("2025-11-01", "2 uds · venció en noviembre de 2025")])
     func rowText(day: String, detail: String) {
         let a = alerts(product("a", [lot(2, day)]))

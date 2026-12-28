@@ -81,7 +81,7 @@ struct ShipmentReceiveView: View {
     }
 
     private var expiryWarning: String? {
-        let soon = transfers.compactMap { transfer in ShippedLot.daysIfSoon(transfer.lots).map { "\(transfer.product.name) (\($0) d)" } }
+        let soon = transfers.compactMap { transfer in ShippedLot.whenIfSoon(transfer.lots).map { "\(transfer.product.name) (\($0))" } }
         guard !soon.isEmpty else { return nil }
         return soon.count == 1
             ? "1 llega por vencer: \(soon[0]). Acomódalo al frente para que se venda primero."
@@ -108,7 +108,7 @@ struct ShipmentReceiveView: View {
                     if !transfer.lots.isEmpty {
                         Text(ShippedLot.text(transfer.lots))
                             .font(.caption)
-                            .foregroundStyle(ShippedLot.daysIfSoon(transfer.lots) == nil ? Color.ds.muted : Tone.caution.color)
+                            .foregroundStyle(ShippedLot.whenIfSoon(transfer.lots) == nil ? Color.ds.muted : Tone.caution.color)
                     }
                 }
                 Spacer(minLength: 0)

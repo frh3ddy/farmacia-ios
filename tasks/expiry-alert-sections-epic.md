@@ -74,8 +74,18 @@ sell in time. Most are one or two units of slow products.
   that's why Vender pronto says to count it on the shelf first.
 - To find out: which suppliers take returns, and how long before the expiry.
 
+## Part 4: the same wording everywhere (Fredy, 2026-12-28)
+
+- [x] One rule, `Expiry.when`: "vence en enero", "vence este mes", "venció en octubre"; the year only when it's another
+  one and more than six months away ("vence en julio de 2027"). Alertas uses it too, so a lot of December 2025 seen in
+  2026 now says its year. `Expiry.label` and `countdown` are gone.
+- [x] Product screen (notice and lots), the quick sheet's lots ("cad. jun 2027"), a batch's detail ("jun 2027"), Productos'
+  Por vencer rows ("6 uds por vencer" · "Vencen en enero"), Abrir caja, Traspasos (lots, warnings, suggestions, arrivals).
+- Only words changed: how soon counts as soon, and what's blocked, are still worked out in days.
+- Kept: bills and the session (they have a real day), a lot's manufacturing date, and the inventory value report's "Vence en
+  los próximos 90 días", because its amount is exactly those 90 days.
+- Simulator, 2026-12-28, owner: Alertas and the product screen. The other screens only by their tests.
+
 ## Follow-ups
 
-- The product screen still says "venció al cierre del 1 dic 2026" and "Caduca 1 ene 2027 · 20 días" (`ExpiryNotice`,
-  `ProductLotsSection`): same wording change if Fredy wants it there.
 - Productos' Por vencer chip keeps its 90 days.
