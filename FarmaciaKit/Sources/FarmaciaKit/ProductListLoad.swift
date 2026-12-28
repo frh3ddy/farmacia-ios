@@ -72,6 +72,15 @@ public struct ProductListQuery: Hashable, Sendable {
     /// The lists with the "Ordenar por" menu.
     public var isSortable: Bool { search == nil && filter == nil && alert == nil }
 
+    /// Nombre is this phone's order, for Ver todo only. A category or supplier without a sort
+    /// keeps the server's (newest first): sorting its first page would hide what's missing.
+    public var sortsLoadedRowsByName: Bool { isCatalog }
+
+    /// What the sort menu calls `option` in this list.
+    public func title(for option: ProductSortOption) -> String {
+        option == .name && !facets.isEmpty ? "Más nuevos" : option.rawValue
+    }
+
     /// Repeatable params (`attr=Key:Value`) that a dictionary can't hold; the API client appends them.
     public var extraQueryItems: [URLQueryItem] { facets.queryItems.filter { $0.name == "attr" } }
 
@@ -101,8 +110,13 @@ public struct ProductListLoad: Sendable {
     public private(set) var shownQuery: ProductListQuery?
     private var generation = 0
     private var inFlight: Ticket?
+    private var hasRemovedRow = false
 
     public init() {}
+
+    /// A product left the list (archived, merged): the server's pages moved up by one, so the
+    /// next page would skip a product. The list has to start over.
+    public mutating func rowRemoved() { hasRemovedRow = true }
 
     /// Whether showing `query` needs page 1: its rows aren't on screen (never loaded,
     /// or its page 1 failed or was cancelled) and its page 1 isn't already loading,
@@ -116,7 +130,7 @@ public struct ProductListLoad: Sendable {
     /// Coming back to a catalog scrolled past page 1: loading page 1 again would drop the
     /// other pages and the place. Chip lists do reload, so a product that no longer belongs leaves.
     public func keepsPlace(_ query: ProductListQuery) -> Bool {
-        query.isSortable && shownQuery == query && currentPage > 1
+        query.isSortable && shownQuery == query && currentPage > 1 && !hasRemovedRow
     }
 
     /// Starts over for `query`; any load still in flight becomes stale.
@@ -125,6 +139,7 @@ public struct ProductListLoad: Sendable {
         self.query = query
         currentPage = 0
         hasMore = false
+        hasRemovedRow = false
         let ticket = Ticket(generation: generation, query: query, page: 1)
         inFlight = ticket
         return ticket

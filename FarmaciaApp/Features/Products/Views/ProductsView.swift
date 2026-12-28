@@ -293,7 +293,7 @@ struct ProductsView: View {
                     do { try await Task.sleep(for: .milliseconds(400)) } catch { return }
                 }
                 let key = listLoadKey
-                // Back from a product or another tab, not a new list.
+                // Back from a product. A tab change is a new key (`refreshTrigger`), so it does reload.
                 if key == settledKey, let query = key.query, viewModel.keepsPlace(query) { return }
                 await loadProducts()
                 if !Task.isCancelled { settledKey = key }
@@ -644,7 +644,7 @@ struct ProductsView: View {
     private var sortMenu: some View {
         Menu {
             Picker("Ordenar por", selection: $sortOption) {
-                ForEach(ProductSortOption.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                ForEach(ProductSortOption.allCases, id: \.self) { Text(sortName($0)).tag($0) }
             }
         } label: {
             HStack(spacing: DS.Space.s3) {
@@ -661,7 +661,9 @@ struct ProductsView: View {
     }
 
     /// Never the name of an order the rows don't have.
-    private var sortTitle: String { viewModel.sortIgnored ? "Sin ordenar" : sortOption.rawValue }
+    private var sortTitle: String { viewModel.sortIgnored ? "Sin ordenar" : sortName(sortOption) }
+
+    private func sortName(_ option: ProductSortOption) -> String { listLoadKey.query?.title(for: option) ?? option.rawValue }
 
     private var categoriesSection: some View {
         Section {

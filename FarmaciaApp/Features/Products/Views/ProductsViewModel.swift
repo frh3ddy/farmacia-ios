@@ -77,10 +77,10 @@ class ProductsViewModel: ObservableObject {
     private(set) var sortIgnored = false
 
     /// Stock and price come sorted by the server, over the whole catalog: its order is kept.
-    /// Nombre orders the rows loaded here. Search results and chip lists keep the server's
-    /// order too (ranked; Sin Stock, most recent stock-out first).
+    /// Nombre orders the rows loaded here (Ver todo). Every other list keeps the server's
+    /// order (ranked; Sin Stock, most recent stock-out first).
     private func recomputeFilteredProducts() {
-        guard let query = load.query, query.isSortable, query.sort == .name else {
+        guard load.query?.sortsLoadedRowsByName == true else {
             filteredProducts = products
             return
         }
@@ -429,6 +429,7 @@ class ProductsViewModel: ObservableObject {
 
     func removeProduct(id: String) {
         products.removeAll { $0.id == id }
+        load.rowRemoved()
         recomputeFilteredProducts()
         cache.deleteProduct(id: id)
         recentsWithCost[id] = nil

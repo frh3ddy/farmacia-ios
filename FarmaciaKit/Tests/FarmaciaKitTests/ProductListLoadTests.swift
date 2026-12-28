@@ -253,4 +253,29 @@ struct ProductListLoadTests {
         #expect(try !scrolled(cheapest).keepsPlace(catalog))
         #expect(try !scrolled(outOfStock).keepsPlace(outOfStock))
     }
+
+    @Test("given a product archived or merged, coming back should reload once: the next page would skip one")
+    func removedRowReloads() throws {
+        var state = loaded(catalog)
+        let next = state.beginNextPage()
+        _ = state.accept(try #require(next), hasMore: true)
+        state.rowRemoved()
+        let afterRemoval = state.keepsPlace(catalog)
+        _ = state.accept(state.beginFirstPage(catalog), hasMore: true)
+        let again = state.beginNextPage()
+        _ = state.accept(try #require(again), hasMore: true)
+        #expect(!afterRemoval)
+        #expect(state.keepsPlace(catalog))
+    }
+
+    @Test("given a category with no sort, should keep the server's order and not call it Nombre")
+    func unsortedCategory() {
+        let category = ProductListQuery(locationId: "centro", search: nil, facets: FacetSelection(categoryId: "c1"))
+        #expect(!category.sortsLoadedRowsByName)
+        #expect(category.title(for: .name) == "Más nuevos")
+        #expect(category.title(for: .priceAsc) == "Precio (Menor)")
+        #expect(catalog.sortsLoadedRowsByName)
+        #expect(catalog.title(for: .name) == "Nombre")
+        #expect(!ProductListQuery(locationId: "centro", search: nil, sort: .priceAsc).sortsLoadedRowsByName)
+    }
 }

@@ -69,7 +69,7 @@ Board: `docs/design/boards/Inicio.dc.html`. Screen: `DashboardView`. Part of S32
 - [x] The catalog's sort (Existencias, Precio) orders the whole catalog, or a category: the server does it
   (`GET /products?sort=`, ops 0957bed). If it answers without the order, the pill says "Sin ordenar".
 - [x] Coming back to a catalog scrolled past 50 products keeps the rows and the place (`ProductListLoad.keepsPlace`);
-  pulling down reloads.
+  pulling down, changing tab, or archiving or merging a product reloads.
 - [ ] "Nombre" still only orders the rows loaded: without a sort the server sends the newest products first, and it has
   no sort by name. Needs ops.
 - [x] Product detail: from the second time on it had no title and a gap on top. It was pushed while the quick sheet or the
