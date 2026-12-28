@@ -46,9 +46,13 @@ public struct ExpenseEditDraft: Identifiable, Sendable {
     private let originalPeriod: ClosedRange<StoreDay>
     private let today: StoreDay
 
-    /// Nil for an expense without a date. `person` is who a payroll payment is for, when Square says.
+    /// A manager only marks payroll as paid: what each person is paid is the owner's and the accountant's.
+    public static func canEditPayroll(_ role: StaffRole) -> Bool { role == .owner || role == .accountant }
+
+    /// Nil for an expense without a date, or payroll this role can't correct. `person` is who a payroll payment is for, when Square says.
     public init?(_ record: ExpenseRecord, role: StaffRole, today: StoreDay, person: String? = nil) {
-        guard let period = record.coveredDays, let paid = record.date else { return nil }
+        guard let period = record.coveredDays, let paid = record.date,
+              record.type != .payroll || Self.canEditPayroll(role) else { return nil }
         id = record.id
         original = record
         isPayroll = record.type == .payroll

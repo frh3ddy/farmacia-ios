@@ -156,6 +156,16 @@ struct ExpenseEditDraftTests {
         #expect(lines.map(\.amountText) == ["$900.50", "$1,500.00", "$10.00"])
     }
 
+    @Test("only the owner and the accountant correct a payroll payment; a manager only marks it paid (Fredy, 2026-12-28)")
+    func payrollRoles() throws {
+        func opens(_ role: StaffRole) -> Bool { ExpenseEditDraft(pay("p1", "1500", team: "t2"), role: role, today: today) != nil }
+        #expect(opens(.owner) && opens(.accountant))
+        #expect(!opens(.manager) && !opens(.cashier))
+        #expect([StaffRole.owner, .accountant, .manager].map(ExpenseEditDraft.canEditPayroll) == [true, true, false])
+        // Their other expenses still open.
+        _ = try edit(luz, role: .manager)
+    }
+
     @Test("the month failed to load: the row stays as last seen; loaded without it: its last payment is gone")
     func payrollRowAfterFailure() {
         func month(_ records: [ExpenseRecord]) -> ExpenseMonth {
@@ -184,12 +194,11 @@ struct ExpenseEditDraftTests {
         #expect(try body(draft) == ["amount": 1450.5, "date": "2026-12-22"])
     }
 
-    @Test("deleting a payroll payment says who and which week stay unpaid; a manager can't")
+    @Test("deleting a payroll payment says who and which week stay unpaid")
     func payrollDelete() throws {
         let draft = try #require(ExpenseEditDraft(pay("p1", "1500", team: "t2"), role: .owner, today: today, person: "Noemi"))
         #expect(draft.canDelete)
         #expect(draft.deleteMessage == "Noemi quedará sin su pago del 14 dic al 20 dic en esta sucursal, y se le podrá volver a pagar desde Gastos. No se puede deshacer.")
-        #expect(try edit(pay("p1", "1500", team: "t2"), role: .manager).canDelete == false)
         #expect(try edit(luz).isPayroll == false)
     }
 

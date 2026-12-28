@@ -27,7 +27,8 @@ struct PayrollPaymentsSheet: View {
                         } else {
                             card(model.payments(row))
                         }
-                        Text("Toca un pago para corregir el monto o la fecha.")
+                        Text(model.canEditPayroll ? "Toca un pago para corregir el monto o la fecha."
+                                                  : "Para corregir un pago, pídeselo al dueño o al contador.")
                             .font(.footnote).foregroundStyle(Color.ds.muted)
                     }
                     .padding(DS.Space.gutterList)
@@ -58,11 +59,16 @@ struct PayrollPaymentsSheet: View {
         VStack(spacing: 0) {
             ForEach(payments) { payment in
                 if payment.id != payments.first?.id { CardRule() }
-                Button { editing = model.editDraft(paymentId: payment.id) } label: {
-                    LinkRow(title: payment.name, detail: payment.detail, figure: payment.amountText)
+                if model.canEditPayroll {
+                    Button { editing = model.editDraft(paymentId: payment.id) } label: {
+                        LinkRow(title: payment.name, detail: payment.detail, figure: payment.amountText)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Editar el pago")
+                } else {
+                    LinkRow(title: payment.name, detail: payment.detail, figure: payment.amountText, opens: false)
+                        .accessibilityElement(children: .combine)
                 }
-                .buttonStyle(.plain)
-                .accessibilityHint("Editar el pago")
             }
         }
         .dsCardBackground()

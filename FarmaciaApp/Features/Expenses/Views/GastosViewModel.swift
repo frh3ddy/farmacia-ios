@@ -229,6 +229,8 @@ final class GastosViewModel {
         PayrollPayment.list(expenses.filter { row.payrollIds.contains($0.id) }, names: names)
     }
 
+    var canEditPayroll: Bool { role.map(ExpenseEditDraft.canEditPayroll) ?? false }
+
     func editDraft(paymentId: String) -> ExpenseEditDraft? {
         guard let role, let record = expenses.first(where: { $0.id == paymentId }) else { return nil }
         return ExpenseEditDraft(record, role: role, today: today, person: PayrollPayment.name(of: record, in: names))
