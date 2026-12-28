@@ -645,16 +645,16 @@ struct ProductDetailView: View {
     private var shrinkageAction: ((BatchValuation) -> Void)? {
         guard authManager.canManageInventory else { return nil }
         return { batch in
-            let expired = batch.expiryDate.map { Expiry.daysUntil($0) < 0 } ?? false
+            let expired = batch.expiryDate.map { Expiry.isExpired($0) } ?? false
             selectAdjustment(expired ? .expired : .damage)
         }
     }
 
-    /// Units in lots past their date; nil when no lot has one, so Ajustar doesn't claim "0 vencidas".
+    /// Units in expired lots (from the start of their day, as in Alertas); nil when no lot has one, so Ajustar doesn't claim "0 vencidas".
     private var expiredUnits: Int? {
         let dated = batchViewModel.batches.filter { $0.expiryDate != nil }
         guard !dated.isEmpty else { return nil }
-        return dated.filter { Expiry.daysUntil($0.expiryDate!) < 0 }.reduce(0) { $0 + $1.quantity }
+        return dated.filter { Expiry.isExpired($0.expiryDate!) }.reduce(0) { $0 + $1.quantity }
     }
 
     /// Pausar / Reanudar: was in the Ajustar menu, which is now the sheet.

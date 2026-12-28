@@ -112,4 +112,12 @@ struct ExpiryCountdownTests {
     func cases(days: Int, expected: String) {
         #expect(Expiry.countdown(daysUntil: days) == expected)
     }
+
+    @Test("given a lot saved on the 1st, should count as expired from that day, not the day after",
+          arguments: [("2026-12-31T18:00:00Z", false), ("2027-01-01T18:00:00Z", true), ("2027-01-02T18:00:00Z", true)])
+    func expiredFromItsDay(now: String, expired: Bool) {
+        let read = ISO8601DateFormatter()
+        #expect(Expiry.isExpired(read.date(from: "2027-01-01T18:00:00Z")!, now: read.date(from: now)!,
+                                 timeZone: TimeZone(identifier: "America/Mexico_City")!) == expired)
+    }
 }

@@ -21,6 +21,11 @@ public enum Expiry {
         return utc.dateComponents([.day], from: today, to: expiryDay).day ?? 0
     }
 
+    /// Expired from the start of its expiry day, the same rule as `tone`.
+    public static func isExpired(_ expiry: Date, now: Date = Date(), timeZone: TimeZone = .current) -> Bool {
+        daysUntil(expiry, now: now, timeZone: timeZone) <= 0
+    }
+
     /// Short status for a lot, from the server's day count.
     public static func label(daysUntil: Int, isExpired: Bool, expiry: Date, locale: Locale = MonthYear.locale) -> String {
         if isExpired {
