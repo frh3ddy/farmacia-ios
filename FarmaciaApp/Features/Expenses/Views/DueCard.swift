@@ -51,9 +51,13 @@ struct DueCard: View {
                 case .rows:
                     DSCardStack {
                         ForEach(list.rows) { row in
-                            DueRowView(row: row, pay: { model.openPay(row.id) }, snooze: { Task { await model.snooze(row.id) } })
+                            DueRowView(row: row, isReadOnly: model.isReadOnly, pay: { model.openPay(row.id) }, snooze: { Task { await model.snooze(row.id) } })
                             if row.id != list.rows.last?.id { Divider().overlay(Color.ds.line) }
                         }
+                    }
+                case .addFixedExpenses where model.isReadOnly:
+                    DSCard {
+                        Text("Sin gastos fijos registrados").font(.subheadline).foregroundStyle(Color.ds.muted)
                     }
                 case .addFixedExpenses:
                     // S23: opens Recurrentes (its empty state has the quick picks).
@@ -89,6 +93,7 @@ struct DSCardStack<Content: View>: View {
 
 private struct DueRowView: View {
     let row: DueRow
+    let isReadOnly: Bool
     let pay: () -> Void
     let snooze: () -> Void
 
@@ -133,6 +138,8 @@ private struct DueRowView: View {
     @ViewBuilder
     private var action: some View {
         switch row.action {
+        case .pay where isReadOnly:
+            EmptyView()
         case .pay:
             HStack(spacing: DS.Space.s3) {
                 Button("Recordarme mañana", systemImage: "bell", action: snooze)

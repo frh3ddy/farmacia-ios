@@ -247,10 +247,8 @@ struct PurchaseNeedsView: View {
                     product: product, canViewCosts: authManager.canViewCosts,
                     lines: RowLines(headline: headline ?? RowHeadline(big: "—", unit: "", tone: .neutral),
                                     context: RowContext(text: context, tone: .neutral),
-                                    rail: entry.row.level == .out ? .critical : .caution,
                                     price: product.sellingPrice.map { ReportFormat.currency($0) } ?? "Sin precio",
-                                    costNote: entry.row.supplier?.cost.map { "costo \(ReportFormat.currency($0))" }),
-                    showsStateLines: true)
+                                    costNote: entry.row.supplier?.cost.map { "costo \(ReportFormat.currency($0))" }))
             }
             .buttonStyle(.plain)
         } else {

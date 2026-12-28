@@ -15,15 +15,24 @@ struct GastosView: View {
     @State private var showAddExpense = false
     @State private var editing: ExpenseEditDraft?
     @State private var payroll: ExpenseMonth.Row?
+    /// Another store to look at; nil is the app's.
+    @State private var peekedStoreId: String?
+
+    private var peek: StorePeek { authManager.storePeek(peekedStoreId, allowed: [.owner, .manager, .accountant]) }
 
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                Text("Lo que registres aquí es gasto de \(model.storeName).")
-                    .font(.footnote)
-                    .foregroundStyle(Color.ds.muted)
-                    .padding(.horizontal, DS.Space.gutterList)
-                    .padding(.top, DS.Space.s3)
+                Group {
+                    StorePeekPicker(peek: peek, selection: $peekedStoreId, action: "registrar o pagar")
+                    if !peek.isReadOnly {
+                        Text("Lo que registres aquí es gasto de \(model.storeName).")
+                            .font(.footnote)
+                            .foregroundStyle(Color.ds.muted)
+                    }
+                }
+                .padding(.horizontal, DS.Space.gutterList)
+                .padding(.top, DS.Space.s3)
 
                 DueCard(model: model)
                 MonthSection(model: model, chip: $chip) { row in
@@ -36,14 +45,17 @@ struct GastosView: View {
         .navigationTitle("Gastos")
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                // S23: the board's "Recurrentes" pill, for everyone who sees Gastos (the manager reads it).
-                NavigationLink { RecurrentesView() } label: {
-                    Label("Recurrentes", systemImage: "repeat").labelStyle(.titleAndIcon)
+            // Both work on the app's store.
+            if !peek.isReadOnly {
+                ToolbarItem(placement: .topBarTrailing) {
+                    // S23: the board's "Recurrentes" pill, for everyone who sees Gastos (the manager reads it).
+                    NavigationLink { RecurrentesView() } label: {
+                        Label("Recurrentes", systemImage: "repeat").labelStyle(.titleAndIcon)
+                    }
                 }
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                ToolbarAddButton("Agregar gasto") { showAddExpense = true }
+                ToolbarItem(placement: .topBarTrailing) {
+                    ToolbarAddButton("Agregar gasto") { showAddExpense = true }
+                }
             }
         }
         .overlay(alignment: .bottom) { ToastBanner(text: model.toast, dismiss: model.dismissToast) }
@@ -59,9 +71,9 @@ struct GastosView: View {
         .sheet(item: $editing) { ExpenseEditSheet(model: model, draft: $0) }
         .sheet(item: $payroll) { PayrollPaymentsSheet(model: model, rowId: $0.id) }
         .pullToRefresh { await model.reload() }
-        .task(id: authManager.currentLocation?.id) {
-            _ = model.configure(role: authManager.currentEmployee?.role, store: authManager.currentLocation,
-                                locations: authManager.availableLocations)
+        .onChange(of: authManager.currentLocation?.id) { peekedStoreId = nil }
+        .task(id: peek) {
+            model.configure(peek, locations: authManager.availableLocations)
             await model.reload()
         }
     }

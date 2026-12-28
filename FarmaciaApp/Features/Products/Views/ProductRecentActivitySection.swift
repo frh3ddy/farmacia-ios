@@ -19,38 +19,36 @@ struct ProductRecentActivitySection<Activity: View>: View {
     /// Nothing happened yet → one 44pt row; otherwise the last 5 and "Ver toda la actividad".
     private var recentActivitySection: some View {
         let visible = Array(items.prefix(3))
-        return VStack(alignment: .leading, spacing: DS.Spacing.m) {
-            CardHeader(title: locationName.map { "Actividad · \($0)" } ?? "Actividad") {
-                NavigationLink {
-                    activity()
-                } label: {
-                    HStack(spacing: DS.Spacing.xxs) {
-                        Text("Ver todo")
-                        Image(systemName: "chevron.right")
-                            .font(.caption)
-                    }
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.ds.ink)
-                    .frame(minHeight: DS.minTapSize)
+        return TitledCard(title: locationName.map { "Actividad · \($0)" } ?? "Actividad") {
+            NavigationLink {
+                activity()
+            } label: {
+                HStack(spacing: DS.Spacing.xxs) {
+                    Text("Ver todo")
+                    Image(systemName: "chevron.right")
+                        .font(.caption)
                 }
-                .frame(height: DS.Spacing.l)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.ds.ink)
+                .frame(minHeight: DS.minTapSize)
             }
+            .frame(height: DS.Spacing.l)
+        } content: {
+            VStack(alignment: .leading, spacing: DS.Spacing.m) {
+                if let text = isLoading && visible.isEmpty ? "Cargando movimientos…" : message {
+                    Text(text)
+                        .font(.subheadline)
+                        .foregroundStyle(Color.ds.muted)
+                }
 
-            if let text = isLoading && visible.isEmpty ? "Cargando movimientos…" : message {
-                Text(text)
-                    .font(.subheadline)
-                    .foregroundStyle(Color.ds.muted)
-            }
-
-            ForEach(visible) { item in
-                activityRow(item)
-                if item.id != visible.last?.id {
-                    Divider()
+                ForEach(visible) { item in
+                    activityRow(item)
+                    if item.id != visible.last?.id {
+                        Divider()
+                    }
                 }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .card()
     }
 
     private func activityRow(_ item: ProductActivityItem) -> some View {

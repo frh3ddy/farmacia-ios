@@ -148,31 +148,6 @@ public enum ProductRowLine {
     private static func units(_ n: Int) -> String { n == 1 ? "1 ud" : "\(n) uds" }
 }
 
-// MARK: - Top state and rail
-
-extension ProductRowState {
-    /// With no chip, the one state a row shows: the board's order (vencidos first). Margin is for roles
-    /// that see cost; a slow mover at 0 doesn't alert, so it isn't a state.
-    public static func top(active: Set<ProductRowState>, alertsWhenOut: Bool, canViewCosts: Bool) -> ProductRowState? {
-        let order: [ProductRowState] = [.vencidos, .pausados, .sinExistencia, .porVencer, .stockBajo, .sinVenta, .margenBajo]
-        return order.first { state in
-            guard active.contains(state) else { return false }
-            if state == .margenBajo { return canViewCosts }
-            if state == .sinExistencia { return alertsWhenOut }
-            return true
-        }
-    }
-
-    /// The left rail: only the urgent states get one.
-    public var rail: Tone? {
-        switch self {
-        case .vencidos, .sinExistencia: .critical
-        case .porVencer, .stockBajo: .caution
-        case .sinVenta, .margenBajo, .pausados: nil
-        }
-    }
-}
-
 // MARK: - Branch stock line
 
 public struct BranchStock: Sendable, Equatable {
@@ -229,20 +204,18 @@ extension ProductRowState {
 
 // MARK: - All of a row's lines
 
-/// What a row prints when it has a state: the board's right column (headline, price, cost), the line under the
-/// name, and the left rail.
+/// What a row prints when it has a state: the board's right column (headline, price, cost), and the line under
+/// the name.
 public struct RowLines: Sendable, Equatable {
     public let headline: RowHeadline
     public let context: RowContext?
-    public let rail: Tone?
     public let price: String
     /// "costo $41.00", only for roles that see cost.
     public let costNote: String?
 
-    public init(headline: RowHeadline, context: RowContext?, rail: Tone?, price: String, costNote: String?) {
+    public init(headline: RowHeadline, context: RowContext?, price: String, costNote: String?) {
         self.headline = headline
         self.context = context
-        self.rail = rail
         self.price = price
         self.costNote = costNote
     }
@@ -254,7 +227,6 @@ extension ProductRowLine {
         return RowLines(
             headline: headline(state, f),
             context: context(state, f, canViewCosts: canViewCosts),
-            rail: headline(state, f).tone == .neutral ? nil : state.rail,
             price: ReportFormat.currency(f.price),
             costNote: canViewCosts ? f.cost.map { "costo \(ReportFormat.currency($0))" } : nil)
     }

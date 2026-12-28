@@ -19,6 +19,41 @@ extension View {
     }
 }
 
+extension AuthManager {
+    /// The store a screen shows: the app's, or another one this person may read, looked at without switching.
+    func storePeek(_ selection: String?, allowed: Set<StaffRole>) -> StorePeek {
+        func store(_ location: SessionLocation) -> StorePeek.Store {
+            .init(id: location.id, name: location.name, role: isOwner ? .owner : location.role)
+        }
+        return StorePeek(current: currentLocation.map(store), available: availableLocations.map(store),
+                         selection: selection, allowed: allowed)
+    }
+}
+
+/// Picks the store to look at; under it, that another store is read only.
+struct StorePeekPicker: View {
+    let peek: StorePeek
+    @Binding var selection: String?
+    /// What can't be done while looking: "registrar o pagar".
+    let action: String
+
+    var body: some View {
+        if peek.showsPicker {
+            let picker = Picker("Ver sucursal", selection: Binding(get: { peek.shown?.id ?? "" }, set: { selection = $0 })) {
+                ForEach(peek.stores) { Text(PayrollEntry.shortStore($0.name)).tag($0.id) }
+            }
+            VStack(alignment: .leading, spacing: DS.Space.s3) {
+                if peek.stores.count > 3 { picker.pickerStyle(.menu) } else { picker.pickerStyle(.segmented) }
+                if peek.isReadOnly, let name = peek.shown?.name {
+                    Text("Solo estás viendo \(name). Para \(action), cambia de sucursal.")
+                        .font(.footnote)
+                        .foregroundStyle(Color.ds.muted)
+                }
+            }
+        }
+    }
+}
+
 struct StoreSwitcherButton: View {
     @EnvironmentObject private var authManager: AuthManager
     @State private var isPresented = false

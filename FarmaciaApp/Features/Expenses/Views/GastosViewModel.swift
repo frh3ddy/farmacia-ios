@@ -18,10 +18,26 @@ final class GastosViewModel {
         case failed(String)
     }
 
+    /// Everything loaded for the store shown, in one value: a store change replaces it whole, so one store's bills
+    /// can't end up in the other's totals.
+    private struct StoreData {
+        var due: Load<DueList> = .loading
+        var monthLoad: Load<ExpenseMonth> = .loading
+        var upcoming: [UpcomingExpense] = []
+        var payrollUnavailable = false
+        var rules: [RecurringRule] = []
+        var expenses: [ExpenseRecord] = []
+        var generalExpenses: [ExpenseRecord] = []
+    }
+
+    private var data = StoreData()
+
     // MARK: Who and where
 
     private(set) var storeId = ""
     private(set) var storeName = "Sucursal"
+    /// Another store than the app's is only looked at: nothing here pays, edits or snoozes.
+    private(set) var isReadOnly = false
     private(set) var canSeeGeneral = false
     private var role: StaffRole?
     private(set) var canJoinOtherStores = false
@@ -29,14 +45,12 @@ final class GastosViewModel {
 
     // MARK: Por pagar
 
-    private(set) var due: Load<DueList> = .loading
-    private var upcoming: [UpcomingExpense] = []
-    private var payrollUnavailable = false
+    var due: Load<DueList> { data.due }
 
     // MARK: Month
 
     private(set) var month = MonthYear(date: .now, timeZone: TimeZone(identifier: "America/Mexico_City")!)
-    private(set) var monthLoad: Load<ExpenseMonth> = .loading
+    var monthLoad: Load<ExpenseMonth> { data.monthLoad }
 
     // MARK: Pay sheet
 
@@ -60,17 +74,22 @@ final class GastosViewModel {
 
     // MARK: - Session
 
-    /// Reads who is signed in and where. Returns true when the store changed, so the caller reloads.
-    func configure(role: StaffRole?, store: SessionLocation?, locations: [SessionLocation]) -> Bool {
-        let changed = store?.id != storeId
+    /// Reads which store is shown and the person's role there. Another store starts empty: never one store's
+    /// numbers under the other's name.
+    func configure(_ peek: StorePeek, locations: [SessionLocation]) {
+        let store = peek.shown
+        let role = store?.role
+        if store?.id != storeId {
+            data = StoreData()
+        }
+        isReadOnly = peek.isReadOnly
         storeId = store?.id ?? ""
         storeName = store?.name ?? "Sucursal"
         // D6: the encargado never sees general rows. Contador gets the owner's view.
-        canSeeGeneral = role == .owner || role == .accountant
+        canSeeGeneral = peek.homeRole == .owner || peek.homeRole == .accountant
         self.role = role
         canJoinOtherStores = locations.count > 1
         locationNames = Dictionary(locations.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
-        return changed
     }
 
     // MARK: - Loading
@@ -90,17 +109,17 @@ final class GastosViewModel {
             do {
                 let result = try await self.fetchDue(store: store, general: general)
                 guard !Task.isCancelled, store == self.storeId else { return }
-                self.upcoming = result.upcoming
-                self.payrollUnavailable = result.unavailable
-                self.rules = result.rules
-                self.due = .loaded(self.makeDueList(rules: result.rules))
+                self.data.upcoming = result.upcoming
+                self.data.payrollUnavailable = result.unavailable
+                self.data.rules = result.rules
+                self.data.due = .loaded(self.makeDueList(rules: result.rules))
                 PaymentReminderCenter.shared.refresh()
                 // "Falta pagar del mes" reads the same upcoming list. The month request can finish first,
                 // or before a payment is reflected, so rebuild it whenever Por pagar lands.
-                if case .loaded = self.monthLoad { self.monthLoad = .loaded(self.makeMonth()) }
+                if case .loaded = self.data.monthLoad { self.data.monthLoad = .loaded(self.makeMonth()) }
             } catch {
                 guard !Task.isCancelled, store == self.storeId else { return }
-                self.due = .failed(Self.message(error, fallback: "No pudimos cargar lo que hay por pagar."))
+                self.data.due = .failed(Self.message(error, fallback: "No pudimos cargar lo que hay por pagar."))
             }
         }
         dueTask = task
@@ -118,12 +137,12 @@ final class GastosViewModel {
                 let result = try await self.fetchMonth(wanted, store: store, general: general)
                 // A newer month or another store was asked for while this was in flight.
                 guard !Task.isCancelled, store == self.storeId, wanted == self.month else { return }
-                self.expenses = result.store
-                self.generalExpenses = result.general
-                self.monthLoad = .loaded(self.makeMonth())
+                self.data.expenses = result.store
+                self.data.generalExpenses = result.general
+                self.data.monthLoad = .loaded(self.makeMonth())
             } catch {
                 guard !Task.isCancelled, store == self.storeId, wanted == self.month else { return }
-                self.monthLoad = .failed(Self.message(error, fallback: "No pudimos cargar los gastos del mes."))
+                self.data.monthLoad = .failed(Self.message(error, fallback: "No pudimos cargar los gastos del mes."))
             }
         }
         monthTask = task
@@ -132,15 +151,11 @@ final class GastosViewModel {
 
     func goToMonth(_ target: MonthYear) async {
         month = target
-        monthLoad = .loading
+        data.monthLoad = .loading
         await loadMonth()
     }
 
     // MARK: Fetch
-
-    private var rules: [RecurringRule] = []
-    private var expenses: [ExpenseRecord] = []
-    private var generalExpenses: [ExpenseRecord] = []
 
     private func fetchDue(store: String, general: Bool) async throws -> (upcoming: [UpcomingExpense], unavailable: Bool, rules: [RecurringRule]) {
         async let own: UpcomingResponse = client.request(endpoint: .upcomingExpenses, queryParams: ExpenseQuery.upcoming(locationId: store, days: ExpenseQuery.farthestDays))
@@ -173,31 +188,31 @@ final class GastosViewModel {
     private var today: StoreDay { StoreDay.today() }
 
     private func makeDueList(rules: [RecurringRule]) -> DueList {
-        let soon = upcoming.dueSoon(today: today)
+        let soon = data.upcoming.dueSoon(today: today)
         let store = soon.filter { $0.locationId != nil }
         let general = soon.filter { $0.locationId == nil }
-        return DueList.make(store: store, general: general, rules: rules, payrollUnavailable: payrollUnavailable,
+        return DueList.make(store: store, general: general, rules: rules, payrollUnavailable: data.payrollUnavailable,
                             snoozes: snoozes.snoozes, storeName: storeName, today: today, now: .now)
     }
 
     private func makeMonth() -> ExpenseMonth {
-        ExpenseMonth.make(expenses: expenses, general: generalExpenses, upcoming: upcoming, payrollUnavailable: payrollUnavailable,
+        ExpenseMonth.make(expenses: data.expenses, general: data.generalExpenses, upcoming: data.upcoming, payrollUnavailable: data.payrollUnavailable,
                           month: month, today: today, storeName: storeName, canSeeGeneral: canSeeGeneral)
     }
 
     // MARK: - Snooze
 
     func snooze(_ rowId: String) async {
-        guard case .loaded(let list) = due, let row = list.rows.first(where: { $0.id == rowId }) else { return }
+        guard !isReadOnly, case .loaded(let list) = due, let row = list.rows.first(where: { $0.id == rowId }) else { return }
         let scheduled = await snoozes.snooze(rowId, name: row.name)
-        due = .loaded(makeDueList(rules: rules))
+        data.due = .loaded(makeDueList(rules: data.rules))
         show(scheduled ? Snoozes.toast(for: row.name) : "Lo ocultamos hasta mañana a las 9:00 a.m. Activa las notificaciones para que te avisemos.")
     }
 
     // MARK: - Editar gasto
 
     func editDraft(_ row: ExpenseMonth.Row) -> ExpenseEditDraft? {
-        guard let role, let record = (expenses + generalExpenses).first(where: { $0.id == row.id }) else { return nil }
+        guard !isReadOnly, let role, let record = (data.expenses + data.generalExpenses).first(where: { $0.id == row.id }) else { return nil }
         return ExpenseEditDraft(record, role: role, today: today)
     }
 
@@ -226,13 +241,13 @@ final class GastosViewModel {
     }
 
     func payments(_ row: ExpenseMonth.Row) -> [PayrollPayment] {
-        PayrollPayment.list(expenses.filter { row.payrollIds.contains($0.id) }, names: names)
+        PayrollPayment.list(data.expenses.filter { row.payrollIds.contains($0.id) }, names: names)
     }
 
     var canEditPayroll: Bool { role.map(ExpenseEditDraft.canEditPayroll) ?? false }
 
     func editDraft(paymentId: String) -> ExpenseEditDraft? {
-        guard let role, let record = expenses.first(where: { $0.id == paymentId }) else { return nil }
+        guard !isReadOnly, let role, let record = data.expenses.first(where: { $0.id == paymentId }) else { return nil }
         return ExpenseEditDraft(record, role: role, today: today, person: PayrollPayment.name(of: record, in: names))
     }
 
@@ -248,7 +263,7 @@ final class GastosViewModel {
         await change("Eliminamos \(draft.name).") {
             try await client.requestVoid(endpoint: .deleteExpense(id: draft.id))
             // Gone even if the reload fails.
-            expenses.removeAll { $0.id == draft.id }
+            data.expenses.removeAll { $0.id == draft.id }
         }
     }
 
@@ -277,7 +292,7 @@ final class GastosViewModel {
     // MARK: - Pay
 
     func openPay(_ rowId: String) {
-        guard case .loaded(let list) = due, let occurrence = list.occurrence(id: rowId) else { return }
+        guard !isReadOnly, case .loaded(let list) = due, let occurrence = list.occurrence(id: rowId) else { return }
         payError = nil
         draft = PayDraft(occurrence, rule: list.rule(for: rowId), storeName: storeName, today: today, canJoinOtherStores: canJoinOtherStores)
     }

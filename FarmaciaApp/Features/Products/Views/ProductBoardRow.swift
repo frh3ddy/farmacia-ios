@@ -5,7 +5,7 @@ import FarmaciaKit
 //
 // One product as the Productos board draws it: the photo, the name with its tag chips, a code line
 // ("‖ 7503003406051 · Oriente 26 uds") or, when a state applies, the state's context line, and the price on the
-// right with the cost under it (headline over the price when a state applies). A rail on urgent states.
+// right with the cost under it (headline over the price when a state applies).
 // Cost shows only when `canViewCosts`. Rules: `ProductRowTags`, `BarcodeTail`, `ProductRowLine` in FarmaciaKit.
 
 struct ProductBoardRow: View {
@@ -15,12 +15,8 @@ struct ProductBoardRow: View {
     private var small: Font { compact ? .caption2 : .caption }
     private var priceFont: Font { compact ? .footnote : .callout }
     var canViewCosts = false
-    /// The state's lines; the rail always comes from them, the headline and context only when `showsStateLines`
-    /// (a state is chosen), as on the board's start screen where rows carry just a rail.
+    /// The chosen state's lines; nil when no state is chosen.
     var lines: RowLines? = nil
-    var showsStateLines = false
-
-    private var shownLines: RowLines? { showsStateLines ? lines : nil }
 
     private static let photoSize: CGFloat = 52
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -50,11 +46,6 @@ struct ProductBoardRow: View {
         }
         .padding(.vertical, DS.Space.s4)
         .padding(.horizontal, DS.Space.s5)
-        .overlay(alignment: .leading) {
-            if let rail = lines?.rail {
-                Rectangle().fill(rail.color).frame(width: 3)
-            }
-        }
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
     }
@@ -87,7 +78,7 @@ struct ProductBoardRow: View {
 
     @ViewBuilder
     private var detailLine: some View {
-        if let context = shownLines?.context {
+        if let context = lines?.context {
             Text(context.text)
                 .font(small)
                 .foregroundStyle(context.tone == .neutral ? Color.ds.muted : context.tone.color)
@@ -114,7 +105,7 @@ struct ProductBoardRow: View {
 
     private func trailing(alignment: HorizontalAlignment) -> some View {
         VStack(alignment: alignment, spacing: DS.Space.s2) {
-            if let lines = shownLines {
+            if let lines {
                 HStack(alignment: .firstTextBaseline, spacing: 3) {
                     if !lines.headline.pre.isEmpty {
                         Text(lines.headline.pre).font(small)
@@ -132,10 +123,10 @@ struct ProductBoardRow: View {
             } else if let price = product.sellingPrice {
                 self.price(ReportFormat.currency(price))
             }
-            if canViewCosts, let cost = shownLines?.costNote ?? product.averageCost.map({ "costo \(ReportFormat.currency($0))" }) {
+            if canViewCosts, let cost = lines?.costNote ?? product.averageCost.map({ "costo \(ReportFormat.currency($0))" }) {
                 Text(cost).font(small.monospaced()).foregroundStyle(Color.ds.muted)
             }
-            if shownLines == nil, let stock = product.tracksInventory == false ? nil : product.totalInventory {
+            if lines == nil, let stock = product.tracksInventory == false ? nil : product.totalInventory {
                 let level = StockLevel(quantity: stock, alert: product.stockAlert, boxes: product.boxesAvailable)
                 let tone = level.tone
                 Text(level.boxesText ?? (stock == 1 ? "1 ud" : "\(stock) uds"))

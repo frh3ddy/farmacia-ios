@@ -24,77 +24,75 @@ struct ProductLotsSection: View {
 
     private var fifoBatchSection: some View {
         let batches = batches
-        return VStack(alignment: .leading, spacing: DS.Spacing.m) {
-            CardHeader(title: "Lotes · FIFO") {
-                if !batches.isEmpty {
-                    Text("\(batches.count) lote\(batches.count == 1 ? "" : "s")")
-                        .font(.caption)
-                        .foregroundStyle(Color.ds.muted)
-                }
-            }
-
-            if batches.isEmpty && isLoading {
-                SkeletonRows(rows: 2, hasFigure: true)
-            } else if batches.isEmpty {
-                Text("Sin lotes de inventario")
-                    .font(.subheadline)
+        return TitledCard(title: "Lotes · FIFO") {
+            if !batches.isEmpty {
+                Text("\(batches.count) lote\(batches.count == 1 ? "" : "s")")
+                    .font(.caption)
                     .foregroundStyle(Color.ds.muted)
-            } else {
-                // One chip, neutral unless something needs attention; shelf age in words.
-                if let sentence = AgingSentence.text(lots: batches) {
-                    Text(sentence)
+            }
+        } content: {
+            VStack(alignment: .leading, spacing: DS.Spacing.m) {
+                if batches.isEmpty && isLoading {
+                    SkeletonRows(rows: 2, hasFigure: true)
+                } else if batches.isEmpty {
+                    Text("Sin lotes de inventario")
                         .font(.subheadline)
                         .foregroundStyle(Color.ds.muted)
-                }
-
-                let sortedBatches = BatchValuation.fifoOrder(batches)
-                let nextOutId = BatchValuation.nextOut(batches)?.id
-                if case .list(let shown, let hasMore) = ListPreview(count: sortedBatches.count, limit: 3) {
-                    let batchesToShow = showAllBatches ? sortedBatches : Array(sortedBatches.prefix(shown))
-                    ForEach(batchesToShow) { batch in
-                        Divider()
-                        let isOpen = openedLot == batch.id
-                        Button {
-                            openedLot = isOpen ? nil : batch.id
-                        } label: {
-                            batchRow(batch, isNextOut: batch.id == nextOutId, isOpen: isOpen,
-                                         delta: costDelta(of: batch, in: sortedBatches))
-                        }
-                        .buttonStyle(.plain)
-
-                        if isOpen {
-                            LotPanel(
-                                batch: batch,
-                                onEditExpiry: { onEditExpiry(batch) },
-                                onCorrectCost: batch.source == "PURCHASE" ? onCorrectCost.map { action in { action(batch) } } : nil,
-                                onShrinkage: batch.id == nextOutId ? onShrinkage.map { action in { action(batch) } } : nil,
-                                onDetail: { onSelectBatch(batch.batchId) }
-                            )
-                        }
+                } else {
+                    // One chip, neutral unless something needs attention; shelf age in words.
+                    if let sentence = AgingSentence.text(lots: batches) {
+                        Text(sentence)
+                            .font(.subheadline)
+                            .foregroundStyle(Color.ds.muted)
                     }
 
-                    if hasMore {
-                        Button {
-                            withAnimation(.easeInOut(duration: 0.2)) {
-                                showAllBatches.toggle()
+                    let sortedBatches = BatchValuation.fifoOrder(batches)
+                    let nextOutId = BatchValuation.nextOut(batches)?.id
+                    if case .list(let shown, let hasMore) = ListPreview(count: sortedBatches.count, limit: 3) {
+                        let batchesToShow = showAllBatches ? sortedBatches : Array(sortedBatches.prefix(shown))
+                        ForEach(batchesToShow) { batch in
+                            Divider()
+                            let isOpen = openedLot == batch.id
+                            Button {
+                                openedLot = isOpen ? nil : batch.id
+                            } label: {
+                                batchRow(batch, isNextOut: batch.id == nextOutId, isOpen: isOpen,
+                                             delta: costDelta(of: batch, in: sortedBatches))
                             }
-                        } label: {
-                            HStack {
-                                Text(showAllBatches ? "Ver menos" : "Ver todos")
-                                Image(systemName: showAllBatches ? "chevron.up" : "chevron.down")
-                                    .font(.caption)
+                            .buttonStyle(.plain)
+
+                            if isOpen {
+                                LotPanel(
+                                    batch: batch,
+                                    onEditExpiry: { onEditExpiry(batch) },
+                                    onCorrectCost: batch.source == "PURCHASE" ? onCorrectCost.map { action in { action(batch) } } : nil,
+                                    onShrinkage: batch.id == nextOutId ? onShrinkage.map { action in { action(batch) } } : nil,
+                                    onDetail: { onSelectBatch(batch.batchId) }
+                                )
                             }
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Color.ds.ink)
-                            .frame(minHeight: DS.minTapSize)
-                            .contentShape(.rect)
+                        }
+
+                        if hasMore {
+                            Button {
+                                withAnimation(.easeInOut(duration: 0.2)) {
+                                    showAllBatches.toggle()
+                                }
+                            } label: {
+                                HStack {
+                                    Text(showAllBatches ? "Ver menos" : "Ver todos")
+                                    Image(systemName: showAllBatches ? "chevron.up" : "chevron.down")
+                                        .font(.caption)
+                                }
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(Color.ds.ink)
+                                .frame(minHeight: DS.minTapSize)
+                                .contentShape(.rect)
+                            }
                         }
                     }
                 }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .card()
     }
 
     /// The aging service's buckets as a bar, with text labels so it isn't color alone.

@@ -70,3 +70,9 @@ Board: `docs/design/boards/Inicio.dc.html`. Screen: `DashboardView`. Part of S32
   catalog: `GET /products` has no sort. Needs ops, or sorting the phone's cache.
 - [x] Product detail: from the second time on it had no title and a gap on top. It was pushed while the quick sheet or the
   scanner was still closing; now it waits for `onDismiss` (Productos, Por pedir, Inventario, Configurar sucursal).
+- [x] Photo viewer on the system's scroll view (pinch, double tap, pan with momentum); "Cambiar foto" is in the viewer,
+  and a product without a photo adds one by tapping the empty photo. No camera badge on the picture.
+- [x] No colored left border on product rows (Productos, Por pedir). Producto's group titles sit above their cards.
+- [x] Gastos and Movimientos: a store selector that changes only what the screen shows (`StorePeek`). Another store is read
+  only: nothing pays, edits, snoozes, retries Square or opens a product. Only stores where the person's role may read it.
+- [ ] The same selector in Inicio, Alertas and Productos, if Fredy asks (they chose Gastos and Actividad first).

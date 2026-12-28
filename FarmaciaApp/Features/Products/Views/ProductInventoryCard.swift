@@ -28,61 +28,60 @@ struct ProductInventoryCard: View {
 
     private var inventoryCard: some View {
         let here = product.totalInventory ?? 0
-        return VStack(alignment: .leading, spacing: DS.Spacing.s) {
-            CardHeader(title: locationName.map { "Inventario · \($0)" } ?? "Inventario") {
-                Text("AQUÍ")
-                    .font(.caption2.bold())
-                    .fixedSize()
-                    .padding(.horizontal, DS.Spacing.s)
-                    .padding(.vertical, DS.Spacing.xxs)
-                    .background(Color.ds.paper, in: .rect(cornerRadius: DS.Radius.m))
-                    .accessibilityLabel("Sucursal actual")
-            }
-
-            // Rate and days of cover beside the number (under it only when they don't fit).
-            let pace = StockPace.text(stock: here, perDay: product.stockAlert?.rate, expired: expiredUnits)
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.s) {
-                    stockNumber(here)
-                    Spacer(minLength: DS.Spacing.m)
-                    if let pace { paceText(pace).fixedSize() }
+        return TitledCard(title: locationName.map { "Inventario · \($0)" } ?? "Inventario") {
+            Text("AQUÍ")
+                .font(.caption2.bold())
+                .fixedSize()
+                .padding(.horizontal, DS.Spacing.s)
+                .padding(.vertical, DS.Spacing.xxs)
+                .background(Color.ds.card, in: .rect(cornerRadius: DS.Radius.m))
+                .accessibilityLabel("Sucursal actual")
+        } content: {
+            VStack(alignment: .leading, spacing: DS.Spacing.s) {
+                // Rate and days of cover beside the number (under it only when they don't fit).
+                let pace = StockPace.text(stock: here, perDay: product.stockAlert?.rate, expired: expiredUnits)
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.s) {
+                        stockNumber(here)
+                        Spacer(minLength: DS.Spacing.m)
+                        if let pace { paceText(pace).fixedSize() }
+                    }
+                    VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                        stockNumber(here)
+                        if let pace { paceText(pace) }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                    stockNumber(here)
-                    if let pace { paceText(pace) }
+
+                if let sales = product.stockAlert?.salesLine() {
+                    // Amber when there is stock and nothing has sold in over 30 days.
+                    paceText(sales, tone: StaleStock.isStale(quantity: here, lastSoldAt: product.stockAlert?.lastSoldAt)
+                             ? .caution : .neutral)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
 
-            if let sales = product.stockAlert?.salesLine() {
-                // Amber when there is stock and nothing has sold in over 30 days.
-                paceText(sales, tone: StaleStock.isStale(quantity: here, lastSoldAt: product.stockAlert?.lastSoldAt)
-                         ? .caution : .neutral)
-            }
-
-            let level = StockLevel(quantity: here, alert: product.stockAlert, boxes: product.boxesAvailable)
-            let isPaused = product.stockAlert?.paused == true
-            if let text = level.detailText {
-                StatusLabel(text, tone: level.tone, systemImage: isPaused ? "pause.circle" : level.boxesText != nil ? "shippingbox" : nil)
-                    .font(.caption)
-                    .fontWeight(.medium)
-                if isPaused {
-                    Text("Se reanuda solo cuando recibas inventario.")
+                let level = StockLevel(quantity: here, alert: product.stockAlert, boxes: product.boxesAvailable)
+                let isPaused = product.stockAlert?.paused == true
+                if let text = level.detailText {
+                    StatusLabel(text, tone: level.tone, systemImage: isPaused ? "pause.circle" : level.boxesText != nil ? "shippingbox" : nil)
                         .font(.caption)
-                        .foregroundStyle(Color.ds.muted)
+                        .fontWeight(.medium)
+                    if isPaused {
+                        Text("Se reanuda solo cuando recibas inventario.")
+                            .font(.caption)
+                            .foregroundStyle(Color.ds.muted)
+                    }
                 }
-            }
 
-            if level.boxesText != nil, let boxId = product.boxProductId, authManager.canManageInventory {
-                NavigationLink("Abrir caja") { OpenBoxView(opens: boxId) }
-                    .font(.subheadline.weight(.semibold))
-                    .frame(minHeight: DS.minTapSize)
-            }
+                if level.boxesText != nil, let boxId = product.boxProductId, authManager.canManageInventory {
+                    NavigationLink("Abrir caja") { OpenBoxView(opens: boxId) }
+                        .font(.subheadline.weight(.semibold))
+                        .frame(minHeight: DS.minTapSize)
+                }
 
-            // The alerts' own rate (StockAlert.salesLine), so it matches Alertas' reason.
-            otherStoresRows
+                // The alerts' own rate (StockAlert.salesLine), so it matches Alertas' reason.
+                otherStoresRows
+            }
         }
-        .card()
     }
 
     /// The other stores' stock (tasks/other-stores-stock-epic.md). Hidden when

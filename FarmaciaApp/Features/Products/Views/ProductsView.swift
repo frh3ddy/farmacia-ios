@@ -95,7 +95,7 @@ struct ProductsView: View {
         let refresh: UUID
     }
 
-    /// The board's row lines for this product, from the chip on or the row's own worst state; nil for a healthy row.
+    /// The board's row lines for this product, from the state chosen; nil without one.
     private func rowLines(for product: Product) -> RowLines? {
         let build = ProductRowFactsBuilder.build(.init(
             stock: product.totalInventory ?? 0,
@@ -106,10 +106,6 @@ struct ProductsView: View {
             now: Date(),
             boxes: product.boxesAvailable))
         let state = ProductRowState.shown(for: activeFilter, active: build.active)
-            ?? (activeFilter == nil || activeFilter == .all
-                ? ProductRowState.top(active: build.active, alertsWhenOut: build.facts.alertsWhenOut,
-                                      canViewCosts: authManager.canViewCosts)
-                : nil)
         return ProductRowLine.lines(state, build.facts, canViewCosts: authManager.canViewCosts)
     }
 
@@ -725,8 +721,7 @@ struct ProductsView: View {
         ProductBoardRow(
             product: product,
             canViewCosts: authManager.canViewCosts,
-            lines: rowLines(for: product),
-            showsStateLines: activeStateFilter != nil)
+            lines: rowLines(for: product))
     }
 
     private func openQuick(_ product: Product, in list: [Product]) {
