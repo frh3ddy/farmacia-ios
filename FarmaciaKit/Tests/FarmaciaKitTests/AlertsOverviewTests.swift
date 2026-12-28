@@ -8,7 +8,7 @@ struct AlertsOverviewTests {
         ProductCountsResponse(total: 100, outOfStock: 50, lowStock: low, outAlert: out, lowMargin: margin, paused: paused, synced: 0, local: 0)
     }
     private let noExpiry = ExpiryAlerts(products: [])
-    private let noStalled = StalledMoney(signals: [], total: 0)
+    private let noStalled = try! JSONDecoder().decode(StalledMoney.self, from: Data(#"{"total":{"products":0,"cash":"0"},"groups":[]}"#.utf8))
 
     @Test("given alerts of every kind, should list Faltan, Vencidos and Margen bajo with their counts")
     func rows() {
@@ -50,7 +50,7 @@ struct AlertsOverviewTests {
 
     @Test("Todo en orden needs every section loaded and empty; a cashier doesn't wait for Dinero detenido")
     func allClear() {
-        let ok = AlertLoad.loaded(counts(paused: 700)), exp = AlertLoad.loaded(noExpiry), none = AlertLoad.loaded(StalledMoney(signals: [], total: 0))
+        let ok = AlertLoad.loaded(counts(paused: 700)), exp = AlertLoad.loaded(noExpiry), none = AlertLoad.loaded(noStalled)
         #expect(AlertsOverview.isAllClear(counts: ok, expiry: exp, stalled: none, canViewCosts: true))
         #expect(!AlertsOverview.isAllClear(counts: .failed, expiry: exp, stalled: none, canViewCosts: true))
         #expect(!AlertsOverview.isAllClear(counts: ok, expiry: .loading, stalled: none, canViewCosts: true))

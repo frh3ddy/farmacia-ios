@@ -112,18 +112,14 @@ struct AlertItemRow: View {
 /// Opens its product, except a category, which has none.
 struct StalledMoneyRow: View {
     let item: StalledMoney.Item
+    /// Only on Alertas' card, where no header says it.
+    var tagged: StalledMoney.Group?
 
     var body: some View {
-        if let id = item.productId {
-            NavigationLink { AlertProductDestination(productId: id, name: item.name) } label: { row }
-                .buttonStyle(.plain)
-        } else {
-            row
+        NavigationLink { AlertProductDestination(productId: item.id, name: item.name) } label: {
+            AlertItemRow(name: item.name, tag: tagged?.tag, tagTone: tagged?.tone ?? .neutral, detail: item.detail, note: item.action,
+                         figure: ReportFormat.currency("\(item.cash)"), figureNote: "a costo")
         }
-    }
-
-    private var row: some View {
-        AlertItemRow(name: item.name, tag: item.tag, tagTone: item.tone, detail: item.detail, note: item.action,
-                     figure: item.cash.map { ReportFormat.currency($0) }, figureNote: item.cash == nil ? nil : "a costo")
+        .buttonStyle(.plain)
     }
 }

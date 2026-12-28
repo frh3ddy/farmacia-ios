@@ -669,6 +669,13 @@ class Component extends DCLogic {
       return { p: p, st: st, par: par, vel: vel, exp: exp, soonDays: soonDays, soonQty: soonQty, margin: margin, need: need, idle: idle,
         lostU: lostU, lost: lostU * p.price, outDays: outDays, coverDays: coverDays, reg: reg, alertOut: alertOut, low: low,
         pauseReason: paused(p, k) ? p.paused[k] : '',
+        // riesgo = the same rule as Alertas › Dinero detenido: stock on hand, not paused, no sale in 90+ days (idle, not lot age),
+        // and counts toward the same total there. The real API rule has two edge cases this sample doesn't model (idle is
+        // always a number here). Fredy's call, 27 dic 2026: a product is excluded only when ALL of its stock on hand came
+        // from purchases received less than 90 days ago (opening stock and adjustments never count as recent) — if any of
+        // it is older, the whole product counts, with all its money. Separately, a product with no sale on record is its
+        // own case (Square's history starts jul 2020; some old lines never matched a product), never assumed to be "never
+        // sold" — see Alertas' "Sin venta registrada" group, counted in its total the same way.
         f: { vencidos: exp > 0, porvencer: soonQty > 0, sinstock: out, bajo: low, riesgo: !paused(p, k) && idle >= 90, margen: margin < 0.20, pausados: paused(p, k) } };
     });
 

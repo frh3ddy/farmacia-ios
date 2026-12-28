@@ -111,28 +111,26 @@ struct AlertsView: View {
 
     @ViewBuilder
     private var stalledMoney: some View {
-        if let money = viewModel.stalled.value, !money.items.isEmpty {
+        if let money = viewModel.stalled.value, money.products > 0 {
             CardHeader(title: AlertsOverview.List.stalled.title) {
-                if let total = money.total {
-                    Text("\(ReportFormat.currency(total)) a costo")
-                        .font(.caption)
-                        .monospacedDigit()
-                        .foregroundStyle(Color.ds.muted)
-                }
+                Text("\(ReportFormat.currency("\(money.cash)")) a costo")
+                    .font(.caption)
+                    .monospacedDigit()
+                    .foregroundStyle(Color.ds.muted)
             }
             .padding(.horizontal, DS.Space.s1 + 1)
             .padding(.top, DS.Space.s6)
             .padding(.bottom, DS.Space.s3)
             VStack(spacing: 0) {
-                ForEach(money.items.prefix(2)) { item in
-                    if item.id != money.items.first?.id { Divider() }
-                    StalledMoneyRow(item: item)
+                ForEach(money.worst, id: \.item.id) { row in
+                    if row.item.id != money.worst.first?.item.id { Divider() }
+                    StalledMoneyRow(item: row.item, tagged: row.group)
                 }
-                if money.items.count > 2 {
+                if money.products > 2 {
                     Divider()
                     NavigationLink(value: AlertsOverview.List.stalled) {
                         HStack {
-                            Text("Ver todas · \(money.items.count)")
+                            Text("Ver todas · \(money.products.formatted())")
                                 .font(.subheadline)
                                 .fontWeight(.semibold)
                             Spacer()

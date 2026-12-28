@@ -4,9 +4,9 @@ import Foundation
 //
 // The chips over the product list; the server filters (GET /products?filter=),
 // so a filtered list holds every match, not just the pages already loaded.
-// En Riesgo (cash tied up in old stock) and Margen Bajo come from cost, so
-// cashiers don't get them; Por Vencer they do. The En Riesgo / Por Vencer chip
-// counts come from the aging ids (`RiskSet`), "—" when those failed to load.
+// En Riesgo (no sale in 90 days, `StalledMoney`'s rule and count) and Margen Bajo
+// show money at cost, so cashiers don't get them; Por Vencer they do, counted from
+// its ids (`RiskSet`). Either count is "—" when it failed to load.
 // Pausados shows only when the server counts paused products (a server
 // without stock alerts doesn't know the filter). Archivados (S38) is the owner's:
 // the API refuses the filter to anyone else, and ignores search with it.
@@ -70,7 +70,7 @@ public enum ProductFilter: String, CaseIterable, Sendable {
     }
 }
 
-/// Product ids for the En Riesgo / Por Vencer chips, and whether they loaded.
+/// Product ids for the Por Vencer chip, and whether they loaded.
 public enum RiskSet: Equatable, Sendable {
     case loading
     case loaded(Set<String>)

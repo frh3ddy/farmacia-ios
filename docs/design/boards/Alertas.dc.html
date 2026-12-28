@@ -82,7 +82,8 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset
 </a>
 </sc-if>
 
-<!-- Money sitting on the shelf: today's "Acción requerida" (GET /inventory/aging/signals), in Spanish -->
+<!-- Money sitting on the shelf: stock on hand with no sale in 90+ days (stock received in the last 90 days excluded), plus a separate
+     "Sin venta registrada" group. The old GET /inventory/aging/signals sent the stale lot-age rule; the endpoint for this rule is TBD. -->
 <sc-if value="{{isManager}}" hint-placeholder-val="{{ true }}">
 <div class="sechead"><span class="cap">Dinero detenido</span><span style="flex: 1; height: .5px; background: var(--line)"></span><span class="tnum" style="font-size: 11px; color: var(--muted)">{{agingTotal}}</span></div>
 <div class="card" style="margin: 0 16px; display: flex; flex-direction: column">
@@ -273,12 +274,14 @@ class Component extends DCLogic {
       ],
       foot: 'El margen es (precio − costo) ÷ precio. Cambia el precio desde el producto.' };
 
-    // Dinero detenido: every aging signal, CRITICAL/HIGH first, then cash at risk.
+    // Dinero detenido: three buckets by days since last sale (rule in renderBase), hardest first, then cash at cost.
     P.detenido = { title: 'Dinero detenido', total: v.agingN + ' productos · ' + v.agingTotal,
-      intro: 'Productos con existencia que llevan mucho tiempo sin venderse. Primero los de más riesgo, luego los de más dinero.',
-      sections: [sec('Acción requerida', v.agingAll.map(function (g) {
-        return { name: g.name, tag: g.tag, tagStyle: g.tagStyle, meta: g.meta, note: g.action, fig: g.cash, figSub: 'a costo' };
-      }))],
+      intro: 'Productos con existencia y sin ventas en 90 días o más. Si toda su existencia es de compras de los últimos 90 días, no cuenta todavía. Los que no tienen ninguna venta registrada van aparte.',
+      sections: v.agingBuckets.map(function (b) {
+        return sec(b.label, b.rows.map(function (g) {
+          return { name: g.name, meta: g.meta, note: g.action, fig: g.cash, figSub: 'a costo' };
+        }), { n: b.head, text: 'Y ' + (b.n - b.rows.length).toLocaleString('en-US') + ' más · se cargan de 50 en 50 al bajar' });
+      }),
       foot: 'Los montos son a costo. Toca un producto para abrirlo.' };
 
     // GET /products?filter=paused. Manual pauses first, then the 21 nov clean-up.
@@ -368,18 +371,47 @@ class Component extends DCLogic {
     if (isManager) lists.push({ label: 'Margen bajo', n: 2, meta: 'Ganan menos de 20% del precio · se ajusta en Ajustes', metaStyle: 'color: var(--muted)', dot: 'background: var(--low)', figStyle: 'color: var(--ink)', push: 'margen' });
     lists.forEach(function (l, i) { l.sep = i ? 'border-top: .5px solid var(--line2)' : 'border-top: 0'; l.n = String(l.n); });
 
-    // Aging signals: the API sends English messages and actions today; the app shows them in Spanish.
-    // Full list (Ver todas) in the server's order: EN RIESGO before LENTO, then cash at risk. The card shows the first 2.
+    // Dinero detenido = stock on hand, not paused, no sale in 90 days or more (same rule as Productos › Sin venta en 90 días).
+    // Fredy's call, 27 dic 2026: a product is left out only when ALL of its stock on hand came from purchases received
+    // less than 90 days ago. Opening stock and adjustments never count as recent (they're dated 2 nov, so this would
+    // otherwise stay nearly empty until 31 ene). If any of a product's stock is older than that, the whole product stays,
+    // with all of its money. "Sin venta registrada" is its own group: Square's history starts jul 2020 and some old sale
+    // lines never matched a product, so never claim it never sold.
+    // Buckets, hardest first (180+, 90-179, sin venta), rows by cash at cost. n / cash: ops snapshot, by store, only
+    // stock on hand, paused excluded; day counts are illustrative, not tied to the boards' 23 nov "today". The card
+    // shows the first 2 (always from 180+). The tag lives only on the home card; the push list's section headers
+    // already name the group, so pushed rows carry no tag (design-system: a fact appears once per view).
     var RISK = 'background: color-mix(in oklab, var(--out) 11%, var(--card)); color: var(--out)', SLOW = 'background: color-mix(in oklab, var(--low) 12%, var(--card)); color: var(--low)';
-    var agingAll = [
-      { name: 'Termómetro digital', tag: 'EN RIESGO', tagStyle: RISK, meta: '210 días en anaquel · 3 uds', action: 'Baja el precio', cash: '$255.00' },
-      { name: 'Faja postparto talla M', tag: 'EN RIESGO', tagStyle: RISK, meta: '180 días en anaquel · 1 ud', action: 'Baja el precio y deja de pedirlo', cash: '$240.00' },
-      { name: 'Crema antiarrugas 50 g', tag: 'EN RIESGO', tagStyle: RISK, meta: '124 días en anaquel · 2 uds', action: 'Deja de pedirlo', cash: '$220.00' },
-      { name: 'Peluche osito 25 cm', tag: 'EN RIESGO', tagStyle: RISK, meta: '140 días en anaquel · 2 uds', action: 'Baja el precio o traspásalo a Farmacia Lolita', cash: '$190.00' },
-      { name: 'Vasos entrenadores c/2', tag: 'LENTO', tagStyle: SLOW, meta: '101 días en anaquel · 2 uds', action: 'Revisa el precio', cash: '$205.00' },
-      { name: 'Perfume infantil fresa 100 ml', tag: 'LENTO', tagStyle: SLOW, meta: '96 días en anaquel · 1 ud', action: 'Revisa el precio', cash: '$130.00' }
+    var agingBuckets = lol ? [
+      { label: '180 días o más', tag: '180+ DÍAS', tagStyle: RISK, n: 438, cash: 32885, rows: [
+        { name: 'Nebulizador de compresor', meta: '264 días sin venta · 1 ud', action: 'Baja el precio o traspásalo a Oriente', cash: '$612.00' },
+        { name: 'Collarín cervical blando talla M', meta: '302 días sin venta · 2 uds', action: 'Deja de pedirlo', cash: '$248.00' },
+        { name: 'Shampoo anticaspa 400 ml', meta: '187 días sin venta · 4 uds', action: 'Baja el precio', cash: '$236.00' }] },
+      { label: '90 a 179 días', tag: '90-179 DÍAS', tagStyle: SLOW, n: 194, cash: 15989, rows: [
+        { name: 'Bloqueador solar FPS 50 120 ml', meta: '118 días sin venta · 3 uds', action: 'Revisa el precio', cash: '$366.00' },
+        { name: 'Medias de compresión talla G', meta: '97 días sin venta · 1 ud', action: 'Revisa el precio', cash: '$185.00' }] },
+      { label: 'Sin venta registrada', tag: 'SIN VENTA', tagStyle: SLOW, n: 221, cash: 12213, rows: [
+        { name: 'Muñequera elástica ajustable', meta: 'Recibido hace 205 días · 2 uds', action: 'Revisa si todavía se vende aquí', cash: '$164.00' },
+        { name: 'Kit de primeros auxilios de viaje', meta: 'Recibido hace 132 días · 1 ud', action: 'Revisa si todavía se vende aquí', cash: '$139.00' }] }
+    ] : [
+      { label: '180 días o más', tag: '180+ DÍAS', tagStyle: RISK, n: 423, cash: 33344, rows: [
+        { name: 'Termómetro digital', meta: '210 días sin venta · 3 uds', action: 'Baja el precio', cash: '$255.00' },
+        { name: 'Faja postparto talla M', meta: '388 días sin venta · 1 ud', action: 'Baja el precio y deja de pedirlo', cash: '$240.00' },
+        { name: 'Peluche osito 25 cm', meta: '196 días sin venta · 2 uds', action: 'Baja el precio o traspásalo a Farmacia Lolita', cash: '$190.00' }] },
+      { label: '90 a 179 días', tag: '90-179 DÍAS', tagStyle: SLOW, n: 155, cash: 14082, rows: [
+        { name: 'Crema antiarrugas 50 g', meta: '124 días sin venta · 2 uds', action: 'Revisa el precio', cash: '$220.00' },
+        { name: 'Vasos entrenadores c/2', meta: '101 días sin venta · 2 uds', action: 'Revisa el precio', cash: '$205.00' }] },
+      { label: 'Sin venta registrada', tag: 'SIN VENTA', tagStyle: SLOW, n: 289, cash: 18745, rows: [
+        { name: 'Cepillo dental eléctrico infantil', meta: 'Recibido hace 251 días · 2 uds', action: 'Revisa si todavía se vende aquí', cash: '$318.00' },
+        { name: 'Perfume infantil fresa 100 ml', meta: 'Recibido hace 143 días · 1 ud', action: 'Revisa si todavía se vende aquí', cash: '$130.00' }] }
     ];
-    var aging = agingAll.slice(0, 2).map(function (g, i) { return Object.assign({}, g, { sep: i ? 'border-top: .5px solid var(--line2)' : 'border-top: 0' }); });
+    function money(n) { return '$' + Math.round(n).toLocaleString('en-US'); }
+    agingBuckets.forEach(function (b) { b.head = b.n.toLocaleString('en-US') + ' · ' + money(b.cash); });
+    var agingN = agingBuckets.reduce(function (a, b) { return a + b.n; }, 0), agingCash = agingBuckets.reduce(function (a, b) { return a + b.cash; }, 0);
+    // Tag lives on the home card only (no section header there); the push list's section header already names
+    // the group, so its rows carry no tag — see P.detenido below.
+    var aging = [].concat.apply([], agingBuckets.map(function (b) { return b.rows.map(function (g) { return Object.assign({}, g, { tag: b.tag, tagStyle: b.tagStyle }); }); })).slice(0, 2)
+      .map(function (g, i) { return Object.assign({}, g, { sep: i ? 'border-top: .5px solid var(--line2)' : 'border-top: 0' }); });
 
     var tabsDef = [
       { label: 'Inicio', href: 'Inicio.dc.html', iHome: true },
@@ -399,7 +431,7 @@ class Component extends DCLogic {
       lists: lists,
       showSug: sugN > 0, sugN: sugN.toLocaleString('en-US'), sugLine: 'Productos que podrías dejar de vigilar en ' + store,
       sugKinds: 'Van en orden: primero los que tienen un equivalente que sí se vende, luego los que nadie compra, al final los que se venden poco. Revisa de 50 en 50.',
-      aging: aging, agingAll: agingAll, agingN: String(agingAll.length), agingTotal: '$1,240 a costo',
+      aging: aging, agingBuckets: agingBuckets, agingN: agingN.toLocaleString('en-US'), agingTotal: money(agingCash) + ' a costo',
       pausedN: (lol ? 1029 : 722).toLocaleString('en-US'), pausedLine: (lol ? '1,028' : '721') + ' de la limpieza del 21 nov: en cero y sin ventas en más de 2 años. Se reanudan solos al recibirlos.',
       tabs: tabs, tabCols: 'grid-template-columns: repeat(' + tabs.length + ', minmax(0, 1fr))'
     };

@@ -87,26 +87,91 @@ struct StalledMoneyView: View {
 
     var body: some View {
         AlertListScreen(title: AlertsOverview.List.stalled.title,
-                        intro: "Productos con existencia que llevan mucho tiempo sin moverse. Primero los de más riesgo, luego los de más dinero.", reload: reload) {
+                        intro: "Productos con existencia y sin ventas en 90 días o más. Si toda su existencia es de compras de los últimos 90 días, no cuenta todavía. Los que no tienen ninguna venta registrada van aparte.",
+                        reload: reload) {
             if let money = viewModel.stalled.value {
-                if money.items.isEmpty {
+                if money.products == 0 {
                     ContentUnavailableView("No hay dinero detenido", systemImage: "checkmark.circle")
                 } else {
-                    AlertListHeader(title: "Acción requerida", count: money.items.count)
-                    LazyVStack(spacing: 0) {
-                        ForEach(money.items) { item in
-                            if item.id != money.items.first?.id { Divider() }
-                            StalledMoneyRow(item: item)
-                        }
-                    }
-                    .dsCardBackground()
+                    Text("\(money.products.formatted()) \(money.products == 1 ? "producto" : "productos") · \(ReportFormat.currency("\(money.cash)")) a costo")
+                        .font(.headline)
+                        .monospacedDigit()
+                        .foregroundStyle(Color.ds.ink)
+                        .padding(.top, DS.Space.s5)
+                    ForEach(money.groups) { StalledGroupSection(viewModel: viewModel, group: $0) }
                 }
             } else if viewModel.stalled.hasFailed {
                 AlertFailure()
+            } else {
+                SkeletonCard(rows: 6, hasFigure: true)
+                    .padding(.top, DS.Space.s5)
             }
         }
         // Also on the way back from a product: a lot just written off must not still be listed.
         .task { await reload() }
+    }
+}
+
+private struct StalledGroupSection: View {
+    @ObservedObject var viewModel: AlertsViewModel
+    let group: StalledMoney.Group
+    @State private var isLoading = false
+    @State private var failed = false
+
+    var body: some View {
+        CardHeader(title: group.title) {
+            Text("\(group.products.formatted()) · \(ReportFormat.currency("\(group.cash)"))")
+                .font(.caption)
+                .monospacedDigit()
+                .foregroundStyle(Color.ds.muted)
+        }
+        .padding(.horizontal, DS.Space.s1 + 1)
+        .padding(.top, DS.Space.s6)
+        .padding(.bottom, DS.Space.s3)
+        LazyVStack(spacing: 0) {
+            ForEach(group.items) { item in
+                if item.id != group.items.first?.id { Divider() }
+                StalledMoneyRow(item: item)
+            }
+            if group.remaining > 0 {
+                Divider()
+                Button { Task { await loadMore() } } label: { more }
+                    .buttonStyle(.plain)
+                    .disabled(isLoading)
+            }
+        }
+        .dsCardBackground()
+        if failed {
+            StatusLabel("No se pudieron cargar más. Inténtalo otra vez.", tone: .critical)
+                .padding(.top, DS.Space.s3)
+        }
+    }
+
+    /// A tap, not the scroll: hundreds of rows would load before the next group could be reached.
+    private var more: some View {
+        HStack {
+            Text("Ver \(min(group.remaining, StalledMoney.pageSize)) más")
+                .font(.subheadline)
+                .fontWeight(.semibold)
+            Spacer()
+            if isLoading {
+                ProgressView()
+            } else {
+                Text("quedan \(group.remaining.formatted())")
+                    .font(.caption)
+                    .monospacedDigit()
+                    .foregroundStyle(Color.ds.muted)
+            }
+        }
+        .padding(.horizontal, DS.Space.s5)
+        .frame(minHeight: DS.minTapSize)
+        .contentShape(.rect)
+    }
+
+    private func loadMore() async {
+        isLoading = true
+        failed = !(await viewModel.loadMoreStalled(group))
+        isLoading = false
     }
 }
 

@@ -127,7 +127,7 @@ enum APIEndpoint {
     case agingProducts
     case agingLocation
     case agingCategory
-    case agingSignals
+    case agingStalled
     case agingExpiring
     case agingClearCache
     case purchaseNeeds
@@ -346,7 +346,7 @@ enum APIEndpoint {
         case .agingProducts: return "/inventory/aging/products"
         case .agingLocation: return "/inventory/aging/location"
         case .agingCategory: return "/inventory/aging/category"
-        case .agingSignals: return "/inventory/aging/signals"
+        case .agingStalled: return "/inventory/aging/stalled"
         case .purchaseNeeds: return "/inventory/purchase-needs"
         case .receivingPlan, .updateReceivingPlan: return "/inventory/receiving-plan"
         case .stockRules, .updateStockRules: return "/inventory/stock-alert-settings"
@@ -476,7 +476,7 @@ enum APIEndpoint {
             return .get
             
         // Inventory Aging
-        case .agingSummary, .agingProducts, .agingLocation, .agingCategory, .agingSignals, .agingExpiring,
+        case .agingSummary, .agingProducts, .agingLocation, .agingCategory, .agingStalled, .agingExpiring,
              .purchaseNeeds, .pauseSuggestions, .receivingPlan, .stockRules, .storeSetup:
             return .get
         case .agingClearCache, .dismissPauseSuggestions, .pauseProducts:

@@ -142,10 +142,9 @@ struct ProductsView: View {
     // Stock/risk/margin filtering + sorting live in ProductsViewModel — recomputed
     // only when inputs change, NOT on every SwiftUI render. Read viewModel.filteredProducts.
     
-    /// The ids behind the En Riesgo / Por Vencer chips (other filters don't use them).
+    /// The ids behind the Por Vencer chips (other filters don't use them).
     private func riskSet(for filter: ProductFilter) -> RiskSet {
         switch filter {
-        case .atRisk: return agingViewModel.atRisk
         case .expiringSoon: return expiringViewModel.expiring
         case .expired: return expiringViewModel.expiring
         default: return .loading
@@ -803,7 +802,8 @@ struct ProductsView: View {
         case .lowStock: return viewModel.counts.lowStock
         case .outOfStock: return viewModel.counts.outOfStock
         case .inStock: return viewModel.counts.inStock
-        case .atRisk, .expiringSoon: return riskSet(for: filter).count
+        case .atRisk: return agingViewModel.stalledCount.value
+        case .expiringSoon: return riskSet(for: filter).count
         case .expired: return riskSet(for: filter).count == nil ? nil : ExpiredProducts.ids(lots: expiringViewModel.lots).count
         case .lowMargin: return viewModel.counts.lowMargin
         case .paused: return viewModel.counts.paused
@@ -865,9 +865,9 @@ struct ProductsView: View {
     private func loadAgingData() async {
         guard let locationId = authManager.currentLocation?.id else { return }
         // Independent loads — fire in parallel
-        // En Riesgo is a cost view (cash tied up): cashiers neither get the chip nor the load.
+        // En Riesgo (no sale in 90 days) is a cost view: cashiers neither get the chip nor the load.
         let canViewCosts = authManager.canViewCosts
-        async let atRiskLoad: () = canViewCosts ? agingViewModel.loadAtRiskProducts(locationId: locationId) : ()
+        async let atRiskLoad: () = canViewCosts ? agingViewModel.loadStalledCount(locationId: locationId) : ()
         async let expiringLoad: () = expiringViewModel.loadExpiringProducts(locationId: locationId)
         _ = await (atRiskLoad, expiringLoad)
     }
