@@ -69,9 +69,11 @@ final class AlertsViewModel: ObservableObject {
     /// Groups opened past their first rows come back as long as they were: this also runs on the way back from a product.
     private func loadStalled(_ store: String) async {
         do {
-            let pages = stalled.value?.openPages ?? []
             var answer = try await stalledMoney(store)
-            for page in pages {
+            // Read again after each wait: rows asked for while this ran must not be lost.
+            var reopened: [StalledMoney.Page] = []
+            while store == locationId, let page = stalled.value?.openPages.first(where: { !reopened.contains($0) }) {
+                reopened.append(page)
                 answer.reopen(try await stalledMoney(store, group: page.group, limit: page.limit, offset: 0), page.group)
             }
             if store == locationId { stalled = .loaded(answer) }
