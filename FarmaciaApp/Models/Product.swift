@@ -241,6 +241,8 @@ struct ProductListResponse: Decodable {
     let hasMore: Bool?
     // Barcode scanner hint: true if exact SKU matched, false if fell back to contains
     let exactMatch: Bool?
+    /// The order applied (`ProductSortOption.isApplied`); absent when none was.
+    var sort: String? = nil
 }
 
 // MARK: - Sync to Square Response

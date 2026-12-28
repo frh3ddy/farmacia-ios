@@ -7,6 +7,30 @@ import Foundation
 // ticket is still current, so a slow page 2 of the full catalog can't land inside
 // newer search results, and an older page 1 can't replace a newer one.
 
+/// The order of Ver todo. The server sorts the whole catalog before paging it; `name`
+/// is this phone's own order for the rows it has (the server has no sort by name).
+public enum ProductSortOption: String, CaseIterable, Sendable {
+    case name = "Nombre"
+    case stockAsc = "Existencias (Menor)"
+    case stockDesc = "Existencias (Mayor)"
+    case priceAsc = "Precio (Menor)"
+    case priceDesc = "Precio (Mayor)"
+
+    /// `sort` in GET /products; nil sends none.
+    var apiValue: String? {
+        switch self {
+        case .name: nil
+        case .stockAsc: "stockAsc"
+        case .stockDesc: "stockDesc"
+        case .priceAsc: "priceAsc"
+        case .priceDesc: "priceDesc"
+        }
+    }
+
+    /// Whether the rows really come in this order: the server repeats `sort` only when it applied it.
+    public func isApplied(echoed: String?) -> Bool { apiValue == nil || apiValue == echoed }
+}
+
 public struct ProductListQuery: Hashable, Sendable {
     public let locationId: String
     /// Trimmed; empty means no search (the full catalog).
@@ -18,14 +42,18 @@ public struct ProductListQuery: Hashable, Sendable {
 
     /// Categoría, subcategoría, proveedor and attributes picked in Filtros.
     public let facets: FacetSelection
+    /// `.name` with a search, a chip or an Alertas list: those keep the server's order.
+    public let sort: ProductSortOption
 
-    public init(locationId: String, search: String?, filter: ProductFilter? = nil, facets: FacetSelection = FacetSelection()) {
+    public init(locationId: String, search: String?, filter: ProductFilter? = nil, facets: FacetSelection = FacetSelection(),
+                sort: ProductSortOption = .name) {
         self.facets = facets
         self.locationId = locationId
         let trimmed = search?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         self.search = trimmed.isEmpty ? nil : trimmed
         self.filter = filter == .all ? nil : filter
         self.alert = nil
+        self.sort = self.search == nil && self.filter == nil ? sort : .name
     }
 
     public init(locationId: String, alert: AlertList) {
@@ -34,11 +62,24 @@ public struct ProductListQuery: Hashable, Sendable {
         filter = nil
         facets = FacetSelection()
         self.alert = alert
+        sort = .name
     }
 
     /// The plain catalog: the only list that is cached, shown from cache first,
     /// and kept on screen (from cache) when a reload fails.
-    public var isCatalog: Bool { search == nil && filter == nil && alert == nil && facets.isEmpty }
+    public var isCatalog: Bool { isSortable && facets.isEmpty && sort == .name }
+
+    /// The lists with the "Ordenar por" menu.
+    public var isSortable: Bool { search == nil && filter == nil && alert == nil }
+
+    /// Nombre is this phone's order, for Ver todo only. A category or supplier without a sort
+    /// keeps the server's (newest first): sorting its first page would hide what's missing.
+    public var sortsLoadedRowsByName: Bool { isCatalog }
+
+    /// What the sort menu calls `option` in this list.
+    public func title(for option: ProductSortOption) -> String {
+        option == .name && !facets.isEmpty ? "Más nuevos" : option.rawValue
+    }
 
     /// Repeatable params (`attr=Key:Value`) that a dictionary can't hold; the API client appends them.
     public var extraQueryItems: [URLQueryItem] { facets.queryItems.filter { $0.name == "attr" } }
@@ -48,6 +89,7 @@ public struct ProductListQuery: Hashable, Sendable {
         var params = ["locationId": locationId, "page": "\(page)", "limit": "\(limit)"]
         params["search"] = search
         params["filter"] = filter?.apiValue ?? alert?.apiFilter
+        params["sort"] = sort.apiValue
         for item in facets.queryItems where item.name != "attr" { params[item.name] = item.value }
         return params
     }
@@ -68,8 +110,13 @@ public struct ProductListLoad: Sendable {
     public private(set) var shownQuery: ProductListQuery?
     private var generation = 0
     private var inFlight: Ticket?
+    private var hasRemovedRow = false
 
     public init() {}
+
+    /// A product left the list (archived, merged): the server's pages moved up by one, so the
+    /// next page would skip a product. The list has to start over.
+    public mutating func rowRemoved() { hasRemovedRow = true }
 
     /// Whether showing `query` needs page 1: its rows aren't on screen (never loaded,
     /// or its page 1 failed or was cancelled) and its page 1 isn't already loading,
@@ -80,12 +127,19 @@ public struct ProductListLoad: Sendable {
         return shownQuery != query && !loadingIt
     }
 
+    /// Coming back to a catalog scrolled past page 1: loading page 1 again would drop the
+    /// other pages and the place. Chip lists do reload, so a product that no longer belongs leaves.
+    public func keepsPlace(_ query: ProductListQuery) -> Bool {
+        query.isSortable && shownQuery == query && currentPage > 1 && !hasRemovedRow
+    }
+
     /// Starts over for `query`; any load still in flight becomes stale.
     public mutating func beginFirstPage(_ query: ProductListQuery) -> Ticket {
         generation += 1
         self.query = query
         currentPage = 0
         hasMore = false
+        hasRemovedRow = false
         let ticket = Ticket(generation: generation, query: query, page: 1)
         inFlight = ticket
         return ticket
