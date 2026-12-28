@@ -32,8 +32,8 @@ struct PINEntryView: View {
                     // Always there, so the keypad doesn't move when a message comes or goes.
                     message.frame(minHeight: 44, alignment: .top)
                 }
-                Spacer(minLength: DS.Space.s5)
-                keypad
+                keypad.padding(.top, DS.Space.s5)
+                Spacer(minLength: 0)
             }
             .padding(DS.Space.s6)
             .frame(maxWidth: .infinity, maxHeight: .infinity)

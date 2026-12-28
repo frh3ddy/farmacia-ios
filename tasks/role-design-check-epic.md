@@ -32,4 +32,5 @@ Fredy: go through the app as each role, and fix what doesn't follow one design l
 - [x] Merged (PR 46, a55b111)
 - [x] The design language is written down: `docs/design/design-language.md`, linked from CLAUDE.md
 - [x] Dispositivos lists every store the owner has, by store: in Oriente it said there were none, because the phones were activated in Lolita (Fredy, 2026-12-27; branch `fix/devices-both-stores`)
+- [x] PIN screen: the keypad sits right under the text, both centered, instead of at the bottom (Fredy, 2026-12-27)
 - [ ] Phone check
