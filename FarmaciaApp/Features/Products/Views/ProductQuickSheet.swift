@@ -20,6 +20,7 @@ struct ProductQuickSheet: View {
     let onOpenFull: (Product) -> Void
     /// The product after a write (Ajustar / Recibir), so the list row follows.
     var onProductUpdated: ((Product) -> Void)? = nil
+    @EnvironmentObject private var authManager: AuthManager
     @Environment(\.dismiss) private var dismiss
 
     @State private var stores: [StoreStock] = []
@@ -66,7 +67,10 @@ struct ProductQuickSheet: View {
                     .padding(.bottom, DS.Space.s7)
                 }
                 .task(id: product.id) { await load(product.id) }
-                .safeAreaInset(edge: .bottom) { actionBar(detail?.id == product.id ? detail ?? product : product) }
+                .safeAreaInset(edge: .bottom) {
+                    // The server lets only the owner and the manager change stock.
+                    if authManager.canManageInventory { actionBar(detail?.id == product.id ? detail ?? product : product) }
+                }
             } else {
                 Spacer()
             }

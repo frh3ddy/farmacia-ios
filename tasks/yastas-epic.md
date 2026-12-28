@@ -8,7 +8,7 @@ The web's Yastás screen (farmacia-ops `YastasScreen.tsx`), in the app's cards. 
 - [x] Movements by day, with who did them (the cashier and the accountant see only their own name: `GET /employees` is for owner and manager)
 - [x] Comisiones: list, register, confirm. Hidden from the cashier, unlike the web, by the earlier decision on what the cashier sees
 - [x] Never sent twice: no automatic retry, no offline queue
-- [ ] Reviewer approval, phone check, merge
+- [x] Reviewer approval, merge (PR 44, ce27a8b)
 
 ## Top-ups (branch `feature/yastas-top-up`, needs the server's `feature/yastas-top-up` live first)
 
@@ -16,7 +16,7 @@ The web's Yastás screen (farmacia-ops `YastasScreen.tsx`), in the app's cards. 
 - [x] Top-ups, transfers and the opening balance in the movements list
 - [x] A request id per form: sending it again after a lost answer can't book it twice; if it was edited, the 409 says the first one was saved
 - [x] Opening balance of 0
-- [ ] Server live, reviewer approval, phone check, merge
+- [x] Server live, reviewer approval, merge (PR 44, ce27a8b)
 
 ## Server gaps (ops)
 

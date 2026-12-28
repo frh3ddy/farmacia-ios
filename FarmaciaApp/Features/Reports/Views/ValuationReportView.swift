@@ -198,15 +198,15 @@ struct ValuationReportView: View {
                     Text(age.label).foregroundStyle(Color.ds.ink2)
                     Spacer(minLength: DS.Space.s3)
                     Text(age.percent)
-                        .font(.caption)
+                        .font(.caption.monospaced())
                         .foregroundStyle(Color.ds.muted)
                     Text(StoreMonthResult.pesos(age.value))
+                        .monospaced()
                         .foregroundStyle(Color.ds.ink)
                         .frame(minWidth: 84, alignment: .trailing)
                         .fixedSize()
                 }
                 .font(.subheadline)
-                .monospaced()
                 .accessibilityElement(children: .combine)
             }
             Text("Días desde que llegó cada lote a la farmacia; lo traspasado conserva su fecha de llegada.")

@@ -1,15 +1,26 @@
 # Role and design check (2026-12-27)
 
-Fredy: go through the app as each role, and fix what doesn't follow one design language.
+Fredy: go through the app as each role, and fix what doesn't follow one design language. Design answered from its README and boards.
 
-**Seen on the simulator (Lolita, light):** manager: Inicio, Productos, Inventario, Alertas, Más, Gastos, Nómina, Reportes, Yastás, Ajustes.
-Accountant: Inicio, Productos, Alertas, Más, Gastos, Reportes. Cashier: Inicio, Alertas, Más. What each role sees matches the decisions.
+**One rule each**
+- Blue only means selected (tab bar, checkmarks). Actions, links and toolbar icons are ink; "+" is a filled ink circle; a switch that is on is green.
+- An amount on its own is in SF Mono (the boards' `.num`); a line that mixes words and numbers keeps the text font with aligned digits (`.tnum`).
+- A sheet or form that saves has the full-width ink button at the bottom (`PrimaryActionBar`); one that only picks or informs has "Listo".
 
+**Fixed**
 - [x] Nómina: the loading card and text had no side margins
 - [x] Movimientos: an opened box said "Break bulk: 1 box(es) -> 20 loose units"
-- [x] Productos: search, headings and category tiles line up with the other screens; tile text no longer touches the edge
-- [ ] One rule for numbers (SF Mono or aligned digits) and for toolbar and link colors: asked design
-- [ ] Screens without the design system's pieces: change store, scanner results, barcodes, lot detail, suppliers, devices, sync problems,
-      archive, merge, photo viewer
-- [ ] Oriente, dark mode, large text, detail screens per role
+- [x] Productos: search, headings and category tiles line up; tile text no longer touches the edge
+- [x] Ajustes opens the same store sheet as the other screens (`LocationSwitchView` and `TabReset` are gone; every tab is rebuilt)
+- [x] Dispositivos (partly in English), lot detail, sync problems, archive, merge, pause, new category and transfer sheets
+- [x] The app is declared as Spanish: dates and iOS's own buttons no longer follow an English phone
+- [x] The price label said USD (Square's account); "1 uds" is "1 ud"
+- [x] Cashier and accountant: no Ajustar/Recibir in a product's quick view and no Actividad card (the server refuses both)
+
+**Checked on the simulator:** owner (both stores), manager, accountant, cashier; dark mode and large text on the main screens.
+
+**Open**
+- [ ] `InitialSetupView` (the first setup of a new business) still has its old look; nobody sees it again on this account
+- [ ] A cashier can read a product's Descripción, where costs were typed by hand ("Mx $ 124.86 agosto"): ask Fredy
+- [ ] Nómina with data as manager: Square doesn't answer on the local server
 - [ ] Reviewer approval, phone check, merge

@@ -119,12 +119,15 @@ struct ProductDetailView: View {
                 // FIFO lots
                 lotsSection
 
-                ProductRecentActivitySection(
-                    locationName: authManager.currentLocation?.name,
-                    items: activityViewModel.combinedActivity,
-                    isLoading: activityViewModel.isLoading,
-                    message: activityViewModel.movements.message(.all)
-                ) { activityFullView(tab: .all) }
+                // Same rule as the server's: the others would only see an error.
+                if authManager.canManageInventory {
+                    ProductRecentActivitySection(
+                        locationName: authManager.currentLocation?.name,
+                        items: activityViewModel.combinedActivity,
+                        isLoading: activityViewModel.isLoading,
+                        message: activityViewModel.movements.message(.all)
+                    ) { activityFullView(tab: .all) }
+                }
 
                 ProductDetailsCard(product: displayProduct)
 
@@ -778,7 +781,7 @@ struct ProductDetailView: View {
     
     private func loadActivity() async {
         guard let locationId = authManager.currentLocation?.id else { return }
-        await activityViewModel.loadActivity(productId: displayProduct.id, locationId: locationId)
+        if authManager.canManageInventory { await activityViewModel.loadActivity(productId: displayProduct.id, locationId: locationId) }
     }
 
     /// Receiving and found/return adjustments only where the product is sold (the API refuses the rest).

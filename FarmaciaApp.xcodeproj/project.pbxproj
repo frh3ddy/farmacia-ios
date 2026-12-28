@@ -1004,10 +1004,10 @@
 			};
 			buildConfigurationList = F600000000000002 /* Build configuration list for PBXProject "FarmaciaApp" */;
 			compatibilityVersion = "Xcode 14.0";
-			developmentRegion = en;
+			developmentRegion = es;
 			hasScannedForEncodings = 0;
 			knownRegions = (
-				en,
+				es,
 				Base,
 			);
 			mainGroup = F300000000000000;
