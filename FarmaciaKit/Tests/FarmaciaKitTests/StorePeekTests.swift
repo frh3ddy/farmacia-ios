@@ -54,4 +54,11 @@ struct StorePeekTests {
         #expect(p.shown == nil)
         #expect(!p.showsPicker)
     }
+
+    @Test("given another store shown, should keep the role at the app's store for what belongs to no store")
+    func homeRole() {
+        let p = StorePeek(current: lolita, available: [oriente(.accountant)], selection: "o", allowed: [.manager, .accountant])
+        #expect(p.shown?.role == .accountant)
+        #expect(p.homeRole == .manager)
+    }
 }

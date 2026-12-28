@@ -32,6 +32,8 @@ public struct StorePeek: Sendable, Equatable {
         shown = stores.first { $0.id == selection } ?? current
     }
 
+    /// The role at the app's store. The server asks this one for what belongs to no store (general expenses).
+    public var homeRole: StaffRole? { stores.first?.role }
     public var showsPicker: Bool { stores.count > 1 }
     public var isReadOnly: Bool { shown?.id != stores.first?.id }
 }
