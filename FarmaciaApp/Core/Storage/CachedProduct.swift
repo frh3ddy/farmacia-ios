@@ -21,12 +21,11 @@ final class CachedProduct {
     
     // Square data
     var squareProductName: String?
-    var squareDescription: String?
     var squareImageUrl: String?
     var squareVariationName: String?
     var squareDataSyncedAt: Date?
     
-    // Pricing (denormalized for fast list display). No cost: it's role-dependent
+    // Pricing (denormalized for fast list display). No cost or description: they're role-dependent
     // and shouldn't sit on the device; cached rows show it as unknown, and screens
     // that need it (detail) refresh from the server. See ProductCacheScope.
     var sellingPrice: Double?
@@ -62,7 +61,6 @@ final class CachedProduct {
         self.categoryId = product.categoryId
         self.categoryName = product.category?.name
         self.squareProductName = product.squareProductName
-        self.squareDescription = product.squareDescription
         self.squareImageUrl = product.squareImageUrl
         self.squareVariationName = product.squareVariationName
         self.squareDataSyncedAt = product.squareDataSyncedAt
@@ -90,7 +88,6 @@ final class CachedProduct {
         categoryId = product.categoryId
         categoryName = product.category?.name
         squareProductName = product.squareProductName
-        squareDescription = product.squareDescription
         squareImageUrl = product.squareImageUrl
         squareVariationName = product.squareVariationName
         squareDataSyncedAt = product.squareDataSyncedAt
@@ -119,7 +116,7 @@ final class CachedProduct {
             sku: sku,
             categoryId: categoryId,
             squareProductName: squareProductName,
-            squareDescription: squareDescription,
+            squareDescription: nil,
             squareImageUrl: squareImageUrl,
             squareVariationName: squareVariationName,
             squareDataSyncedAt: squareDataSyncedAt,

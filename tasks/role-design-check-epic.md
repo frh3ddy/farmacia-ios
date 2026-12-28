@@ -22,6 +22,7 @@ Fredy: go through the app as each role, and fix what doesn't follow one design l
 **Open**
 - [ ] `InitialSetupView` (the first setup of a new business) still has its old look; nobody sees it again on this account
 - [x] A cashier no longer sees a product's Descripción, where costs were typed by hand (Fredy, 2026-12-27)
+- [x] The description is no longer saved on the phone, like cost; what was saved is cleared at the next sign-in (branch `fix/description-cache`)
 - [ ] Server: `withoutCosts` should also drop the description for a cashier
 - [ ] Nómina with data as manager: Square doesn't answer on the local server
 - [ ] Mark "Este teléfono" in Dispositivos: the server doesn't say which device is asking (`isCurrent` in GET /auth/devices would)
