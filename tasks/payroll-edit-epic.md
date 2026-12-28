@@ -10,5 +10,6 @@ what's saved, so a deleted week can be paid again.
 - [x] Simulator as owner: amount, mark paid, delete down to the last one, no names
 - [x] Manager (no delete) and accountant, dark mode and large text
 - [x] Unused screens and types removed (1,504 lines); the first-time setup screen restyled
+- [x] Lost connection on Guardar or Eliminar: the sheet stays with the error and what was typed (reviewer); date change
 - [ ] Phone check with real names
 - Server, not asked: PUT /expenses/:id would accept another type or period for a payroll payment; the app never sends them

@@ -156,6 +156,20 @@ struct ExpenseEditDraftTests {
         #expect(lines.map(\.amountText) == ["$900.50", "$1,500.00", "$10.00"])
     }
 
+    @Test("the month failed to load: the row stays as last seen; loaded without it: its last payment is gone")
+    func payrollRowAfterFailure() {
+        func month(_ records: [ExpenseRecord]) -> ExpenseMonth {
+            ExpenseMonth.make(expenses: records, general: [], upcoming: [], payrollUnavailable: false, month: MonthYear(year: 2026, month: 12),
+                              today: today, storeName: "Oriente", canSeeGeneral: true)
+        }
+        let seen = month([pay("p1", "1500", team: "t2"), gas])
+        let id = seen.rows.first { $0.chip == .payroll }!.id
+        #expect(ExpenseMonth.payrollRow(id: id, loaded: nil, lastSeen: seen)?.payrollIds == ["p1"])
+        #expect(ExpenseMonth.payrollRow(id: id, loaded: month([gas]), lastSeen: seen) == nil)
+        // Deleted, and only the reload failed.
+        #expect(ExpenseMonth.payrollRow(id: id, loaded: nil, lastSeen: month([gas])) == nil)
+    }
+
     @Test("a payroll payment changes its amount and day, never its person or its week")
     func payrollEdit() throws {
         var draft = try #require(ExpenseEditDraft(pay("p1", "1500", team: "t2"), role: .accountant, today: today, person: "Noemi"))
@@ -174,7 +188,7 @@ struct ExpenseEditDraftTests {
     func payrollDelete() throws {
         let draft = try #require(ExpenseEditDraft(pay("p1", "1500", team: "t2"), role: .owner, today: today, person: "Noemi"))
         #expect(draft.canDelete)
-        #expect(draft.deleteMessage == "Noemi quedará sin su pago del 14 dic al 20 dic en esta sucursal, y se le podrá volver a pagar en Nómina. No se puede deshacer.")
+        #expect(draft.deleteMessage == "Noemi quedará sin su pago del 14 dic al 20 dic en esta sucursal, y se le podrá volver a pagar desde Gastos. No se puede deshacer.")
         #expect(try edit(pay("p1", "1500", team: "t2"), role: .manager).canDelete == false)
         #expect(try edit(luz).isPayroll == false)
     }

@@ -65,7 +65,7 @@ public struct ExpenseEditDraft: Identifiable, Sendable {
         canDelete = role == .owner || role == .accountant
         let bill = record.recurringExpenseId == nil ? "" : "Su recibo quedará sin pagar. Si se cobra solo, puede volver a registrarse. "
         deleteMessage = isPayroll
-            ? "\(person ?? "Esta persona") quedará sin su pago del \(period.lowerBound.shortText) al \(period.upperBound.shortText) en esta sucursal, y se le podrá volver a pagar en Nómina. No se puede deshacer."
+            ? "\(person ?? "Esta persona") quedará sin su pago del \(period.lowerBound.shortText) al \(period.upperBound.shortText) en esta sucursal, y se le podrá volver a pagar desde Gastos. No se puede deshacer."
             : bill + "No se puede deshacer."
     }
 

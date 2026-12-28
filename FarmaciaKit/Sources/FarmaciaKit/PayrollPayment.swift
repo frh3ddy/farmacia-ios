@@ -26,3 +26,11 @@ public struct PayrollPayment: Equatable, Identifiable, Sendable {
         return record.date.map { "Pagado el \(StoreDay.today(now: $0).shortText)" } ?? "Pagado"
     }
 }
+
+extension ExpenseMonth {
+    /// The payroll row an open sheet shows. `loaded` is nil when the month failed to load: that isn't the same as
+    /// its last payment being gone, so the row stays as `lastSeen`.
+    public static func payrollRow(id: String, loaded: ExpenseMonth?, lastSeen: @autoclosure () -> ExpenseMonth) -> Row? {
+        (loaded ?? lastSeen()).rows.first { $0.id == id }
+    }
+}

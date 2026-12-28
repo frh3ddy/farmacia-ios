@@ -220,8 +220,9 @@ final class GastosViewModel {
 
     /// The row as it is now; nil once its last payment is gone.
     func payrollRow(id: String) -> ExpenseMonth.Row? {
-        guard case .loaded(let month) = monthLoad else { return nil }
-        return month.rows.first { $0.id == id }
+        let loaded: ExpenseMonth? = if case .loaded(let month) = monthLoad { month } else { nil }
+        // A failed load leaves `expenses` as they were.
+        return ExpenseMonth.payrollRow(id: id, loaded: loaded, lastSeen: makeMonth())
     }
 
     func payments(_ row: ExpenseMonth.Row) -> [PayrollPayment] {
@@ -242,7 +243,11 @@ final class GastosViewModel {
 
     /// Nil when deleted, else what to show.
     func delete(_ draft: ExpenseEditDraft) async -> String? {
-        await change("Eliminamos \(draft.name).") { try await client.requestVoid(endpoint: .deleteExpense(id: draft.id)) }
+        await change("Eliminamos \(draft.name).") {
+            try await client.requestVoid(endpoint: .deleteExpense(id: draft.id))
+            // Gone even if the reload fails.
+            expenses.removeAll { $0.id == draft.id }
+        }
     }
 
     func markPayrollPaid(_ row: ExpenseMonth.Row) async {
