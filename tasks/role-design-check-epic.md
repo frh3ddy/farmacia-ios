@@ -20,7 +20,7 @@ Fredy: go through the app as each role, and fix what doesn't follow one design l
 **Checked on the simulator:** owner (both stores), manager, accountant, cashier; dark mode and large text on the main screens.
 
 **Open**
-- [ ] `InitialSetupView` (the first setup of a new business) still has its old look; nobody sees it again on this account
+- [x] `InitialSetupView` (the first setup of a new business) in the app's design (2026-12-27, with `SetupForm`); checked against a local stand-in, never on the real server
 - [x] A cashier no longer sees a product's Descripción, where costs were typed by hand (Fredy, 2026-12-27)
 - [x] The description is no longer saved on the phone, like cost; what was saved is cleared at the next sign-in (branch `fix/description-cache`)
 - [x] Server: a cashier is no longer sent the description, live (ops 2fa7bbe)

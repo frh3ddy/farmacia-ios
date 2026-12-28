@@ -34,6 +34,8 @@ struct PrimaryActionBar: View {
     var destinationDetail: String?
     let action: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
         VStack(spacing: DS.Spacing.s) {
             if let summary {
@@ -74,7 +76,8 @@ struct PrimaryActionBar: View {
                         Label(doneTitle, systemImage: "checkmark")
                     } else {
                         Text(title)
-                            .lineLimit(1)
+                            .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                            .multilineTextAlignment(.center)
                             .minimumScaleFactor(0.8)
                     }
                 }

@@ -83,6 +83,7 @@ FarmaciaApp/
 ## Authentication Flow
 
 ### Device Activation (One-time setup)
+0. Only when no account exists yet: "Configura tu farmacia" (`SetupForm`) creates the owner's account (name, email, 8+ character password, 4-digit PIN) and the first store, new or from Square, then fills in the activation
 1. Owner/Manager enters email and password. "Olvidé mi contraseña" sets a new one with one of the one-time recovery codes made on the web
 2. Backend validates credentials and returns device token
 3. Device token stored in iOS Keychain

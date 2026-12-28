@@ -6,6 +6,7 @@ struct PayrollPaymentsSheet: View {
     let model: GastosViewModel
     let rowId: String
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var editing: ExpenseEditDraft?
     @State private var isMarking = false
     private let network = NetworkMonitor.shared
@@ -42,7 +43,8 @@ struct PayrollPaymentsSheet: View {
                 if let row, !row.owedPayrollIds.isEmpty { markPaidBar(row) }
             }
         }
-        .presentationDetents([.medium, .large])
+        // With very large text, half the screen is only the button.
+        .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.medium, .large])
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(DS.Radius.sheet)
         .interactiveDismissDisabled(isMarking)
