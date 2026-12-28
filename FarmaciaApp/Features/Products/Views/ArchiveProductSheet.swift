@@ -65,7 +65,7 @@ struct ArchiveProductSheet: View {
                     }
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(.red)
+                .tint(Tone.critical.color)
                 .frame(maxWidth: .infinity)
             }
             .controlSize(.large)
@@ -98,7 +98,7 @@ struct ArchiveProductSheet: View {
                         onOutcome(.count)
                         dismiss()
                     }
-                    .buttonStyle(.borderedProminent)
+                    .inkProminent()
                     .frame(maxWidth: .infinity)
                 }
             }

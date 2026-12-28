@@ -40,7 +40,7 @@ struct EmployeesView: View {
         }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Agregar empleado", systemImage: "plus") { showsNew = true }
+                ToolbarAddButton("Agregar empleado") { showsNew = true }
             }
         }
         .sheet(isPresented: $showsNew) { NewEmployeeView(viewModel: viewModel) }

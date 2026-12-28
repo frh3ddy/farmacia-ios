@@ -30,7 +30,7 @@ struct StockCountReportView: View {
         }
         .safeAreaInset(edge: .bottom) {
             if report?.isOpen == true {
-                PrimaryActionBar(title: "Terminar conteo", doneTitle: "", isSubmitting: isRefreshing, isDone: false, ink: true) { Task { await finish() } }
+                PrimaryActionBar(title: "Terminar conteo", doneTitle: "", isSubmitting: isRefreshing, isDone: false) { Task { await finish() } }
             }
         }
         .sheet(isPresented: $isChoosing, onDismiss: { Task { await load() } }) {

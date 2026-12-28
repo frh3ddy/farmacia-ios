@@ -262,7 +262,6 @@ struct ReceiveInventoryFormView: View {
                 isSubmitting: viewModel.isSubmitting || waitingForSupplier,
                 isDone: isDone,
                 isReady: issues.isEmpty,
-                ink: true,
                 destination: authManager.currentLocation?.name,
                 destinationDetail: ReceivingForm.entryDetail(quantity: quantity, unitCost: receivingCost.value),
                 action: submit

@@ -277,7 +277,7 @@ struct LocationSwitchView: View {
                     .font(.headline)
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .inkProminent()
             .padding(.horizontal, 48)
             .padding(.top, 8)
         }

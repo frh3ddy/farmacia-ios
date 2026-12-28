@@ -28,8 +28,6 @@ struct PrimaryActionBar: View {
     /// False: the button looks disabled (as on the Nuevo producto board) but still takes the tap, which shows
     /// what's missing on the fields.
     var isReady = true
-    /// The boards' `ink` button with `card` text, instead of the app's tint.
-    var ink = false
     /// The Recibir board's "Entra a {tienda}" pill above the button: where the save lands.
     var destination: String?
     /// The right side of the "Entra a" row, as the board: "+5 · $962.55".
@@ -81,11 +79,11 @@ struct PrimaryActionBar: View {
                     }
                 }
                 .font(.headline)
-                .frame(maxWidth: .infinity, minHeight: ink ? 46 : DS.minTapSize)
-                .inkLabel(ink)
-                .inkBackground(ink)
+                .frame(maxWidth: .infinity, minHeight: 46)
+                .foregroundStyle(Color.ds.card)
+                .background(Color.ds.ink, in: .rect(cornerRadius: DS.Radius.l))
             }
-            .inkStyle(ink)
+            .buttonStyle(.plain)
             .dimmed(!isReady && !isSubmitting && !isDone, missing: summary)
             .controlSize(.large)
             .buttonBorderShape(.roundedRectangle(radius: DS.Radius.l))
@@ -101,21 +99,7 @@ struct PrimaryActionBar: View {
     }
 }
 
-// Only when asked for: the other forms keep the app tint and label exactly as before.
 private extension View {
-    @ViewBuilder func inkLabel(_ on: Bool) -> some View {
-        if on { foregroundStyle(Color.ds.card) } else { self }
-    }
-
-    /// The board's button is 46pt tall; the bordered style's own padding would make it ~56.
-    @ViewBuilder func inkBackground(_ on: Bool) -> some View {
-        if on { background(Color.ds.ink, in: .rect(cornerRadius: DS.Radius.l)) } else { self }
-    }
-
-    @ViewBuilder func inkStyle(_ on: Bool) -> some View {
-        if on { buttonStyle(.plain) } else { buttonStyle(.borderedProminent) }
-    }
-
     /// The board's not-ready look; VoiceOver hears what's missing.
     @ViewBuilder func dimmed(_ on: Bool, missing: String?) -> some View {
         if on { opacity(0.35).accessibilityHint(missing ?? "") } else { self }

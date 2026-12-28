@@ -279,7 +279,7 @@ private struct BoxOpeningView: View {
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
             if let opening, opening.canOpen {
-                PrimaryActionBar(title: opening.title, doneTitle: "Abierta", isSubmitting: isOpening, isDone: false, ink: true) {
+                PrimaryActionBar(title: opening.title, doneTitle: "Abierta", isSubmitting: isOpening, isDone: false) {
                     Task { await open() }
                 }
             }

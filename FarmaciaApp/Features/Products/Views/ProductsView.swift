@@ -215,12 +215,7 @@ struct ProductsView: View {
 
                     // Add product
                     if authManager.isOwner || authManager.isManager {
-                        Button {
-                            sheet = .newProduct
-                        } label: {
-                            Image(systemName: "plus")
-                        }
-                        .accessibilityLabel("Agregar Producto")
+                        ToolbarAddButton("Agregar producto") { sheet = .newProduct }
                     }
                 }
             }
@@ -418,7 +413,7 @@ struct ProductsView: View {
                     Label("Crear Producto", systemImage: "plus")
                         .font(.headline)
                 }
-                .buttonStyle(.borderedProminent)
+                .inkProminent()
             }
         }
     }

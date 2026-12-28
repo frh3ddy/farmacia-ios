@@ -44,7 +44,7 @@ struct BatchDetailView: View {
                         Button("Reintentar") {
                             Task { await viewModel.loadBatchDetail(batchId: batchId) }
                         }
-                        .buttonStyle(.borderedProminent)
+                        .inkProminent()
                     }
                 }
             }

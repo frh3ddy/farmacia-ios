@@ -192,9 +192,8 @@ struct InventoryHubView: View {
     private var recentSection: some View {
         HStack(alignment: .lastTextBaseline, spacing: DS.Space.s3) {
             SectionHeader("Movimientos recientes")
-            NavigationLink("Ver todos") { GlobalActivityHistoryView() }
-                .font(.subheadline.weight(.semibold))
-                .frame(minHeight: DS.minTapSize)
+            NavigationLink { GlobalActivityHistoryView() } label: { InkLinkLabel(text: "Ver todos").font(.subheadline) }
+                .buttonStyle(.plain)
         }
         let recent = movements.rows.prefix(3)
         VStack(spacing: 0) {

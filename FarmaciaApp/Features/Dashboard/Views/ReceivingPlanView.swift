@@ -38,7 +38,7 @@ struct ReceivingPlanView: View {
             }
             .background(Color.ds.paper)
             .primaryActionBar(PrimaryActionBar(title: selected == current ? "Confirmar" : "Cambiar", doneTitle: "Guardado", isSubmitting: isSaving, isDone: false,
-                                               isReady: selected != nil, ink: true) { Task { await save() } })
+                                               isReady: selected != nil) { Task { await save() } })
             .navigationTitle("Quién recibe")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

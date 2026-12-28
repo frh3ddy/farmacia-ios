@@ -69,7 +69,7 @@ struct NewEmployeeView: View {
             .background(Color.ds.paper)
             .formKeyboard(focus: $focusedField, order: FocusOrder([.name, .pin, .email]))
             .primaryActionBar(PrimaryActionBar(title: "Agregar empleado", doneTitle: "Agregado", summary: error, summaryTone: .critical,
-                                               isSubmitting: isSaving, isDone: isDone, isReady: isReady, ink: true,
+                                               isSubmitting: isSaving, isDone: isDone, isReady: isReady,
                                                destination: authManager.currentLocation?.name) { Task { await save() } })
             .navigationTitle("Agregar empleado")
             .navigationBarTitleDisplayMode(.inline)

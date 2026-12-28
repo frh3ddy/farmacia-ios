@@ -98,10 +98,8 @@ struct InicioView: View {
                             .fontWeight(.semibold)
                             .foregroundStyle(Color.ds.ink2)
                         Spacer(minLength: DS.Space.s3)
-                        Button("¿Cómo funciona?") { showsHelp = true }
-                            .font(.caption)
-                            .fontWeight(.semibold)
-                            .frame(minHeight: DS.minTapSize)
+                        Button { showsHelp = true } label: { InkLinkLabel(text: "¿Cómo funciona?").font(.caption) }
+                            .buttonStyle(.plain)
                     }
                     BigFigure(text: leaves.text, color: leaves.tone == .neutral ? Color.ds.ink : leaves.tone.color, note: result.perHundred)
                 }

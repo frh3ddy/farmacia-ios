@@ -47,7 +47,7 @@ struct StockCountChoiceSheet: View {
         .background(Color.ds.paper)
         .safeAreaInset(edge: .bottom) {
             PrimaryActionBar(title: report.isOpen ? "Terminar conteo" : "Guardar", doneTitle: "", isSubmitting: isSaving, isDone: false,
-                             isReady: canSave, ink: true) { Task { await save() } }
+                             isReady: canSave) { Task { await save() } }
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)

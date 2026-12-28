@@ -68,9 +68,9 @@ struct OpeningCountView: View {
         }
         .safeAreaInset(edge: .bottom) {
             if session != nil {
-                PrimaryActionBar(title: "Contar", doneTitle: "", isSubmitting: false, isDone: false, ink: true, action: count)
+                PrimaryActionBar(title: "Contar", doneTitle: "", isSubmitting: false, isDone: false, action: count)
             } else if loaded {
-                PrimaryActionBar(title: "Iniciar conteo general", doneTitle: "", isSubmitting: isWorking, isDone: false, ink: true) { confirmStart = true }
+                PrimaryActionBar(title: "Iniciar conteo general", doneTitle: "", isSubmitting: isWorking, isDone: false) { confirmStart = true }
             }
         }
         .onChange(of: isCounting) { if !isCounting { Task { await load() } } }

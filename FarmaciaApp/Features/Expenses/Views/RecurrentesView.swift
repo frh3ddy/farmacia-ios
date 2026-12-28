@@ -28,7 +28,7 @@ struct RecurrentesView: View {
         .toolbar {
             if model.canEdit {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Nuevo", systemImage: "plus") { model.startNew() }
+                    ToolbarAddButton("Nuevo") { model.startNew() }
                         .labelStyle(.titleAndIcon)
                         .disabled(offline)
                 }

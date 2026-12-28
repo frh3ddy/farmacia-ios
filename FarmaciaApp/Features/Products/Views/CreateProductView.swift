@@ -203,7 +203,6 @@ struct CreateProductView: View {
                 isSubmitting: viewModel.isSubmitting,
                 isDone: viewModel.isDone,
                 isReady: viewModel.issues.isEmpty && infoError == nil,
-                ink: true,
                 action: submit
             ))
             .sensoryFeedback(.error, trigger: attempts)
@@ -790,7 +789,6 @@ struct CreateProductView: View {
                     .foregroundStyle(Color.ds.faint)
             }
         }
-        .tint(Color.ds.sel)
         .padding(.horizontal, DS.Space.s5)
         .padding(.vertical, 6)
         .frame(minHeight: 48)

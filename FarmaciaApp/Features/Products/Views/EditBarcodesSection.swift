@@ -161,7 +161,7 @@ struct EditBarcodesSection: View {
                     .monospacedDigit()
                     .textFieldStyle(.roundedBorder)
                 Button("Escanear", systemImage: "barcode.viewfinder", action: onScan)
-                    .buttonStyle(.borderedProminent)
+                    .inkProminent()
             }
             switch newCode {
             case .incomplete:
@@ -184,7 +184,7 @@ struct EditBarcodesSection: View {
                         isAdding = false
                         typed = ""
                     }
-                    .buttonStyle(.borderedProminent)
+                    .inkProminent()
                     .frame(maxWidth: .infinity)
                 }
             }

@@ -205,7 +205,7 @@ struct LooseLinkSheet: View {
             }
             .background(Color.ds.paper)
             .primaryActionBar(PrimaryActionBar(title: edit.title(store: storeName), doneTitle: "Guardado", isSubmitting: isSubmitting, isDone: false,
-                                               isReady: edit.request != nil, ink: true) { Task { await save() } })
+                                               isReady: edit.request != nil) { Task { await save() } })
             .formKeyboard(focus: $focused, order: FocusOrder([.box, .suelto, .quantity]))
             .navigationTitle(original == nil ? "Vincular suelto" : "Editar vínculo")
             .navigationBarTitleDisplayMode(.inline)

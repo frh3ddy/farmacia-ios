@@ -43,6 +43,9 @@ struct MainTabView<SyncStatus: View>: View {
         TabView(selection: $selectedTab) {
             ForEach(tabs, id: \.self) { tab in
                 content(for: tab)
+                    // The tab bar's blue stops here: actions are ink, and a switch that is on is green (boards).
+                    .tint(Color.ds.ink)
+                    .toggleStyle(SwitchToggleStyle(tint: Color.ds.ok))
                     .id(tabTokens[tab])
                     .tabItem { Label(tab.title, systemImage: tab.systemImage) }
                     .tag(tab)

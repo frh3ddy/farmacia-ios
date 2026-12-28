@@ -333,7 +333,7 @@ struct GastoNuevoView: View {
                 }
                 .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .inkProminent()
             .controlSize(.large)
             .disabled(!model.canSave)
         }

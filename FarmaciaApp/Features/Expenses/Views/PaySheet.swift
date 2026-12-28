@@ -170,7 +170,7 @@ struct PaySheet: View {
                 .font(.headline)
                 .frame(maxWidth: .infinity, minHeight: DS.minTapSize)
             }
-            .buttonStyle(.borderedProminent)
+            .inkProminent()
             .buttonBorderShape(.roundedRectangle(radius: DS.Radius.l))
             .controlSize(.large)
             .disabled(!draft.canPay)

@@ -228,7 +228,6 @@ struct EditProductView: View {
                 isSubmitting: isSubmitting,
                 isDone: false,
                 isReady: plan.canSave,
-                ink: true,
                 action: { Task { await save() } }
             ))
             .sensoryFeedback(.error, trigger: attempts)
@@ -499,7 +498,6 @@ struct EditProductView: View {
                 }
             }
         }
-        .tint(Color.ds.sel)
         .padding(.horizontal, DS.Space.s5)
         .padding(.vertical, 6)
         .frame(minHeight: 48)
