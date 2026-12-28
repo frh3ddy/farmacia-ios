@@ -501,6 +501,8 @@ struct ManagedDevice: Decodable, Identifiable {
     let isActive: Bool
     /// Too many wrong PINs on it.
     let pinLocked: Bool?
+    /// The device asking; nil from an older server.
+    let isCurrent: Bool?
     let lastActiveAt: Date?
     let activatedAt: Date
 }

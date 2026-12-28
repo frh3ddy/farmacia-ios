@@ -39,10 +39,10 @@ struct DeviceManagementView: View {
         .alert("Desactivar dispositivo", isPresented: $viewModel.showConfirm) {
             Button("Cancelar", role: .cancel) {}
             Button("Desactivar", role: .destructive) {
-                Task { await viewModel.deactivate() }
+                Task { await viewModel.deactivate(authManager: authManager) }
             }
         } message: {
-            Text("\"\(viewModel.pendingDevice?.name ?? "")\" cerrará sesión y necesitará credenciales de dueño/encargado para reactivarse. Si es el que estás usando, se cierra aquí mismo.")
+            Text(DeviceLine.deactivateWarning(name: viewModel.pendingDevice?.name ?? "", isCurrent: viewModel.pendingDevice?.isCurrent))
         }
         .alert("Error", isPresented: $viewModel.showError) {
             Button("OK", role: .cancel) {}
@@ -59,6 +59,7 @@ struct DeviceManagementView: View {
                 Text(device.name)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.ds.ink)
+                if device.isCurrent == true { ToneBadge("Este teléfono", tone: .neutral) }
                 Text(DeviceLine.text(type: device.type, lastActiveAt: device.lastActiveAt, now: Date()))
                     .font(.caption)
                     .foregroundStyle(Color.ds.muted)
@@ -129,11 +130,13 @@ class DeviceManagementViewModel: ObservableObject {
         showConfirm = true
     }
 
-    func deactivate() async {
+    func deactivate(authManager: AuthManager) async {
         guard let device = pendingDevice else { return }
         do {
             try await apiClient.requestVoid(endpoint: .deactivateDevice(deviceId: device.id))
             devices.removeAll { $0.id == device.id }
+            // This phone: straight to the activation screen, instead of on its next refused request.
+            if device.isCurrent == true { authManager.deactivateDevice() }
         } catch let error as NetworkError {
             errorMessage = error.errorDescription ?? "No se pudo desactivar el dispositivo"
             showError = true

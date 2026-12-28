@@ -19,4 +19,13 @@ struct DeviceLineTests {
     func lastUse(seconds: Double, text: String) {
         #expect(DeviceLine.text(type: "MOBILE", lastActiveAt: now.addingTimeInterval(-seconds), now: now) == "Teléfono · \(text)")
     }
+
+    @Test("the confirmation says when it is the phone in use; an older server doesn't say", arguments: [
+        (true, "Es el teléfono que estás usando: sale de Farmacia ahora mismo. Para volver a usarlo se necesita la clave del dueño o del encargado."),
+        (false, "«Mostrador» sale de Farmacia. Para volver a usarlo se necesita la clave del dueño o del encargado."),
+        (nil, "«Mostrador» sale de Farmacia. Para volver a usarlo se necesita la clave del dueño o del encargado. Si es el que estás usando, se cierra aquí mismo.")
+    ] as [(Bool?, String)])
+    func warning(isCurrent: Bool?, text: String) {
+        #expect(DeviceLine.deactivateWarning(name: "Mostrador", isCurrent: isCurrent) == text)
+    }
 }
