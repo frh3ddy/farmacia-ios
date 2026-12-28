@@ -25,7 +25,6 @@ enum ProductSortOption: String, CaseIterable {
     case name = "Nombre"
     case stockAsc = "Existencias (Menor)"
     case stockDesc = "Existencias (Mayor)"
-    case margin = "Margen"
     case priceAsc = "Precio (Menor)"
     case priceDesc = "Precio (Mayor)"
 }
@@ -680,7 +679,7 @@ struct ProductsView: View {
             }
             .foregroundStyle(Color.ds.ink)
             .padding(.horizontal, DS.Space.s5)
-            .frame(minHeight: DS.minTapSize - 8)
+            .frame(minHeight: DS.minTapSize)
             .background(Color.ds.card, in: .rect(cornerRadius: DS.Radius.chip))
         }
         .buttonStyle(.plain)
