@@ -201,6 +201,38 @@ final class GastosViewModel {
         return ExpenseEditDraft(record, role: role, today: today)
     }
 
+    // MARK: - Payroll payments
+
+    /// Square's names by team member id.
+    private(set) var teamNames: Load<[String: String]> = .loading
+    private var names: [String: String] { if case .loaded(let names) = teamNames { names } else { [:] } }
+
+    func loadTeamNames() async {
+        if case .loaded = teamNames { return }
+        teamNames = .loading
+        do {
+            let members = try await client.teamMembers()
+            teamNames = .loaded(Dictionary(members.map { ($0.id, $0.fullName) }, uniquingKeysWith: { first, _ in first }))
+        } catch {
+            teamNames = .failed("No pudimos traer los nombres de Square.")
+        }
+    }
+
+    /// The row as it is now; nil once its last payment is gone.
+    func payrollRow(id: String) -> ExpenseMonth.Row? {
+        guard case .loaded(let month) = monthLoad else { return nil }
+        return month.rows.first { $0.id == id }
+    }
+
+    func payments(_ row: ExpenseMonth.Row) -> [PayrollPayment] {
+        PayrollPayment.list(expenses.filter { row.payrollIds.contains($0.id) }, names: names)
+    }
+
+    func editDraft(paymentId: String) -> ExpenseEditDraft? {
+        guard let role, let record = expenses.first(where: { $0.id == paymentId }) else { return nil }
+        return ExpenseEditDraft(record, role: role, today: today, person: PayrollPayment.name(of: record, in: names))
+    }
+
     /// Nil when saved, else what to show.
     func save(_ draft: ExpenseEditDraft) async -> String? {
         await change("Guardamos los cambios de \(draft.name).") {

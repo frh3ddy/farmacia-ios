@@ -35,6 +35,8 @@ public struct ExpenseEditDraft: Identifiable, Sendable {
     public var from: StoreDay
     public var to: StoreDay
 
+    /// Its person and week are fixed: the server allows one payment per person and week.
+    public let isPayroll: Bool
     public let canDelete: Bool
     public let deleteMessage: String
 
@@ -44,12 +46,13 @@ public struct ExpenseEditDraft: Identifiable, Sendable {
     private let originalPeriod: ClosedRange<StoreDay>
     private let today: StoreDay
 
-    /// Nil for payroll, which is one payment per person and week, and for an expense without a date.
-    public init?(_ record: ExpenseRecord, role: StaffRole, today: StoreDay) {
-        guard record.type != .payroll, let period = record.coveredDays, let paid = record.date else { return nil }
+    /// Nil for an expense without a date. `person` is who a payroll payment is for, when Square says.
+    public init?(_ record: ExpenseRecord, role: StaffRole, today: StoreDay, person: String? = nil) {
+        guard let period = record.coveredDays, let paid = record.date else { return nil }
         id = record.id
         original = record
-        originalName = record.description ?? record.type.title
+        isPayroll = record.type == .payroll
+        originalName = isPayroll ? person.map { "Nómina de \($0)" } ?? "Nómina" : record.description ?? record.type.title
         originalDate = StoreDay.today(now: paid)
         originalPeriod = period
         self.today = today
@@ -61,7 +64,9 @@ public struct ExpenseEditDraft: Identifiable, Sendable {
         to = period.upperBound
         canDelete = role == .owner || role == .accountant
         let bill = record.recurringExpenseId == nil ? "" : "Su recibo quedará sin pagar. Si se cobra solo, puede volver a registrarse. "
-        deleteMessage = bill + "No se puede deshacer."
+        deleteMessage = isPayroll
+            ? "\(person ?? "Esta persona") quedará sin su pago del \(period.lowerBound.shortText) al \(period.upperBound.shortText) en esta sucursal, y se le podrá volver a pagar en Nómina. No se puede deshacer."
+            : bill + "No se puede deshacer."
     }
 
     public var wasPaid: Bool { original.isPaid }
@@ -80,10 +85,11 @@ public struct ExpenseEditDraft: Identifiable, Sendable {
 
     public var request: Request {
         var r = Request()
-        if trimmedName != originalName { r.description = trimmedName }
+        if !isPayroll, trimmedName != originalName { r.description = trimmedName }
         if let amount, amount != original.amount { r.amount = amount }
         if date != originalDate { r.date = date.string }
         if isPaid != original.isPaid { r.isPaid = isPaid }
+        if isPayroll { return r }
         // Without a period, the server counts it on its date.
         let saved = hasPeriod ? originalPeriod : date...date
         if from != saved.lowerBound || to != saved.upperBound {

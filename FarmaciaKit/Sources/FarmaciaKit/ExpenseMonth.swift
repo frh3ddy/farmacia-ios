@@ -30,10 +30,12 @@ public struct ExpenseMonth: Sendable {
         public let isGeneral: Bool
         /// Paid this month for a later one: listed, but not in this month's totals.
         public let isAhead: Bool
-        /// Opens Editar gasto. Payroll doesn't: it's one payment per person and week.
+        /// Opens Editar gasto. A payroll row opens its payments instead (`payrollIds`).
         public var canEdit: Bool { chip != .payroll }
         public let chip: Chip
-        /// Payroll payments of this row still owed: the row offers to mark them paid.
+        /// The payments a payroll row adds up, one per person.
+        public let payrollIds: [String]
+        /// Those still owed: they can be marked paid together.
         public let owedPayrollIds: [String]
         let sortDate: Date
     }
@@ -185,7 +187,7 @@ public struct ExpenseMonth: Sendable {
             id: "payroll|\(first.locationId ?? "")|\(period.lowerBound.string)", name: "Nómina de \(storeName) · \(period.lowerBound.rangeText(to: period.upperBound))",
             icon: ExpenseFormat.initials("Nómina"), meta: meta.joined(separator: " · "), amount: share, amountText: ExpenseFormat.money(share),
             isPaid: paid, statusText: paid ? "Pagado" : "Por pagar", isRecurring: group.contains { $0.record.recurringExpenseId != nil },
-            isGeneral: false, isAhead: false, chip: .payroll, owedPayrollIds: group.filter { !$0.record.isPaid }.map(\.record.id),
+            isGeneral: false, isAhead: false, chip: .payroll, payrollIds: group.map(\.record.id), owedPayrollIds: group.filter { !$0.record.isPaid }.map(\.record.id),
             sortDate: latest ?? .distantPast)
     }
 
@@ -222,7 +224,7 @@ public struct ExpenseMonth: Sendable {
             id: r.id, name: name, icon: general ? "GE" : ExpenseFormat.initials(r.description ?? r.type.title), meta: meta.joined(separator: " · "),
             amount: share, amountText: ExpenseFormat.money(share), isPaid: r.isPaid, statusText: r.isPaid ? "Pagado" : "Por pagar",
             isRecurring: r.recurringExpenseId != nil, isGeneral: general, isAhead: ahead, chip: chip(for: r.type),
-            owedPayrollIds: r.type == .payroll && !r.isPaid ? [r.id] : [], sortDate: r.date ?? .distantPast)
+            payrollIds: r.type == .payroll ? [r.id] : [], owedPayrollIds: r.type == .payroll && !r.isPaid ? [r.id] : [], sortDate: r.date ?? .distantPast)
     }
 
     private static func monthsList(_ period: ClosedRange<StoreDay>, type: ExpenseCategory, amount: Decimal) -> String {
