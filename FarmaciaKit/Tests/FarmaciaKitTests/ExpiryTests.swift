@@ -110,6 +110,14 @@ struct ExpiryWordsTests {
         #expect(Expiry.line(at("2027-01-01T18:00:00Z"), now: now, timeZone: mx) == "Vence en enero")
     }
 
+    @Test("given a lot of 1 January, should say in words that it has to come off the shelf from that day, all month",
+          arguments: [("2027-01-01T05:30:00Z", "vence en enero"), ("2027-01-01T06:30:00Z", "vence este mes · por retirar"),
+                      ("2027-01-20T18:00:00Z", "vence este mes · por retirar"), ("2027-02-03T18:00:00Z", "venció en enero · por retirar")])
+    func lotStatus(now: String, expected: String) {
+        #expect(Expiry.lotStatus(at("2027-01-01T18:00:00Z"), now: at(now), timeZone: mx) == expected)
+        #expect(Expiry.line(at("2027-01-01T18:00:00Z"), now: at(now), timeZone: mx).lowercased() == expected)
+    }
+
     @Test("given only the server's day count, should say the same month", arguments: [(3, "vence este mes"), (4, "vence en enero"), (35, "vence en febrero")])
     func fromDays(days: Int, expected: String) {
         #expect(Expiry.when(daysUntil: days, now: at("2026-12-28T18:00:00Z"), timeZone: mx) == expected)

@@ -27,7 +27,7 @@ struct TransferLotsTests {
     @Test("given a lot past its day, should read venció in critical, without a lote when it has none")
     func expired() {
         #expect(rows([CurrentLot(quantity: 2, expiryDate: "2026-10-03", batchNumber: nil)], onHand: 2)
-            == [.init(text: "2 · venció en octubre", tone: .critical)])
+            == [.init(text: "2 · venció en octubre · por retirar", tone: .critical)])
     }
 
     @Test("given a lot with a number but no expiry, should read sin caducidad with its lote")
@@ -46,6 +46,13 @@ struct TransferLotsTests {
     func noLots() {
         #expect(rows([], onHand: 10) == [.init(text: "10 sin caducidad registrada", tone: .neutral)])
         #expect(rows([], onHand: 0).isEmpty)
+    }
+
+    @Test("given a lot of this month, should say it has to come off the shelf, on the 1st and later", arguments: ["2026-11-01T18:00:00Z", "2026-11-20T18:00:00Z"])
+    func printedThisMonth(now: String) {
+        let lot = CurrentLot(quantity: 6, expiryDate: "2026-11-01", batchNumber: "A12")
+        #expect(TransferLots.rows([lot], onHand: 6, now: ISO8601DateFormatter().date(from: now)!, timeZone: mx)
+            == [.init(text: "6 · vence este mes · por retirar · lote A12", tone: .critical)])
     }
 
     @Test("given lots in any order, should list them soonest expiry first")

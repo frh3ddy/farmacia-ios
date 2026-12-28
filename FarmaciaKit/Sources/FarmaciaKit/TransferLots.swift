@@ -34,7 +34,7 @@ public enum TransferLots {
             return Row(text: "\(lot.quantity) · sin caducidad\(lotText)", tone: .neutral)
         }
         let days = Expiry.daysUntil(day, now: now, timeZone: timeZone)
-        return Row(text: "\(lot.quantity) · \(Expiry.when(day, now: now, timeZone: timeZone))\(lotText)", tone: Expiry.tone(daysUntil: days))
+        return Row(text: "\(lot.quantity) · \(Expiry.lotStatus(day, now: now, timeZone: timeZone))\(lotText)", tone: Expiry.tone(daysUntil: days))
     }
 
     /// "YYYY-MM-DD" as that calendar day in UTC, which is how `Expiry` reads a lot's day.

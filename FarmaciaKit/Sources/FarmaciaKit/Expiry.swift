@@ -60,9 +60,15 @@ public enum Expiry {
         return when(stored.date(from: day) ?? now, now: now, timeZone: timeZone, plural: plural)
     }
 
-    /// `when` at the start of a line: "Vence en enero".
+    /// `when` for one lot on its own line. An expired one says so in words, not only in red: on the 1st and all that
+    /// month it still "vence este mes".
+    public static func lotStatus(_ expiry: Date, now: Date = Date(), timeZone: TimeZone = .current) -> String {
+        when(expiry, now: now, timeZone: timeZone) + (isExpired(expiry, now: now, timeZone: timeZone) ? " · por retirar" : "")
+    }
+
+    /// `lotStatus` at the start of a line: "Vence en enero".
     public static func line(_ expiry: Date, now: Date = Date(), timeZone: TimeZone = .current) -> String {
-        capitalized(when(expiry, now: now, timeZone: timeZone))
+        capitalized(lotStatus(expiry, now: now, timeZone: timeZone))
     }
 
     static func capitalized(_ text: String) -> String { text.prefix(1).uppercased() + text.dropFirst() }

@@ -253,6 +253,8 @@ struct ShipmentCountTests {
         #expect(ShippedLot.text([far], now: now) == "vence en junio · lote TP4412")
         #expect(ShippedLot.text([near, far], now: now) == "1 · vence en enero\n6 · vence en junio · lote TP4412")
         #expect(ShippedLot.text([ShippedLot(quantity: 2, expiry: nil, lotNumber: nil)]) == "sin caducidad registrada")
+        let arrivedLate = try #require(LocalDay.date(from: "2027-01-12"))
+        #expect(ShippedLot.text([near], now: arrivedLate) == "venció este mes · por retirar")
         #expect(ShippedLot.whenIfSoon([far], now: now) == nil)
         #expect(ShippedLot.whenIfSoon([far, near], now: now) == "vence en enero")
     }

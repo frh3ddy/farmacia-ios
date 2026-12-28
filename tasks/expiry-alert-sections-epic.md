@@ -81,6 +81,8 @@ sell in time. Most are one or two units of slow products.
   2026 now says its year. `Expiry.label` and `countdown` are gone.
 - [x] Product screen (notice and lots), the quick sheet's lots ("cad. jun 2027"), a batch's detail ("jun 2027"), Productos'
   Por vencer rows ("6 uds por vencer" · "Vencen en enero"), Abrir caja, Traspasos (lots, warnings, suggestions, arrivals).
+- [x] A lot past its 1st says "vence este mes · por retirar" where only the red said it can't be sold: the product's lots
+  and Traspasos (`Expiry.lotStatus`; found by the reviewer).
 - Only words changed: how soon counts as soon, and what's blocked, are still worked out in days.
 - Kept: bills and the session (they have a real day), a lot's manufacturing date, and the inventory value report's "Vence en
   los próximos 90 días", because its amount is exactly those 90 days.
@@ -89,3 +91,7 @@ sell in time. Most are one or two units of slow products.
 ## Follow-ups
 
 - Productos' Por vencer chip keeps its 90 days.
+- Receiving a shipment: a lot that expired on the way counts as "llega por vencer" and is told to go at the front of the
+  shelf (`ShippedLot.whenIfSoon`, as before this change). It should say it has to come off.
+- Photo-reading tests fail on this Mac since 2026-12-28 (Vision `e5rtError`, the same on `main`): run them again after a
+  restart.

@@ -197,7 +197,7 @@ public struct ShippedLot: Sendable {
     public static func text(_ lots: [ShippedLot], now: Date = Date()) -> String {
         lots.map { lot in
             [lots.count > 1 ? "\(lot.quantity)" : nil,
-             lot.expiry.map { Expiry.when($0, now: now) } ?? "sin caducidad registrada",
+             lot.expiry.map { Expiry.lotStatus($0, now: now) } ?? "sin caducidad registrada",
              lot.lotNumber.map { "lote \($0)" }].compactMap { $0 }.joined(separator: " · ")
         }.joined(separator: "\n")
     }
