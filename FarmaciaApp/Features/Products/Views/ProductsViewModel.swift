@@ -60,10 +60,6 @@ class ProductsViewModel: ObservableObject {
         didSet { if oldValue != currentLocationId { recentsWithCost = [:] } }
     }
     
-    // Sort input — recompute filteredProducts only when it changes. Filtering is
-    // the server's (the filter is part of `ProductListQuery`).
-    private var activeSort: ProductSortOption = .name
-    
     // Background warm-up task (cancelled on refresh/search)
     /// The running cache sync and its store; a reload never restarts it (see syncCache).
     private var syncTask: (id: UUID, locationId: String, task: Task<Void, Never>)?
@@ -77,37 +73,22 @@ class ProductsViewModel: ObservableObject {
     /// the big loading / "Sin Productos" states, and served from cache.
     var isCatalog: Bool { load.query?.isCatalog ?? true }
 
-    func setSort(_ sort: ProductSortOption) {
-        activeSort = sort
-        recomputeFilteredProducts()
-    }
-    
-    /// The sort menu applies to the full catalog (Ver todo) only: search results come
-    /// ranked by the server, and the chip lists in the server's order (e.g. Sin Stock,
-    /// most recent stock-out first).
+    /// The server answered without the order asked for: the rows come in its own.
+    private(set) var sortIgnored = false
+
+    /// Stock and price come sorted by the server, over the whole catalog: its order is kept.
+    /// Nombre orders the rows loaded here. Search results and chip lists keep the server's
+    /// order too (ranked; Sin Stock, most recent stock-out first).
     private func recomputeFilteredProducts() {
-        guard load.query?.isCatalog == true else {
+        guard let query = load.query, query.isSortable, query.sort == .name else {
             filteredProducts = products
             return
         }
-        var result = products
-
-        switch activeSort {
-        case .name:
-            result.sort { $0.displayName.localizedCompare($1.displayName) == .orderedAscending }
-        case .stockAsc:
-            result.sort { ($0.totalInventory ?? 0) < ($1.totalInventory ?? 0) }
-        case .stockDesc:
-            result.sort { ($0.totalInventory ?? 0) > ($1.totalInventory ?? 0) }
-        case .priceAsc:
-            result.sort { ($0.sellingPrice ?? 0) < ($1.sellingPrice ?? 0) }
-        case .priceDesc:
-            result.sort { ($0.sellingPrice ?? 0) > ($1.sellingPrice ?? 0) }
-        }
-        
-        filteredProducts = result
+        filteredProducts = products.sorted { $0.displayName.localizedCompare($1.displayName) == .orderedAscending }
     }
     
+    func keepsPlace(_ query: ProductListQuery) -> Bool { load.keepsPlace(query) }
+
     /// Load first page: cache first → spinner → API → update cache.
     /// Called on appear, pull-to-refresh, search and tab switch. Starting a new load makes
     /// any load still in flight stale: its result is dropped (`ProductListLoad`).
@@ -117,6 +98,7 @@ class ProductsViewModel: ObservableObject {
         currentLocationId = locationId
         isLoadingMore = false // a pending load-more is stale now
         loadFailed = false
+        if load.shownQuery != query { sortIgnored = false }
 
         // A reload of the list on screen (refresh, coming back from a product) keeps
         // its rows and scroll position. Any other list must not show the previous
@@ -167,6 +149,7 @@ class ProductsViewModel: ObservableObject {
             guard load.accept(ticket, hasMore: response.hasMore ?? false) else { return }
 
             products = response.data
+            sortIgnored = !query.sort.isApplied(echoed: response.sort)
             // "Todos" counts the catalog (or the search), never a filtered list.
             if query.filter == nil {
                 totalCount = response.totalCount ?? response.count

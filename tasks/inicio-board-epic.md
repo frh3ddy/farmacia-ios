@@ -66,8 +66,12 @@ Board: `docs/design/boards/Inicio.dc.html`. Screen: `DashboardView`. Part of S32
 - [x] Review follow-up: "Margen" is gone from the catalog's sort menu. The phone's cache keeps no cost, so it ordered
   nothing, and cashiers saw it too. "Margen bajo" (the filter) comes from the server and stays.
 - [x] Review follow-up: the filter and sort pills are 44 pt tall.
-- [ ] The catalog's sort (Existencias, Precio) only orders the products already loaded (50 per page), not the whole
-  catalog: `GET /products` has no sort. Needs ops, or sorting the phone's cache.
+- [x] The catalog's sort (Existencias, Precio) orders the whole catalog, or a category: the server does it
+  (`GET /products?sort=`, ops 0957bed). If it answers without the order, the pill says "Sin ordenar".
+- [x] Coming back to a catalog scrolled past 50 products keeps the rows and the place (`ProductListLoad.keepsPlace`);
+  pulling down reloads.
+- [ ] "Nombre" still only orders the rows loaded: without a sort the server sends the newest products first, and it has
+  no sort by name. Needs ops.
 - [x] Product detail: from the second time on it had no title and a gap on top. It was pushed while the quick sheet or the
   scanner was still closing; now it waits for `onDismiss` (Productos, Por pedir, Inventario, Configurar sucursal).
 - [x] Photo viewer on the system's scroll view (pinch, double tap, pan with momentum); "Cambiar foto" is in the viewer,

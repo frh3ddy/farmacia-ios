@@ -181,4 +181,76 @@ struct ProductListLoadTests {
         #expect(afterCache == catalog)
         #expect(state.shownQuery == nil)
     }
+
+    // MARK: Sort (GET /products?sort=)
+
+    @Test("given a sort, should ask the server for it; given Nombre, should send none", arguments: [
+        (ProductSortOption.name, nil), (.stockAsc, "stockAsc"), (.stockDesc, "stockDesc"),
+        (.priceAsc, "priceAsc"), (.priceDesc, "priceDesc"),
+    ] as [(ProductSortOption, String?)])
+    func sortParam(sort: ProductSortOption, expected: String?) {
+        let query = ProductListQuery(locationId: "centro", search: nil, sort: sort)
+        #expect(query.params(page: 2, limit: 50)["sort"] == expected)
+    }
+
+    @Test("given a search or a chip, should drop the sort: the server ignores it there")
+    func sortDropped() {
+        #expect(ProductListQuery(locationId: "centro", search: "ibup", sort: .priceAsc) == ibup)
+        let chip = ProductListQuery(locationId: "centro", search: nil, filter: .outOfStock, sort: .priceAsc)
+        #expect(chip.sort == .name)
+        #expect(!chip.isSortable)
+    }
+
+    @Test("given a category, should keep the sort")
+    func sortWithFacets() {
+        let query = ProductListQuery(locationId: "centro", search: nil, facets: FacetSelection(categoryId: "c1"), sort: .priceAsc)
+        #expect(query.params(page: 1, limit: 50)["sort"] == "priceAsc")
+        #expect(query.isSortable)
+    }
+
+    @Test("given a sorted catalog, should not be the cached list, which has another order")
+    func sortedIsNotTheCache() {
+        #expect(catalog.isCatalog)
+        #expect(!ProductListQuery(locationId: "centro", search: nil, sort: .priceAsc).isCatalog)
+    }
+
+    @Test("given a new sort with page 2 in flight, should start at page 1 and drop that page")
+    func sortChangeRestarts() throws {
+        var state = loaded(catalog)
+        let next = state.beginNextPage()
+        let page2 = try #require(next)
+        let cheapest = ProductListQuery(locationId: "centro", search: nil, sort: .priceAsc)
+        #expect(state.needsFirstPage(cheapest))
+        let page1 = state.beginFirstPage(cheapest)
+        let late = state.accept(page2, hasMore: true)
+        let landed = state.accept(page1, hasMore: true)
+        #expect(!late)
+        #expect(landed)
+        let following = state.beginNextPage()
+        #expect(following?.query.sort == .priceAsc)
+    }
+
+    @Test("given the server's answer, should name the order only when it was applied", arguments: [
+        (ProductSortOption.priceAsc, "priceAsc", true), (.priceAsc, nil, false), (.priceAsc, "stockAsc", false), (.name, nil, true),
+    ] as [(ProductSortOption, String?, Bool)])
+    func sortApplied(sort: ProductSortOption, echoed: String?, expected: Bool) {
+        #expect(sort.isApplied(echoed: echoed) == expected)
+    }
+
+    @Test("given the catalog scrolled past page 1, coming back should keep its rows; given one page, a chip list or another order, should reload")
+    func keepsPlace() throws {
+        func scrolled(_ query: ProductListQuery) throws -> ProductListLoad {
+            var state = loaded(query)
+            let next = state.beginNextPage()
+            _ = state.accept(try #require(next), hasMore: true)
+            return state
+        }
+        let cheapest = ProductListQuery(locationId: "centro", search: nil, sort: .priceAsc)
+        let outOfStock = ProductListQuery(locationId: "centro", search: nil, filter: .outOfStock)
+        #expect(try scrolled(cheapest).keepsPlace(cheapest))
+        #expect(try scrolled(catalog).keepsPlace(catalog))
+        #expect(!loaded(cheapest).keepsPlace(cheapest))
+        #expect(try !scrolled(cheapest).keepsPlace(catalog))
+        #expect(try !scrolled(outOfStock).keepsPlace(outOfStock))
+    }
 }

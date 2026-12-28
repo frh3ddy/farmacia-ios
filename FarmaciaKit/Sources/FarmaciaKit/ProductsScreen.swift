@@ -10,9 +10,10 @@ import Foundation
 public enum ProductsScreen {
     /// The list to load; nil on the start screen (recents) or before a store is set.
     public static func query(locationId: String?, search: String, filter: ProductFilter?,
-                             facets: FacetSelection = FacetSelection()) -> ProductListQuery? {
+                             facets: FacetSelection = FacetSelection(),
+                             sort: ProductSortOption = .name) -> ProductListQuery? {
         guard let locationId else { return nil }
-        let query = ProductListQuery(locationId: locationId, search: search, filter: filter, facets: facets)
+        let query = ProductListQuery(locationId: locationId, search: search, filter: filter, facets: facets, sort: sort)
         return query.search == nil && filter == nil && facets.isEmpty ? nil : query
     }
 }

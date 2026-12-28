@@ -21,14 +21,6 @@ extension ProductFilter {
     }
 }
 
-enum ProductSortOption: String, CaseIterable {
-    case name = "Nombre"
-    case stockAsc = "Existencias (Menor)"
-    case stockDesc = "Existencias (Mayor)"
-    case priceAsc = "Precio (Menor)"
-    case priceDesc = "Precio (Mayor)"
-}
-
 // MARK: - Products Sheet
 // What Productos presents, on one `sheet(item:)`: a new product, or the scan
 // flow (which itself goes on to the candidates or a new product with the
@@ -121,7 +113,8 @@ struct ProductsView: View {
                 search: searchText,
                 filter: activeFilter.map { .coerced($0, canViewCosts: authManager.canViewCosts, showsPaused: true,
                                                     showsArchived: authManager.isOwner) },
-                facets: facets
+                facets: facets,
+                sort: sortOption
             ),
             refresh: refreshTrigger
         )
@@ -193,9 +186,6 @@ struct ProductsView: View {
                         ToolbarAddButton("Agregar producto") { sheet = .newProduct }
                     }
                 }
-            }
-            .onChange(of: sortOption) { _, newSort in
-                viewModel.setSort(newSort)
             }
             .onChange(of: authManager.canViewCosts) { _, canViewCosts in
                 // e.g. switched to a store where this employee is a cashier: no hidden chip stays active
@@ -303,6 +293,8 @@ struct ProductsView: View {
                     do { try await Task.sleep(for: .milliseconds(400)) } catch { return }
                 }
                 let key = listLoadKey
+                // Back from a product or another tab, not a new list.
+                if key == settledKey, let query = key.query, viewModel.keepsPlace(query) { return }
                 await loadProducts()
                 if !Task.isCancelled { settledKey = key }
             }
@@ -638,7 +630,7 @@ struct ProductsView: View {
             if facets.supplierId != nil {
                 ActiveFilterPill(title: "Proveedor", showsDot: false) { facets.supplierId = nil }
             }
-            if listLoadKey.query?.isCatalog == true { sortMenu }
+            if listLoadKey.query?.isSortable == true { sortMenu }
             ForEach(facets.attributes, id: \.self) { attribute in
                 ActiveFilterPill(title: attribute.value, showsDot: false) {
                     facets.toggleAttribute(key: attribute.key, value: attribute.value)
@@ -657,7 +649,7 @@ struct ProductsView: View {
         } label: {
             HStack(spacing: DS.Space.s3) {
                 Image(systemName: "arrow.up.arrow.down").font(.caption.weight(.bold))
-                Text(sortOption.rawValue).font(.subheadline.weight(.semibold))
+                Text(sortTitle).font(.subheadline.weight(.semibold))
             }
             .foregroundStyle(Color.ds.ink)
             .padding(.horizontal, DS.Space.s5)
@@ -665,8 +657,11 @@ struct ProductsView: View {
             .background(Color.ds.card, in: .rect(cornerRadius: DS.Radius.chip))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Ordenar por: \(sortOption.rawValue)")
+        .accessibilityLabel("Ordenar por: \(sortTitle)")
     }
+
+    /// Never the name of an order the rows don't have.
+    private var sortTitle: String { viewModel.sortIgnored ? "Sin ordenar" : sortOption.rawValue }
 
     private var categoriesSection: some View {
         Section {

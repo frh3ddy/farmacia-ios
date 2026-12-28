@@ -7,6 +7,30 @@ import Foundation
 // ticket is still current, so a slow page 2 of the full catalog can't land inside
 // newer search results, and an older page 1 can't replace a newer one.
 
+/// The order of Ver todo. The server sorts the whole catalog before paging it; `name`
+/// is this phone's own order for the rows it has (the server has no sort by name).
+public enum ProductSortOption: String, CaseIterable, Sendable {
+    case name = "Nombre"
+    case stockAsc = "Existencias (Menor)"
+    case stockDesc = "Existencias (Mayor)"
+    case priceAsc = "Precio (Menor)"
+    case priceDesc = "Precio (Mayor)"
+
+    /// `sort` in GET /products; nil sends none.
+    var apiValue: String? {
+        switch self {
+        case .name: nil
+        case .stockAsc: "stockAsc"
+        case .stockDesc: "stockDesc"
+        case .priceAsc: "priceAsc"
+        case .priceDesc: "priceDesc"
+        }
+    }
+
+    /// Whether the rows really come in this order: the server repeats `sort` only when it applied it.
+    public func isApplied(echoed: String?) -> Bool { apiValue == nil || apiValue == echoed }
+}
+
 public struct ProductListQuery: Hashable, Sendable {
     public let locationId: String
     /// Trimmed; empty means no search (the full catalog).
@@ -18,14 +42,18 @@ public struct ProductListQuery: Hashable, Sendable {
 
     /// Categoría, subcategoría, proveedor and attributes picked in Filtros.
     public let facets: FacetSelection
+    /// `.name` with a search, a chip or an Alertas list: those keep the server's order.
+    public let sort: ProductSortOption
 
-    public init(locationId: String, search: String?, filter: ProductFilter? = nil, facets: FacetSelection = FacetSelection()) {
+    public init(locationId: String, search: String?, filter: ProductFilter? = nil, facets: FacetSelection = FacetSelection(),
+                sort: ProductSortOption = .name) {
         self.facets = facets
         self.locationId = locationId
         let trimmed = search?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         self.search = trimmed.isEmpty ? nil : trimmed
         self.filter = filter == .all ? nil : filter
         self.alert = nil
+        self.sort = self.search == nil && self.filter == nil ? sort : .name
     }
 
     public init(locationId: String, alert: AlertList) {
@@ -34,11 +62,15 @@ public struct ProductListQuery: Hashable, Sendable {
         filter = nil
         facets = FacetSelection()
         self.alert = alert
+        sort = .name
     }
 
     /// The plain catalog: the only list that is cached, shown from cache first,
     /// and kept on screen (from cache) when a reload fails.
-    public var isCatalog: Bool { search == nil && filter == nil && alert == nil && facets.isEmpty }
+    public var isCatalog: Bool { isSortable && facets.isEmpty && sort == .name }
+
+    /// The lists with the "Ordenar por" menu.
+    public var isSortable: Bool { search == nil && filter == nil && alert == nil }
 
     /// Repeatable params (`attr=Key:Value`) that a dictionary can't hold; the API client appends them.
     public var extraQueryItems: [URLQueryItem] { facets.queryItems.filter { $0.name == "attr" } }
@@ -48,6 +80,7 @@ public struct ProductListQuery: Hashable, Sendable {
         var params = ["locationId": locationId, "page": "\(page)", "limit": "\(limit)"]
         params["search"] = search
         params["filter"] = filter?.apiValue ?? alert?.apiFilter
+        params["sort"] = sort.apiValue
         for item in facets.queryItems where item.name != "attr" { params[item.name] = item.value }
         return params
     }
@@ -78,6 +111,12 @@ public struct ProductListLoad: Sendable {
         if force { return true }
         let loadingIt = inFlight?.query == query && inFlight?.page == 1
         return shownQuery != query && !loadingIt
+    }
+
+    /// Coming back to a catalog scrolled past page 1: loading page 1 again would drop the
+    /// other pages and the place. Chip lists do reload, so a product that no longer belongs leaves.
+    public func keepsPlace(_ query: ProductListQuery) -> Bool {
+        query.isSortable && shownQuery == query && currentPage > 1
     }
 
     /// Starts over for `query`; any load still in flight becomes stale.
