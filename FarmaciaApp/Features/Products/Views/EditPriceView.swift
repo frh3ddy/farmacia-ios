@@ -180,7 +180,7 @@ struct EditPriceView: View {
             Divider()
 
             VStack(alignment: .leading, spacing: DS.Spacing.s) {
-                CapLabel("Nuevo precio · \(product.currency ?? "MXN")")
+                CapLabel("Nuevo precio · MXN")
                 BoardMoneyField(title: "Precio", value: $newPrice, focus: $focusedField, field: Field.price)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

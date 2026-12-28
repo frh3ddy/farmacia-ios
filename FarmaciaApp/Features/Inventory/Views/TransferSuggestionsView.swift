@@ -87,7 +87,7 @@ struct TransferSuggestionsView: View {
             Button { picks.toggle(row) } label: {
                 Image(systemName: isOn ? "checkmark.square.fill" : "square")
                     .font(.title3)
-                    .foregroundStyle(isOn ? Color.accentColor : Color.ds.faint)
+                    .foregroundStyle(isOn ? Color.ds.sel : Color.ds.faint)
                     .frame(width: DS.minTapSize, height: DS.minTapSize)
                     .contentShape(.rect)
             }
@@ -139,7 +139,7 @@ struct TransferSuggestionsView: View {
             HStack {
                 Text("Para \(destination.name)").foregroundStyle(Color.ds.muted)
                 Spacer()
-                Text(picks.totalText).fontWeight(.semibold).monospacedDigit()
+                Text(picks.totalText).fontWeight(.semibold).monospaced()
             }
             .font(.footnote)
             Button { onAdd(picks); dismiss() } label: { barLabel(picks.buttonTitle) }

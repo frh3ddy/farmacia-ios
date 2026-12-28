@@ -50,7 +50,7 @@ struct GastosView: View {
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Agregar gasto", systemImage: "plus") { showAddExpense = true }
+                ToolbarAddButton("Agregar gasto") { showAddExpense = true }
             }
         }
         .overlay(alignment: .bottom) { ToastBanner(text: model.toast, dismiss: model.dismissToast) }

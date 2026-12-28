@@ -215,12 +215,7 @@ struct ProductsView: View {
 
                     // Add product
                     if authManager.isOwner || authManager.isManager {
-                        Button {
-                            sheet = .newProduct
-                        } label: {
-                            Image(systemName: "plus")
-                        }
-                        .accessibilityLabel("Agregar Producto")
+                        ToolbarAddButton("Agregar producto") { sheet = .newProduct }
                     }
                 }
             }
@@ -418,7 +413,7 @@ struct ProductsView: View {
                     Label("Crear Producto", systemImage: "plus")
                         .font(.headline)
                 }
-                .buttonStyle(.borderedProminent)
+                .inkProminent()
             }
         }
     }
@@ -605,7 +600,7 @@ struct ProductsView: View {
                     }
                 }
             } header: {
-                SectionHeader("Recientes")
+                SectionHeader("Recientes").listRowInsets(EdgeInsets())
             }
 
             categoriesSection
@@ -667,7 +662,7 @@ struct ProductsView: View {
                 }
             }
         }
-        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+        .listRowInsets(EdgeInsets())
         .listRowBackground(Color.clear)
     }
 
@@ -706,6 +701,7 @@ struct ProductsView: View {
                                 Text("\(category.count) producto\(category.count == 1 ? "" : "s")")
                                     .font(.subheadline).foregroundStyle(Color.ds.muted)
                             }
+                            .padding(.vertical, DS.Space.s4)
                             .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
                             .padding(.horizontal, DS.Space.s5)
                             .dsCardBackground()
@@ -714,11 +710,11 @@ struct ProductsView: View {
                         .buttonStyle(.plain)
                     }
                 }
-                .listRowInsets(EdgeInsets(top: DS.Space.s3, leading: 16, bottom: DS.Space.s3, trailing: 16))
+                .listRowInsets(EdgeInsets(top: DS.Space.s3, leading: 0, bottom: DS.Space.s3, trailing: 0))
                 .listRowBackground(Color.clear)
             }
         } header: {
-            if startFacets.facets?.categories.isEmpty == false { SectionHeader("Explorar por categoría") }
+            if startFacets.facets?.categories.isEmpty == false { SectionHeader("Explorar por categoría").listRowInsets(EdgeInsets()) }
         }
     }
 

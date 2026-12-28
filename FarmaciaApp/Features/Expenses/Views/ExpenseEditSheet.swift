@@ -131,7 +131,7 @@ struct ExpenseEditSheet: View {
 
     private var bottomBar: some View {
         PrimaryActionBar(title: "Guardar cambios", doneTitle: "Guardado", isSubmitting: isSaving, isDone: false,
-                         isReady: canSave, ink: true, action: save)
+                         isReady: canSave, action: save)
             .disabled(!canSave)
     }
 

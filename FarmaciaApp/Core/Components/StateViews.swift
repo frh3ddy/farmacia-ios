@@ -44,7 +44,7 @@ struct AppEmptyStateView: View {
                 }
             } actions: {
                 Button("Reintentar", action: retryAction)
-                    .buttonStyle(.borderedProminent)
+                    .inkProminent()
             }
         } else {
             ContentUnavailableView(

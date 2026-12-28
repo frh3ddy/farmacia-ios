@@ -112,7 +112,7 @@ struct LotScannerView: View {
             LabeledContent("Lote", value: scan.lot ?? "Buscando…")
             LabeledContent("Vence", value: scan.expiry?.display() ?? "Buscando…")
             Button("Usar", action: use)
-                .buttonStyle(.borderedProminent)
+                .inkProminent()
                 .frame(maxWidth: .infinity, alignment: .trailing)
                 .disabled(scan.lot == nil && scan.expiry == nil)
         }

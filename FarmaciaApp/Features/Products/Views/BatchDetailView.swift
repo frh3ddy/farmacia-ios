@@ -17,11 +17,17 @@ struct BatchDetailView: View {
         NavigationStack {
             Group {
                 if viewModel.isLoading {
-                    ProgressView("Cargando lote…")
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    ScrollView {
+                        VStack(spacing: DS.Space.s6) {
+                            SkeletonCard(rows: 3, hasFigure: true)
+                            SkeletonCard(rows: 4, hasFigure: true)
+                        }
+                        .padding(DS.Space.gutterList)
+                    }
+                    .background(Color.ds.paper)
                 } else if let detail = viewModel.batchDetail {
                     ScrollView {
-                        VStack(spacing: DS.Spacing.l) {
+                        VStack(alignment: .leading, spacing: DS.Space.s6) {
                             overviewCard(detail)
                             if let receiving = detail.receiving {
                                 receivingCard(receiving, expiry: detail.expiryDate)
@@ -29,10 +35,9 @@ struct BatchDetailView: View {
                             if let adjustment = detail.adjustment {
                                 adjustmentCard(adjustment)
                             }
-                            quantityCard(detail)
                             historyCard(detail)
                         }
-                        .padding()
+                        .padding(DS.Space.gutterList)
                     }
                     .background(Color.ds.paper)
                 } else if let error = viewModel.errorMessage {
@@ -44,7 +49,7 @@ struct BatchDetailView: View {
                         Button("Reintentar") {
                             Task { await viewModel.loadBatchDetail(batchId: batchId) }
                         }
-                        .buttonStyle(.borderedProminent)
+                        .inkProminent()
                     }
                 }
             }
@@ -64,237 +69,158 @@ struct BatchDetailView: View {
     // MARK: - Overview
 
     private func overviewCard(_ detail: BatchDetail) -> some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.m) {
-            HStack {
-                cardTitle("Resumen", systemImage: "square.stack.3d.up.fill", color: .teal)
-                Spacer()
-                ToneBadge(detail.sourceLabel, tone: .info)
-            }
-
-            Divider()
-
-            HStack {
+        VStack(alignment: .leading, spacing: DS.Space.s4) {
+            HStack(alignment: .firstTextBaseline, spacing: DS.Space.s4) {
                 Text(productName)
-                    .font(.subheadline)
-                    .fontWeight(.medium)
-                Spacer()
-                if let sku = detail.productSku {
-                    Text(sku)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
+                    .font(.headline)
+                    .foregroundStyle(Color.ds.ink)
+                Spacer(minLength: 0)
+                ToneBadge(detail.sourceLabel, tone: .neutral)
+            }
+            Text([detail.locationName, detail.productSku.map { "SKU \($0)" }].compactMap { $0 }.joined(separator: " · "))
+                .font(.caption)
+                .foregroundStyle(Color.ds.muted)
+
+            CardRule()
+
+            HStack(alignment: .top, spacing: DS.Space.s4) {
+                figure("Quedan", "\(detail.quantity)", tone: StockLevel(quantity: detail.quantity) == .out ? .critical : .neutral)
+                figure("Costo", detail.formattedUnitCost)
+                figure("Valor", detail.formattedCurrentValue)
             }
 
-            HStack(spacing: DS.Spacing.m) {
-                metricBox(value: "\(detail.quantity)", label: "Restante",
-                          tone: StockLevel(quantity: detail.quantity) == .out ? .critical : .neutral)
-                metricBox(value: detail.formattedUnitCost, label: "Costo unitario", tone: .neutral)
-                metricBox(value: "\(detail.ageDays) días", label: "Antigüedad", tone: BatchAge.tone(days: detail.ageDays))
-            }
-
+            // An old lot may report original 0; never let the bar's total be 0.
+            ProgressView(value: Double(detail.quantity), total: Double(max(detail.originalQuantity, detail.quantity, 1)))
+                .tint(Color.ds.ink)
+                .accessibilityHidden(true)
             HStack {
-                Label(detail.locationName, systemImage: "building.2")
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Text("Valor: \(detail.formattedCurrentValue)")
-                    .fontWeight(.semibold)
+                Text(LotFlow.text(received: detail.originalQuantity, out: detail.totalConsumed, left: detail.quantity))
+                Spacer(minLength: DS.Space.s4)
+                Text("\(detail.ageDays) \(detail.ageDays == 1 ? "día" : "días") aquí")
+                    .foregroundStyle(ageTone(detail) == .neutral ? Color.ds.muted : ageTone(detail).color)
             }
             .font(.caption)
+            .monospacedDigit()
+            .foregroundStyle(Color.ds.muted)
         }
-        .card()
+        .padding(DS.Space.s5)
+        .dsCardBackground()
     }
+
+    private func ageTone(_ detail: BatchDetail) -> Tone { BatchAge.tone(days: detail.ageDays) }
 
     // MARK: - Receipt
 
     private func receivingCard(_ receiving: BatchReceivingDetail, expiry: Date?) -> some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.m) {
-            cardTitle("Recepción", systemImage: "arrow.down.doc.fill", color: .green)
-
-            Divider()
-
-            VStack(spacing: DS.Spacing.s) {
-                if let supplier = receiving.supplierName {
-                    infoRow(icon: "building.2", label: "Proveedor", value: supplier)
-                }
-                if let lot = receiving.batchNumber, !lot.isEmpty {
-                    infoRow(icon: "number", label: "Lote", value: lot)
-                }
-                if let expiry {
-                    let tone = Expiry.tone(daysUntil: Expiry.daysUntil(expiry))
-                    infoRow(
-                        icon: tone.systemImage,
-                        label: tone == .critical ? "Vencido" : "Vence",
-                        value: Expiry.display(expiry),
-                        color: tone.color
-                    )
-                }
-                if let mfg = receiving.manufacturingDate {
-                    infoRow(icon: "hammer", label: "Fabricación", value: Expiry.display(mfg))
-                }
-                if let invoice = receiving.invoiceNumber, !invoice.isEmpty {
-                    infoRow(icon: "doc.text", label: "Factura", value: invoice)
-                }
-                infoRow(icon: "clock", label: "Recibido", value: receiving.receivedAt.formatted(date: .abbreviated, time: .shortened))
-                if let notes = receiving.notes, !notes.isEmpty {
-                    infoRow(icon: "note.text", label: "Notas", value: notes)
-                }
+        section("Recepción") {
+            if let supplier = receiving.supplierName { infoRow("Proveedor", supplier) }
+            if let lot = receiving.batchNumber, !lot.isEmpty { infoRow("Lote", lot, isNumber: true) }
+            if let expiry {
+                let tone = Expiry.tone(daysUntil: Expiry.daysUntil(expiry))
+                infoRow(tone == .critical ? "Vencido" : "Vence", Expiry.display(expiry), tone: tone)
             }
+            if let mfg = receiving.manufacturingDate { infoRow("Fabricación", Expiry.display(mfg)) }
+            if let invoice = receiving.invoiceNumber, !invoice.isEmpty { infoRow("Factura", invoice, isNumber: true) }
+            infoRow("Recibido", receiving.receivedAt.formatted(date: .abbreviated, time: .shortened))
+            if let notes = receiving.notes, !notes.isEmpty { infoRow("Notas", notes) }
         }
-        .card()
     }
 
     // MARK: - Created by Adjustment
 
     private func adjustmentCard(_ adjustment: BatchAdjustmentDetail) -> some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.m) {
-            cardTitle("Creado por ajuste", systemImage: "arrow.triangle.2.circlepath", color: .orange)
-
-            Divider()
-
-            VStack(spacing: DS.Spacing.s) {
-                infoRow(icon: "tag", label: "Tipo", value: AdjustmentType.label(adjustment.type))
-                if let reason = adjustment.reason, !reason.isEmpty {
-                    infoRow(icon: "text.quote", label: "Motivo", value: reason)
-                }
-                if let notes = adjustment.notes, !notes.isEmpty {
-                    infoRow(icon: "note.text", label: "Notas", value: notes)
-                }
-                infoRow(icon: "clock", label: "Fecha", value: adjustment.adjustedAt.formatted(date: .abbreviated, time: .shortened))
-            }
+        section("Creado por ajuste") {
+            infoRow("Tipo", AdjustmentType.label(adjustment.type))
+            if let reason = adjustment.reason, !reason.isEmpty { infoRow("Motivo", reason) }
+            if let notes = adjustment.notes, !notes.isEmpty { infoRow("Notas", notes) }
+            infoRow("Fecha", adjustment.adjustedAt.formatted(date: .abbreviated, time: .shortened))
         }
-        .card()
-    }
-
-    // MARK: - Quantity
-
-    private func quantityCard(_ detail: BatchDetail) -> some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.m) {
-            cardTitle("Existencia", systemImage: "chart.bar.fill", color: .indigo)
-
-            Divider()
-
-            // An old lot may report original 0; never let the bar's total be 0.
-            ProgressView(value: Double(detail.quantity), total: Double(max(detail.originalQuantity, detail.quantity, 1))) {
-                Text("\(detail.quantity) de \(detail.originalQuantity) restantes")
-                    .font(.subheadline)
-                    .fontWeight(.medium)
-            } currentValueLabel: {
-                Text("\(detail.totalConsumed) salieron")
-                    .font(.caption)
-            }
-        }
-        .card()
     }
 
     // MARK: - History (newest first)
 
+    @ViewBuilder
     private func historyCard(_ detail: BatchDetail) -> some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.m) {
-            HStack {
-                cardTitle("Movimientos", systemImage: "list.bullet.rectangle", color: .blue)
-                Spacer()
-                Text("\(detail.consumptionCount)")
+        let rows = Array(detail.consumptions.reversed())
+        section("Movimientos") {
+            if rows.isEmpty {
+                Text("Ninguna venta ni ajuste ha tomado piezas de este lote.")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.ds.muted)
+                    .padding(.vertical, DS.Space.s4)
+            }
+            ForEach(rows) { move in
+                if move.id != rows.first?.id { CardRule() }
+                historyRow(move)
+            }
+        }
+    }
+
+    private func historyRow(_ move: BatchConsumption) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: DS.Space.s4) {
+            VStack(alignment: .leading, spacing: DS.Space.s1) {
+                Text(move.typeLabel)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.ds.ink)
+                Text([move.consumedAt.formatted(date: .abbreviated, time: .shortened), move.sale.map { "#\($0.squareId.suffix(6))" }]
+                    .compactMap { $0 }.joined(separator: " · "))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.ds.muted)
             }
-
-            Divider()
-
-            if detail.consumptions.isEmpty {
-                ContentUnavailableView(
-                    "Sin movimientos",
-                    systemImage: "tray",
-                    description: Text("Ninguna venta ni ajuste ha tomado piezas de este lote.")
-                )
-            } else {
-                let rows = Array(detail.consumptions.reversed())
-                ForEach(rows) { consumption in
-                    historyRow(consumption)
-                    if consumption.id != rows.last?.id {
-                        Divider()
-                    }
-                }
-            }
-        }
-        .card()
-    }
-
-    private func historyRow(_ consumption: BatchConsumption) -> some View {
-        HStack(spacing: DS.Spacing.m) {
-            Image(systemName: consumption.typeIcon)
-                .font(.caption)
-                .foregroundStyle(consumption.typeTone.color)
-                .frame(width: DS.Spacing.xl)
-
-            VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                HStack(spacing: DS.Spacing.xs) {
-                    Text(consumption.typeLabel)
-                        .font(.caption)
-                        .fontWeight(.medium)
-                    if let sale = consumption.sale {
-                        Text("#\(sale.squareId.suffix(6))")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                Text(consumption.consumedAt.formatted(date: .abbreviated, time: .shortened))
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-            }
-
-            Spacer()
-
-            VStack(alignment: .trailing, spacing: DS.Spacing.xxs) {
-                Text(StockImpact(before: nil, change: -consumption.quantity)?.changeText ?? "\(consumption.quantity)")
+            Spacer(minLength: 0)
+            VStack(alignment: .trailing, spacing: DS.Space.s1) {
+                Text(StockImpact(before: nil, change: -move.quantity)?.changeText ?? "\(move.quantity)")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(Color.ds.ink)
+                Text(move.formattedTotalCost)
                     .font(.caption)
-                    .fontWeight(.semibold)
-                Text(consumption.formattedTotalCost)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.ds.muted)
             }
+            .monospaced()
+        }
+        .padding(.vertical, DS.Space.s4)
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: - Pieces
+
+    private func section(_ title: String, @ViewBuilder rows: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: DS.Space.s4) {
+            SectionHeader(title)
+            VStack(alignment: .leading, spacing: 0) { rows() }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, DS.Space.s5)
+                .padding(.vertical, DS.Space.s2)
+                .dsCardBackground()
         }
     }
 
-    // MARK: - Helpers
-
-    private func cardTitle(_ title: String, systemImage: String, color: Color) -> some View {
-        Label {
-            Text(title).font(.headline)
-        } icon: {
-            Image(systemName: systemImage).foregroundStyle(color)
-        }
-    }
-
-    private func metricBox(value: String, label: String, tone: Tone) -> some View {
-        VStack(spacing: DS.Spacing.xs) {
+    private func figure(_ label: String, _ value: String, tone: Tone = .neutral) -> some View {
+        VStack(alignment: .leading, spacing: DS.Space.s1) {
+            CapLabel(label)
             Text(value)
-                .font(.headline)
-                .foregroundStyle(tone == .neutral ? Color.primary : tone.color)
+                .font(.headline.weight(.medium))
+                .monospaced()
+                .foregroundStyle(tone == .neutral ? Color.ds.ink : tone.color)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-            Text(label)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, DS.Spacing.s)
-        .background(.fill.tertiary, in: .rect(cornerRadius: DS.Radius.m))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 
-    private func infoRow(icon: String, label: String, value: String, color: Color = .secondary) -> some View {
+    private func infoRow(_ label: String, _ value: String, isNumber: Bool = false, tone: Tone = .neutral) -> some View {
         LabeledContent {
             Text(value)
                 .fontWeight(.medium)
-                .foregroundStyle(.primary)
+                .fontDesign(isNumber ? .monospaced : .default)
+                .foregroundStyle(tone == .neutral ? Color.ds.ink : tone.color)
                 .multilineTextAlignment(.trailing)
         } label: {
-            Label {
-                Text(label).foregroundStyle(.secondary)
-            } icon: {
-                Image(systemName: icon).foregroundStyle(color)
-            }
+            Text(label).foregroundStyle(Color.ds.muted)
         }
-        .font(.caption)
+        .font(.subheadline)
+        .padding(.vertical, DS.Space.s3)
     }
 }
 

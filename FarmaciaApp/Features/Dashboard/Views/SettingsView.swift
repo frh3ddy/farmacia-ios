@@ -8,6 +8,7 @@ struct SettingsView: View {
     @State private var rules = StockRulesViewModel()
     @State private var showsReceiving = false
     @State private var showsPassword = false
+    @State private var showsStores = false
     @State private var passwordChanged = false
     /// Nil until it loads, and with a server without codes.
     @State private var codesLeft: Int?
@@ -50,6 +51,7 @@ struct SettingsView: View {
         .sheet(isPresented: $showsReceiving) {
             ReceivingPlanView(stores: rules.receiving) { Task { await load() } }
         }
+        .sheet(isPresented: $showsStores) { StoreSwitcherSheet() }
         .sheet(isPresented: $showsPassword) {
             PasswordSheet(title: "Mi contraseña", asksEmail: false, asksCurrent: true,
                           note: "Los teléfonos ya activados siguen funcionando. Si no recuerdas la actual, un dueño puede ponerte otra en Empleados.",
@@ -105,7 +107,7 @@ struct SettingsView: View {
         let canSwitch = authManager.availableLocations.count > 1
         VStack(spacing: 0) {
             if canSwitch {
-                NavigationLink { LocationSwitchView() } label: { LinkRow(title: "Trabajando en \(storeName)", detail: "Tócalo para cambiar de sucursal") }
+                Button { showsStores = true } label: { LinkRow(title: "Trabajando en \(storeName)", detail: "Tócalo para cambiar de sucursal") }
                     .buttonStyle(.plain)
                 CardRule()
                 openingStoreRow

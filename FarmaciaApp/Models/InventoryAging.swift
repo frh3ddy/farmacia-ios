@@ -150,22 +150,6 @@ struct BatchConsumption: Decodable, Identifiable {
         }
     }
     
-    var typeIcon: String {
-        switch type {
-        case "SALE": return "cart"
-        case "ADJUSTMENT": return "arrow.triangle.2.circlepath"
-        default: return "questionmark.circle"
-        }
-    }
-    
-    var typeTone: Tone {
-        switch type {
-        case "SALE": return .info
-        case "ADJUSTMENT": return .caution
-        default: return .neutral
-        }
-    }
-    
     var formattedTotalCost: String {
         ReportFormat.currency(totalCost)
     }

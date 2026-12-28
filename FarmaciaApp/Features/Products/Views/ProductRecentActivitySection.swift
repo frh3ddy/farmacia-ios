@@ -67,7 +67,7 @@ struct ProductRecentActivitySection<Activity: View>: View {
 
             Text(item.quantityDisplay)
                 .font(.subheadline.weight(.semibold))
-                .monospacedDigit()
+                .monospaced()
                 .foregroundStyle(item.quantityColor)
         }
         .accessibilityElement(children: .combine)

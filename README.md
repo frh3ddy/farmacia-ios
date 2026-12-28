@@ -45,7 +45,6 @@ FarmaciaApp/
 │   │   └── Views/
 │   │       ├── DeviceActivationView.swift
 │   │       ├── PINEntryView.swift
-│   │       └── LocationSwitchView.swift
 │   │
 │   ├── Dashboard/
 │   │   └── Views/
@@ -209,6 +208,8 @@ Opened from a product (Productos → product → Recibir Inventario / Ajustar In
 ### Design system
 - Status colors come from meaning (`Tone`: positive/caution/critical/info/neutral) across Productos, Lotes, Gastos,
   Empleados, Nómina, aging risk (Alto and Crítico both red) and gain/loss figures; empty and error screens use the standard iOS layout with a retry where loading can fail
+- Blue only means selected (tab bar, checkmarks); actions, links and toolbar icons are ink, and a switch that is on is green. An amount on its own is in SF Mono; text with numbers in it keeps the text font.
+- The app is declared as Spanish, so dates and iOS's own buttons are in Spanish on any phone.
 
 ### Employee Management (Owner only)
 - Add/edit employees

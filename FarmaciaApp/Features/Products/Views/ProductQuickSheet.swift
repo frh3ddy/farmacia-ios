@@ -20,6 +20,7 @@ struct ProductQuickSheet: View {
     let onOpenFull: (Product) -> Void
     /// The product after a write (Ajustar / Recibir), so the list row follows.
     var onProductUpdated: ((Product) -> Void)? = nil
+    @EnvironmentObject private var authManager: AuthManager
     @Environment(\.dismiss) private var dismiss
 
     @State private var stores: [StoreStock] = []
@@ -66,7 +67,10 @@ struct ProductQuickSheet: View {
                     .padding(.bottom, DS.Space.s7)
                 }
                 .task(id: product.id) { await load(product.id) }
-                .safeAreaInset(edge: .bottom) { actionBar(detail?.id == product.id ? detail ?? product : product) }
+                .safeAreaInset(edge: .bottom) {
+                    // The server lets only the owner and the manager change stock.
+                    if authManager.canManageInventory { actionBar(detail?.id == product.id ? detail ?? product : product) }
+                }
             } else {
                 Spacer()
             }
@@ -275,7 +279,7 @@ struct ProductQuickSheet: View {
                 }
             }
             Spacer()
-            Text(quantity == 1 ? "1 ud" : "\(quantity) uds").font(.title3.monospacedDigit()).foregroundStyle(Color.ds.ink)
+            Text(quantity == 1 ? "1 ud" : "\(quantity) uds").font(.title3.monospaced()).foregroundStyle(Color.ds.ink)
         }
         .padding(DS.Space.s5)
         .background(current ? Color.ds.line2.opacity(0.5) : Color.clear)
@@ -297,7 +301,7 @@ struct ProductQuickSheet: View {
     private func moneyCell(_ title: String, _ value: String?) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             CapLabel(title)
-            Text(value ?? "—").font(.title3.monospacedDigit().weight(.semibold)).foregroundStyle(Color.ds.ink)
+            Text(value ?? "—").font(.title3.monospaced().weight(.semibold)).foregroundStyle(Color.ds.ink)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

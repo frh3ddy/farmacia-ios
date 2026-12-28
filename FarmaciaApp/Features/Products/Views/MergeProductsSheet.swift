@@ -54,6 +54,8 @@ struct MergeProductsSheet: View {
                     picker
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Color.ds.paper)
             .navigationTitle("Fusionar productos")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -96,7 +96,7 @@ struct EditBarcodesSection: View {
                     VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                         HStack(spacing: DS.Spacing.xs) {
                             Text(row.code)
-                                .monospacedDigit()
+                                .monospaced()
                                 .foregroundStyle(retired ? .secondary : .primary)
                             Text(BarcodeEditDraft.tag(row.role))
                                 .font(.caption2.weight(.semibold))
@@ -158,10 +158,10 @@ struct EditBarcodesSection: View {
             HStack(spacing: DS.Spacing.s) {
                 TextField("Escanear o escribir", text: $typed)
                     .keyboardType(.numberPad)
-                    .monospacedDigit()
+                    .monospaced()
                     .textFieldStyle(.roundedBorder)
                 Button("Escanear", systemImage: "barcode.viewfinder", action: onScan)
-                    .buttonStyle(.borderedProminent)
+                    .inkProminent()
             }
             switch newCode {
             case .incomplete:
@@ -184,7 +184,7 @@ struct EditBarcodesSection: View {
                         isAdding = false
                         typed = ""
                     }
-                    .buttonStyle(.borderedProminent)
+                    .inkProminent()
                     .frame(maxWidth: .infinity)
                 }
             }

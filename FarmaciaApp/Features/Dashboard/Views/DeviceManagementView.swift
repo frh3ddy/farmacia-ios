@@ -12,80 +12,73 @@ struct DeviceManagementView: View {
     @StateObject private var viewModel = DeviceManagementViewModel()
 
     var body: some View {
-        List {
-            if viewModel.devices.isEmpty && !viewModel.isLoading {
-                Text("No hay dispositivos activos en esta ubicación.")
-                    .foregroundStyle(.secondary)
-            }
-
-            ForEach(viewModel.devices) { device in
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack {
-                        Text(device.name)
-                            .font(.headline)
-                        Spacer()
-                        Text(device.type)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-
-                    if device.pinLocked == true {
-                        HStack {
-                            StatusLabel("PIN bloqueado por intentos", tone: .critical, systemImage: "lock.fill").font(.caption)
-                            Spacer()
-                            Button("Desbloquear") { Task { await viewModel.unlock(device, authManager: authManager) } }
-                                .buttonStyle(.borderless)
-                                .font(.subheadline.weight(.semibold))
-                                .frame(minHeight: DS.minTapSize)
+        AlertListScreen(title: "Dispositivos", intro: "Teléfonos y navegadores con acceso a \(authManager.currentLocation?.name ?? "esta sucursal"). Desactiva uno perdido o que ya no usas.",
+                        reload: load) {
+            Group {
+                if let error = viewModel.loadError, viewModel.devices.isEmpty {
+                    RetryCard(message: error) { Task { await load() } }
+                } else if !viewModel.hasLoaded {
+                    SkeletonCard(rows: 5)
+                } else if viewModel.devices.isEmpty {
+                    Text("No hay dispositivos activos en esta sucursal.")
+                        .font(.subheadline)
+                        .foregroundStyle(Color.ds.muted)
+                } else {
+                    VStack(spacing: 0) {
+                        ForEach(viewModel.devices) { device in
+                            if device.id != viewModel.devices.first?.id { CardRule() }
+                            row(device)
                         }
                     }
-                    if let lastActiveAt = device.lastActiveAt {
-                        Text("Última actividad: \(lastActiveAt, style: .relative)")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    } else {
-                        Text("Sin actividad registrada")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                .padding(.vertical, 4)
-                // The lock's label would indent the divider.
-                .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
-                .swipeActions {
-                    Button(role: .destructive) {
-                        viewModel.confirmDeactivate(device)
-                    } label: {
-                        Label("Desactivar", systemImage: "xmark.shield")
-                    }
+                    .dsCardBackground()
                 }
             }
+            .padding(.top, DS.Space.s5)
         }
-        .navigationTitle("Dispositivos")
-        .overlay {
-            if viewModel.isLoading && viewModel.devices.isEmpty {
-                ProgressView()
-            }
-        }
-        .task {
-            await viewModel.loadDevices(authManager: authManager)
-        }
-        .pullToRefresh {
-            await viewModel.loadDevices(authManager: authManager)
-        }
-        .alert("Desactivar Dispositivo", isPresented: $viewModel.showConfirm) {
+        .task { await load() }
+        .alert("Desactivar dispositivo", isPresented: $viewModel.showConfirm) {
             Button("Cancelar", role: .cancel) {}
             Button("Desactivar", role: .destructive) {
-                Task { await viewModel.deactivate() }
+                Task { await viewModel.deactivate(authManager: authManager) }
             }
         } message: {
-            Text("\"\(viewModel.pendingDevice?.name ?? "")\" cerrará sesión y necesitará credenciales de dueño/encargado para reactivarse.")
+            Text(DeviceLine.deactivateWarning(name: viewModel.pendingDevice?.name ?? "", isCurrent: viewModel.pendingDevice?.isCurrent))
         }
         .alert("Error", isPresented: $viewModel.showError) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(viewModel.errorMessage)
         }
+    }
+
+    private func load() async { await viewModel.loadDevices(authManager: authManager) }
+
+    private func row(_ device: ManagedDevice) -> some View {
+        HStack(spacing: DS.Space.s4) {
+            VStack(alignment: .leading, spacing: DS.Space.s1) {
+                Text(device.name)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.ds.ink)
+                if device.isCurrent == true { ToneBadge("Este teléfono", tone: .neutral) }
+                Text(DeviceLine.text(type: device.type, lastActiveAt: device.lastActiveAt, now: Date()))
+                    .font(.caption)
+                    .foregroundStyle(Color.ds.muted)
+                if device.pinLocked == true {
+                    StatusLabel("PIN bloqueado por intentos", tone: .critical, systemImage: "lock.fill")
+                        .font(.caption.weight(.semibold))
+                    Button("Desbloquear") { Task { await viewModel.unlock(device, authManager: authManager) } }
+                        .font(.subheadline.weight(.semibold))
+                        .frame(minHeight: DS.minTapSize)
+                }
+            }
+            Spacer(minLength: 0)
+            Button("Desactivar") { viewModel.confirmDeactivate(device) }
+                .font(.subheadline.weight(.semibold))
+                .frame(minHeight: DS.minTapSize)
+                .accessibilityLabel("Desactivar \(device.name)")
+        }
+        .padding(.horizontal, DS.Space.s5)
+        .padding(.vertical, DS.Space.s4)
     }
 }
 
@@ -94,7 +87,8 @@ struct DeviceManagementView: View {
 @MainActor
 class DeviceManagementViewModel: ObservableObject {
     @Published var devices: [ManagedDevice] = []
-    @Published var isLoading = false
+    @Published var hasLoaded = false
+    @Published var loadError: String?
     @Published var showConfirm = false
     @Published var showError = false
     @Published var errorMessage = ""
@@ -104,21 +98,20 @@ class DeviceManagementViewModel: ObservableObject {
 
     func loadDevices(authManager: AuthManager) async {
         guard let locationId = authManager.currentLocation?.id else { return }
-        isLoading = true
         do {
             let response: DeviceListResponse = try await apiClient.request(
                 endpoint: .listDevices,
                 queryParams: ["locationId": locationId]
             )
             devices = response.data
-        } catch let error as NetworkError {
-            errorMessage = error.errorDescription ?? "No se pudieron cargar los dispositivos"
-            showError = true
+            loadError = nil
+            hasLoaded = true
         } catch {
-            errorMessage = error.localizedDescription
-            showError = true
+            guard !Task.isCancelled else { return }
+            loadError = (error as? NetworkError)?.errorDescription ?? "No se pudieron cargar los dispositivos"
+            // With the list on screen, the failure is an alert over it.
+            if !devices.isEmpty { errorMessage = loadError ?? ""; showError = true }
         }
-        isLoading = false
     }
 
     /// Clears the lock too many wrong PINs put on a phone.
@@ -137,11 +130,13 @@ class DeviceManagementViewModel: ObservableObject {
         showConfirm = true
     }
 
-    func deactivate() async {
+    func deactivate(authManager: AuthManager) async {
         guard let device = pendingDevice else { return }
         do {
             try await apiClient.requestVoid(endpoint: .deactivateDevice(deviceId: device.id))
             devices.removeAll { $0.id == device.id }
+            // This phone: straight to the activation screen, instead of on its next refused request.
+            if device.isCurrent == true { authManager.deactivateDevice() }
         } catch let error as NetworkError {
             errorMessage = error.errorDescription ?? "No se pudo desactivar el dispositivo"
             showError = true

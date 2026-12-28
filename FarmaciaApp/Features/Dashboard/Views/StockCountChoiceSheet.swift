@@ -47,7 +47,7 @@ struct StockCountChoiceSheet: View {
         .background(Color.ds.paper)
         .safeAreaInset(edge: .bottom) {
             PrimaryActionBar(title: report.isOpen ? "Terminar conteo" : "Guardar", doneTitle: "", isSubmitting: isSaving, isDone: false,
-                             isReady: canSave, ink: true) { Task { await save() } }
+                             isReady: canSave) { Task { await save() } }
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
@@ -69,7 +69,7 @@ struct StockCountChoiceSheet: View {
         Button { chosen = value } label: {
             HStack(spacing: DS.Space.s4) {
                 Image(systemName: chosen == value ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(chosen == value ? Color.accentColor : Color.ds.muted)
+                    .foregroundStyle(chosen == value ? Color.ds.sel : Color.ds.muted)
                 VStack(alignment: .leading, spacing: DS.Space.s1) {
                     Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ds.ink)
                     Text(detail).font(.caption).monospacedDigit().foregroundStyle(Color.ds.muted)

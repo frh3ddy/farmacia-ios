@@ -186,7 +186,7 @@ struct ProductFiltersSheet: View {
                 Text(title).foregroundStyle(Color.ds.ink)
                 Spacer()
                 if let count {
-                    Text("\(count)").font(.subheadline.monospacedDigit()).foregroundStyle(Color.ds.muted)
+                    Text("\(count)").font(.subheadline.monospaced()).foregroundStyle(Color.ds.muted)
                 }
             }
             .padding(.horizontal, DS.Space.s5)

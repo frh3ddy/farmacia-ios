@@ -91,6 +91,8 @@ struct TransferProductSheet: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Color.ds.paper)
             .navigationTitle("Transferir")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -611,7 +611,7 @@ private struct ScanSessionBar: View {
                     Text(session.subtitle).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: DS.Spacing.m)
-                Text(session.figure(canSeeCosts: canSeeCosts)).font(.headline.monospacedDigit())
+                Text(session.figure(canSeeCosts: canSeeCosts)).font(.headline.monospaced())
                 Image(systemName: "chevron.up").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
             }
             .padding(.horizontal, DS.Spacing.l)
@@ -681,7 +681,7 @@ private struct ScanSessionSummary: View {
                                 HStack {
                                     Text(row.label)
                                     Spacer()
-                                    Text(row.value).font(.body.monospacedDigit().weight(.semibold))
+                                    Text(row.value).font(.body.monospaced().weight(.semibold))
                                 }
                                 .padding(.horizontal, DS.Space.s5).padding(.vertical, DS.Space.s4)
                             }
@@ -728,7 +728,7 @@ private struct ScanSessionSummary: View {
             Button("Deshacer recepción", role: .destructive) { Task { await undo(item) } }
             Button("Cancelar", role: .cancel) {}
         } message: { item in
-            Text("\(item.name): se quitan \(item.quantity) uds del inventario.")
+            Text("\(item.name): se \(item.quantity == 1 ? "quita" : "quitan") \(Units.text(item.quantity)) del inventario.")
         }
         .presentationDetents([.medium, .large])
     }
@@ -751,7 +751,7 @@ private struct ScanSessionSummary: View {
                 }
                 Spacer(minLength: DS.Space.s3)
                 Text(mode == .count ? item.differenceText : "+\(item.quantity)")
-                    .font(.headline.monospacedDigit())
+                    .font(.headline.monospaced())
                     .foregroundStyle(mode == .count && (item.difference ?? 0) < 0 ? Tone.critical.color : Tone.positive.color)
             }
             if mode == .receive, item.canUndo() {
@@ -813,7 +813,7 @@ private struct BarcodeCandidatesList: View {
                                             .bold()
                                     }
                                     if let stock = product.totalInventory {
-                                        Text("\(stock) uds")
+                                        Text(Units.text(stock))
                                             .font(.caption)
                                             .foregroundStyle(stock > 0 ? Color.secondary : Tone.critical.color)
                                     }

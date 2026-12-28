@@ -181,7 +181,7 @@ struct InventoryHubView: View {
     private func figure(_ title: String, _ value: String, _ note: String?, _ color: Color) -> some View {
         VStack(alignment: .leading, spacing: DS.Space.s1) {
             Text(title).font(.caption).foregroundStyle(Color.ds.muted)
-            Text(value).font(.title3.weight(.medium).monospacedDigit()).foregroundStyle(Color.ds.ink)
+            Text(value).font(.title3.weight(.medium).monospaced()).foregroundStyle(Color.ds.ink)
             if let note { Text(note).font(.caption).monospacedDigit().foregroundStyle(color) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -192,9 +192,8 @@ struct InventoryHubView: View {
     private var recentSection: some View {
         HStack(alignment: .lastTextBaseline, spacing: DS.Space.s3) {
             SectionHeader("Movimientos recientes")
-            NavigationLink("Ver todos") { GlobalActivityHistoryView() }
-                .font(.subheadline.weight(.semibold))
-                .frame(minHeight: DS.minTapSize)
+            NavigationLink { GlobalActivityHistoryView() } label: { InkLinkLabel(text: "Ver todos").font(.subheadline) }
+                .buttonStyle(.plain)
         }
         let recent = movements.rows.prefix(3)
         VStack(spacing: 0) {

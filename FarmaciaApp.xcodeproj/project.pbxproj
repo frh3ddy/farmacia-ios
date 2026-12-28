@@ -94,6 +94,7 @@
 		EE00000100000005 /* KeyboardHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE00000200000005 /* KeyboardHelpers.swift */; };
 		EE00000100000006 /* StateViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE00000200000006 /* StateViews.swift */; };
 		DD00000100000003 /* PrimaryActionBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD00000200000003 /* PrimaryActionBar.swift */; };
+		6A02827B5FB94DD1F326ABC1 /* InkButtons.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2A6F56CE898316A30AC5DB4 /* InkButtons.swift */; };
 		FD9854DBDAE42DAEEE923552 /* ResultCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A1458C288D2C7CE88B4165D /* ResultCard.swift */; };
 		DD000001000000F3 /* OptionalHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD000002000000F3 /* OptionalHeader.swift */; };
 		DD000001000000F2 /* MarginChips.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD000002000000F2 /* MarginChips.swift */; };
@@ -127,7 +128,6 @@
 		F000000100000008 /* DeviceActivationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000008 /* DeviceActivationView.swift */; };
 		F000000100000009 /* PINEntryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000009 /* PINEntryView.swift */; };
 		17B34079A5C1D519732B0776 /* SignInFailureLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D4428B800FA4038BBB2CCBE /* SignInFailureLabel.swift */; };
-		F000000100000010 /* LocationSwitchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000010 /* LocationSwitchView.swift */; };
 		F000000100000011 /* MainTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000100000011 /* MainTabView.swift */; };
 		9C5507AF745B2779BAC57F35 /* ResultHelpView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A503B1390ADFC8AEE71CAC29 /* ResultHelpView.swift */; };
 		9E7DB0348C8E6113BA86A1A1 /* InicioRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F3A9AD17994DA647AEF5CA1 /* InicioRows.swift */; };
@@ -342,6 +342,7 @@
 		EE00000200000005 /* KeyboardHelpers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardHelpers.swift; sourceTree = "<group>"; };
 		EE00000200000006 /* StateViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StateViews.swift; sourceTree = "<group>"; };
 		DD00000200000003 /* PrimaryActionBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrimaryActionBar.swift; sourceTree = "<group>"; };
+		A2A6F56CE898316A30AC5DB4 /* InkButtons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InkButtons.swift; sourceTree = "<group>"; };
 		8A1458C288D2C7CE88B4165D /* ResultCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultCard.swift; sourceTree = "<group>"; };
 		DD000002000000F3 /* OptionalHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OptionalHeader.swift; sourceTree = "<group>"; };
 		DD000002000000F2 /* MarginChips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarginChips.swift; sourceTree = "<group>"; };
@@ -376,7 +377,6 @@
 		F100000100000008 /* DeviceActivationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceActivationView.swift; sourceTree = "<group>"; };
 		F100000100000009 /* PINEntryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PINEntryView.swift; sourceTree = "<group>"; };
 		1D4428B800FA4038BBB2CCBE /* SignInFailureLabel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInFailureLabel.swift; sourceTree = "<group>"; };
-		F100000100000010 /* LocationSwitchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationSwitchView.swift; sourceTree = "<group>"; };
 		F100000100000011 /* MainTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainTabView.swift; sourceTree = "<group>"; };
 		A503B1390ADFC8AEE71CAC29 /* ResultHelpView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultHelpView.swift; sourceTree = "<group>"; };
 		6F3A9AD17994DA647AEF5CA1 /* InicioRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InicioRows.swift; sourceTree = "<group>"; };
@@ -661,6 +661,7 @@
 			isa = PBXGroup;
 			children = (
 				DD00000200000003 /* PrimaryActionBar.swift */,
+				A2A6F56CE898316A30AC5DB4 /* InkButtons.swift */,
 				8A1458C288D2C7CE88B4165D /* ResultCard.swift */,
 				DD000002000000F3 /* OptionalHeader.swift */,
 				DD000002000000F2 /* MarginChips.swift */,
@@ -809,7 +810,6 @@
 				F100000100000008 /* DeviceActivationView.swift */,
 				F100000100000009 /* PINEntryView.swift */,
 				1D4428B800FA4038BBB2CCBE /* SignInFailureLabel.swift */,
-				F100000100000010 /* LocationSwitchView.swift */,
 				37E6973F2F34065A00F6CB5D /* InitialSetupView.swift */,
 			);
 			path = Views;
@@ -1004,10 +1004,10 @@
 			};
 			buildConfigurationList = F600000000000002 /* Build configuration list for PBXProject "FarmaciaApp" */;
 			compatibilityVersion = "Xcode 14.0";
-			developmentRegion = en;
+			developmentRegion = es;
 			hasScannedForEncodings = 0;
 			knownRegions = (
-				en,
+				es,
 				Base,
 			);
 			mainGroup = F300000000000000;
@@ -1051,7 +1051,6 @@
 				F000000100000008 /* DeviceActivationView.swift in Sources */,
 				F000000100000009 /* PINEntryView.swift in Sources */,
 				17B34079A5C1D519732B0776 /* SignInFailureLabel.swift in Sources */,
-				F000000100000010 /* LocationSwitchView.swift in Sources */,
 				F000000100000011 /* MainTabView.swift in Sources */,
 				37E6973C2F32F2A400F6CB5D /* ProductDetailView.swift in Sources */,
 				60F1A074105F42A169FD4F72 /* ProductActivityModels.swift in Sources */,
@@ -1205,6 +1204,7 @@
 				EE00000100000005 /* KeyboardHelpers.swift in Sources */,
 				EE00000100000006 /* StateViews.swift in Sources */,
 				DD00000100000003 /* PrimaryActionBar.swift in Sources */,
+				6A02827B5FB94DD1F326ABC1 /* InkButtons.swift in Sources */,
 				FD9854DBDAE42DAEEE923552 /* ResultCard.swift in Sources */,
 				DD000001000000F3 /* OptionalHeader.swift in Sources */,
 				DD000001000000F2 /* MarginChips.swift in Sources */,

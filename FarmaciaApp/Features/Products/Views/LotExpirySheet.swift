@@ -28,7 +28,7 @@ struct LotExpirySheet: View {
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: DS.Spacing.m) {
-                Text("\(batch.quantity) uds · recibido \(DisplayDate.shortDay(batch.receivedAt))")
+                Text("\(Units.text(batch.quantity)) · recibido \(DisplayDate.shortDay(batch.receivedAt))")
                     .font(.subheadline)
                     .foregroundStyle(Color.ds.muted)
                 MonthYearPicker(title: "Caducidad", value: $month, boardStyle: true)

@@ -119,14 +119,17 @@ struct ProductDetailView: View {
                 // FIFO lots
                 lotsSection
 
-                ProductRecentActivitySection(
-                    locationName: authManager.currentLocation?.name,
-                    items: activityViewModel.combinedActivity,
-                    isLoading: activityViewModel.isLoading,
-                    message: activityViewModel.movements.message(.all)
-                ) { activityFullView(tab: .all) }
+                // Same rule as the server's: the others would only see an error.
+                if authManager.canManageInventory {
+                    ProductRecentActivitySection(
+                        locationName: authManager.currentLocation?.name,
+                        items: activityViewModel.combinedActivity,
+                        isLoading: activityViewModel.isLoading,
+                        message: activityViewModel.movements.message(.all)
+                    ) { activityFullView(tab: .all) }
+                }
 
-                ProductDetailsCard(product: displayProduct)
+                ProductDetailsCard(product: displayProduct, role: authManager.currentEmployee?.role)
 
                 pauseRow
             }
@@ -587,9 +590,12 @@ struct ProductDetailView: View {
                 HStack(spacing: DS.Spacing.m) {
                     Button { selectAdjustment(.expired) } label: {
                         Label("Ajustar", systemImage: "slider.horizontal.3")
+                            .foregroundStyle(Color.ds.ink)
+                            .padding(.horizontal, DS.Space.s5)
+                            .frame(minHeight: 50)
+                            .dsCardBackground(radius: DS.Radius.card)
                     }
-                    .buttonStyle(.bordered)
-                    .tint(Color.ds.ink)
+                    .buttonStyle(.plain)
 
                     if canAddStock {
                         Button {
@@ -775,7 +781,7 @@ struct ProductDetailView: View {
     
     private func loadActivity() async {
         guard let locationId = authManager.currentLocation?.id else { return }
-        await activityViewModel.loadActivity(productId: displayProduct.id, locationId: locationId)
+        if authManager.canManageInventory { await activityViewModel.loadActivity(productId: displayProduct.id, locationId: locationId) }
     }
 
     /// Receiving and found/return adjustments only where the product is sold (the API refuses the rest).

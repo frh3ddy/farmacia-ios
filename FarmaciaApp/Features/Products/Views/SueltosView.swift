@@ -182,7 +182,7 @@ struct LooseLinkSheet: View {
                             Stepper {
                                 TextField("0", text: $quantityText)
                                     .keyboardType(.numberPad)
-                                    .font(.title3.weight(.semibold).monospacedDigit())
+                                    .font(.title3.weight(.semibold).monospaced())
                                     .formField(.quantity, focus: $focused)
                                     .accessibilityLabel("Piezas por caja")
                             } onIncrement: {
@@ -205,7 +205,7 @@ struct LooseLinkSheet: View {
             }
             .background(Color.ds.paper)
             .primaryActionBar(PrimaryActionBar(title: edit.title(store: storeName), doneTitle: "Guardado", isSubmitting: isSubmitting, isDone: false,
-                                               isReady: edit.request != nil, ink: true) { Task { await save() } })
+                                               isReady: edit.request != nil) { Task { await save() } })
             .formKeyboard(focus: $focused, order: FocusOrder([.box, .suelto, .quantity]))
             .navigationTitle(original == nil ? "Vincular suelto" : "Editar vínculo")
             .navigationBarTitleDisplayMode(.inline)

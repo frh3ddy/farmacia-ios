@@ -78,6 +78,8 @@ struct NominaView: View {
                 Text("Cargando los turnos de Square…").font(.caption).foregroundStyle(Color.ds.muted)
                 SkeletonCard(rows: 3, hasFigure: true)
             }
+            .padding(.horizontal, DS.Space.gutterList)
+            .padding(.top, DS.Space.s3)
         case .offlineNoTeam:
             OfflineCard(text: "Los empleados y sus turnos vienen de Square y aún no se han cargado. Conéctate a internet y vuelve a intentar.") {
                 Task { await model.refresh() }
@@ -259,6 +261,8 @@ struct NominaView: View {
                 Text("Cargando los turnos de Square…").font(.caption).foregroundStyle(Color.ds.muted)
                 SkeletonCard(rows: 3, hasFigure: true)
             }
+            .padding(.horizontal, DS.Space.gutterList)
+            .padding(.top, DS.Space.s3)
         case .offlineNothing(let saved):
             let who = model.selectedChip?.short ?? ""
             OfflineCard(text: "No hay nada guardado de \(who) para \(model.period.label(today: .today())). La nómina viene de Square: conéctate para verla.",
@@ -375,7 +379,7 @@ private struct LoadErrorCard: View {
             Image(systemName: "exclamationmark.triangle").font(.title2).foregroundStyle(Color.ds.faint)
             Text("No se pudo cargar de Square").font(.headline).foregroundStyle(Color.ds.ink)
             Text(message).font(.footnote).foregroundStyle(Color.ds.muted).multilineTextAlignment(.center)
-            Button("Reintentar", action: retry).buttonStyle(.borderedProminent).tint(Color.ds.ink)
+            Button("Reintentar", action: retry).inkProminent()
         }
         .padding(DS.Space.s7)
         .frame(maxWidth: .infinity)
@@ -396,7 +400,7 @@ private struct OfflineCard: View {
             Image(systemName: "wifi.slash").font(.title2).foregroundStyle(Color.ds.faint)
             Text("Sin conexión").font(.headline).foregroundStyle(Color.ds.ink)
             Text(text).font(.footnote).foregroundStyle(Color.ds.muted).multilineTextAlignment(.center)
-            Button("Reintentar", action: retry).buttonStyle(.borderedProminent).tint(Color.ds.ink)
+            Button("Reintentar", action: retry).inkProminent()
             if let savedLabel {
                 Button(savedLabel, action: goSaved).font(.footnote.weight(.semibold))
             }

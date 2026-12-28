@@ -169,7 +169,7 @@ struct OpenBoxView: View {
                 }
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
-                if isOn { Text(isPending ? "Revisar" : "Abrir").font(.subheadline.weight(.semibold)).foregroundStyle(Color.accentColor) }
+                if isOn { Text(isPending ? "Revisar" : "Abrir").font(.subheadline.weight(.semibold)).foregroundStyle(Color.ds.ink) }
             }
             .padding(DS.Space.s5)
             .contentShape(.rect)
@@ -192,7 +192,7 @@ struct OpenBoxView: View {
                     }
                     Spacer(minLength: 0)
                     Text(item.figure)
-                        .font(.subheadline.weight(.medium).monospacedDigit())
+                        .font(.subheadline.weight(.medium).monospaced())
                         .foregroundStyle(item.isShort ? Tone.critical.color : Color.ds.ink)
                 }
                 .padding(DS.Space.s5)
@@ -279,7 +279,7 @@ private struct BoxOpeningView: View {
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
             if let opening, opening.canOpen {
-                PrimaryActionBar(title: opening.title, doneTitle: "Abierta", isSubmitting: isOpening, isDone: false, ink: true) {
+                PrimaryActionBar(title: opening.title, doneTitle: "Abierta", isSubmitting: isOpening, isDone: false) {
                     Task { await open() }
                 }
             }
@@ -358,7 +358,7 @@ private struct BoxOpeningView: View {
     }
 
     private func change(_ title: String, _ value: String) -> some View {
-        LabeledContent(title) { Text(value).font(.body.weight(.medium).monospacedDigit()).foregroundStyle(Color.ds.ink) }
+        LabeledContent(title) { Text(value).font(.body.weight(.medium).monospaced()).foregroundStyle(Color.ds.ink) }
             .font(.footnote)
             .foregroundStyle(Color.ds.muted)
     }

@@ -227,7 +227,7 @@ struct LotLabCamera: View {
                         Button("Usar lote \(offeredLot)") {
                             onAccept(LotScan(lot: offeredLot, expiry: nil))
                         }
-                        .buttonStyle(.borderedProminent)
+                        .inkProminent()
                         .monospacedDigit()
                         .position(x: geo.size.width / 2, y: geo.size.height * (0.5 + box.scanBoxHeight / 2) + 120)
                     }

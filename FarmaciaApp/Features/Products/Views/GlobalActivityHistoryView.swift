@@ -126,7 +126,7 @@ struct GlobalActivityHistoryView: View {
         HStack(alignment: .lastTextBaseline, spacing: 0) {
             SectionHeader(day.title)
             Text(day.sum)
-                .font(.caption.monospacedDigit())
+                .font(.caption.monospaced())
                 .foregroundStyle(Color.ds.muted)
                 .padding(.trailing, DS.Space.s1)
         }
@@ -172,7 +172,7 @@ struct GlobalActivityHistoryView: View {
                             }
                             Spacer(minLength: 0)
                             Text(signed(entry.quantity))
-                                .font(.footnote.weight(.medium).monospacedDigit())
+                                .font(.footnote.weight(.medium).monospaced())
                                 .foregroundStyle(StockChange(quantity: entry.quantity).tone.color)
                         }
                         .frame(minHeight: DS.minTapSize)
@@ -264,7 +264,7 @@ struct MovementSummary: View {
             Spacer(minLength: 0)
             VStack(alignment: .trailing, spacing: DS.Space.s3) {
                 Text(signed(row.quantity))
-                    .font(.headline.weight(.medium).monospacedDigit())
+                    .font(.headline.weight(.medium).monospaced())
                     .foregroundStyle(color)
                 if row.isGroup {
                     Image(systemName: "chevron.down")

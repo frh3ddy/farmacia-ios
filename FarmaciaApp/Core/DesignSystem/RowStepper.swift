@@ -18,7 +18,7 @@ struct RowStepper: View {
             button(removes && value <= 1 ? "trash" : "minus", to: value - 1)
             VStack(spacing: 0) {
                 Text("\(value)")
-                    .font(.body.weight(.medium).monospacedDigit())
+                    .font(.body.weight(.medium).monospaced())
                     .foregroundStyle(color)
                 Text(caption)
                     .font(.caption2)

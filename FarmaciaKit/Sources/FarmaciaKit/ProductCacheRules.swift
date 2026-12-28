@@ -3,8 +3,9 @@ import Foundation
 // MARK: - Product Cache Rules
 //
 // The on-device product cache keeps one row per product. Stock and price belong
-// to a store and are the same for every role there; cost is never cached (it's
-// role-dependent, and shouldn't sit on the device). The cache outlives an app
+// to a store and are the same for every role there; cost and the description
+// (some have costs typed in) are never cached: they're role-dependent, and
+// shouldn't sit on the device. The cache outlives an app
 // restart (sessions don't), so the next login may be at another store.
 
 /// Which store the cached rows were saved for.
@@ -19,8 +20,8 @@ public struct ProductCacheScope: Equatable, Sendable {
     /// rule's key, so a cache saved under one is cleared and downloaded again: one
     /// that may hold costs, or rows saved before products carried a barcode (`|gtin`)
     /// or their extra and retired codes (`|codes`, S38)
-    /// or a suelto its boxes (`|boxes`).
-    public var key: String { "store:\(locationId)|gtin|codes|boxes" }
+    /// or a suelto its boxes (`|boxes`), or rows that kept their description (`|nodesc`).
+    public var key: String { "store:\(locationId)|gtin|codes|boxes|nodesc" }
 
     /// Rows saved for another store, or for an unknown scope (an older cache),
     /// must not be shown.

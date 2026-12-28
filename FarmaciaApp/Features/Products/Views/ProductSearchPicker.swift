@@ -127,7 +127,7 @@ struct ProductSearchPicker<Field: Hashable>: View {
                     Text(action)
                         .font(.footnote.weight(.semibold))
                         .monospacedDigit()
-                        .foregroundStyle(action.hasPrefix("En la lista") ? Color.ds.muted : Color.accentColor)
+                        .foregroundStyle(action.hasPrefix("En la lista") ? Color.ds.muted : Color.ds.ink)
                 }
             }
             .padding(DS.Space.s5)

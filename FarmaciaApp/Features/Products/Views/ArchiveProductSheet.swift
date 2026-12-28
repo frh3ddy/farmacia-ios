@@ -36,6 +36,7 @@ struct ArchiveProductSheet: View {
         .padding()
         .frame(maxHeight: .infinity, alignment: .top)
         .presentationDetents([.medium])
+        .presentationBackground(Color.ds.card)
         .interactiveDismissDisabled(isArchiving)
     }
 
@@ -47,28 +48,29 @@ struct ArchiveProductSheet: View {
                 .font(.subheadline)
             Text("Puedes desarchivarlo en Productos › Archivados.")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.ds.muted)
             if let failure {
                 StatusLabel(failure, tone: .critical)
             }
             HStack(spacing: DS.Spacing.s) {
-                Button("Cancelar") { dismiss() }
+                Button { dismiss() } label: { Text("Cancelar").frame(maxWidth: .infinity) }
                     .buttonStyle(.bordered)
-                    .frame(maxWidth: .infinity)
                 Button(role: .destructive) {
                     Task { await archive() }
                 } label: {
                     if isArchiving {
-                        ProgressView().accessibilityLabel("Archivando")
+                        ProgressView().accessibilityLabel("Archivando").frame(maxWidth: .infinity)
                     } else {
-                        Text("Archivar")
+                        Text("Archivar").frame(maxWidth: .infinity)
                     }
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(.red)
-                .frame(maxWidth: .infinity)
+                .tint(Tone.critical.color)
+                .foregroundStyle(Color.ds.paper)
             }
             .controlSize(.large)
+            .buttonBorderShape(.roundedRectangle(radius: DS.Radius.card))
+            .fontWeight(.semibold)
             .disabled(isArchiving)
             .padding(.top, DS.Spacing.xs)
         }
@@ -78,7 +80,7 @@ struct ArchiveProductSheet: View {
         VStack(alignment: .leading, spacing: DS.Spacing.s) {
             Label(refusal.title, systemImage: "exclamationmark.circle")
                 .font(.headline)
-                .foregroundStyle(.red)
+                .foregroundStyle(Tone.critical.color)
             VStack(spacing: 0) {
                 ForEach(refusal.rows, id: \.store) { row in
                     LabeledContent(row.store, value: row.units)
@@ -88,21 +90,23 @@ struct ArchiveProductSheet: View {
             }
             Text(refusal.hint)
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.ds.muted)
             HStack(spacing: DS.Spacing.s) {
-                Button("Cerrar") { dismiss() }
+                Button { dismiss() } label: { Text("Cerrar").frame(maxWidth: .infinity) }
                     .buttonStyle(.bordered)
-                    .frame(maxWidth: .infinity)
                 if authManager.canManageInventory {
-                    Button("Contar existencias") {
+                    Button {
                         onOutcome(.count)
                         dismiss()
+                    } label: {
+                        Text("Contar existencias").frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .frame(maxWidth: .infinity)
+                    .inkProminent()
                 }
             }
             .controlSize(.large)
+            .buttonBorderShape(.roundedRectangle(radius: DS.Radius.card))
+            .fontWeight(.semibold)
             .padding(.top, DS.Spacing.xs)
         }
     }

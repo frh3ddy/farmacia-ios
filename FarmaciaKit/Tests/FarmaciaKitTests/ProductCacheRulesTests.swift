@@ -8,6 +8,11 @@ import Testing
 struct ProductCacheScopeTests {
     let centro = ProductCacheScope(locationId: "centro")
 
+    @Test("given rows saved with their descriptions (some have costs typed in), should clear them")
+    func descriptions() {
+        #expect(centro.needsClear(storedKey: "store:centro|gtin|codes|boxes"))
+    }
+
     @Test("given an owner then a cashier at the same store, should keep the cache")
     func roleChangeSameStore() {
         #expect(!ProductCacheScope(locationId: "centro").needsClear(storedKey: centro.key))

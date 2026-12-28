@@ -194,7 +194,7 @@ private struct YastasFormSheet<Content: View>: View {
             .formKeyboard(focus: $focus, order: FocusOrder([.amount, .text]))
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if focus == nil {
-                    PrimaryActionBar(title: title, doneTitle: "Guardado", isSubmitting: isSaving, isDone: false, isReady: canSave, ink: true, action: submit)
+                    PrimaryActionBar(title: title, doneTitle: "Guardado", isSubmitting: isSaving, isDone: false, isReady: canSave, action: submit)
                         .disabled(!canSave)
                 }
             }

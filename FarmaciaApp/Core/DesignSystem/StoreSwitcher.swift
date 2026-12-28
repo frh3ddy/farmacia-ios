@@ -5,15 +5,8 @@ import FarmaciaKit
 //
 // The store name at the top of a tab root. Tapping it opens a sheet with one
 // radio row per store (name, role there) and picking one switches the whole
-// app (`authManager.switchLocation(to:)`); MainTabView then rebuilds every tab
-// (`TabReset.Source.sheet`). Rows and copy come from `StoreSwitcher` in
-// FarmaciaKit. `LocationSwitchView` stays in Inicio and Ajustes until S32/S33.
-
-extension EnvironmentValues {
-    /// Set by MainTabView: tells it where the next store switch comes from, so
-    /// it knows which tabs to rebuild.
-    @Entry var markStoreSwitchSource: @MainActor (TabReset.Source) -> Void = { _ in }
-}
+// app (`authManager.switchLocation(to:)`); MainTabView then rebuilds every tab.
+// Ajustes opens the same sheet. Rows and copy come from `StoreSwitcher` in FarmaciaKit.
 
 extension View {
     /// Adds the store switcher button to this tab root's navigation bar.
@@ -60,7 +53,6 @@ struct StoreSwitcherButton: View {
 struct StoreSwitcherSheet: View {
     @EnvironmentObject private var authManager: AuthManager
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.markStoreSwitchSource) private var markStoreSwitchSource
     @State private var switchingId: String?
     @State private var errorMessage: String?
     /// Store icon and radio grow with Dynamic Type (D6).
@@ -180,13 +172,10 @@ struct StoreSwitcherSheet: View {
         errorMessage = nil
         switchingId = row.id
         defer { switchingId = nil }
-        markStoreSwitchSource(.sheet)
         do {
             try await authManager.switchLocation(to: row.id)
             dismiss()
         } catch {
-            // No location change, so MainTabView won't clear it: put the default back
-            markStoreSwitchSource(.switchScreen)
             errorMessage = (error as? NetworkError)?.errorDescription ?? "No se pudo cambiar de sucursal"
         }
     }

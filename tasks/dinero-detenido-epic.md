@@ -15,7 +15,7 @@ opening stock and adjustments never count as recent.
 - [x] No "Recibido hace N días" on products without a sale (board): the opening stock's date isn't when it arrived
 - [x] A reload, also on the way back from a product, keeps the opened rows (up to 200 per group), and rows asked for while it runs
 - [x] Productos' "Sin venta en 90 días" count comes from the same answer
-- [ ] Server: the endpoint, and the same rule in `GET /products?filter=atRisk` and the web's aging screen
+- [x] Server (143b172): the endpoint, and the same rule in `GET /products?filter=atRisk` and the web's aging screen
 - [x] Simulator against the server's branch (localhost:3001), owner, Lolita: card, list, 50 more, product and back, dark
-- [ ] Reviewer approval
-- [ ] Server live, then merge and install (an older server has no such endpoint: the section would say it can't load)
+- [x] Reviewer approval (ac52802, 57f8125)
+- [x] Server live, then merge and install (PR 45, eb979a5, 2026-12-27) (an older server has no such endpoint: the section would say it can't load)

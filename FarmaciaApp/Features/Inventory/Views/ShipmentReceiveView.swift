@@ -114,7 +114,7 @@ struct ShipmentReceiveView: View {
                 Spacer(minLength: 0)
                 if isReceived {
                     Text(got < sent ? "\(got) de \(sent)" : "+\(got)")
-                        .font(.body.weight(.medium).monospacedDigit())
+                        .font(.body.weight(.medium).monospaced())
                         .foregroundStyle(color)
                 } else {
                     RowStepper(value: got, range: 0...sent, caption: "llegaron", name: transfer.product.name, color: color) {
@@ -157,7 +157,7 @@ struct ShipmentReceiveView: View {
     private var bar: some View {
         PrimaryActionBar(title: receipt.receiveTitle(store: store), doneTitle: "Recibido",
                          summary: "\(receipt.barText) · \(receipt.barFigure)", summaryTone: receipt.missing > 0 ? .critical : .neutral,
-                         isSubmitting: isReceiving, isDone: false, ink: true) {
+                         isSubmitting: isReceiving, isDone: false) {
             if receipt.missing > 0 { isConfirming = true } else { Task { await receive() } }
         }
         .confirmationDialog(receipt.confirmTitle, isPresented: $isConfirming, titleVisibility: .visible) {

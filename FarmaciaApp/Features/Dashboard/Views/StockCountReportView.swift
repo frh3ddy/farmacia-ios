@@ -30,7 +30,7 @@ struct StockCountReportView: View {
         }
         .safeAreaInset(edge: .bottom) {
             if report?.isOpen == true {
-                PrimaryActionBar(title: "Terminar conteo", doneTitle: "", isSubmitting: isRefreshing, isDone: false, ink: true) { Task { await finish() } }
+                PrimaryActionBar(title: "Terminar conteo", doneTitle: "", isSubmitting: isRefreshing, isDone: false) { Task { await finish() } }
             }
         }
         .sheet(isPresented: $isChoosing, onDismiss: { Task { await load() } }) {
@@ -67,7 +67,7 @@ struct StockCountReportView: View {
 
     private func row(_ label: String, _ value: String) -> some View {
         LabeledContent {
-            Text(value).monospacedDigit().foregroundStyle(Color.ds.ink)
+            Text(value).monospaced().foregroundStyle(Color.ds.ink)
         } label: {
             Text(label).foregroundStyle(Color.ds.ink2)
         }
@@ -132,7 +132,7 @@ struct StockCountReportView: View {
                         DisclosureGroup("Ver productos") {
                             LazyVStack(spacing: DS.Space.s4) {
                                 ForEach(rows) { row in
-                                    LabeledContent(row.name, value: "\(row.units) uds").monospacedDigit()
+                                    LabeledContent(row.name, value: Units.text(row.units)).monospacedDigit()
                                 }
                             }
                             .padding(.top, DS.Space.s4)

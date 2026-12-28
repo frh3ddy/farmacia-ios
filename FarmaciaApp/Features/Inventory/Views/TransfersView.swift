@@ -117,8 +117,7 @@ struct TransfersView: View {
             summary: draft.lines.isEmpty ? nil : barSummary,
             isSubmitting: isSending,
             isDone: false,
-            isReady: !sendable.lines.isEmpty,
-            ink: true
+            isReady: !sendable.lines.isEmpty
         ) { tappedSend() })
         .formKeyboard(focus: $focusedField,
                       order: FocusOrder([.search]))

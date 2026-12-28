@@ -33,7 +33,7 @@ struct ReportDatesBar: View {
         Button(title, systemImage: systemImage, action: action)
             .font(.caption)
             .fontWeight(.semibold)
-            .foregroundStyle(Tone.info.color)
+            .foregroundStyle(Color.ds.ink)
             .frame(maxWidth: .infinity, minHeight: DS.minTapSize)
     }
 }

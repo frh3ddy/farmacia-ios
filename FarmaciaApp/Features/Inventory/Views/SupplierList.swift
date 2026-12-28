@@ -74,7 +74,7 @@ struct SupplierList: View {
                             Spacer()
                             if hasChoice && selectedId == nil {
                                 Image(systemName: "checkmark")
-                                    .foregroundStyle(.tint)
+                                    .foregroundStyle(Color.ds.sel)
                             }
                         }
                         .contentShape(.rect)
@@ -116,7 +116,7 @@ struct SupplierList: View {
                     }
                     if selectedId == id {
                         Image(systemName: "checkmark")
-                            .foregroundStyle(.tint)
+                            .foregroundStyle(Color.ds.sel)
                     }
                 }
                 .contentShape(.rect)

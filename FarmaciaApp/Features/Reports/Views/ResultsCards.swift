@@ -77,12 +77,12 @@ struct ResultLinesCard: View {
                 Spacer(minLength: DS.Space.s3)
                 Text(line.amount)
                     .fontWeight(isStrong ? .semibold : .regular)
-                    .monospacedDigit()
+                    .monospaced()
                     .foregroundStyle(line.kind == .leaves ? line.tone.color : Color.ds.ink)
                 if let percent = line.percent {
                     Text(percent)
                         .font(.caption)
-                        .monospacedDigit()
+                        .monospaced()
                         .foregroundStyle(Color.ds.muted)
                         .frame(minWidth: 34, alignment: .trailing)
                 }
@@ -227,7 +227,7 @@ struct ResultsComparisonCard: View {
                     .foregroundStyle(Color.ds.muted)
             }
         }
-        .monospacedDigit()
+        .monospaced()
         .lineLimit(1)
         .minimumScaleFactor(0.8)
     }
@@ -265,7 +265,7 @@ struct BusinessCard: View {
                 .foregroundStyle(tone == nil ? Color.ds.ink2 : Color.ds.ink)
             Spacer(minLength: DS.Space.s3)
             Text(amount)
-                .monospacedDigit()
+                .monospaced()
                 .foregroundStyle(tone.map(\.color) ?? Color.ds.ink)
         }
         .font(.subheadline)
@@ -336,7 +336,7 @@ struct UnpaidCard: View {
             Spacer(minLength: DS.Space.s3)
             Text(row.amount)
                 .font(.subheadline)
-                .monospacedDigit()
+                .monospaced()
                 .foregroundStyle(row.hasAmount ? Color.ds.ink : Color.ds.muted)
         }
         .padding(.horizontal, DS.Space.s5)

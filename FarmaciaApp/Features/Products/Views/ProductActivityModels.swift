@@ -65,7 +65,7 @@ class ProductActivityViewModel: ObservableObject {
             items.append(ProductActivityItem(
                 id: "recv-\(r.id)",
                 kind: .receiving,
-                title: "Recibido \(r.quantity) uds",
+                title: "Recibido \(Units.text(r.quantity))",
                 subtitle: r.supplier?.name ?? r.invoiceNumber.map { "Factura: \($0)" } ?? r.formattedDate,
                 date: r.receivedAt,
                 quantity: r.quantity,

@@ -33,33 +33,29 @@ struct MainTabView<SyncStatus: View>: View {
     /// view models, so nothing loaded for the previous store or role survives a switch.
     @State private var tabTokens: [AppTab: UUID] = [:]
 
-    /// Where the next store switch comes from. The store switcher sheet sets
-    /// `.sheet` before it switches; `LocationSwitchView` leaves the default.
-    @State private var switchSource: TabReset.Source = .switchScreen
-
     private var tabs: [AppTab] { AppTabs.visible(for: authManager.currentEmployee?.role) }
 
     var body: some View {
         TabView(selection: $selectedTab) {
             ForEach(tabs, id: \.self) { tab in
                 content(for: tab)
+                    // The tab bar's blue stops here: actions are ink, and a switch that is on is green (boards).
+                    .tint(Color.ds.ink)
+                    .toggleStyle(SwitchToggleStyle(tint: Color.ds.ok))
                     .id(tabTokens[tab])
                     .tabItem { Label(tab.title, systemImage: tab.systemImage) }
                     .tag(tab)
             }
         }
         .tint(Color.ds.sel)
-        .environment(\.markStoreSwitchSource) { switchSource = $0 }
         .syncStatusAccessory(isEnabled: showsSyncStatus) { syncStatus }
         .onChange(of: selectedTab) { _, _ in
             // Bump trigger so the newly-selected tab re-fetches fresh data
             refreshTrigger = UUID()
         }
         .onChange(of: authManager.currentLocation?.id) {
-            for tab in TabReset.tabsToReset(all: AppTab.allCases, selected: selectedTab, source: switchSource) {
-                tabTokens[tab] = UUID()
-            }
-            switchSource = .switchScreen
+            // Every tab, the selected one too: its root shows the old store.
+            for tab in AppTab.allCases { tabTokens[tab] = UUID() }
         }
         .onChange(of: PaymentReminderCenter.shared.opensExpenses, initial: true) { _, opens in
             guard opens else { return }
