@@ -13,6 +13,8 @@ change a board, change it in farmacia-design, run its check, then sync. Each syn
 - `boards/<Board>/<Board>-<rol>-<theme>.png`: each board per role, in Piedra and Noche, 402×874 at 2× (simulator
   screenshots are 3×; scale them down to compare). Other states (estado…) are in the source; render them in the viewer.
 
+The rules for building a screen with them are in `design-language.md` (forms: `form-screen-style.md`).
+
 How the app uses them:
 - Colors: only through `Color.ds.<token>`; no hex in views.
 - Type: the boards' px sizes are the default-size look. The app uses Dynamic Type text styles that match them at the

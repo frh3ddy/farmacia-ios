@@ -206,6 +206,7 @@ Opened from a product (Productos → product → Recibir Inventario / Ajustar In
 - Merma is losses less the stock that came back (Encontrado, a count corrected up); its detail shows both
 
 ### Design system
+- The rules and shared pieces for any screen: `docs/design/design-language.md`
 - Status colors come from meaning (`Tone`: positive/caution/critical/info/neutral) across Productos, Lotes, Gastos,
   Empleados, Nómina, aging risk (Alto and Crítico both red) and gain/loss figures; empty and error screens use the standard iOS layout with a retry where loading can fail
 - Blue only means selected (tab bar, checkmarks); actions, links and toolbar icons are ink, and a switch that is on is green. An amount on its own is in SF Mono; text with numbers in it keeps the text font.

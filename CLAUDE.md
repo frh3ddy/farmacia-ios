@@ -11,6 +11,7 @@ reports (COGS, margin, valuation, P&L), expenses, Square sync visibility.
 
 - **Architecture / "where does X live" / data flow** → `graphify query "<question>"` (graph at `graphify-out/`). Don't browse `FarmaciaApp/` blind.
 - **README.md** has the full auth flow, API headers, and feature breakdown — read it before touching Auth or Network code.
+- **Any new or restyled screen** → `docs/design/design-language.md` first (colors, which shared piece to use, roles; forms: `form-screen-style.md`), then its board in `docs/design/boards/`.
 - **SwiftUI code** (views, state, `@Observable`, navigation) → the `swiftui-pro` skill. **SwiftUI perf / slow scrolling / excessive body updates** → `swiftui-performance`.
 - **Swift concurrency** (async/await, actors, `Sendable`) → the `swift-concurrency-pro` skill.
 - **API contract** — the backend is `farmacia-ops` (`apps/api`). Endpoints live in its NestJS controllers; models mirror `farmacia-ops/prisma/schema.prisma`.

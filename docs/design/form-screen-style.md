@@ -15,7 +15,7 @@ What Fredy liked on Editar and what we carried into Nuevo producto (2026-12-11).
 - Captions `.caption`; section/cap labels come from the components, not ad-hoc fonts.
 
 ## Controls
-- Primary action: `PrimaryActionBar(ink: true)` (46pt, plain style); one line of summary above it ("Falta: …"); never taller.
+- Primary action: `PrimaryActionBar` (always ink) (46pt, plain style); one line of summary above it ("Falta: …"); never taller.
 - Cancel is a pill in the nav bar; present with `.fullScreenCover(item:)` for create/edit flows (no swipe-down), sheets only for small pickers.
 - Steppers/clear buttons: frame + background + `contentShape` inside the Button label (hit-test), `clearable: false` on quantity fields.
 - Dismiss the keyboard (`focusedField = nil`) on taps that aren't typing (+/−, quick adds, picker links).
