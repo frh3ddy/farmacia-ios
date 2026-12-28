@@ -75,4 +75,6 @@ Board: `docs/design/boards/Inicio.dc.html`. Screen: `DashboardView`. Part of S32
 - [x] No colored left border on product rows (Productos, Por pedir). Producto's group titles sit above their cards.
 - [x] Gastos and Movimientos: a store selector that changes only what the screen shows (`StorePeek`). Another store is read
   only: nothing pays, edits, snoozes, retries Square or opens a product. Only stores where the person's role may read it.
+- [x] Gastos: "Falta pagar del mes" shows "—" while Por pagar loads or if it failed ("No se pudo cargar"), never a $0.00
+  nobody checked. If a refresh fails it goes back to "—", like the Por pagar card above it.
 - [ ] The same selector in Inicio, Alertas and Productos, if Fredy asks (they chose Gastos and Actividad first).

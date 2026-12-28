@@ -120,6 +120,8 @@ final class GastosViewModel {
             } catch {
                 guard !Task.isCancelled, store == self.storeId else { return }
                 self.data.due = .failed(Self.message(error, fallback: "No pudimos cargar lo que hay por pagar."))
+                // Its bills left the screen, so the month can't count them either.
+                if case .loaded = self.data.monthLoad { self.data.monthLoad = .loaded(self.makeMonth()) }
             }
         }
         dueTask = task
@@ -195,8 +197,16 @@ final class GastosViewModel {
                             snoozes: snoozes.snoozes, storeName: storeName, today: today, now: .now)
     }
 
+    private var bills: ExpenseMonth.Bills {
+        switch data.due {
+        case .loading: .loading
+        case .failed: .failed
+        case .loaded: .known
+        }
+    }
+
     private func makeMonth() -> ExpenseMonth {
-        ExpenseMonth.make(expenses: data.expenses, general: data.generalExpenses, upcoming: data.upcoming, payrollUnavailable: data.payrollUnavailable,
+        ExpenseMonth.make(expenses: data.expenses, general: data.generalExpenses, upcoming: data.upcoming, payrollUnavailable: data.payrollUnavailable, bills: bills,
                           month: month, today: today, storeName: storeName, canSeeGeneral: canSeeGeneral)
     }
 

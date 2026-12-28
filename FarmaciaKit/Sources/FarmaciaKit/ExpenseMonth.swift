@@ -8,6 +8,9 @@ import Foundation
 // (D7): unpaid expenses' share plus every unpaid occurrence overlapping the month.
 
 public struct ExpenseMonth: Sendable {
+    /// Whether Por pagar has arrived. Until it has, what's left to pay isn't known: not zero.
+    public enum Bills: Sendable { case known, loading, failed }
+
     public enum Chip: CaseIterable, Sendable { case all, payroll, rent, utilities, other }
 
     public struct ChipCount: Equatable, Sendable {
@@ -62,7 +65,7 @@ public struct ExpenseMonth: Sendable {
         chip == .all ? rows : rows.filter { $0.chip == chip }
     }
 
-    public static func make(expenses: [ExpenseRecord], general: [ExpenseRecord], upcoming: [UpcomingExpense], payrollUnavailable: Bool,
+    public static func make(expenses: [ExpenseRecord], general: [ExpenseRecord], upcoming: [UpcomingExpense], payrollUnavailable: Bool, bills: Bills = .known,
                             month: MonthYear, today: StoreDay, storeName: String, canSeeGeneral: Bool) -> ExpenseMonth {
         let monthDays = month.days
 
@@ -96,14 +99,20 @@ public struct ExpenseMonth: Sendable {
         let title = "\(MonthYear.monthNames[month.month - 1]) \(month.year)"
         let (sentence, link) = sentence(general: generalRows, ahead: ahead, storeName: storeName, canSeeGeneral: canSeeGeneral)
 
+        let owedCaption = switch bills {
+        case .known: owed.countText(monthName: MonthYear.monthNames[month.month - 1].lowercased(), today: today)
+        case .loading: "Cargando…"
+        case .failed: "No se pudo cargar"
+        }
+
         return ExpenseMonth(
             month: month, rows: rows,
             chips: Chip.allCases.map { chip in
                 ChipCount(chip: chip, label: label(chip), count: chip == .all ? rows.count : rows.filter { $0.chip == chip }.count)
             },
             paidTotal: paidTotal, paidText: ExpenseFormat.money(paidTotal), paidCountText: count(paidRows.count),
-            owedTotal: owed.total, owedText: (owed.approximate ? "~" : "") + ExpenseFormat.money(owed.total),
-            owedCountText: owed.countText(monthName: MonthYear.monthNames[month.month - 1].lowercased(), today: today),
+            owedTotal: owed.total, owedText: bills == .known ? (owed.approximate ? "~" : "") + ExpenseFormat.money(owed.total) : "—",
+            owedCountText: owedCaption,
             generalSentence: sentence, showsReportsLink: link,
             canGoNext: month < MonthYear(year: today.year, month: today.month),
             title: title, shortName: MonthYear.monthNames[month.month - 1].lowercased(),
