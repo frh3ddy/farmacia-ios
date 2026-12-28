@@ -54,7 +54,7 @@ struct PrimaryActionBar: View {
                     if let destinationDetail {
                         Text(destinationDetail)
                             .font(.footnote.weight(.semibold))
-                            .monospacedDigit()
+                            .monospaced()
                             .foregroundStyle(Tone.positive.color)
                             .contentTransition(.numericText())
                     }

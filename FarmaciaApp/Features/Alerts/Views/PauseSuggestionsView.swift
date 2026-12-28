@@ -86,7 +86,7 @@ struct PauseSuggestionsView: View {
                 } label: {
                     Image(systemName: isPicked ? "checkmark.circle.fill" : "circle")
                         .font(.title2)
-                        .foregroundStyle(isPicked ? Color.accentColor : Color.ds.faint)
+                        .foregroundStyle(isPicked ? Color.ds.sel : Color.ds.faint)
                         .frame(minWidth: DS.minTapSize, minHeight: DS.minTapSize)
                         .contentShape(.rect)
                 }

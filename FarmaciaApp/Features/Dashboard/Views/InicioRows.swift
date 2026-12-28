@@ -26,7 +26,7 @@ struct BigFigure: View {
         Text(text)
             .font(.title)
             .fontWeight(.medium)
-            .monospacedDigit()
+            .monospaced()
             .lineLimit(1)
             .foregroundStyle(color)
     }
@@ -56,11 +56,11 @@ struct ResultRow: View {
             Spacer(minLength: DS.Space.s4)
             Text(row.amount)
                 .fontWeight(.medium)
-                .monospacedDigit()
+                .monospaced()
                 .foregroundStyle(row.tone == .neutral ? Color.ds.ink : row.tone.color)
             Text(row.percent ?? "")
                 .font(.caption)
-                .monospacedDigit()
+                .monospaced()
                 .foregroundStyle(Color.ds.muted)
                 .frame(minWidth: percentWidth, alignment: .trailing)
         }
@@ -95,6 +95,8 @@ struct LinkRow: View {
                 Text(figure)
                     .font(.subheadline)
                     .fontWeight(.medium)
+                    // "3 de 4" reads as words; an amount is in the number font.
+                    .fontDesign(figure.contains(" ") ? .default : .monospaced)
                     .monospacedDigit()
                     .foregroundStyle(Color.ds.ink)
             }

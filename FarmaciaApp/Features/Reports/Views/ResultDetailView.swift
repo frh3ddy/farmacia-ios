@@ -146,7 +146,7 @@ struct ResultDetailView: View {
             Text(detail.total)
                 .font(.title2)
                 .fontWeight(.bold)
-                .monospacedDigit()
+                .monospaced()
                 .foregroundStyle(kind == .merma && (store?.result.merma ?? 0) > 0 ? Tone.critical.color : Color.ds.ink)
             Text(detail.totalNote)
                 .font(.caption)
@@ -184,7 +184,7 @@ struct ResultDetailView: View {
                 HStack {
                     Text(more.name)
                     Spacer(minLength: DS.Space.s3)
-                    Text(more.amount).monospacedDigit()
+                    Text(more.amount).monospaced()
                 }
                 .font(.caption)
                 .foregroundStyle(Color.ds.muted)
@@ -221,7 +221,7 @@ private struct ResultDetailRow: View {
                     Spacer(minLength: DS.Space.s3)
                     Text(row.amount)
                         .fontWeight(.medium)
-                        .monospacedDigit()
+                        .monospaced()
                         .foregroundStyle(Color.ds.ink)
                 }
                 .font(.subheadline)

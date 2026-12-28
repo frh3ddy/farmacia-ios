@@ -102,7 +102,7 @@ struct RecurrentesView: View {
             SectionHeader(title)
             if let monthly = section.monthlyText {
                 Text(monthly)
-                    .font(.caption.monospacedDigit())
+                    .font(.caption.monospaced())
                     .foregroundStyle(Color.ds.muted)
                     .padding(.trailing, DS.Space.gutterList)
                     .padding(.bottom, DS.Space.s3)

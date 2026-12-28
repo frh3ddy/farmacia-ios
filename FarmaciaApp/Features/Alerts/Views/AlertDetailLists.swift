@@ -34,7 +34,7 @@ struct AlertListHeader: View {
         CardHeader(title: title) {
             Text(count.formatted())
                 .font(.caption)
-                .monospacedDigit()
+                .monospaced()
                 .foregroundStyle(Color.ds.muted)
         }
         .padding(.horizontal, DS.Space.s1 + 1)

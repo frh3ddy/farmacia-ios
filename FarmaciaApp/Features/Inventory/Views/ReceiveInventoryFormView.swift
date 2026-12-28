@@ -386,7 +386,7 @@ struct ReceiveInventoryFormView: View {
     private func repeatCard(_ note: RepeatNote, showsVer: Bool = false) -> some View {
         HStack(alignment: .top, spacing: DS.Space.s3) {
             Image(systemName: "info.circle.fill")
-                .foregroundStyle(Color.blue)
+                .foregroundStyle(Color.ds.sel)
             VStack(alignment: .leading, spacing: 2) {
                 Text(note.title)
                     .font(.subheadline.weight(.semibold))
@@ -402,7 +402,7 @@ struct ReceiveInventoryFormView: View {
                 NavigationLink {
                     ProductActivityLoader(product: product, locationId: locationId)
                 } label: {
-                    Text("Ver").font(.subheadline.weight(.semibold)).foregroundStyle(Color.blue)
+                    Text("Ver").font(.subheadline.weight(.semibold)).foregroundStyle(Color.ds.ink)
                         .frame(minWidth: 44, minHeight: 44).contentShape(.rect)
                 }
             }
@@ -410,8 +410,8 @@ struct ReceiveInventoryFormView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, DS.Space.s3)
         .padding(.vertical, DS.Space.s2 + 2)
-        .background(Color.blue.opacity(0.14), in: .rect(cornerRadius: DS.Radius.l))
-        .overlay(RoundedRectangle(cornerRadius: DS.Radius.l).strokeBorder(Color.blue.opacity(0.45), lineWidth: 1))
+        .background(Color.ds.sel.opacity(0.07), in: .rect(cornerRadius: DS.Radius.l))
+        .overlay(RoundedRectangle(cornerRadius: DS.Radius.l).strokeBorder(Color.ds.sel.opacity(0.22), lineWidth: 1))
         .accessibilityElement(children: .combine)
     }
 

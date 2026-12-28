@@ -77,7 +77,7 @@ struct EmployeesView: View {
                 StatusLabel(issue, tone: .caution, systemImage: icon).font(.caption)
             }
             Spacer(minLength: DS.Space.s4)
-            Text(action).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ds.sel)
+            Text(action).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ds.ink)
         }
         .padding(DS.Space.s5)
         .contentShape(.rect)

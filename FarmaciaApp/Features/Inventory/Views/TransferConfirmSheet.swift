@@ -26,7 +26,7 @@ struct TransferConfirmSheet: View {
                     ForEach(lines) { line in
                         if line.id != lines.first?.id { CardRule() }
                         LabeledContent {
-                            Text("\(line.quantity) \(line.quantity == 1 ? "ud" : "uds")").fontWeight(.semibold).monospacedDigit().foregroundStyle(Color.ds.ink)
+                            Text("\(line.quantity) \(line.quantity == 1 ? "ud" : "uds")").fontWeight(.semibold).monospaced().foregroundStyle(Color.ds.ink)
                         } label: {
                             Text(line.name).foregroundStyle(Color.ds.ink2)
                         }

@@ -96,7 +96,7 @@ struct ReportsView: View {
                         Text(figure.text)
                             .font(.subheadline)
                             .fontWeight(.medium)
-                            .monospacedDigit()
+                            .monospaced()
                             .foregroundStyle(figure.tone == .neutral ? Color.ds.ink : figure.tone.color)
                         Text(figure.detail)
                             .font(.caption2)

@@ -536,7 +536,7 @@ struct EditProductView: View {
                 BoardCell("Costo · MXN") {
                     Text(product.formattedCost ?? "Sin costo")
                         .font(.title3.weight(.semibold))
-                        .monospacedDigit()
+                        .monospaced()
                         .foregroundStyle(product.averageCost == nil ? Color.ds.faint : Color.ds.ink)
                         .frame(minHeight: 30)
                 }
@@ -547,7 +547,7 @@ struct EditProductView: View {
                     } else {
                         Text(product.formattedPrice ?? "Sin precio")
                             .font(.title3.weight(.semibold))
-                            .monospacedDigit()
+                            .monospaced()
                             .frame(minHeight: 30)
                     }
                 }

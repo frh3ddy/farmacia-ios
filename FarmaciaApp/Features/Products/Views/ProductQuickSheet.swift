@@ -275,7 +275,7 @@ struct ProductQuickSheet: View {
                 }
             }
             Spacer()
-            Text(quantity == 1 ? "1 ud" : "\(quantity) uds").font(.title3.monospacedDigit()).foregroundStyle(Color.ds.ink)
+            Text(quantity == 1 ? "1 ud" : "\(quantity) uds").font(.title3.monospaced()).foregroundStyle(Color.ds.ink)
         }
         .padding(DS.Space.s5)
         .background(current ? Color.ds.line2.opacity(0.5) : Color.clear)
@@ -297,7 +297,7 @@ struct ProductQuickSheet: View {
     private func moneyCell(_ title: String, _ value: String?) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             CapLabel(title)
-            Text(value ?? "—").font(.title3.monospacedDigit().weight(.semibold)).foregroundStyle(Color.ds.ink)
+            Text(value ?? "—").font(.title3.monospaced().weight(.semibold)).foregroundStyle(Color.ds.ink)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

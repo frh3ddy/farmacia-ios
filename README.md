@@ -45,7 +45,6 @@ FarmaciaApp/
 │   │   └── Views/
 │   │       ├── DeviceActivationView.swift
 │   │       ├── PINEntryView.swift
-│   │       └── LocationSwitchView.swift
 │   │
 │   ├── Dashboard/
 │   │   └── Views/

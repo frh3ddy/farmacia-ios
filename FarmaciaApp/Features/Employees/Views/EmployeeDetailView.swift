@@ -33,7 +33,7 @@ struct EmployeeDetailView: View {
                 if !employee.isActive {
                     Button("Reactivar a \(employee.name)") { asksReactivate = true }
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Color.ds.sel)
+                        .foregroundStyle(Color.ds.ink)
                         .frame(maxWidth: .infinity, minHeight: DS.minTapSize)
                         .padding(.top, DS.Space.s6)
                 }
@@ -133,7 +133,7 @@ struct EmployeeDetailView: View {
                     Button { change = .add(storeId: store.id, storeName: store.name) } label: {
                         Label("Darle acceso a \(PayrollEntry.shortStore(store.name))", systemImage: "plus")
                             .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Color.ds.sel)
+                            .foregroundStyle(Color.ds.ink)
                             .frame(maxWidth: .infinity, minHeight: DS.minTapSize, alignment: .leading)
                             .padding(.horizontal, DS.Space.s5)
                             .contentShape(.rect)

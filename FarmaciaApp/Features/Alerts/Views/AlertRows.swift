@@ -41,7 +41,7 @@ struct AlertOverviewRow: View {
                 Text(figure)
                     .font(.title3)
                     .fontWeight(.medium)
-                    .monospacedDigit()
+                    .monospaced()
                     .foregroundStyle(figureColor)
                 AlertChevron()
             }
@@ -91,7 +91,7 @@ struct AlertItemRow: View {
                     Text(figure)
                         .font(.subheadline)
                         .fontWeight(.medium)
-                        .monospacedDigit()
+                        .monospaced()
                         .foregroundStyle(figureColor)
                 }
                 if let figureNote {

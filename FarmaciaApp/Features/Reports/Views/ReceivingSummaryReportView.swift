@@ -139,7 +139,7 @@ struct ReceivingSummaryReportView: View {
             Text(value)
                 .font(.title3)
                 .fontWeight(.bold)
-                .monospacedDigit()
+                .monospaced()
                 .foregroundStyle(Color.ds.ink)
         }
         .fixedSize()
@@ -171,7 +171,7 @@ struct ReceivingSummaryReportView: View {
                     Text(rest.label).foregroundStyle(Tone.info.color)
                     Spacer(minLength: DS.Space.s4)
                     Text(StoreMonthResult.pesos(rest.cost))
-                        .monospacedDigit()
+                        .monospaced()
                         .fixedSize()
                         .foregroundStyle(Color.ds.muted)
                 }
@@ -194,7 +194,7 @@ struct ReceivingSummaryReportView: View {
                         .multilineTextAlignment(.leading)
                     Spacer(minLength: DS.Space.s4)
                     Text(StoreMonthResult.pesos(cost))
-                        .monospacedDigit()
+                        .monospaced()
                         .fixedSize()
                 }
                 .font(.subheadline)

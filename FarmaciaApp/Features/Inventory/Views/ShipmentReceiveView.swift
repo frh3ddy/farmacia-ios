@@ -114,7 +114,7 @@ struct ShipmentReceiveView: View {
                 Spacer(minLength: 0)
                 if isReceived {
                     Text(got < sent ? "\(got) de \(sent)" : "+\(got)")
-                        .font(.body.weight(.medium).monospacedDigit())
+                        .font(.body.weight(.medium).monospaced())
                         .foregroundStyle(color)
                 } else {
                     RowStepper(value: got, range: 0...sent, caption: "llegaron", name: transfer.product.name, color: color) {

@@ -25,7 +25,7 @@ struct LotPanel: View {
                 ForEach(detail.consumptions.prefix(3)) { move in
                     LabeledContent {
                         Text("−\(move.quantity)")
-                            .monospacedDigit()
+                            .monospaced()
                     } label: {
                         Text(move.typeLabel)
                         Text(DisplayDate.shortDay(move.consumedAt))

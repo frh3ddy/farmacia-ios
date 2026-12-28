@@ -93,7 +93,7 @@ struct ProductInventoryCard: View {
             Text("\(quantity)")
                 .font(.largeTitle)
                 .bold()
-                .monospacedDigit()
+                .monospaced()
                 .foregroundStyle(quantity <= 0 && (product.boxesAvailable ?? 0) <= 0 ? Tone.critical.color : Color.ds.ink)
             Text(quantity == 1 ? "ud" : "uds")
                 .font(.subheadline)

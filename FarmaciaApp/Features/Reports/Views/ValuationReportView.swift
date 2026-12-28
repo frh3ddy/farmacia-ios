@@ -122,7 +122,7 @@ struct ValuationReportView: View {
                 Text(StoreMonthResult.pesos(stock.total))
                     .font(.largeTitle)
                     .fontWeight(.bold)
-                    .monospacedDigit()
+                    .monospaced()
                     .foregroundStyle(Color.ds.ink)
                 Text(stock.subtitle)
                     .font(.caption)
@@ -152,7 +152,7 @@ struct ValuationReportView: View {
             Spacer(minLength: DS.Space.s4)
             Text(value.map(StoreMonthResult.pesos) ?? "No cargó")
                 .fixedSize()
-                .monospacedDigit()
+                .monospaced()
                 .foregroundStyle(value == nil ? Color.ds.muted : Color.ds.ink)
         }
         .font(.subheadline)
@@ -206,7 +206,7 @@ struct ValuationReportView: View {
                         .fixedSize()
                 }
                 .font(.subheadline)
-                .monospacedDigit()
+                .monospaced()
                 .accessibilityElement(children: .combine)
             }
             Text("Días desde que llegó cada lote a la farmacia; lo traspasado conserva su fecha de llegada.")
@@ -227,7 +227,7 @@ struct ValuationReportView: View {
             HStack {
                 Text(rest.products == 1 ? "y 1 producto más" : "y \(rest.products.formatted()) productos más")
                 Spacer(minLength: DS.Space.s4)
-                Text(StoreMonthResult.pesos(rest.value)).monospacedDigit().fixedSize()
+                Text(StoreMonthResult.pesos(rest.value)).monospaced().fixedSize()
             }
             .font(.subheadline)
             .foregroundStyle(Color.ds.muted)
@@ -257,7 +257,7 @@ struct ValuationReportView: View {
             Text(StoreMonthResult.pesos(value))
                 .fixedSize()
                 .font(.subheadline)
-                .monospacedDigit()
+                .monospaced()
                 .foregroundStyle(valueColor)
             if isOpenable { AlertChevron() }
         }

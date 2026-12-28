@@ -182,7 +182,7 @@ struct LooseLinkSheet: View {
                             Stepper {
                                 TextField("0", text: $quantityText)
                                     .keyboardType(.numberPad)
-                                    .font(.title3.weight(.semibold).monospacedDigit())
+                                    .font(.title3.weight(.semibold).monospaced())
                                     .formField(.quantity, focus: $focused)
                                     .accessibilityLabel("Piezas por caja")
                             } onIncrement: {

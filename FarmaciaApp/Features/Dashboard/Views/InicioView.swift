@@ -154,7 +154,7 @@ struct InicioView: View {
                     Text(row.label).foregroundStyle(Color.ds.ink2)
                     Spacer(minLength: DS.Space.s4)
                     Text(row.amount)
-                        .monospacedDigit()
+                        .monospaced()
                         .foregroundStyle(row.dot == .critical ? row.dot.color : Color.ds.ink)
                 }
                 .font(.subheadline)

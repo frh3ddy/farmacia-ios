@@ -67,7 +67,7 @@ struct StockCountReportView: View {
 
     private func row(_ label: String, _ value: String) -> some View {
         LabeledContent {
-            Text(value).monospacedDigit().foregroundStyle(Color.ds.ink)
+            Text(value).monospaced().foregroundStyle(Color.ds.ink)
         } label: {
             Text(label).foregroundStyle(Color.ds.ink2)
         }

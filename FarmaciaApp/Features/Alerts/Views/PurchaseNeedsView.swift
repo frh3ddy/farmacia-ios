@@ -163,7 +163,7 @@ struct PurchaseNeedsView: View {
             }
             .accessibilityLabel("Cambiar orden, \(sort.label)")
             Rectangle().fill(Color.ds.line).frame(height: DS.hairline)
-            Text(count.formatted()).font(.caption).monospacedDigit().foregroundStyle(Color.ds.muted)
+            Text(count.formatted()).font(.caption).monospaced().foregroundStyle(Color.ds.muted)
         }
         .padding(.horizontal, DS.Space.s1 + 1)
     }

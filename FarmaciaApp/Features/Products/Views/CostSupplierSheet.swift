@@ -251,7 +251,7 @@ struct CostSupplierSheet: View {
                         .fixedSize()
                 }
                 .font(.caption)
-                .monospacedDigit()
+                .monospaced()
                 .padding(.vertical, DS.Space.s4)
                 .accessibilityElement(children: .combine)
             }

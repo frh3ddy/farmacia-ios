@@ -113,7 +113,7 @@ struct ProductActivityFullView: View {
                 }
                 Spacer(minLength: 0)
                 Text(movement.quantityText)
-                    .font(.headline.weight(.medium).monospacedDigit())
+                    .font(.headline.weight(.medium).monospaced())
                     .foregroundStyle(Color.ds.ink)
             }
             .accessibilityElement(children: .combine)

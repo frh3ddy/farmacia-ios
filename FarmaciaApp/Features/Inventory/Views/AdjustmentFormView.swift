@@ -323,7 +323,7 @@ struct AdjustmentFormView: View {
         if let impact = stockImpact {
             Text(impact.summary).monospacedDigit().foregroundStyle(impact.tone.color)
         } else if let stock = isCount ? liveStock : currentStock {
-            Text("\(stock) uds").monospacedDigit()
+            Text("\(stock) uds").monospaced()
         } else if !network.isConnected {
             Text("Requiere conexión").foregroundStyle(Tone.caution.color)
         } else if liveStockFailed {

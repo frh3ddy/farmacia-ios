@@ -69,7 +69,7 @@ struct StockCountChoiceSheet: View {
         Button { chosen = value } label: {
             HStack(spacing: DS.Space.s4) {
                 Image(systemName: chosen == value ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(chosen == value ? Color.accentColor : Color.ds.muted)
+                    .foregroundStyle(chosen == value ? Color.ds.sel : Color.ds.muted)
                 VStack(alignment: .leading, spacing: DS.Space.s1) {
                     Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ds.ink)
                     Text(detail).font(.caption).monospacedDigit().foregroundStyle(Color.ds.muted)

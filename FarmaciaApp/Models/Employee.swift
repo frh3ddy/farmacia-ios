@@ -7,31 +7,6 @@ import FarmaciaKit
 // FarmaciaKit. Only UI and permission members live here.
 
 extension StaffRole {
-    /// Single source of truth for role badge color — previously duplicated
-    /// (and inconsistently) across EmployeesView, LocationSwitchView, and
-    /// SettingsView, which let cashier/accountant colors drift out of sync
-    /// between screens.
-    var color: Color {
-        switch self {
-        case .owner: return .purple
-        case .manager: return .blue
-        case .accountant: return .green
-        case .cashier: return .orange
-        case .unknown: return .gray
-        }
-    }
-
-    /// Single source of truth for role badge icon — see `color` above.
-    var icon: String {
-        switch self {
-        case .owner: return "crown.fill"
-        case .manager: return "person.badge.key.fill"
-        case .accountant: return "dollarsign.circle.fill"
-        case .cashier: return "cart.fill"
-        case .unknown: return "person.fill.questionmark"
-        }
-    }
-
     var permissions: Set<Permission> {
         switch self {
         case .owner:

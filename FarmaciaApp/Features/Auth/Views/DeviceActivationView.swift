@@ -110,7 +110,7 @@ struct DeviceActivationView: View {
 
                 Button("Olvidé mi contraseña") { showsRecovery = true }
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.ds.sel)
+                    .foregroundStyle(Color.ds.ink)
                     .frame(minHeight: DS.minTapSize)
                     .padding(.horizontal, DS.Space.s1)
 
