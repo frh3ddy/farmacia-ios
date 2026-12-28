@@ -45,7 +45,7 @@ final class AlertsViewModel: ObservableObject {
         do {
             let answer: ExpiringProductsResponse = try await APIClient.shared.request(
                 endpoint: .agingExpiring,
-                queryParams: ["locationId": store, "withinDays": "\(Expiry.warningDays)", "includeExpired": "true"])
+                queryParams: ["locationId": store, "withinDays": "\(ExpiryAlerts.windowDays)", "includeExpired": "true"])
             if store == locationId { expiry = .loaded(ExpiryAlerts(products: answer.products)) }
         } catch {
             if store == locationId { expiry = expiry.after(failure: error) }

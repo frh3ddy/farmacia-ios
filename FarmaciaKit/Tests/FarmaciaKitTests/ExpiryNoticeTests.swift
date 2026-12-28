@@ -18,14 +18,20 @@ struct ExpiryNoticeTests {
                                                     canViewCosts: true, now: now, timeZone: utc))
         #expect(notice.tone == .critical)
         #expect(notice.title == "5 uds no vendibles")
-        #expect(notice.subtitle.hasPrefix("$80.00 a costo · venció al cierre del "))
+        #expect(notice.subtitle == "$80.00 a costo · vencieron este mes")
     }
 
     @Test func lotsExpiringWithinTheMonthWarn() throws {
         let notice = try #require(ExpiryNotice.make(lots: [lot(1, cost: "50", expiresIn: 12)], canViewCosts: true, now: now, timeZone: utc))
         #expect(notice.tone == .caution)
-        #expect(notice.title == "caducan 1 ud")
-        #expect(notice.subtitle.hasPrefix("$50.00 a costo · al cierre del "))
+        #expect(notice.title == "1 ud por vencer")
+        #expect(notice.subtitle == "$50.00 a costo · vence este mes")
+    }
+
+    @Test("given lots of different months, should say when the first one expired")
+    func differentMonths() throws {
+        let notice = try #require(ExpiryNotice.make(lots: [lot(3, expiresIn: -4), lot(2, expiresIn: -30)], canViewCosts: false, now: now, timeZone: utc))
+        #expect(notice.subtitle == "el primer lote venció en diciembre")
     }
 
     @Test func expiredBeatsExpiringSoonAndFarOrEmptyLotsSayNothing() throws {
@@ -37,6 +43,6 @@ struct ExpiryNoticeTests {
     @Test func aCashierSeesNoCost() throws {
         let notice = try #require(ExpiryNotice.make(lots: [lot(3, cost: "20", expiresIn: -4)], canViewCosts: false, now: now, timeZone: utc))
         #expect(!notice.subtitle.contains("$"))
-        #expect(notice.subtitle.hasPrefix("venció al cierre del "))
+        #expect(notice.subtitle == "vencieron este mes")
     }
 }

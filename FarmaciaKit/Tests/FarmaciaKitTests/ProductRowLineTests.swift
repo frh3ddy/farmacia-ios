@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import FarmaciaKit
 
@@ -33,9 +34,9 @@ struct ProductRowLineTests {
 
     @Test func soonToExpire() {
         let f = facts(soonDays: 12, soonUnits: 6)
-        #expect(ProductRowLine.headline(.porVencer, f) == RowHeadline(big: "12", unit: "d para vencer", tone: .caution))
-        #expect(ProductRowLine.context(.porVencer, f, canViewCosts: true)
-            == RowContext(text: "6 uds vencen en 12 d", tone: .caution))
+        #expect(ProductRowLine.headline(.porVencer, f) == RowHeadline(big: "6", unit: "uds por vencer", tone: .caution))
+        #expect(ProductRowLine.context(.porVencer, f, canViewCosts: true, now: lateDecember)
+            == RowContext(text: "Vencen en enero", tone: .caution))
     }
 
     @Test func outOfStockAlertingShowsLostSales() {
@@ -130,6 +131,9 @@ extension ProductRowLineTests {
 extension ProductRowLineTests {
     @Test func oneSoonUnitExpiresInTheSingular() {
         let f = ProductRowFacts(stock: 1, price: 150, cost: 76, soonDays: 15, soonUnits: 1)
-        #expect(ProductRowLine.context(.porVencer, f, canViewCosts: true)?.text == "1 ud vence en 15 d")
+        #expect(ProductRowLine.headline(.porVencer, f).unit == "ud por vencer")
+        #expect(ProductRowLine.context(.porVencer, f, canViewCosts: true, now: lateDecember)?.text == "Vence en enero")
     }
 }
+
+private let lateDecember = ISO8601DateFormatter().date(from: "2026-12-28T18:00:00Z")!

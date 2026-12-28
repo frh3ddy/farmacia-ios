@@ -245,15 +245,17 @@ struct ShipmentCountTests {
         #expect(receipt.doneText(store: "Oriente") == "10 uds quedaron como perdidas en el camino.")
     }
 
-    @Test("should show each lot's date and number, and warn within 60 days")
+    @Test("should show each lot's month and number, and warn within 60 days")
     func lots() throws {
         let now = try #require(LocalDay.date(from: "2026-12-24"))
         func day(_ text: String) throws -> Date { try Date(text + "T18:00:00Z", strategy: .iso8601) }
         let far = ShippedLot(quantity: 6, expiry: try day("2027-06-30"), lotNumber: "TP4412"), near = ShippedLot(quantity: 1, expiry: try day("2027-01-11"), lotNumber: nil)
-        #expect(ShippedLot.text([far]) == "vence 30 jun 2027 · lote TP4412")
-        #expect(ShippedLot.text([near, far]) == "1 · vence 11 ene 2027\n6 · vence 30 jun 2027 · lote TP4412")
+        #expect(ShippedLot.text([far], now: now) == "vence en junio · lote TP4412")
+        #expect(ShippedLot.text([near, far], now: now) == "1 · vence en enero\n6 · vence en junio · lote TP4412")
         #expect(ShippedLot.text([ShippedLot(quantity: 2, expiry: nil, lotNumber: nil)]) == "sin caducidad registrada")
-        #expect(ShippedLot.daysIfSoon([far], now: now) == nil)
-        #expect(ShippedLot.daysIfSoon([far, near], now: now) == 18)
+        let arrivedLate = try #require(LocalDay.date(from: "2027-01-12"))
+        #expect(ShippedLot.text([near], now: arrivedLate) == "venció este mes · por retirar")
+        #expect(ShippedLot.whenIfSoon([far], now: now) == nil)
+        #expect(ShippedLot.whenIfSoon([far, near], now: now) == "vence en enero")
     }
 }

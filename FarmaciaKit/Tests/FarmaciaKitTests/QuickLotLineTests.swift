@@ -7,12 +7,12 @@ struct QuickLotLineTests {
 
     @Test func lotUnitsExpiryAndCost() {
         let line = QuickLotLine.text(batchNumber: "L-2405", quantity: 26, expiry: expiry, unitCost: "11.22", canViewCosts: true)
-        #expect(line == "L-2405 · 26 uds · cad. \(Expiry.display(expiry)) · \(ReportFormat.currency("11.22"))")
+        #expect(line == "L-2405 · 26 uds · cad. jun 2027 · \(ReportFormat.currency("11.22"))")
     }
 
     @Test func cashiersNeverSeeTheCost() {
         let line = QuickLotLine.text(batchNumber: "L-2405", quantity: 1, expiry: expiry, unitCost: "11.22", canViewCosts: false)
-        #expect(line == "L-2405 · 1 ud · cad. \(Expiry.display(expiry))")
+        #expect(line == "L-2405 · 1 ud · cad. jun 2027")
     }
 
     @Test func aLotWithoutNumberOrExpiryStillReads() {

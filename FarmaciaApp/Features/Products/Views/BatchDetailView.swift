@@ -117,7 +117,7 @@ struct BatchDetailView: View {
             if let lot = receiving.batchNumber, !lot.isEmpty { infoRow("Lote", lot, isNumber: true) }
             if let expiry {
                 let tone = Expiry.tone(daysUntil: Expiry.daysUntil(expiry))
-                infoRow(tone == .critical ? "Vencido" : "Vence", Expiry.display(expiry), tone: tone)
+                infoRow(tone == .critical ? "Vencido" : "Vence", Expiry.month(expiry), tone: tone)
             }
             if let mfg = receiving.manufacturingDate { infoRow("Fabricación", Expiry.display(mfg)) }
             if let invoice = receiving.invoiceNumber, !invoice.isEmpty { infoRow("Factura", invoice, isNumber: true) }

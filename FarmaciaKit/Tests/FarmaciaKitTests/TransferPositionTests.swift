@@ -33,7 +33,7 @@ struct TransferPositionTests {
         let picks = try picks(position(expired: 4, days: 0, first: 4))
         #expect(picks.blockedIds(in: draft()) == ["a"])
         #expect(picks.expiredUnits(productId: "a") == 4)
-        #expect(picks.note(for: draft().lines[0], store: "Oriente")
+        #expect(picks.note(for: draft().lines[0], store: "Oriente", now: december)
             == .init(text: "Hay 4 uds vencidas aquí y saldrían primero. Regístralas como merma para poder enviarlo.", tone: .critical))
     }
 
@@ -43,7 +43,7 @@ struct TransferPositionTests {
         #expect(picks.blockedIds(in: draft()) == ["a"])
         picks.positions = ["a": try position()]
         #expect(picks.blockedIds(in: draft()).isEmpty && picks.expiredUnits(productId: "a") == 0)
-        #expect(picks.note(for: draft().lines[0], store: "Oriente")?.tone != .critical)
+        #expect(picks.note(for: draft().lines[0], store: "Oriente", now: december)?.tone != .critical)
         #expect(picks.expiryWarning(in: draft()) == nil)
     }
 
@@ -52,28 +52,28 @@ struct TransferPositionTests {
         let picks = try picks(position(expired: 3, days: 200, first: 5))
         #expect(picks.blockedIds(in: draft("a", 9)).isEmpty)
         #expect(picks.expiredUnits(productId: "a") == 0)
-        #expect(picks.note(for: draft("a", 5).lines[0], store: "Oriente") == nil)
-        #expect(picks.note(for: draft("a", 6).lines[0], store: "Oriente")
+        #expect(picks.note(for: draft("a", 5).lines[0], store: "Oriente", now: december) == nil)
+        #expect(picks.note(for: draft("a", 6).lines[0], store: "Oriente", now: december)
             == .init(text: "Hay 3 uds vencidas en otro lote. Más de 5 pueden no enviarse hasta que las registres como merma.", tone: .caution))
     }
 
     @Test("should warn about a lot that expires soon, and more if the other store won't sell it in time")
     func soon() throws {
         let slow = try picks(position(days: 14, first: 8, rate: 2))
-        #expect(slow.note(for: draft("a", 4).lines[0], store: "Oriente") == .init(text: "Salen de un lote que vence en 14 d.", tone: .caution))
-        #expect(slow.note(for: draft("a", 6).lines[0], store: "Oriente")
-            == .init(text: "Con 6, 2 podrían vencer en Oriente antes de venderse (vencen en 14 d).", tone: .critical))
+        #expect(slow.note(for: draft("a", 4).lines[0], store: "Oriente", now: december) == .init(text: "Salen de un lote que vence en enero.", tone: .caution))
+        #expect(slow.note(for: draft("a", 6).lines[0], store: "Oriente", now: december)
+            == .init(text: "Con 6, 2 podrían vencer en Oriente antes de venderse (vencen en enero).", tone: .critical))
         // Only the first lot's units are at risk.
-        #expect(try picks(position(days: 14, first: 5, rate: 2)).note(for: draft("a", 20).lines[0], store: "Oriente")?.text.hasPrefix("Con 20, 1 podría vencer") == true)
+        #expect(try picks(position(days: 14, first: 5, rate: 2)).note(for: draft("a", 20).lines[0], store: "Oriente", now: december)?.text.hasPrefix("Con 20, 1 podría vencer") == true)
         #expect(slow.expiryWarning(in: draft()) == "1 sale de un lote por vencer.")
         #expect(try picks(position(days: 91, first: 8)).expiryWarning(in: draft()) == nil)
-        #expect(try picks(position(days: 91, first: 8)).note(for: draft().lines[0], store: "Oriente") == nil)
+        #expect(try picks(position(days: 91, first: 8)).note(for: draft().lines[0], store: "Oriente", now: december) == nil)
     }
 
     @Test("given products without a date, should say it once in the confirmation: most of the stock has none")
     func undated() throws {
         let undated = try picks(position(first: 8))
-        #expect(undated.note(for: draft().lines[0], store: "Oriente") == nil)
+        #expect(undated.note(for: draft().lines[0], store: "Oriente", now: december) == nil)
         #expect(undated.sendNotes(in: draft(), from: "Lolita", to: "Oriente", receiveOnSend: true).map(\.text)
             == ["1 producto sin caducidad registrada: viaja sin fecha.", "Salen de Lolita y entran a Oriente en cuanto envíes."])
         #expect(try picks(position(days: 200, first: 8)).sendNotes(in: draft(), from: "Lolita", to: "Oriente", receiveOnSend: true).count == 1)
@@ -85,3 +85,5 @@ struct TransferPositionTests {
         #expect(TransferDraft().positionsRequest(toLocationId: "l") == nil)
     }
 }
+
+private let december = ISO8601DateFormatter().date(from: "2026-12-20T18:00:00Z")!

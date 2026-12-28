@@ -194,16 +194,17 @@ public struct ShippedLot: Sendable {
     }
 
     /// A line per lot; the quantity only when there are several.
-    public static func text(_ lots: [ShippedLot]) -> String {
+    public static func text(_ lots: [ShippedLot], now: Date = Date()) -> String {
         lots.map { lot in
             [lots.count > 1 ? "\(lot.quantity)" : nil,
-             lot.expiry.map { "vence \(Expiry.display($0))" } ?? "sin caducidad registrada",
+             lot.expiry.map { Expiry.lotStatus($0, now: now) } ?? "sin caducidad registrada",
              lot.lotNumber.map { "lote \($0)" }].compactMap { $0 }.joined(separator: " · ")
         }.joined(separator: "\n")
     }
 
-    /// Days to the first expiry when it's close enough to put it at the front of the shelf (the board's 60 days).
-    public static func daysIfSoon(_ lots: [ShippedLot], now: Date = Date()) -> Int? {
-        lots.compactMap(\.expiry).map { Expiry.daysUntil($0, now: now) }.min().flatMap { $0 <= 60 ? $0 : nil }
+    /// "vence en enero", for the first expiry when it's close enough to put it at the front of the shelf (the board's 60 days).
+    public static func whenIfSoon(_ lots: [ShippedLot], now: Date = Date()) -> String? {
+        guard let first = lots.compactMap(\.expiry).min(), Expiry.daysUntil(first, now: now) <= 60 else { return nil }
+        return Expiry.when(first, now: now)
     }
 }

@@ -11,8 +11,8 @@ public struct TransferSuggestion: Decodable, Equatable, Identifiable, Sendable {
         public let text: String
         public let tone: Tone
 
-        static func atRisk(_ units: Int, of quantity: Int, store: String, days: Int) -> Note {
-            Note(text: "Con \(quantity), \(units) \(units == 1 ? "podría" : "podrían") vencer en \(store) antes de venderse (vencen en \(days) d).", tone: .critical)
+        static func atRisk(_ units: Int, of quantity: Int, store: String, days: Int, now: Date) -> Note {
+            Note(text: "Con \(quantity), \(units) \(units == 1 ? "podría" : "podrían") vencer en \(store) antes de venderse (\(Expiry.when(daysUntil: days, now: now, plural: true))).", tone: .critical)
         }
     }
 
@@ -40,7 +40,7 @@ public struct TransferSuggestion: Decodable, Equatable, Identifiable, Sendable {
         ].joined(separator: " · ")
     }
 
-    public func note(quantity: Int, store: String) -> Note? {
+    public func note(quantity: Int, store: String, now: Date = Date()) -> Note? {
         if isBlocked {
             let units = expiredUnits == 1 ? "1 ud vencida aquí y saldría primero. Regístrala" : "\(expiredUnits) uds vencidas aquí y saldrían primero. Regístralas"
             return Note(text: "Hay \(units) como merma y la sugerencia vuelve sola.", tone: .critical)
@@ -50,12 +50,12 @@ public struct TransferSuggestion: Decodable, Equatable, Identifiable, Sendable {
             // The lot's size isn't sent: over the suggestion, every unit counts as if it left from it.
             let sellsBefore = Int(destRatePerWeek / 7 * Double(days)), atRisk = quantity - max(sellsBefore, suggested)
             if atRisk > 0 {
-                return .atRisk(atRisk, of: quantity, store: store, days: days)
+                return .atRisk(atRisk, of: quantity, store: store, days: days, now: now)
             }
             if let originalSuggested, quantity == suggested {
-                lines.append("Enviamos \(suggested) en lugar de \(originalSuggested): las que salen primero vencen en \(days) d y \(store) vende \(rateText).")
+                lines.append("Enviamos \(suggested) en lugar de \(originalSuggested): las que salen primero \(Expiry.when(daysUntil: days, now: now, plural: true)) y \(store) vende \(rateText).")
             } else {
-                lines.append("Salen del lote que vence en \(days) d. \(store) vende \(rateText): alcanza a venderlas a tiempo.")
+                lines.append("Salen del lote que \(Expiry.when(daysUntil: days, now: now)). \(store) vende \(rateText): alcanza a venderlas a tiempo.")
             }
         }
         if destExpired > 0 {
@@ -230,7 +230,7 @@ public struct TransferPicks: Sendable {
     }
 
     /// The expiry note of a listed product.
-    public func note(for line: TransferDraft.Line, store: String) -> TransferSuggestion.Note? {
+    public func note(for line: TransferDraft.Line, store: String, now: Date = Date()) -> TransferSuggestion.Note? {
         let expired = expiredUnits(productId: line.productId), position = positions[line.productId]
         if isBlocked(line.productId) {
             let units = expired == 1 ? "1 ud vencida aquí y saldría primero. Regístrala" : "\(expired) uds vencidas aquí y saldrían primero. Regístralas"
@@ -238,7 +238,7 @@ public struct TransferPicks: Sendable {
         }
         // The suggestion says more (what was cut, the other store's expired), unless it's out of date.
         if let row = row(line.productId), !row.isBlocked, position?.hasLaterExpired(quantity: line.quantity) != true,
-           let note = row.note(quantity: line.quantity, store: store) { return note }
-        return position?.note(quantity: line.quantity, store: store)
+           let note = row.note(quantity: line.quantity, store: store, now: now) { return note }
+        return position?.note(quantity: line.quantity, store: store, now: now)
     }
 }

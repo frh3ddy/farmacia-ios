@@ -165,9 +165,8 @@ struct ProductLotsSection: View {
     @ViewBuilder
     private func expiryLine(_ batch: BatchValuation) -> some View {
         if let expiry = batch.expiryDate {
-            let days = Expiry.daysUntil(expiry)
-            let tone = Expiry.tone(daysUntil: days)
-            Text("\(days < 0 ? "Caducó" : "Caduca") \(Expiry.display(expiry)) · \(Expiry.countdown(daysUntil: days))")
+            let tone = Expiry.tone(daysUntil: Expiry.daysUntil(expiry))
+            Text(Expiry.line(expiry))
                 .font(.caption.weight(.medium))
                 .foregroundStyle(tone == .neutral ? Color.ds.ink : tone.color)
         } else {

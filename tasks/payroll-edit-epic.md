@@ -13,5 +13,5 @@ what's saved, so a deleted week can be paid again.
 - [x] Accountant, dark mode and large text
 - [x] Unused screens and types removed (1,504 lines); the first-time setup screen restyled
 - [x] Lost connection on Guardar or Eliminar: the sheet stays with the error and what was typed (reviewer); date change
-- [ ] Phone check with real names
+- [x] Phone check (Fredy, 2026-12-28, Release build of 76b33ca): real names show; a manager sees the payments but can't open them
 - Server, not asked: PUT /expenses/:id would accept another type or period for a payroll payment; the app never sends them

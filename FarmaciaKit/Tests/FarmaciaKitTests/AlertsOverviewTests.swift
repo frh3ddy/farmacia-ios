@@ -12,7 +12,11 @@ struct AlertsOverviewTests {
 
     @Test("given alerts of every kind, should list Faltan, Vencidos and Margen bajo with their counts")
     func rows() {
-        let expiry = ExpiryAlerts(expired: [.init(productId: "a", name: "A", units: 3, lots: 1, cash: 123, day: .now, days: -2)], soon: [])
+        let old = Date(timeIntervalSince1970: 1_700_000_000)
+        let lot = ExpiringBatchInfo(batchId: "l", quantity: 3, unitCost: 41, cashValue: 123, expiryDate: old, daysUntilExpiry: 0, isExpired: true,
+                                    batchNumber: nil, supplierName: nil, receivedAt: old)
+        let expiry = ExpiryAlerts(products: [ExpiringProduct(productId: "a", productName: "A", sku: nil, totalUnits: 3, totalCashAtRisk: nil, batchCount: 1,
+                                                             expiredCount: 1, soonestExpiryDate: old, soonestDaysUntilExpiry: 0, severity: "HIGH", batches: [lot])])
         let rows = AlertsOverview.rows(counts: .loaded(counts(out: 3, low: 1, margin: 2)), expiry: .loaded(expiry), canViewCosts: true)
         #expect(rows.map(\.list) == [.missing, .expiry, .lowMargin])
         #expect(rows.map(\.figure) == ["4", "1", "2"])
