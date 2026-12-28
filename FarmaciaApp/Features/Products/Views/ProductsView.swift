@@ -865,7 +865,7 @@ struct ProductsView: View {
     private func loadAgingData() async {
         guard let locationId = authManager.currentLocation?.id else { return }
         // Independent loads — fire in parallel
-        // En Riesgo is a cost view (cash tied up): cashiers neither get the chip nor the load.
+        // En Riesgo (no sale in 90 days) is a cost view: cashiers neither get the chip nor the load.
         let canViewCosts = authManager.canViewCosts
         async let atRiskLoad: () = canViewCosts ? agingViewModel.loadStalledCount(locationId: locationId) : ()
         async let expiringLoad: () = expiringViewModel.loadExpiringProducts(locationId: locationId)
