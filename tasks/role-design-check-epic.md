@@ -29,4 +29,6 @@ Fredy: go through the app as each role, and fix what doesn't follow one design l
 - [x] Server: `isCurrent` in GET /auth/devices, live (ops 2fa7bbe); mark, both confirmations and deactivating this phone checked on the simulator
 - [x] Reviewer approval of 3ff76ae; its four small findings: Nómina's Reintentar in dark mode, the supplier checkmarks, the
       warning when deactivating the phone in use; date pickers in dark mode were already right
-- [ ] Phone check, merge
+- [x] Merged (PR 46, a55b111)
+- [x] The design language is written down: `docs/design/design-language.md`, linked from CLAUDE.md
+- [ ] Phone check
