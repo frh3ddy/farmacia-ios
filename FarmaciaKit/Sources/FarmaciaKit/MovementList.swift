@@ -80,10 +80,18 @@ extension AdjustmentType {
     }
 
     private static let sentTo = "Transfer to "
+    private static let openedBox = "Break bulk: "
+
+    /// "Break bulk: 1 box(es) -> 20 loose units" as "1 caja → 20 piezas"; nil if the server writes it another way.
+    private static func boxNote(_ text: String) -> String? {
+        guard let m = text.wholeMatch(of: #/Break bulk: (\d+) box\(es\) -> (\d+) loose units/#), let boxes = Int(m.1), let units = Int(m.2) else { return nil }
+        return "\(boxes) \(boxes == 1 ? "caja" : "cajas") → \(units) \(units == 1 ? "pieza" : "piezas")"
+    }
 
     private func clean(_ text: String?) -> String? {
         let text = text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if let store = destination(reason: text) { return "A \(store)" }
+        if text.hasPrefix(Self.openedBox) { return Self.boxNote(text) }
         // ponytail: the server's texts by prefix; drop this if it ever sends them apart from people's notes.
         let written = ["Transfer ", "Auto-covered ", "squareId=", "saleId="].contains { text.hasPrefix($0) }
         let repeatsTitle = text.caseInsensitiveCompare(displayName) == .orderedSame

@@ -111,4 +111,14 @@ struct MovementListTests {
         let list = MovementList(receivings: many, adjustments: [])
         #expect(MovementList.Tab.allCases.map { list.count($0) } == ["100+", "100+", "0"])
     }
+
+    @Test("an opened box's note is in Spanish, not the server's English text", arguments: [
+        ("Break bulk: 1 box(es) -> 20 loose units", "1 caja → 20 piezas"),
+        ("Break bulk: 2 box(es) -> 1 loose units", "2 cajas → 1 pieza"),
+        ("Break bulk: something new", nil),
+        ("Caja golpeada", "Caja golpeada")
+    ] as [(String, String?)])
+    func openedBoxNote(reason: String, note: String?) {
+        #expect(AdjustmentType.breakBulkIn.note(reason: reason, notes: nil) == note)
+    }
 }
