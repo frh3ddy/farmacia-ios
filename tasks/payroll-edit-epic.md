@@ -9,7 +9,7 @@ what's saved, so a deleted week can be paid again.
 - [x] `PayrollPaymentsSheet`; a retry when Square doesn't give the names
 - [x] Simulator as owner: amount, mark paid, delete down to the last one, no names
 - [x] Fredy, 2026-12-28: a manager only marks payroll as paid, as before; owner and accountant correct and delete
-- [ ] Server (ops): PUT /expenses/:id on PAYROLL from a manager accepts only isPaid
+- [x] Server (ops): PUT /expenses/:id on PAYROLL from a manager accepts only `{"isPaid": true}`, else 403 `PAYROLL_OWNER_ONLY` (live 2026-12-28, farmacia-ops c80d252, merge 420e7f5)
 - [x] Accountant, dark mode and large text
 - [x] Unused screens and types removed (1,504 lines); the first-time setup screen restyled
 - [x] Lost connection on Guardar or Eliminar: the sheet stays with the error and what was typed (reviewer); date change
