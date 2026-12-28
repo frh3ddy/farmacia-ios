@@ -116,14 +116,6 @@ struct EmployeeDetail: Decodable {
 
 // MARK: - Legacy Location Assignment (for backward compatibility)
 
-struct LocationAssignment: Codable, Identifiable, Equatable {
-    let id: String
-    let locationId: String
-    let isDefault: Bool
-    let assignedAt: Date
-    let location: Location?
-}
-
 // MARK: - API Request/Response Types
 
 struct CreateEmployeeRequest: Encodable {
@@ -221,4 +213,3 @@ struct EmployeeActionResponse: Decodable {
     let success: Bool
     let message: String
 }
-

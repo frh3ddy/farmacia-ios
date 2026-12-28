@@ -332,37 +332,3 @@ struct ProductCostHistoryResponse: Decodable {
 }
 
 // MARK: - Supplier Catalog Item (for Purchase Orders / Shopping List)
-
-struct SupplierCatalogItem: Decodable, Identifiable {
-    let productId: String
-    let productName: String
-    let sku: String?
-    let imageUrl: String?
-    let lastCost: String
-    let isPreferred: Bool
-    let notes: String?
-    let currentStock: Int
-    
-    var id: String { productId }
-    
-    var lastCostDouble: Double {
-        Double(lastCost) ?? 0
-    }
-    
-    var formattedCost: String {
-        String(format: "$%.2f", lastCostDouble)
-    }
-    
-    var isLowStock: Bool {
-        currentStock > 0 && currentStock < 10
-    }
-    
-    var isOutOfStock: Bool {
-        currentStock <= 0
-    }
-}
-
-struct SupplierCatalogResponse: Decodable {
-    let success: Bool
-    let products: [SupplierCatalogItem]
-}

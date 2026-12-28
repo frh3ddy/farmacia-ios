@@ -6,20 +6,6 @@ import SwiftUI
 // `VStack { ProgressView(); Text(...) }` blocks scattered across feature
 // screens with slightly different spacing/styling each time.
 
-struct LoadingStateView: View {
-    var message: String = "Cargando..."
-
-    var body: some View {
-        VStack(spacing: 16) {
-            ProgressView()
-                .scaleEffect(1.2)
-            Text(message)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}
-
 // MARK: - Empty / Unavailable State
 //
 // Thin wrapper around the native `ContentUnavailableView` (iOS 17+) so every

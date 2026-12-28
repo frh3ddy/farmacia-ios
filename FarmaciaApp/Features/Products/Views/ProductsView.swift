@@ -30,12 +30,6 @@ enum ProductSortOption: String, CaseIterable {
     case priceDesc = "Precio (Mayor)"
 }
 
-// Cards (default) or the dense rows; each phone remembers its choice.
-enum ProductsLayout: String, CaseIterable {
-    case cards = "Tarjetas"
-    case list = "Lista"
-}
-
 // MARK: - Products Sheet
 // What Productos presents, on one `sheet(item:)`: a new product, or the scan
 // flow (which itself goes on to the candidates or a new product with the
