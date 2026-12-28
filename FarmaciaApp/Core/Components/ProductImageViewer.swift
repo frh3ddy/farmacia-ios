@@ -131,6 +131,7 @@ private final class ZoomView: UIScrollView, UIScrollViewDelegate {
         let doubleTap = UITapGestureRecognizer(target: self, action: #selector(toggleZoom))
         doubleTap.numberOfTapsRequired = 2
         addGestureRecognizer(doubleTap)
+        swipe.maximumNumberOfTouches = 1 // two fingers are a pinch
         swipe.addTarget(self, action: #selector(dragToClose))
         addGestureRecognizer(swipe)
         panGestureRecognizer.require(toFail: swipe)
