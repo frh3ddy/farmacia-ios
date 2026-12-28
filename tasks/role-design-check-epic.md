@@ -23,10 +23,10 @@ Fredy: go through the app as each role, and fix what doesn't follow one design l
 - [ ] `InitialSetupView` (the first setup of a new business) still has its old look; nobody sees it again on this account
 - [x] A cashier no longer sees a product's Descripción, where costs were typed by hand (Fredy, 2026-12-27)
 - [x] The description is no longer saved on the phone, like cost; what was saved is cleared at the next sign-in (branch `fix/description-cache`)
-- [ ] Server: `withoutCosts` should also drop the description for a cashier
+- [x] Server: a cashier is no longer sent the description, live (ops 2fa7bbe)
 - [ ] Nómina with data as manager: Square doesn't answer on the local server
 - [x] Dispositivos marks the phone in use ("Este teléfono"), and its confirmation says it signs out right away (Fredy, 2026-12-27; branch `feature/this-phone-mark`)
-- [ ] Server: `isCurrent` in GET /auth/devices (asked to ops); then check the mark and deactivating this phone on the simulator
+- [x] Server: `isCurrent` in GET /auth/devices, live (ops 2fa7bbe); mark, both confirmations and deactivating this phone checked on the simulator
 - [x] Reviewer approval of 3ff76ae; its four small findings: Nómina's Reintentar in dark mode, the supplier checkmarks, the
       warning when deactivating the phone in use; date pickers in dark mode were already right
 - [ ] Phone check, merge
