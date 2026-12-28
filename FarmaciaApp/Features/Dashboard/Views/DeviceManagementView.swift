@@ -2,35 +2,37 @@ import SwiftUI
 import FarmaciaKit
 
 // MARK: - Device Management View (OWNER only)
-// Lists active devices at the current location and lets an owner revoke one
-// remotely — e.g. a lost or stolen iPad. Scoped to `authManager.currentLocation`,
-// same as the rest of the app; use "Cambiar Ubicación" in Settings to manage
-// devices at a different location instead of duplicating a picker here.
+// Lists the active devices of every store the owner has, by store, and lets them revoke one
+// remotely — e.g. a lost or stolen iPad. Not only the session's store: a device belongs to the
+// store where it was activated, so the phone in use may be another store's.
 
 struct DeviceManagementView: View {
     @EnvironmentObject var authManager: AuthManager
     @StateObject private var viewModel = DeviceManagementViewModel()
 
     var body: some View {
-        AlertListScreen(title: "Dispositivos", intro: "Teléfonos y navegadores con acceso a \(authManager.currentLocation?.name ?? "esta sucursal"). Desactiva uno perdido o que ya no usas.",
+        AlertListScreen(title: "Dispositivos", intro: "Teléfonos y navegadores con acceso a Farmacia, según la sucursal donde se activaron. Desactiva uno perdido o que ya no usas.",
                         reload: load) {
             Group {
-                if let error = viewModel.loadError, viewModel.devices.isEmpty {
+                if let error = viewModel.loadError, viewModel.groups.isEmpty {
                     RetryCard(message: error) { Task { await load() } }
                 } else if !viewModel.hasLoaded {
                     SkeletonCard(rows: 5)
-                } else if viewModel.devices.isEmpty {
-                    Text("No hay dispositivos activos en esta sucursal.")
+                } else if viewModel.groups.isEmpty {
+                    Text("No hay dispositivos activos.")
                         .font(.subheadline)
                         .foregroundStyle(Color.ds.muted)
                 } else {
-                    VStack(spacing: 0) {
-                        ForEach(viewModel.devices) { device in
-                            if device.id != viewModel.devices.first?.id { CardRule() }
-                            row(device)
+                    ForEach(viewModel.groups, id: \.store) { group in
+                        SectionHeader(group.store)
+                        VStack(spacing: 0) {
+                            ForEach(group.devices) { device in
+                                if device.id != group.devices.first?.id { CardRule() }
+                                row(device)
+                            }
                         }
+                        .dsCardBackground()
                     }
-                    .dsCardBackground()
                 }
             }
             .padding(.top, DS.Space.s5)
@@ -86,7 +88,7 @@ struct DeviceManagementView: View {
 
 @MainActor
 class DeviceManagementViewModel: ObservableObject {
-    @Published var devices: [ManagedDevice] = []
+    @Published var groups: [DeviceGroup<ManagedDevice>] = []
     @Published var hasLoaded = false
     @Published var loadError: String?
     @Published var showConfirm = false
@@ -97,20 +99,24 @@ class DeviceManagementViewModel: ObservableObject {
     private let apiClient = APIClient.shared
 
     func loadDevices(authManager: AuthManager) async {
-        guard let locationId = authManager.currentLocation?.id else { return }
         do {
-            let response: DeviceListResponse = try await apiClient.request(
-                endpoint: .listDevices,
-                queryParams: ["locationId": locationId]
-            )
-            devices = response.data
+            var loaded: [DeviceGroup<ManagedDevice>] = []
+            // The server answers only for the stores where this person is the owner.
+            for store in authManager.availableLocations where store.role == .owner {
+                let response: DeviceListResponse = try await apiClient.request(
+                    endpoint: .listDevices,
+                    queryParams: ["locationId": store.id]
+                )
+                loaded.append(DeviceGroup(store: store.name, devices: response.data))
+            }
+            groups = DeviceGroup.shown(loaded) { $0.isCurrent == true }
             loadError = nil
             hasLoaded = true
         } catch {
             guard !Task.isCancelled else { return }
             loadError = (error as? NetworkError)?.errorDescription ?? "No se pudieron cargar los dispositivos"
             // With the list on screen, the failure is an alert over it.
-            if !devices.isEmpty { errorMessage = loadError ?? ""; showError = true }
+            if !groups.isEmpty { errorMessage = loadError ?? ""; showError = true }
         }
     }
 
@@ -134,7 +140,10 @@ class DeviceManagementViewModel: ObservableObject {
         guard let device = pendingDevice else { return }
         do {
             try await apiClient.requestVoid(endpoint: .deactivateDevice(deviceId: device.id))
-            devices.removeAll { $0.id == device.id }
+            groups = groups.compactMap { group in
+                let left = group.devices.filter { $0.id != device.id }
+                return left.isEmpty ? nil : DeviceGroup(store: group.store, devices: left)
+            }
             // This phone: straight to the activation screen, instead of on its next refused request.
             if device.isCurrent == true { authManager.deactivateDevice() }
         } catch let error as NetworkError {
