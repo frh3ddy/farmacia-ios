@@ -78,7 +78,8 @@ public enum DashboardPeriod: CaseIterable, Sendable {
 // MARK: - Stepping (Inicio's strip and arrows)
 
 extension DashboardPeriod {
-    public enum Grain: CaseIterable, Sendable {
+    /// Raw values are saved on the phone (Ajustes, "Inicio empieza en").
+    public enum Grain: String, CaseIterable, Sendable {
         case day, week, month, year
 
         public var name: String {

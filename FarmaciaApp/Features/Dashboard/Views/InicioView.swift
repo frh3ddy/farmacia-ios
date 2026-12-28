@@ -10,6 +10,14 @@ struct InicioView: View {
     @State private var period = DashboardPeriod.thisMonth
     @State private var label = PeriodLabel(.thisMonth)
     @State private var showsHelp = false
+    /// Ajustes, "Inicio empieza en".
+    @AppStorage("inicio.periodo") private var opening = DashboardPeriod.default.grain
+
+    init() {
+        let start = _opening.wrappedValue.current
+        _period = State(initialValue: start)
+        _label = State(initialValue: PeriodLabel(start))
+    }
 
     private var storeName: String { authManager.currentLocation?.name ?? "la sucursal" }
     private var canViewProfit: Bool { [.owner, .accountant].contains(authManager.currentEmployee?.role) }
@@ -40,6 +48,7 @@ struct InicioView: View {
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { Task { await load() } }
             }
+            .onChange(of: opening) { period = opening.current }
             .sheet(isPresented: $showsHelp) {
                 if let report {
                     ResultHelpView(storeName: storeName, through: label.text, result: StoreMonthResult(report))

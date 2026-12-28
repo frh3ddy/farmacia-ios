@@ -54,3 +54,12 @@ Board: `docs/design/boards/Inicio.dc.html`. Screen: `DashboardView`. Part of S32
   `hasPayments`, so the note can name one that's settled.
 - [x] "Quién recibe" for every store at once (review of 4939c46): `GET/PUT /inventory/receiving-plan`, one transaction.
 - [x] **Release order:** ops' `/inventory/receiving-plan` is on production (checked 2026-12-25).
+
+## Fredy's list, 2026-12-28
+
+- [x] Ajustes › Este teléfono › "Inicio empieza en": Hoy, Esta semana, Este mes or Este año. Per phone, not per person.
+- [x] Productos: the title didn't move to the bar in "Ver todo el catálogo". The sort button left no room for it next to a
+  long store name; sorting is now a pill next to "Todo el catálogo". Opening a list starts at its top.
+- [x] Product detail: the gap above the first card is the same as between cards.
+- [x] Merma: a sale without stock ("Cubierto por una venta", AUTO_SALE_COVER) is not merma and never was; the note at the
+  bottom of Merma says so now.

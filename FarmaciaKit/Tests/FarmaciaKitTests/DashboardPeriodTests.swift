@@ -77,4 +77,11 @@ struct DashboardPeriodTests {
         #expect(DashboardPeriod.allCases.map(\.displayName) == ["Hoy", "Ayer", "Esta semana", "Semana pasada", "Este mes", "Mes pasado", "Este año"])
         #expect(DashboardPeriod.default == .thisMonth)
     }
+
+    @Test("Given the period saved in Ajustes, should open Inicio on the current one; the saved names can't change")
+    func savedOpening() {
+        #expect(DashboardPeriod.Grain.allCases.map(\.rawValue) == ["day", "week", "month", "year"])
+        #expect(DashboardPeriod.Grain(rawValue: "week")?.current == .thisWeek)
+        #expect(DashboardPeriod.Grain(rawValue: "decade") == nil)
+    }
 }
