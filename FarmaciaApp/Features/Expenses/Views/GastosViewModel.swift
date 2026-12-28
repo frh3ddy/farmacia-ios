@@ -22,6 +22,8 @@ final class GastosViewModel {
 
     private(set) var storeId = ""
     private(set) var storeName = "Sucursal"
+    /// Another store than the app's is only looked at: nothing here pays, edits or snoozes.
+    private(set) var isReadOnly = false
     private(set) var canSeeGeneral = false
     private var role: StaffRole?
     private(set) var canJoinOtherStores = false
@@ -60,9 +62,16 @@ final class GastosViewModel {
 
     // MARK: - Session
 
-    /// Reads who is signed in and where. Returns true when the store changed, so the caller reloads.
-    func configure(role: StaffRole?, store: SessionLocation?, locations: [SessionLocation]) -> Bool {
-        let changed = store?.id != storeId
+    /// Reads which store is shown and the person's role there. Another store starts empty: never one store's
+    /// numbers under the other's name.
+    func configure(_ peek: StorePeek, locations: [SessionLocation]) {
+        let store = peek.shown
+        let role = store?.role
+        if store?.id != storeId {
+            due = .loading
+            monthLoad = .loading
+        }
+        isReadOnly = peek.isReadOnly
         storeId = store?.id ?? ""
         storeName = store?.name ?? "Sucursal"
         // D6: the encargado never sees general rows. Contador gets the owner's view.
@@ -70,7 +79,6 @@ final class GastosViewModel {
         self.role = role
         canJoinOtherStores = locations.count > 1
         locationNames = Dictionary(locations.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
-        return changed
     }
 
     // MARK: - Loading
@@ -188,7 +196,7 @@ final class GastosViewModel {
     // MARK: - Snooze
 
     func snooze(_ rowId: String) async {
-        guard case .loaded(let list) = due, let row = list.rows.first(where: { $0.id == rowId }) else { return }
+        guard !isReadOnly, case .loaded(let list) = due, let row = list.rows.first(where: { $0.id == rowId }) else { return }
         let scheduled = await snoozes.snooze(rowId, name: row.name)
         due = .loaded(makeDueList(rules: rules))
         show(scheduled ? Snoozes.toast(for: row.name) : "Lo ocultamos hasta mañana a las 9:00 a.m. Activa las notificaciones para que te avisemos.")
@@ -197,7 +205,7 @@ final class GastosViewModel {
     // MARK: - Editar gasto
 
     func editDraft(_ row: ExpenseMonth.Row) -> ExpenseEditDraft? {
-        guard let role, let record = (expenses + generalExpenses).first(where: { $0.id == row.id }) else { return nil }
+        guard !isReadOnly, let role, let record = (expenses + generalExpenses).first(where: { $0.id == row.id }) else { return nil }
         return ExpenseEditDraft(record, role: role, today: today)
     }
 
@@ -232,7 +240,7 @@ final class GastosViewModel {
     var canEditPayroll: Bool { role.map(ExpenseEditDraft.canEditPayroll) ?? false }
 
     func editDraft(paymentId: String) -> ExpenseEditDraft? {
-        guard let role, let record = expenses.first(where: { $0.id == paymentId }) else { return nil }
+        guard !isReadOnly, let role, let record = expenses.first(where: { $0.id == paymentId }) else { return nil }
         return ExpenseEditDraft(record, role: role, today: today, person: PayrollPayment.name(of: record, in: names))
     }
 
@@ -277,7 +285,7 @@ final class GastosViewModel {
     // MARK: - Pay
 
     func openPay(_ rowId: String) {
-        guard case .loaded(let list) = due, let occurrence = list.occurrence(id: rowId) else { return }
+        guard !isReadOnly, case .loaded(let list) = due, let occurrence = list.occurrence(id: rowId) else { return }
         payError = nil
         draft = PayDraft(occurrence, rule: list.rule(for: rowId), storeName: storeName, today: today, canJoinOtherStores: canJoinOtherStores)
     }

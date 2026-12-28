@@ -73,4 +73,6 @@ Board: `docs/design/boards/Inicio.dc.html`. Screen: `DashboardView`. Part of S32
 - [x] Photo viewer on the system's scroll view (pinch, double tap, pan with momentum); "Cambiar foto" is in the viewer,
   and a product without a photo adds one by tapping the empty photo. No camera badge on the picture.
 - [x] No colored left border on product rows (Productos, Por pedir). Producto's group titles sit above their cards.
-- [ ] Gastos and Actividad: a store selector that changes only what the screen shows (own branch).
+- [x] Gastos and Movimientos: a store selector that changes only what the screen shows (`StorePeek`). Another store is read
+  only: nothing pays, edits, snoozes, retries Square or opens a product. Only stores where the person's role may read it.
+- [ ] The same selector in Inicio, Alertas and Productos, if Fredy asks (they chose Gastos and Actividad first).

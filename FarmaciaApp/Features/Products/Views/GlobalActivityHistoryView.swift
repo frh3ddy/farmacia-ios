@@ -11,6 +11,10 @@ struct GlobalActivityHistoryView: View {
     @State private var search = ""
     @State private var openRow: String?
     @FocusState private var searchFocused: Bool
+    /// Another store to look at; nil is the app's.
+    @State private var peekedStoreId: String?
+
+    private var peek: StorePeek { authManager.storePeek(peekedStoreId, allowed: [.owner, .manager]) }
 
     init(kind: StoreMovements.Kind = .all, period: StoreMovements.Period = .week) {
         _kind = State(initialValue: kind)
@@ -24,6 +28,8 @@ struct GlobalActivityHistoryView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
                 ProductsSearchBar(text: $search, prompt: "Producto, proveedor o persona", focus: $searchFocused)
+                StorePeekPicker(peek: peek, selection: $peekedStoreId, action: "abrir un producto")
+                    .padding(.top, DS.Space.s3)
                 chips(found)
                 Picker("Periodo", selection: $period) {
                     ForEach(StoreMovements.Period.allCases) { Text($0.rawValue).tag($0) }
@@ -68,7 +74,7 @@ struct GlobalActivityHistoryView: View {
             ToolbarItem(placement: .principal) {
                 VStack(spacing: 0) {
                     Text("Movimientos").font(.headline)
-                    Text(authManager.currentLocation?.name ?? "")
+                    Text(peek.shown?.name ?? "")
                         .font(.caption)
                         .foregroundStyle(Color.ds.muted)
                         .lineLimit(1)
@@ -77,7 +83,8 @@ struct GlobalActivityHistoryView: View {
                 .accessibilityAddTraits(.isHeader)
             }
         }
-        .task(id: authManager.currentLocation?.id) { await load() }
+        .onChange(of: authManager.currentLocation?.id) { peekedStoreId = nil }
+        .task(id: peek.shown?.id) { await load() }
         .alert("Square", isPresented: Binding(get: { viewModel.retryMessage != nil }, set: { if !$0 { viewModel.retryMessage = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -86,7 +93,7 @@ struct GlobalActivityHistoryView: View {
     }
 
     private func load() async {
-        guard let locationId = authManager.currentLocation?.id else { return }
+        guard let locationId = peek.shown?.id else { return }
         await viewModel.load(locationId: locationId)
     }
 
@@ -144,9 +151,8 @@ struct GlobalActivityHistoryView: View {
                     .accessibilityHint(isOpen ? "Contraer" : "Mostrar los productos")
                 if isOpen { lines(row) }
             } else {
-                NavigationLink { detail(row.entries[0]) } label: { MovementSummary(row: row) }
-                    .buttonStyle(.plain)
-                if row.failedCount > 0, authManager.isOwner {
+                opening(row.entries[0]) { MovementSummary(row: row) }
+                if row.failedCount > 0, authManager.isOwner, !peek.isReadOnly {
                     retry(row.entries[0]).padding(.leading, 28 + DS.Space.s4) // under the text, past the icon
                 }
             }
@@ -160,7 +166,7 @@ struct GlobalActivityHistoryView: View {
             ForEach(row.entries) { entry in
                 if entry.id != row.entries.first?.id { CardRule() }
                 HStack(spacing: DS.Space.s4) {
-                    NavigationLink { detail(entry) } label: {
+                    opening(entry) {
                         HStack(spacing: DS.Space.s4) {
                             VStack(alignment: .leading, spacing: DS.Space.s1) {
                                 Text(entry.productName)
@@ -179,8 +185,7 @@ struct GlobalActivityHistoryView: View {
                         .contentShape(.rect)
                         .accessibilityElement(children: .combine)
                     }
-                    .buttonStyle(.plain)
-                    if entry.squareFailed, authManager.isOwner { retry(entry) }
+                    if entry.squareFailed, authManager.isOwner, !peek.isReadOnly { retry(entry) }
                 }
                 .padding(.vertical, DS.Space.s1)
             }
@@ -214,6 +219,16 @@ struct GlobalActivityHistoryView: View {
         .buttonStyle(.plain)
         .disabled(viewModel.retrying != nil)
         .accessibilityLabel("Reintentar envío a Square de \(entry.productName)")
+    }
+
+    /// Producto is the app's store: another store's movement opens nothing.
+    @ViewBuilder
+    private func opening(_ entry: StoreMovements.Entry, @ViewBuilder label: () -> some View) -> some View {
+        if peek.isReadOnly {
+            label()
+        } else {
+            NavigationLink { detail(entry) } label: { label() }.buttonStyle(.plain)
+        }
     }
 
     @ViewBuilder

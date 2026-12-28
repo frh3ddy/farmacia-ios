@@ -17,7 +17,8 @@ final class MoreViewModel {
         guard let store, let role, role == .owner || role == .manager else { return clear() }
         if storeId != store.id { clear() }
         storeId = store.id
-        _ = gastos.configure(role: role, store: store, locations: locations)
+        let here = StorePeek.Store(id: store.id, name: store.name, role: role)
+        gastos.configure(StorePeek(current: here, available: [], selection: nil, allowed: []), locations: locations)
 
         // Each badge shows as soon as its own answer comes: Square's can take seconds.
         async let due: Void = loadBills(store.id)
