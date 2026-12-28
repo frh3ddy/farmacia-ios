@@ -91,7 +91,8 @@ sell in time. Most are one or two units of slow products.
 ## Follow-ups
 
 - Productos' Por vencer chip keeps its 90 days.
-- Receiving a shipment: a lot that expired on the way counts as "llega por vencer" and is told to go at the front of the
-  shelf (`ShippedLot.whenIfSoon`, as before this change). It should say it has to come off.
+- [x] Receiving a shipment: a lot that expired on the way was told to go at the front of the shelf. Now "1 llega vencido: …
+  Recíbelo, no lo pongas a la venta y regístralo como merma", in red and first (`ShipmentExpiry`, branch
+  `fix/expired-arrival`). Not seen in the simulator: it needs a shipment on its way with an expired lot.
 - Photo-reading tests fail on this Mac since 2026-12-28 (Vision `e5rtError`, the same on `main`): run them again after a
   restart.
