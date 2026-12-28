@@ -114,7 +114,7 @@ struct ResultDetailView: View {
         if !shown.recovered.isEmpty { list("Recuperado · resta a la merma", rows: shown.recovered, more: nil) }
         if shown.showsSum, let sum = detail.sum { ResultsFootnote(text: sum) }
         if kind == .merma {
-            ResultsFootnote(text: "No son merma: traspasos y cajas abiertas (la mercancía sigue en el negocio), el Conteo general que solo corrige las cantidades y las devoluciones de clientes (esas restan en Ventas).")
+            ResultsFootnote(text: "No son merma: traspasos y cajas abiertas (la mercancía sigue en el negocio), el Conteo general que solo corrige las cantidades, las devoluciones de clientes (esas restan en Ventas) y lo «Cubierto por una venta» (se vendió sin haberse recibido en la app).")
         }
         if isSessionStore {
             if kind == .expenses { link("Ver y registrar gastos en Gastos") { GastosView() } }

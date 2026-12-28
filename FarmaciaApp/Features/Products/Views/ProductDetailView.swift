@@ -134,7 +134,9 @@ struct ProductDetailView: View {
                 pauseRow
             }
             .padding(.horizontal, DS.Space.gutterDetail)
-            .padding(.vertical, DS.Spacing.m)
+            // The bar already leaves room under its buttons: with it, the same gap as between cards.
+            .padding(.top, DS.Space.s1)
+            .padding(.bottom, DS.Spacing.m)
         }
         }
         .background(Color.ds.paper)

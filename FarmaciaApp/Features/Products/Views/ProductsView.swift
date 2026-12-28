@@ -23,8 +23,8 @@ extension ProductFilter {
 
 enum ProductSortOption: String, CaseIterable {
     case name = "Nombre"
-    case stockAsc = "Stock (Low)"
-    case stockDesc = "Stock (High)"
+    case stockAsc = "Existencias (Menor)"
+    case stockDesc = "Existencias (Mayor)"
     case margin = "Margen"
     case priceAsc = "Precio (Menor)"
     case priceDesc = "Precio (Mayor)"
@@ -191,21 +191,6 @@ struct ProductsView: View {
                         Image(systemName: "barcode.viewfinder")
                     }
                     .accessibilityLabel("Escanear Código de Barras")
-
-                    // Sort menu (Ver todo only: search and chip lists keep the server's order).
-                    // Uses Picker to avoid SwiftUI Menu+ForEach first-item bug.
-                    if listLoadKey.query?.isCatalog == true {
-                        Menu {
-                            Picker("Ordenar por", selection: $sortOption) {
-                                ForEach(ProductSortOption.allCases, id: \.self) { option in
-                                    Text(option.rawValue).tag(option)
-                                }
-                            }
-                        } label: {
-                            Image(systemName: "arrow.up.arrow.down.circle")
-                        }
-                        .accessibilityLabel("Ordenar")
-                    }
 
                     // Add product
                     if authManager.isOwner || authManager.isManager {
@@ -482,21 +467,14 @@ struct ProductsView: View {
                 // actually a filter/search/sort indicator to show — an empty
                 // HStack here was reserving header height even with no text,
                 // which read as extra dead space above the product cards.
-                if (activeFilter != nil && activeFilter != .all) || !searchText.isEmpty || sortOption != .name {
+                if (activeFilter != nil && activeFilter != .all) || !searchText.isEmpty {
                     HStack {
                         if let activeFilter, activeFilter != .all {
                             Text("\(listProducts.count) \(activeFilter.rawValue)")
                         } else if !searchText.isEmpty {
                             Text("\(listProducts.count) resultados")
                         }
-
                         Spacer()
-
-                        if sortOption != .name && listLoadKey.query?.isCatalog == true {
-                            Text("Ordenado por: \(sortOption.rawValue)")
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                        }
                     }
                 }
             } footer: {
@@ -606,14 +584,18 @@ struct ProductsView: View {
     /// One List for the start screen and the results. Swapping two Lists tore down the scroll view and dropped the
     /// keyboard on the first character, so the sections change inside a single List instead.
     private var mainList: some View {
+        ScrollViewReader { proxy in
         List {
-            headerSection
+            headerSection.id("top")
             if isHome { homeSections } else { productsSections }
         }
         .listStyle(.insetGrouped)
         .listSectionSpacing(.compact)
         .scrollContentBackground(.hidden)
         .background(Color.ds.paper)
+        // Another list in the same List: it starts at its top, not where the last one was.
+        .onChange(of: activeFilter) { proxy.scrollTo("top", anchor: .top) }
+        .onChange(of: facets) { proxy.scrollTo("top", anchor: .top) }
         // Vencidos narrows the server's expiring list on the phone, so it needs every page, not just the visible ones.
         .task(id: viewModel.filteredProducts.count) {
             if activeFilter == .expired, viewModel.hasMore { await viewModel.loadMoreProducts() }
@@ -622,6 +604,7 @@ struct ProductsView: View {
         .onAppear { viewModel.refreshRecents() }
         .task(id: authManager.currentLocation?.id) {
             await startFacets.load(locationId: authManager.currentLocation?.id, search: "", filter: nil, selection: FacetSelection())
+        }
         }
     }
 
@@ -674,12 +657,34 @@ struct ProductsView: View {
             if facets.supplierId != nil {
                 ActiveFilterPill(title: "Proveedor", showsDot: false) { facets.supplierId = nil }
             }
+            if listLoadKey.query?.isCatalog == true { sortMenu }
             ForEach(facets.attributes, id: \.self) { attribute in
                 ActiveFilterPill(title: attribute.value, showsDot: false) {
                     facets.toggleAttribute(key: attribute.key, value: attribute.value)
                 }
             }
         }
+    }
+
+    /// Ver todo only: search and chip lists keep the server's order. Not in the bar, where a third button left no room
+    /// for the title next to a long store name. Uses Picker to avoid SwiftUI Menu+ForEach first-item bug.
+    private var sortMenu: some View {
+        Menu {
+            Picker("Ordenar por", selection: $sortOption) {
+                ForEach(ProductSortOption.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+            }
+        } label: {
+            HStack(spacing: DS.Space.s3) {
+                Image(systemName: "arrow.up.arrow.down").font(.caption.weight(.bold))
+                Text(sortOption.rawValue).font(.subheadline.weight(.semibold))
+            }
+            .foregroundStyle(Color.ds.ink)
+            .padding(.horizontal, DS.Space.s5)
+            .frame(minHeight: DS.minTapSize - 8)
+            .background(Color.ds.card, in: .rect(cornerRadius: DS.Radius.chip))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Ordenar por: \(sortOption.rawValue)")
     }
 
     private var categoriesSection: some View {

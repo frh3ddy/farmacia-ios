@@ -5,6 +5,7 @@ import FarmaciaKit
 struct SettingsView: View {
     @EnvironmentObject var authManager: AuthManager
     @AppStorage("compactProductRows") private var compactProductRows = false
+    @AppStorage("inicio.periodo") private var inicioGrain = DashboardPeriod.default.grain
     @State private var rules = StockRulesViewModel()
     @State private var showsReceiving = false
     @State private var showsPassword = false
@@ -192,6 +193,15 @@ struct SettingsView: View {
     @ViewBuilder private var phone: some View {
         header("Este teléfono")
         VStack(spacing: 0) {
+            Menu {
+                Picker("Inicio empieza en", selection: $inicioGrain) {
+                    ForEach(DashboardPeriod.Grain.allCases, id: \.self) { Text($0.current.displayName).tag($0) }
+                }
+            } label: {
+                LinkRow(title: "Inicio empieza en", detail: inicioGrain.current.displayName)
+            }
+            .buttonStyle(.plain)
+            CardRule()
             Toggle(isOn: $compactProductRows) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Filas compactas en Productos").font(.subheadline).fontWeight(.semibold).foregroundStyle(Color.ds.ink)
