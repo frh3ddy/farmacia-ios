@@ -35,6 +35,7 @@ struct AlertListHeader: View {
             Text(count.formatted())
                 .font(.caption)
                 .monospaced()
+                .fixedSize() // a long title at large text must not split the number
                 .foregroundStyle(Color.ds.muted)
         }
         .padding(.horizontal, DS.Space.s1 + 1)
@@ -48,13 +49,12 @@ struct ExpiryAlertsView: View {
     let reload: @MainActor () async -> Void
 
     var body: some View {
-        AlertListScreen(title: AlertsOverview.List.expiry.title, intro: "Lotes con caducidad en esta sucursal. Los vencidos no se pueden vender.", reload: reload) {
+        AlertListScreen(title: AlertsOverview.List.expiry.title, intro: "Lotes con caducidad en esta sucursal. Los que están por retirar no se pueden vender.", reload: reload) {
             if let expiry = viewModel.expiry.value {
                 if expiry.productCount == 0 {
                     ContentUnavailableView("Nada vencido ni por vencer", systemImage: "checkmark.circle")
                 }
-                section("Vencidos", expiry.expired, note: "Regístralos como merma desde el producto.", color: Tone.critical.color)
-                section("Por vencer · \(Expiry.warningDays) días", expiry.soon, note: nil, color: Tone.caution.color)
+                ForEach(expiry.sections) { ExpiryAlertSection(section: $0) }
             } else if viewModel.expiry.hasFailed {
                 AlertFailure()
             }
@@ -62,22 +62,28 @@ struct ExpiryAlertsView: View {
         // Also on the way back from a product: a lot just written off must not still be listed.
         .task { await reload() }
     }
+}
 
-    @ViewBuilder
-    private func section(_ title: String, _ rows: [ExpiryAlerts.Row], note: String?, color: Color) -> some View {
-        if !rows.isEmpty {
-            AlertListHeader(title: title, count: rows.count)
-            LazyVStack(spacing: 0) {
-                ForEach(rows) { row in
-                    if row.id != rows.first?.id { Divider() }
-                    NavigationLink { AlertProductDestination(productId: row.productId, name: row.name) } label: {
-                        AlertItemRow(name: row.name, detail: row.detail, note: note, figure: row.figure, figureNote: row.figureNote, figureColor: color)
-                    }
-                    .buttonStyle(.plain)
+private struct ExpiryAlertSection: View {
+    let section: ExpiryAlerts.Section
+
+    var body: some View {
+        AlertListHeader(title: section.title, count: section.rows.count)
+        Text(section.advice)
+            .font(.caption)
+            .foregroundStyle(Color.ds.ink2)
+            .padding(.horizontal, DS.Space.s1 + 1)
+            .padding(.bottom, DS.Space.s3)
+        LazyVStack(spacing: 0) {
+            ForEach(section.rows) { row in
+                if row.id != section.rows.first?.id { Divider() }
+                NavigationLink { AlertProductDestination(productId: row.productId, name: row.name) } label: {
+                    AlertItemRow(name: row.name, detail: row.detail, figure: row.figure, figureNote: row.figureNote, figureColor: section.tone.color)
                 }
+                .buttonStyle(.plain)
             }
-            .dsCardBackground()
         }
+        .dsCardBackground()
     }
 }
 
