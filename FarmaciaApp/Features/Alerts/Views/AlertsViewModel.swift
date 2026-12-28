@@ -66,13 +66,43 @@ final class AlertsViewModel: ObservableObject {
         if store == locationId, let answer { suggestions = answer.totalCount }
     }
 
+    /// Groups opened past their first rows come back as long as they were: this also runs on the way back from a product.
     private func loadStalled(_ store: String) async {
         do {
-            // 200 is the server's maximum.
-            let answer: StalledMoney = try await APIClient.shared.request(endpoint: .agingSignals, queryParams: ["locationId": store, "limit": "200"])
+            let pages = stalled.value?.openPages ?? []
+            var answer = try await stalledMoney(store)
+            for page in pages {
+                answer.reopen(try await stalledMoney(store, group: page.group, limit: page.limit, offset: 0), page.group)
+            }
             if store == locationId { stalled = .loaded(answer) }
         } catch {
             if store == locationId { stalled = stalled.after(failure: error) }
         }
+    }
+
+    /// The group's next rows. False if they couldn't load.
+    func loadMoreStalled(_ group: StalledMoney.Group) async -> Bool {
+        guard let store = locationId else { return true }
+        do {
+            let page = try await stalledMoney(store, group: group.id, limit: StalledMoney.pageSize, offset: group.nextOffset)
+            // Reloaded meanwhile: this page belongs to the list before.
+            guard store == locationId, var money = stalled.value, money.groups.first(where: { $0.id == group.id }) == group else { return true }
+            money.append(page, to: group.id)
+            stalled = .loaded(money)
+            return true
+        } catch {
+            if case NetworkError.cancelled = error { return true }
+            return false
+        }
+    }
+
+    private func stalledMoney(_ store: String, group: StalledMoney.GroupCode? = nil, limit: Int = 0, offset: Int = 0) async throws -> StalledMoney {
+        var params = ["locationId": store]
+        if let group {
+            params["group"] = group.rawValue
+            params["limit"] = "\(limit)"
+            params["offset"] = "\(offset)"
+        }
+        return try await APIClient.shared.request(endpoint: .agingStalled, queryParams: params)
     }
 }

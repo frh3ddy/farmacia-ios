@@ -113,7 +113,7 @@ public enum AlertsOverview {
                                   stalled: AlertLoad<StalledMoney>, needs: AlertLoad<PurchaseNeeds>? = nil, canViewCosts: Bool) -> Bool {
         guard counts.value != nil, expiry.value != nil, needs == nil || needs?.value != nil else { return false }
         if canViewCosts {
-            guard let stalled = stalled.value, stalled.items.isEmpty else { return false }
+            guard let stalled = stalled.value, stalled.products == 0 else { return false }
         }
         return rows(counts: counts, expiry: expiry, needs: needs, canViewCosts: canViewCosts).isEmpty
     }
