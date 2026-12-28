@@ -272,4 +272,15 @@ struct ExpenseMonthNavigationTests {
         #expect(board(month: MonthYear(year: 2026, month: 1)).previous == MonthYear(year: 2025, month: 12))
         #expect(board(month: MonthYear(year: 2026, month: 12)).next == MonthYear(year: 2027, month: 1))
     }
+
+    @Test("given Por pagar not here, should show a dash and why; given it is, a real zero", arguments: [
+        (ExpenseMonth.Bills.known, "$0.00", "0 gastos de enero"), (.loading, "—", "Cargando…"), (.failed, "—", "No se pudo cargar"),
+    ])
+    func owedNeedsTheBills(bills: ExpenseMonth.Bills, text: String, caption: String) {
+        let month = ExpenseMonth.make(expenses: [], general: [], upcoming: [], payrollUnavailable: false, bills: bills,
+                                      month: MonthYear(year: 2027, month: 1), today: StoreDay(year: 2026, month: 12, day: 28),
+                                      storeName: "Oriente", canSeeGeneral: false)
+        #expect(month.owedText == text)
+        #expect(month.owedCountText == caption)
+    }
 }
