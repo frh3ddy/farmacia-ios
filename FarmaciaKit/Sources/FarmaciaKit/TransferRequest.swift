@@ -202,9 +202,49 @@ public struct ShippedLot: Sendable {
         }.joined(separator: "\n")
     }
 
-    /// "vence en enero", for the first expiry when it's close enough to put it at the front of the shelf (the board's 60 days).
-    public static func whenIfSoon(_ lots: [ShippedLot], now: Date = Date()) -> String? {
-        guard let first = lots.compactMap(\.expiry).min(), Expiry.daysUntil(first, now: now) <= 60 else { return nil }
-        return Expiry.when(first, now: now)
+    /// The first one that can still be sold, when it's close enough to put it at the front of the shelf (the board's 60 days).
+    static func whenIfSoon(_ lots: [ShippedLot], now: Date) -> String? {
+        let days = { Expiry.daysUntil($0, now: now) }
+        return lots.compactMap(\.expiry).filter { days($0) > 0 && days($0) <= 60 }.min().map { Expiry.when($0, now: now) }
+    }
+
+    static func expiredUnits(_ lots: [ShippedLot], now: Date) -> Int {
+        lots.filter { $0.expiry.map { Expiry.isExpired($0, now: now) } ?? false }.reduce(0) { $0 + $1.quantity }
+    }
+
+    /// The tone of the worst lot.
+    public static func tone(_ lots: [ShippedLot], now: Date = Date()) -> Tone {
+        if expiredUnits(lots, now: now) > 0 { return .critical }
+        return whenIfSoon(lots, now: now) == nil ? .neutral : .caution
+    }
+}
+
+/// The receiving screen's warnings. A lot can expire on the way: it's counted in like the rest, then written off.
+public enum ShipmentExpiry {
+    public struct Warning: Equatable, Sendable {
+        public let text: String
+        public let tone: Tone
+    }
+
+    public static func warnings(_ products: [(name: String, lots: [ShippedLot])], now: Date = Date()) -> [Warning] {
+        let expired = products.compactMap { product -> String? in
+            let units = ShippedLot.expiredUnits(product.lots, now: now)
+            return units == 0 ? nil : "\(product.name) (\(units) \(units == 1 ? "ud" : "uds"))"
+        }
+        let soon = products.compactMap { product in ShippedLot.whenIfSoon(product.lots, now: now).map { "\(product.name) (\($0))" } }
+        var warnings: [Warning] = []
+        if !expired.isEmpty {
+            let list = expired.joined(separator: " · ")
+            warnings.append(.init(text: expired.count == 1
+                ? "1 llega vencido: \(list). Recíbelo, no lo pongas a la venta y regístralo como merma."
+                : "\(expired.count) llegan vencidos: \(list). Recíbelos, no los pongas a la venta y regístralos como merma.", tone: .critical))
+        }
+        if !soon.isEmpty {
+            let list = soon.joined(separator: " · ")
+            warnings.append(.init(text: soon.count == 1
+                ? "1 llega por vencer: \(list). Acomódalo al frente para que se venda primero."
+                : "\(soon.count) llegan por vencer: \(list). Acomódalos al frente para que se vendan primero.", tone: .caution))
+        }
+        return warnings
     }
 }

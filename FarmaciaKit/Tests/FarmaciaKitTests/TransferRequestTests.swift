@@ -255,7 +255,44 @@ struct ShipmentCountTests {
         #expect(ShippedLot.text([ShippedLot(quantity: 2, expiry: nil, lotNumber: nil)]) == "sin caducidad registrada")
         let arrivedLate = try #require(LocalDay.date(from: "2027-01-12"))
         #expect(ShippedLot.text([near], now: arrivedLate) == "venció este mes · por retirar")
-        #expect(ShippedLot.whenIfSoon([far], now: now) == nil)
-        #expect(ShippedLot.whenIfSoon([far, near], now: now) == "vence en enero")
+    }
+}
+
+/// What the receiving screen says about the lots that arrive.
+struct ShipmentExpiryTests {
+    private let now = ISO8601DateFormatter().date(from: "2027-01-02T18:00:00Z")!
+    private func lot(_ quantity: Int, _ day: String?) -> ShippedLot {
+        ShippedLot(quantity: quantity, expiry: day.map { ISO8601DateFormatter().date(from: "\($0)T18:00:00Z")! }, lotNumber: nil)
+    }
+
+    @Test("given a lot that expired on the way, should say to keep it off the shelf, never to put it at the front")
+    func expired() {
+        #expect(ShipmentExpiry.warnings([("Dialgin", [lot(2, "2027-01-01")])], now: now)
+            == [.init(text: "1 llega vencido: Dialgin (2 uds). Recíbelo, no lo pongas a la venta y regístralo como merma.", tone: .critical)])
+        #expect(ShipmentExpiry.warnings([("Dialgin", [lot(2, "2027-01-01"), lot(1, "2026-12-01")]), ("Agin", [lot(1, "2027-01-01")])], now: now)
+            == [.init(text: "2 llegan vencidos: Dialgin (3 uds) · Agin (1 ud). Recíbelos, no los pongas a la venta y regístralos como merma.", tone: .critical)])
+    }
+
+    @Test("given lots expiring within 60 days, should say to put them at the front")
+    func soon() {
+        #expect(ShipmentExpiry.warnings([("Dialgin", [lot(2, "2027-02-01"), lot(5, "2028-02-01")])], now: now)
+            == [.init(text: "1 llega por vencer: Dialgin (vence en febrero). Acomódalo al frente para que se venda primero.", tone: .caution)])
+        #expect(ShipmentExpiry.warnings([("Dialgin", [lot(2, "2027-02-01")]), ("Agin", [lot(1, "2027-03-01")])], now: now)
+            == [.init(text: "2 llegan por vencer: Dialgin (vence en febrero) · Agin (vence en marzo). Acomódalos al frente para que se vendan primero.", tone: .caution)])
+    }
+
+    @Test("given an expired and a good lot of one product, should warn about each, the expired one first")
+    func both() {
+        let warnings = ShipmentExpiry.warnings([("Dialgin", [lot(2, "2027-01-01"), lot(4, "2027-02-01")])], now: now)
+        #expect(warnings.map(\.tone) == [.critical, .caution])
+        #expect(warnings.last?.text.contains("Dialgin (vence en febrero)") == true)
+    }
+
+    @Test("given far or undated lots, should say nothing")
+    func nothing() { #expect(ShipmentExpiry.warnings([("Dialgin", [lot(2, "2027-09-01"), lot(1, nil)])], now: now).isEmpty) }
+
+    @Test("a product's lots should read in the tone of the worst one", arguments: [("2027-01-01", Tone.critical), ("2027-02-01", .caution), ("2027-09-01", .neutral)])
+    func tone(day: String, expected: Tone) {
+        #expect(ShippedLot.tone([lot(1, "2028-05-01"), lot(1, day), lot(1, nil)], now: now) == expected)
     }
 }

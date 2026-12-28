@@ -52,7 +52,9 @@ struct ShipmentReceiveView: View {
                             .frame(minHeight: DS.minTapSize)
                     }
                 }
-                if let warning = expiryWarning { card { StatusLabel(warning, tone: .caution) } }
+                ForEach(ShipmentExpiry.warnings(transfers.map { ($0.product.name, $0.lots) }), id: \.text) { warning in
+                    card { StatusLabel(warning.text, tone: warning.tone) }
+                }
             }
             SectionHeader(isReceived ? "Lo que llegó" : "Cuenta lo que llegó")
             VStack(spacing: 0) {
@@ -80,14 +82,6 @@ struct ShipmentReceiveView: View {
             .compactMap { $0 }.joined(separator: " · ")
     }
 
-    private var expiryWarning: String? {
-        let soon = transfers.compactMap { transfer in ShippedLot.whenIfSoon(transfer.lots).map { "\(transfer.product.name) (\($0))" } }
-        guard !soon.isEmpty else { return nil }
-        return soon.count == 1
-            ? "1 llega por vencer: \(soon[0]). Acomódalo al frente para que se venda primero."
-            : "\(soon.count) llegan por vencer: \(soon.joined(separator: " · ")). Acomódalos al frente para que se vendan primero."
-    }
-
     private func card(@ViewBuilder _ content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: DS.Space.s4) { content() }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -99,6 +93,7 @@ struct ShipmentReceiveView: View {
     private func row(_ transfer: ShipmentTransfer) -> some View {
         let sent = receipt.sent(for: transfer.id), got = receipt.received[transfer.id] ?? sent
         let color = got < sent ? Tone.critical.color : Color.ds.ink
+        let lotsTone = ShippedLot.tone(transfer.lots)
         return VStack(alignment: .leading, spacing: DS.Space.s3) {
             HStack(alignment: .top, spacing: DS.Space.s4) {
                 ProductThumbnail(url: transfer.product.squareImageUrl)
@@ -108,7 +103,7 @@ struct ShipmentReceiveView: View {
                     if !transfer.lots.isEmpty {
                         Text(ShippedLot.text(transfer.lots))
                             .font(.caption)
-                            .foregroundStyle(ShippedLot.whenIfSoon(transfer.lots) == nil ? Color.ds.muted : Tone.caution.color)
+                            .foregroundStyle(lotsTone == .neutral ? Color.ds.muted : lotsTone.color)
                     }
                 }
                 Spacer(minLength: 0)
