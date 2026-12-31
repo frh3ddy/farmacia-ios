@@ -128,3 +128,141 @@ struct TransferProductSheet: View {
         }
     }
 }
+
+// MARK: - Transfer Scan Sheet
+//
+// "Escanear productos" in Traspasar: the camera stays open for the whole run. Each code
+// opens the quantity sheet over it; Agregar comes back for the next one, "Listo" ends.
+// Every product is saved in the list as it's added, so closing at any point loses nothing.
+
+struct TransferScanSheet: View {
+    let draft: TransferDraft
+    let onAdd: (Product, Int) -> Void
+
+    @EnvironmentObject private var authManager: AuthManager
+    @Environment(\.dismiss) private var dismiss
+    @State private var product: Product?
+    /// Several products have the code just read.
+    @State private var choices: [Product] = []
+    /// The last product added: its line is read from the list itself.
+    @State private var addedId: String?
+    @State private var note: (text: String, tone: Tone)?
+    @State private var isLookingUp = false
+    @State private var cameraFailed = false
+    /// The scanner takes one read per pass; the camera (and its flashlight) stays on for the whole run.
+    @State private var pass = 0
+    /// Probably still in front of the camera: not read again until it leaves.
+    @State private var lastCode: String?
+
+    var body: some View {
+        NavigationStack {
+            // The panel is below the camera, not over it, so it never covers the code.
+            VStack(spacing: 0) {
+                if cameraFailed {
+                    ContentUnavailableView("No se pudo usar la cámara", systemImage: "camera",
+                                           description: Text("Revisa el permiso en Ajustes, o busca el producto por nombre."))
+                } else {
+                    ProductBarcodeScanner(simulatedData: ScanFlowSheet.simulatedCode,
+                                          paused: product != nil || !choices.isEmpty || isLookingUp,
+                                          pass: pass, ignoring: lastCode) { result in
+                        switch result {
+                        case .success(let code): Task { await lookUp(code) }
+                        case .failure: cameraFailed = true
+                        }
+                    }
+                    .clipped()
+                }
+                panel
+            }
+            .background(Color.ds.paper)
+            .navigationTitle("Escanear productos")
+            .navigationBarTitleDisplayMode(.inline)
+            .sheet(item: $product, onDismiss: readyForNext) { product in
+                TransferProductSheet(
+                    product: product,
+                    start: draft.sheetStart(productId: product.id, available: product.totalInventory),
+                    actionTitle: draft.sheetAction(productId: product.id)
+                ) { quantity in
+                    onAdd(product, quantity)
+                    addedId = product.id
+                }
+            }
+        }
+    }
+
+    private var panel: some View {
+        VStack(alignment: .leading, spacing: DS.Space.s4) {
+            if isLookingUp {
+                Label { Text("Buscando…") } icon: { ProgressView() }.foregroundStyle(Color.ds.muted)
+            } else if !choices.isEmpty {
+                Text("Varios productos tienen este código").font(.subheadline.weight(.semibold))
+                // Up to 8: they scroll, so "Ninguno" and "Listo" stay on screen.
+                if choices.count > 3 { ScrollView { choiceRows }.frame(height: 240) } else { choiceRows }
+                Button("Ninguno") { choices = []; readyForNext() }.frame(minHeight: DS.minTapSize)
+            } else if let note {
+                StatusLabel(note.text, tone: note.tone)
+            } else if let addedId, let added = draft.listedText(productId: addedId) {
+                StatusLabel(added, tone: .positive)
+            } else {
+                Text("Apunta al código. Después de agregar un producto, escanea el siguiente.").font(.subheadline)
+            }
+            HStack {
+                Text(draft.lines.isEmpty ? "La lista está vacía" : "En la lista: \(draft.summary)")
+                    .font(.footnote).monospacedDigit().foregroundStyle(Color.ds.muted)
+                Spacer(minLength: DS.Space.s4)
+                Button { dismiss() } label: {
+                    Text("Listo")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.ds.card)
+                        .padding(.horizontal, DS.Space.s6)
+                        .frame(minHeight: DS.minTapSize)
+                        .background(Color.ds.ink, in: .rect(cornerRadius: DS.Radius.chip))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .foregroundStyle(Color.ds.ink)
+        .padding(DS.Space.s5)
+        .dsCardBackground()
+        .padding(DS.Space.s5)
+    }
+
+    private var choiceRows: some View {
+        VStack(alignment: .leading, spacing: DS.Space.s4) {
+            ForEach(choices) { choice in
+                Button { choices = []; product = choice } label: {
+                    ProductOptionLabel(product: choice, subtitle: TransferDraft.pickerSubtitle(sku: choice.sku, available: choice.totalInventory))
+                        .frame(maxWidth: .infinity, minHeight: DS.minTapSize, alignment: .leading)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func lookUp(_ code: String) async {
+        guard let store = authManager.currentLocation else { return }
+        lastCode = code
+        note = nil
+        addedId = nil
+        isLookingUp = true
+        defer { isLookingUp = false }
+        do {
+            let matches = try await StoreCodeSearch.products(code, at: store.id)
+            switch BarcodeLookup.pick(code: code, resultCount: matches.count, store: store.name) {
+            case .select: product = matches[0]
+            case .choose: choices = matches
+            case .notFound(let text): fail(text, .caution)
+            }
+        } catch {
+            fail("No se pudo buscar. Revisa la conexión, aparta el producto y escanéalo otra vez.", .critical)
+        }
+    }
+
+    private func fail(_ text: String, _ tone: Tone) {
+        note = (text, tone)
+        readyForNext()
+    }
+
+    private func readyForNext() { pass += 1 }
+}

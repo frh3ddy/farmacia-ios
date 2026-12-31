@@ -28,16 +28,25 @@ public struct ResultAggregator: Sendable {
     /// When each code was last accepted; it doesn't vote again until `cooldown` passes.
     private var acceptedAt: [String: Date] = [:]
 
-    public init(settings: ScanSettings) {
+    /// The code just handled, in a run of scans: no votes until it has been out of view for `outOfView`.
+    private var ignored: String?
+    private var ignoredSeenAt: Date?
+    private static let outOfView: TimeInterval = 1
+
+    public init(settings: ScanSettings, ignoring code: String? = nil) {
         self.settings = settings
+        ignored = code
     }
 
     /// Adds one frame's reads; returns the code accepted on this frame, if any.
     public mutating func ingest(_ frame: [BarcodeCandidate], now: Date) -> String? {
+        if ignored != nil, now.timeIntervalSince(ignoredSeenAt ?? now) >= Self.outOfView { ignored = nil }
+        if ignoredSeenAt == nil { ignoredSeenAt = now } // counts from the first frame
         var codes: [String: Float] = [:]
         for read in frame where read.confidence >= settings.minConfidence {
             switch BarcodeRead.validated(symbology: read.symbology, payload: read.payload, enabled: settings.symbologies) {
             case .success(let code):
+                if code == ignored { ignoredSeenAt = now; continue }
                 if let last = acceptedAt[code], now.timeIntervalSince(last) < settings.cooldown { continue }
                 codes[code] = max(codes[code] ?? 0, read.confidence)
             case .failure(.checkDigit): misreads += 1

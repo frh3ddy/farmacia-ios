@@ -11,6 +11,16 @@ struct TransferDraftSetTests {
         #expect(draft.lines == [.init(productId: "asp", name: "Aspirina", available: 12, quantity: 3)])
     }
 
+    @Test("given a product just added from the scanner, should confirm how many are listed; given one not listed, nothing")
+    func scanConfirmation() {
+        var draft = TransferDraft(clientRequestId: "r1")
+        draft.set(productId: "asp", name: "Aspirina", available: 12, quantity: 3)
+        draft.set(productId: "ibu", name: "Ibuprofeno", available: 5, quantity: 1)
+        #expect(draft.listedText(productId: "asp") == "Aspirina · 3 unidades")
+        #expect(draft.listedText(productId: "ibu") == "Ibuprofeno · 1 unidad")
+        #expect(draft.listedText(productId: "x") == nil)
+    }
+
     @Test("given Aspirina then Ibuprofeno, should list Ibuprofeno first")
     func newestFirst() {
         var draft = TransferDraft(clientRequestId: "r1")
