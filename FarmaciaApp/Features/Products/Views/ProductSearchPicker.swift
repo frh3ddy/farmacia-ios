@@ -12,7 +12,8 @@ struct ProductSearchPicker<Field: Hashable>: View {
     let placeholder: String
     let field: Field
     var focus: FocusState<Field?>.Binding
-    let scanLabel: String
+    /// nil: no scan button in the field, the screen has its own.
+    let scanLabel: String?
     /// The line under each product's name (SKU, stock, and what this screen cares about).
     let subtitle: (Product) -> String
     /// The boards' look: the field and the results are each a card, and a result ends with what
@@ -98,11 +99,13 @@ struct ProductSearchPicker<Field: Hashable>: View {
                     .buttonStyle(.borderless)
                     .tint(Color.ds.muted)
             }
-            Button(scanLabel, systemImage: "barcode.viewfinder") {
-                showScanner = true
-            }
+            if let scanLabel {
+                Button(scanLabel, systemImage: "barcode.viewfinder") {
+                    showScanner = true
+                }
                 .labelStyle(.iconOnly)
                 .buttonStyle(.borderless)
+            }
         }
         .sheet(isPresented: $showScanner) { scanner }
         .task(id: scan) {
@@ -197,8 +200,6 @@ struct ProductSearchPicker<Field: Hashable>: View {
         }
     }
 
-    /// Exact SKU/barcode search at this store, in each GTIN form of the code
-    /// (13 or 14 digits), like Productos' scanner.
     private func lookUp(_ code: String) async {
         guard let locationId = authManager.currentLocation?.id else { return }
         searchError = nil
@@ -206,15 +207,8 @@ struct ProductSearchPicker<Field: Hashable>: View {
         isLookingUp = true
         defer { isLookingUp = false }
         do {
-            let found = try await BarcodeLookup.searchVariants(of: code, isExact: { $0.exactMatch == true && !$0.data.isEmpty }) {
-                let response: ProductListResponse = try await APIClient.shared.request(
-                    endpoint: .listProducts,
-                    queryParams: ["search": $0, "exact": "true", "limit": "8", "locationId": locationId]
-                )
-                return response
-            }
+            let matches = try await StoreCodeSearch.products(code, at: locationId)
             guard !Task.isCancelled else { return }
-            let matches = found.exact ? found.response.data : []
             switch BarcodeLookup.pick(code: code, resultCount: matches.count, store: storeName) {
             case .select:
                 selected = matches[0]
@@ -230,6 +224,21 @@ struct ProductSearchPicker<Field: Hashable>: View {
             results = []
             searchError = "No se pudo buscar. Revisa la conexión e intenta de nuevo."
         }
+    }
+}
+
+/// Exact SKU/barcode search at one store, in each GTIN form of the code
+/// (13 or 14 digits), like Productos' scanner.
+enum StoreCodeSearch {
+    static func products(_ code: String, at locationId: String) async throws -> [Product] {
+        let found = try await BarcodeLookup.searchVariants(of: code, isExact: { $0.exactMatch == true && !$0.data.isEmpty }) {
+            let response: ProductListResponse = try await APIClient.shared.request(
+                endpoint: .listProducts,
+                queryParams: ["search": $0, "exact": "true", "limit": "8", "locationId": locationId]
+            )
+            return response
+        }
+        return found.exact ? found.response.data : []
     }
 }
 

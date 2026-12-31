@@ -103,6 +103,8 @@
 ## Out of scope
 
 - Which lots this transfer will take (a FIFO preview needs ops: `GET /transfers/preview?productId=&quantity=`). Recorded as a later feature in `tasks/transfers-review-followups-epic.md` §1.
-- A scan loop (scan → sheet → scan again without going back to the list).
+- ~~A scan loop~~ Done 2026-12-31, asked by Fredy after a real transfer: "Escanear productos" (`TransferScanSheet`)
+  keeps the camera open; each code opens the quantity sheet over it, Agregar comes back for the next, "Listo" ends.
+  The scan button is its own row under the search, and "Vaciar lista" moved under the list, away from both.
 - The destination store's stock in the sheet.
 - Tapping a row to open the sheet (the row has its own −/+; re-picking opens the sheet).

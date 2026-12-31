@@ -202,6 +202,11 @@ public struct TransferDraft: Equatable, Sendable, Codable {
         (products == 1 ? "1 producto" : "\(products) productos") + " · " + (pieces == 1 ? "1 unidad" : "\(pieces) unidades")
     }
 
+    /// The scanner's confirmation of the product just added; nil: it isn't in the list.
+    public func listedText(productId: String) -> String? {
+        lines.first { $0.productId == productId }.map { "\($0.name) · \($0.quantity == 1 ? "1 unidad" : "\($0.quantity) unidades")" }
+    }
+
     /// The line under each product in the picker.
     public static func pickerSubtitle(sku: String?, available: Int?) -> String {
         let stock = (available ?? 0) > 0 ? "hay \(available ?? 0) aquí" : "sin existencias aquí"

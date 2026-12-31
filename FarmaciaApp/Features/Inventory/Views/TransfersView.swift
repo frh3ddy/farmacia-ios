@@ -24,6 +24,7 @@ struct TransfersView: View {
     @State private var picked: Product?
     /// The product sheet: every pick or scan opens it to set how many.
     @State private var sheetProduct: Product?
+    @State private var isScanning = false
     @State private var stores: [Location] = []
     @State private var storesFailed = false
     @State private var destinationId: String?
@@ -175,12 +176,10 @@ struct TransfersView: View {
                 product: product,
                 start: draft.sheetStart(productId: product.id, available: product.totalInventory),
                 actionTitle: draft.sheetAction(productId: product.id)
-            ) { quantity in
-                draft.set(productId: product.id, name: product.displayName, available: product.totalInventory,
-                          quantity: quantity, imageUrl: product.squareImageUrl)
-                sent = nil
-                errorMessage = nil
-            }
+            ) { list(product, quantity: $0) }
+        }
+        .sheet(isPresented: $isScanning) {
+            TransferScanSheet(draft: draft) { list($0, quantity: $1) }
         }
         .navigationDestination(item: $receiving) { shipment in
             ShipmentReceiveView(shipment: shipment) { Task { await loadShipments() } }
@@ -304,27 +303,28 @@ struct TransfersView: View {
     @ViewBuilder
     private var productsSection: some View {
         VStack(alignment: .leading, spacing: DS.Space.s4) {
-            ProductSearchPicker(selected: $picked, placeholder: "Agregar: nombre, SKU o escanea",
-                                field: .search, focus: $focusedField, scanLabel: "Escanear producto",
+            ProductSearchPicker(selected: $picked, placeholder: "Agregar: nombre o SKU",
+                                field: .search, focus: $focusedField, scanLabel: nil,
                                 subtitle: { TransferDraft.pickerSubtitle(sku: $0.sku, available: $0.totalInventory) },
                                 action: { draft.searchAction(productId: $0.id, available: $0.totalInventory) },
                                 note: { TransferDraft.searchNote(stock: $0.map(\.totalInventory)) })
+            Button {
+                focusedField = nil
+                isScanning = true
+            } label: {
+                Label("Escanear productos", systemImage: "barcode.viewfinder")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.ds.ink)
+                    .frame(maxWidth: .infinity, minHeight: DS.minTapSize)
+                    .dsCardBackground()
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .disabled(isSending)
         }
         .padding(.top, DS.Space.s4)
 
-        HStack {
-            SectionHeader("En este traspaso")
-            if !draft.lines.isEmpty {
-                Button("Vaciar") { confirmClear = true }
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Tone.critical.color)
-                    .frame(minHeight: DS.minTapSize)
-                    .disabled(isSending)
-                    .confirmationDialog("¿Vaciar la lista?", isPresented: $confirmClear, titleVisibility: .visible) {
-                        Button("Vaciar", role: .destructive) { clearList() }
-                    }
-            }
-        }
+        SectionHeader("En este traspaso")
         if let warning = picks.expiryWarning(in: draft) {
             ResultCard(title: "Revisa caducidades antes de enviar", detail: warning, tone: .caution).padding(.bottom, DS.Space.s4)
         }
@@ -355,6 +355,17 @@ struct TransfersView: View {
             .font(.caption)
             .foregroundStyle(Color.ds.muted)
             .padding(.top, DS.Space.s3)
+        // Under the list, away from the search and scan buttons.
+        if !draft.lines.isEmpty {
+            Button("Vaciar lista") { confirmClear = true }
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Tone.critical.color)
+                .frame(minHeight: DS.minTapSize)
+                .disabled(isSending)
+                .confirmationDialog("¿Vaciar la lista?", isPresented: $confirmClear, titleVisibility: .visible) {
+                    Button("Vaciar", role: .destructive) { clearList() }
+                }
+        }
     }
 
     @ViewBuilder
@@ -524,6 +535,13 @@ struct TransfersView: View {
         } else if let key {
             TransferDraftStore.update(.standard, key: key, change)
         }
+    }
+
+    private func list(_ product: Product, quantity: Int) {
+        draft.set(productId: product.id, name: product.displayName, available: product.totalInventory,
+                  quantity: quantity, imageUrl: product.squareImageUrl)
+        sent = nil
+        errorMessage = nil
     }
 
     private func clearList() {
