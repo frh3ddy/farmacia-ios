@@ -45,25 +45,33 @@ struct TransferProductSheet: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: DS.Space.rowGap) {
-                    DSCard {
-                        VStack(alignment: .leading, spacing: DS.Space.s4) {
-                            header
-                            CardRule()
-                            stock
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(spacing: DS.Space.rowGap) {
+                        DSCard {
+                            VStack(alignment: .leading, spacing: DS.Space.s4) {
+                                header
+                                CardRule()
+                                stock
+                            }
                         }
+                        DSCard {
+                            QuantityStepper(value: $quantity, unit: "unidades", focus: $focusedField, field: .quantity,
+                                            maximum: TransferDraft.stepRange(available: available).upperBound, board: true)
+                                .frame(maxWidth: .infinity)
+                        }
+                        .id(SheetField.quantity)
+                        SectionHeader("Caducidades aquí")
+                        DSCard { expiries }
                     }
-                    DSCard {
-                        QuantityStepper(value: $quantity, unit: "unidades", focus: $focusedField, field: .quantity,
-                                        maximum: TransferDraft.stepRange(available: available).upperBound, board: true)
-                            .frame(maxWidth: .infinity)
-                    }
-                    SectionHeader("Caducidades aquí")
-                    DSCard { expiries }
+                    .padding(.horizontal, DS.Space.gutterDetail)
+                    .padding(.vertical, DS.Space.s3)
                 }
-                .padding(.horizontal, DS.Space.gutterDetail)
-                .padding(.vertical, DS.Space.s3)
+                // With large text and the keyboard up, the message above the button covered the number.
+                .onChange(of: issue) {
+                    guard focusedField != nil else { return }
+                    Task { withAnimation { proxy.scrollTo(SheetField.quantity, anchor: .bottom) } } // once the bar has grown
+                }
             }
             .background(Color.ds.paper)
             .safeAreaInset(edge: .bottom) {

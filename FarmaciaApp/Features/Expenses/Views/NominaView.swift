@@ -572,7 +572,7 @@ private struct ShiftSheet: View {
                     Text(edit.deleteText).font(.caption).foregroundStyle(Color.ds.ink2)
                     HStack(spacing: DS.Space.s4) {
                         choice("No", ink: Color.ds.ink, fill: Color.ds.line2) { model.confirmDelete = false }
-                        choice("Eliminar", ink: .white, fill: Color.ds.out) { Task { await model.delete() } }
+                        choice("Eliminar", ink: Color.ds.card, fill: Color.ds.out) { Task { await model.delete() } }
                             .opacity(offline ? 0.4 : 1)
                             .disabled(offline)
                     }
