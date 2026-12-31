@@ -149,10 +149,10 @@ struct TransferScanSheet: View {
     @State private var note: (text: String, tone: Tone)?
     @State private var isLookingUp = false
     @State private var cameraFailed = false
-    /// The scanner takes one read per opening: a new id gets it ready for the next.
-    @State private var scannerId = UUID()
-    /// The product just handled is still in front of the camera: don't read it again.
-    @State private var isResting = false
+    /// The scanner takes one read per pass; the camera (and its flashlight) stays on for the whole run.
+    @State private var pass = 0
+    /// Probably still in front of the camera: not read again until it leaves.
+    @State private var lastCode: String?
 
     var body: some View {
         NavigationStack {
@@ -163,13 +163,13 @@ struct TransferScanSheet: View {
                                            description: Text("Revisa el permiso en Ajustes, o busca el producto por nombre."))
                 } else {
                     ProductBarcodeScanner(simulatedData: ScanFlowSheet.simulatedCode,
-                                          paused: product != nil || !choices.isEmpty || isLookingUp || isResting) { result in
+                                          paused: product != nil || !choices.isEmpty || isLookingUp,
+                                          pass: pass, ignoring: lastCode) { result in
                         switch result {
                         case .success(let code): Task { await lookUp(code) }
                         case .failure: cameraFailed = true
                         }
                     }
-                    .id(scannerId)
                     .clipped()
                 }
                 panel
@@ -196,14 +196,8 @@ struct TransferScanSheet: View {
                 Label { Text("Buscando…") } icon: { ProgressView() }.foregroundStyle(Color.ds.muted)
             } else if !choices.isEmpty {
                 Text("Varios productos tienen este código").font(.subheadline.weight(.semibold))
-                ForEach(choices) { choice in
-                    Button { choices = []; product = choice } label: {
-                        ProductOptionLabel(product: choice, subtitle: TransferDraft.pickerSubtitle(sku: choice.sku, available: choice.totalInventory))
-                            .frame(maxWidth: .infinity, minHeight: DS.minTapSize, alignment: .leading)
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                }
+                // Up to 8: they scroll, so "Ninguno" and "Listo" stay on screen.
+                if choices.count > 3 { ScrollView { choiceRows }.frame(height: 240) } else { choiceRows }
                 Button("Ninguno") { choices = []; readyForNext() }.frame(minHeight: DS.minTapSize)
             } else if let note {
                 StatusLabel(note.text, tone: note.tone)
@@ -233,8 +227,22 @@ struct TransferScanSheet: View {
         .padding(DS.Space.s5)
     }
 
+    private var choiceRows: some View {
+        VStack(alignment: .leading, spacing: DS.Space.s4) {
+            ForEach(choices) { choice in
+                Button { choices = []; product = choice } label: {
+                    ProductOptionLabel(product: choice, subtitle: TransferDraft.pickerSubtitle(sku: choice.sku, available: choice.totalInventory))
+                        .frame(maxWidth: .infinity, minHeight: DS.minTapSize, alignment: .leading)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
     private func lookUp(_ code: String) async {
         guard let store = authManager.currentLocation else { return }
+        lastCode = code
         note = nil
         addedId = nil
         isLookingUp = true
@@ -247,7 +255,7 @@ struct TransferScanSheet: View {
             case .notFound(let text): fail(text, .caution)
             }
         } catch {
-            fail("No se pudo buscar. Revisa la conexión y escanea otra vez.", .critical)
+            fail("No se pudo buscar. Revisa la conexión, aparta el producto y escanéalo otra vez.", .critical)
         }
     }
 
@@ -256,12 +264,5 @@ struct TransferScanSheet: View {
         readyForNext()
     }
 
-    private func readyForNext() {
-        isResting = true
-        Task {
-            try? await Task.sleep(for: .seconds(1.2))
-            scannerId = UUID()
-            isResting = false
-        }
-    }
+    private func readyForNext() { pass += 1 }
 }

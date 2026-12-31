@@ -18,6 +18,10 @@ struct ProductBarcodeScanner: View {
     var paused = false
     /// Where the scan box sits, as a fraction of the height (0.5 = centered): raised when overlays cover the bottom.
     var boxCenterY = 0.5
+    /// A run of scans: a new number gets the same camera ready for the next read.
+    var pass = 0
+    /// The code just handled in a run: not read again until it leaves the view.
+    var ignoring: String?
     let completion: (Result<String, Error>) -> Void
 
     @State private var openedAt = Date()
@@ -63,7 +67,8 @@ struct ProductBarcodeScanner: View {
                 if !finished { lab.log(legacyMetrics(code: nil)) }
             }
         } else {
-            BarcodeScannerView(settings: settings, simulatedData: simulatedData, paused: paused, boxCenterY: boxCenterY, completion: completion) { lab.log($0) }
+            BarcodeScannerView(settings: settings, simulatedData: simulatedData, paused: paused, boxCenterY: boxCenterY,
+                               pass: pass, ignoring: ignoring, completion: completion) { lab.log($0) }
         }
     }
 
@@ -178,12 +183,17 @@ struct BarcodeScannerView: View {
     var paused = false
     /// Where the scan box sits, as a fraction of the height (0.5 = centered): raised when overlays cover the bottom.
     var boxCenterY = 0.5
+    /// A run of scans: a new number gets the same camera ready for the next read.
+    var pass = 0
+    /// The code just handled in a run: not read again until it leaves the view.
+    var ignoring: String?
     let completion: (Result<String, Error>) -> Void
     /// Each opening's one metrics row (its accept, else a give-up at close), straight from
     /// the camera, so it still arrives when the read lands as the scanner closes.
     var onMetrics: @MainActor (ScanMetrics) -> Void = { _ in }
 
     @State private var accepted = 0
+    @State private var acceptedPass: Int?
     @State private var torch = false
 
     var body: some View {
@@ -203,8 +213,9 @@ struct BarcodeScannerView: View {
         }
         .buttonStyle(.plain)
         #else
-        CameraPreview(settings: settings, torch: torch, boxCenterY: boxCenterY) { code in
-            guard !paused, accepted == 0 else { return } // paused: silent drop; one scan per opening, like CodeScanner's .once
+        CameraPreview(settings: settings, torch: torch, boxCenterY: boxCenterY, pass: pass, ignoring: ignoring) { code in
+            guard !paused, acceptedPass != pass else { return } // paused: silent drop; one scan per pass, like CodeScanner's .once
+            acceptedPass = pass
             accepted += 1
             AudioServicesPlaySystemSound(1057)
             completion(.success(code))
@@ -269,6 +280,8 @@ private struct CameraPreview: UIViewRepresentable {
     let settings: ScanSettings
     let torch: Bool
     let boxCenterY: Double
+    let pass: Int
+    let ignoring: String?
     let onAccept: @MainActor (String) -> Void
     let onFailure: @MainActor (CameraController.Failure) -> Void
     let onMetrics: @MainActor (ScanMetrics) -> Void
@@ -286,6 +299,7 @@ private struct CameraPreview: UIViewRepresentable {
             onFailure: { [weak coordinator = context.coordinator] failure in coordinator?.onFailure(failure) },
             onConfigured: { [weak view] device in view?.configured(device) }
         )
+        context.coordinator.handler = handler
         view.centerY = boxCenterY
         view.attach(camera, box: CGSize(width: settings.scanBoxWidth, height: settings.scanBoxHeight))
         camera.start()
@@ -294,6 +308,10 @@ private struct CameraPreview: UIViewRepresentable {
 
     func updateUIView(_ view: PreviewView, context: Context) {
         view.camera?.setTorch(torch)
+        if context.coordinator.pass != pass, let handler = context.coordinator.handler {
+            context.coordinator.pass = pass
+            view.camera?.onProcessingQueue { [ignoring] in handler.rearm(ignoring: ignoring) }
+        }
         context.coordinator.onAccept = onAccept
         context.coordinator.onFailure = onFailure
     }
@@ -302,14 +320,17 @@ private struct CameraPreview: UIViewRepresentable {
         view.camera?.stop()
     }
 
-    func makeCoordinator() -> Coordinator { Coordinator(onAccept: onAccept, onFailure: onFailure) }
+    func makeCoordinator() -> Coordinator { Coordinator(pass: pass, onAccept: onAccept, onFailure: onFailure) }
 
     @MainActor final class Coordinator {
         var onAccept: @MainActor (String) -> Void
         var onFailure: @MainActor (CameraController.Failure) -> Void
+        var pass: Int
+        var handler: BarcodeFrameHandler?
 
-        init(onAccept: @escaping @MainActor (String) -> Void,
+        init(pass: Int, onAccept: @escaping @MainActor (String) -> Void,
              onFailure: @escaping @MainActor (CameraController.Failure) -> Void) {
+            self.pass = pass
             self.onAccept = onAccept
             self.onFailure = onFailure
         }

@@ -113,4 +113,26 @@ struct ResultAggregatorTests {
         _ = feed(&agg, [[x], [x]], from: t0)
         #expect(feed(&agg, [[y], [y]], from: t0.addingTimeInterval(0.2)) == [nil, y.payload])
     }
+
+    // MARK: Scanning one after another
+
+    @Test("given the code just handled still in view, should not read it again however long it stays; another code, yes")
+    func ignoresWhileInView() {
+        var agg = ResultAggregator(settings: ScanSettings(), ignoring: x.payload)
+        let held = feed(&agg, Array(repeating: [x], count: 150), from: t0) // 5 s
+        let other = feed(&agg, [[x, y], [x, y]], from: t0.addingTimeInterval(5))
+        #expect(held.allSatisfy { $0 == nil })
+        #expect(other == [nil, y.payload])
+    }
+
+    @Test("given the code just handled out of view for a second, should read it again; a few missed frames don't count")
+    func readsAgainOnceGone() {
+        var missed = ResultAggregator(settings: ScanSettings(), ignoring: x.payload)
+        let flicker = feed(&missed, [[x]] + Array(repeating: [], count: 15) + [[x], [x], [x]], from: t0)
+        #expect(flicker.allSatisfy { $0 == nil })
+
+        var gone = ResultAggregator(settings: ScanSettings(), ignoring: x.payload)
+        let back = feed(&gone, [[x]] + Array(repeating: [], count: 35) + [[x], [x]], from: t0)
+        #expect(back.last == x.payload)
+    }
 }

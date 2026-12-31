@@ -109,6 +109,11 @@ final class CameraController: NSObject, AVCaptureVideoDataOutputSampleBufferDele
         }
     }
 
+    /// Runs `work` where the handler is used, between frames.
+    func onProcessingQueue(_ work: @escaping @Sendable () -> Void) {
+        processingQueue.async(execute: work)
+    }
+
     /// The torch (late night, a dim shelf), switched by hand only; nothing here turns it
     /// on by itself. Applies once the camera is configured; a no-op without a torch.
     func setTorch(_ on: Bool) {
@@ -232,8 +237,8 @@ final class CameraController: NSObject, AVCaptureVideoDataOutputSampleBufferDele
 
 // MARK: - Barcode frames
 
-/// Frames → VisionBarcodeDetector → ResultAggregator. One accept per opening (the scanner
-/// closes on it): the accept's row goes to onMetrics, which outlives the view, so a read
+/// Frames → VisionBarcodeDetector → ResultAggregator. One accept per opening or `rearm` (the scanner
+/// closes on it, or a run goes on): the accept's row goes to onMetrics, which outlives the view, so a read
 /// landing as the scanner closes still logs; then frames are dropped, so later codes can't
 /// add rows. Processing queue only (`CameraFrameHandler`).
 final class BarcodeFrameHandler: CameraFrameHandler, @unchecked Sendable {
@@ -274,6 +279,15 @@ final class BarcodeFrameHandler: CameraFrameHandler, @unchecked Sendable {
             onMetrics(metrics)
             onAccept(code)
         }
+    }
+
+    /// The next read of a run, with the same camera: `code`, just handled, waits until it leaves the view.
+    func rearm(ignoring code: String?) {
+        aggregator = ResultAggregator(settings: settings, ignoring: code)
+        clock = SightingClock(gapFrames: settings.voteWindow)
+        frames = 0
+        countingFrom = Date()
+        acceptedAny = false
     }
 
     func stopped() {
