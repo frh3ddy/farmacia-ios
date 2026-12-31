@@ -477,95 +477,151 @@ private struct ShiftSheet: View {
                     }
             }
         }
-        .presentationDetents([.large])
+        .presentationDetents([.fraction(0.75), .large])
         .interactiveDismissDisabled(model.isSaving)
     }
 
+    /// As the Nómina board (`estado: "ajustar turno"`).
     private func form(_ edit: ShiftEdit) -> some View {
-        Form {
-            Section {
-                Text(edit.whoLine).font(.footnote).foregroundStyle(Color.ds.muted)
-                    .frame(maxWidth: .infinity)
-                    .listRowBackground(Color.clear)
-            }
-            Section {
-                DatePicker("Entrada", selection: Binding(get: { edit.entrada }, set: { model.edit?.setEntrada($0) }),
-                           displayedComponents: .hourAndMinute)
-                if edit.showsSwitch {
-                    Toggle(isOn: Binding(get: { edit.hasSalida }, set: { model.edit?.setHasSalida($0) })) {
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text("Marcó salida")
-                            Text(edit.salidaHint).font(.caption).foregroundStyle(Color.ds.muted)
-                        }
-                    }
+        ScrollView {
+            VStack(spacing: DS.Space.s5) {
+                Text(edit.whoLine).font(.caption).foregroundStyle(Color.ds.muted)
+                    .multilineTextAlignment(.center)
+                times(edit)
+                summary(edit)
+                if let error = edit.error ?? model.sheetError {
+                    note(error, color: Color.ds.out).fontWeight(.semibold)
                 }
-                if let salida = edit.salida {
-                    // As the board: the time, then "+1 día" when the salida is on a later day.
-                    HStack {
-                        DatePicker("Salida", selection: Binding(get: { salida }, set: { model.edit?.setSalida($0) }),
-                                   displayedComponents: .hourAndMinute)
-                        if edit.salidaIsNextDay {
-                            Text(edit.salidaDayText.trimmingCharacters(in: .whitespaces))
-                                .font(.footnote.weight(.semibold)).foregroundStyle(Color.ds.ink2)
-                        }
-                    }
-                    .accessibilityElement(children: .combine)
-                }
-            }
-            .environment(\.timeZone, StoreClock.timeZone)
+                if let text = edit.pastWeekNote(today: .today()) { note(text, color: Color.ds.ink2) }
 
-            Section {
-                if edit.isChanged {
-                    ForEach(edit.diff, id: \.label) { line in
-                        LabeledContent(line.label) { Text(line.value).monospaced().fontWeight(.semibold) }
-                    }
-                } else {
-                    LabeledContent(edit.durationLabel) { Text(edit.durationNow).monospaced().fontWeight(.semibold) }
-                }
-            } header: {
-                if edit.isChanged { Text("Vas a cambiar") }
-            }
-            .font(.footnote)
-
-            if let error = edit.error ?? model.sheetError {
-                Text(error).font(.footnote.weight(.semibold)).foregroundStyle(Color.ds.out)
-            }
-            if let note = edit.pastWeekNote(today: .today()) {
-                Text(note).font(.footnote).foregroundStyle(Color.ds.ink2)
-            }
-
-            Section {
+                let isReady = edit.canSave && !offline
                 Button {
                     Task { await model.save() }
                 } label: {
-                    Text(model.isSaving ? "Guardando…" : edit.saveLabel).frame(maxWidth: .infinity).fontWeight(.semibold)
+                    Text(model.isSaving ? "Guardando…" : edit.saveLabel)
+                        .font(.headline).foregroundStyle(isReady ? Color.ds.card : Color.ds.ink)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .background(isReady ? Color.ds.ink : Color.ds.line, in: .rect(cornerRadius: DS.Radius.card))
                 }
-                .disabled(!edit.canSave || model.isSaving || offline)
-            } footer: {
+                .buttonStyle(.plain) // a disabled inkProminent hid "Sin cambios"
+                .disabled(!isReady || model.isSaving)
                 Text(offline ? "Sin conexión: los turnos no se pueden ajustar." : "El cambio se guarda en Square.")
-                    .frame(maxWidth: .infinity)
-            }
+                    .font(.caption).foregroundStyle(Color.ds.muted)
 
-            Section {
-                if model.confirmDelete {
-                    VStack(alignment: .leading, spacing: DS.Space.s4) {
-                        Text(edit.deleteTitle).font(.subheadline.weight(.semibold))
-                        Text(edit.deleteText).font(.footnote).foregroundStyle(Color.ds.ink2)
-                        HStack {
-                            Button("No") { model.confirmDelete = false }
-                                .buttonStyle(.bordered).frame(maxWidth: .infinity)
-                            Button("Eliminar", role: .destructive) { Task { await model.delete() } }
-                                .buttonStyle(.borderedProminent).tint(Color.ds.out).frame(maxWidth: .infinity)
-                        }
-                        .disabled(model.isSaving || offline)
+                delete(edit)
+            }
+            .padding(.horizontal, DS.Space.gutterList)
+            .padding(.vertical, DS.Space.s3)
+        }
+        .background(Color.ds.paper)
+    }
+
+    private func times(_ edit: ShiftEdit) -> some View {
+        VStack(spacing: 0) {
+            DatePicker(selection: Binding(get: { edit.entrada }, set: { model.edit?.setEntrada($0) }),
+                       displayedComponents: .hourAndMinute) { label("Entrada") }
+                .timeRow()
+            if edit.showsSwitch {
+                CardRule()
+                Toggle(isOn: Binding(get: { edit.hasSalida }, set: { model.edit?.setHasSalida($0) })) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        label("Marcó salida")
+                        Text(edit.salidaHint).font(.caption).foregroundStyle(Color.ds.muted)
                     }
-                } else {
-                    Button("Eliminar turno", role: .destructive) { model.confirmDelete = true }
-                        .frame(maxWidth: .infinity)
-                        .disabled(model.isSaving || offline)
                 }
+                .timeRow()
+            }
+            if let salida = edit.salida {
+                CardRule()
+                // The time, then "+1 día" when the salida is on a later day.
+                HStack(spacing: DS.Space.s4) {
+                    DatePicker(selection: Binding(get: { salida }, set: { model.edit?.setSalida($0) }),
+                               displayedComponents: .hourAndMinute) { label("Salida") }
+                    if edit.salidaIsNextDay {
+                        Text(edit.salidaDayText.trimmingCharacters(in: .whitespaces))
+                            .font(.footnote.weight(.semibold)).foregroundStyle(Color.ds.ink2)
+                    }
+                }
+                .timeRow()
+                .accessibilityElement(children: .combine)
             }
         }
+        .dsCardBackground()
+        .environment(\.timeZone, StoreClock.timeZone)
+    }
+
+    @ViewBuilder private func summary(_ edit: ShiftEdit) -> some View {
+        if edit.isChanged {
+            VStack(alignment: .leading, spacing: DS.Space.s2) {
+                CapLabel("Vas a cambiar")
+                ForEach(edit.diff, id: \.label) { figure($0.label, $0.value) }
+            }
+            .padding(DS.Space.s5)
+            .background(Color.ds.sel.opacity(0.07), in: .rect(cornerRadius: DS.Radius.card))
+            .dsCardBackground()
+        } else {
+            figure(edit.durationLabel, edit.durationNow).padding(.horizontal, DS.Space.s2)
+        }
+    }
+
+    @ViewBuilder private func delete(_ edit: ShiftEdit) -> some View {
+        if model.confirmDelete {
+            DSCard {
+                VStack(alignment: .leading, spacing: DS.Space.s4) {
+                    Text(edit.deleteTitle).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ds.ink)
+                    Text(edit.deleteText).font(.caption).foregroundStyle(Color.ds.ink2)
+                    HStack(spacing: DS.Space.s4) {
+                        choice("No", ink: Color.ds.ink, fill: Color.ds.line2) { model.confirmDelete = false }
+                        choice("Eliminar", ink: .white, fill: Color.ds.out) { Task { await model.delete() } }
+                            .opacity(offline ? 0.4 : 1)
+                            .disabled(offline)
+                    }
+                    .disabled(model.isSaving)
+                }
+            }
+        } else {
+            Button { model.confirmDelete = true } label: {
+                Text("Eliminar turno").font(.subheadline.weight(.semibold)).foregroundStyle(Color.ds.out)
+                    .frame(maxWidth: .infinity, minHeight: DS.minTapSize).contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .opacity(offline ? 0.4 : 1)
+            .disabled(model.isSaving || offline)
+        }
+    }
+
+    private func label(_ text: String) -> some View {
+        Text(text).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ds.ink)
+    }
+
+    private func note(_ text: String, color: Color) -> some View {
+        Text(text).font(.footnote).foregroundStyle(color)
+            .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, DS.Space.s2)
+    }
+
+    private func figure(_ name: String, _ value: String) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(name).foregroundStyle(Color.ds.ink2)
+            Spacer(minLength: DS.Space.s4)
+            Text(value).monospaced().fontWeight(.semibold).foregroundStyle(Color.ds.ink)
+        }
+        .font(.footnote)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func choice(_ title: String, ink: Color, fill: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(ink)
+                .frame(maxWidth: .infinity, minHeight: DS.minTapSize)
+                .background(fill, in: .rect(cornerRadius: DS.Radius.ctl))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+private extension View {
+    func timeRow() -> some View {
+        padding(.horizontal, DS.Space.s5).padding(.vertical, DS.Space.s3).frame(minHeight: 52)
     }
 }
 

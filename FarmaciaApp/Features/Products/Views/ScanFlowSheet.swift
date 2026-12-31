@@ -423,26 +423,30 @@ struct ScanFlowSheet: View {
 
     private var supplierGate: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.s) {
-            Text("¿De quién recibes?").font(.title3.weight(.semibold))
-            Text("Se usa para toda la recepción: no tendrás que elegirlo en cada producto. Puedes cambiarlo arriba.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: DS.Space.s3) {
+                Text("¿De quién recibes?").font(.title3.weight(.semibold)).foregroundStyle(Color.ds.ink)
+                Text("Se usa para toda la recepción: no tendrás que elegirlo en cada producto. Puedes cambiarlo arriba.")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.ds.muted)
+            }
+            .padding(.horizontal, DS.Spacing.l)
             SupplierList(suppliers: inventoryViewModel.suppliers, selectedId: nil, hasChoice: false,
                          noneDetail: "Cada producto usa el suyo, si tiene") {
                 runSupplier = $0
                 runSupplierChosen = true
             }
-            .scrollContentBackground(.hidden)
-            .contentMargins(.horizontal, 0, for: .scrollContent)
+            .contentMargins(.horizontal, DS.Space.gutterDetail, for: .scrollContent)
             .contentMargins(.top, 0, for: .scrollContent)
             if inventoryViewModel.suppliersFailed && inventoryViewModel.suppliers.isEmpty {
                 Text("No se pudieron cargar los proveedores.")
                     .font(.caption)
                     .foregroundStyle(Tone.critical.color)
+                    .padding(.horizontal, DS.Spacing.l)
             }
         }
-        .padding(DS.Spacing.l)
+        .padding(.top, DS.Spacing.l)
         .background(Color.ds.paper, in: .rect(cornerRadius: DS.Radius.l))
+        .clipShape(.rect(cornerRadius: DS.Radius.l))
         .padding(.horizontal)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .padding(.top, DS.Spacing.l)

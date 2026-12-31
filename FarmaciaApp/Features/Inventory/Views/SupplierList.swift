@@ -35,6 +35,8 @@ struct SupplierList: View {
                     Section {
                         ForEach(order.pinned, id: \.self) { row($0) }
                             .onMove { pinnedIds = order.movingPins(from: $0, to: $1).joined(separator: ",") }
+                    } header: {
+                        title("Fijados")
                     } footer: {
                         Text(order.pinned.count > 1 ? "Mantén presionado para mover. Desliza para quitar el pin." : "Desliza para quitar el pin.")
                     }
@@ -43,7 +45,7 @@ struct SupplierList: View {
                     Section {
                         ForEach(order.mostUsed, id: \.self) { row($0) }
                     } header: {
-                        Text("Frecuentes")
+                        title("Frecuentes")
                     } footer: {
                         if order.pinned.isEmpty { Text(hint) }
                     }
@@ -52,7 +54,7 @@ struct SupplierList: View {
                     Section {
                         ForEach(order.all, id: \.self) { row($0) }
                     } header: {
-                        Text("Todos")
+                        title("Todos")
                     } footer: {
                         if order.pinned.isEmpty, order.mostUsed.isEmpty { Text(hint) }
                     }
@@ -68,8 +70,8 @@ struct SupplierList: View {
                     } label: {
                         HStack {
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("Sin proveedor").foregroundStyle(.primary)
-                                if let noneDetail { Text(noneDetail).font(.caption).foregroundStyle(.secondary) }
+                                Text("Sin proveedor").foregroundStyle(Color.ds.ink)
+                                if let noneDetail { Text(noneDetail).font(.caption).foregroundStyle(Color.ds.muted) }
                             }
                             Spacer()
                             if hasChoice && selectedId == nil {
@@ -80,11 +82,20 @@ struct SupplierList: View {
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
+                    .listRowBackground(Color.ds.card)
                     .accessibilityAddTraits(hasChoice && selectedId == nil ? .isSelected : [])
                 }
             }
         }
+        .listStyle(.insetGrouped)
+        .listSectionSpacing(.compact)
+        .scrollContentBackground(.hidden)
+        .background(Color.ds.paper)
         .overlay { if !searchText.isEmpty, order.matches(searchText).isEmpty { ContentUnavailableView.search(text: searchText) } }
+    }
+
+    private func title(_ text: String) -> some View {
+        SectionHeader(text).textCase(nil).listRowInsets(EdgeInsets())
     }
 
     @ViewBuilder private func row(_ id: String) -> some View {
@@ -96,22 +107,21 @@ struct SupplierList: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(supplier.name)
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(Color.ds.ink)
 
                         if let contactInfo = supplier.contactInfo {
                             Text(contactInfo)
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.ds.muted)
                         }
                     }
 
                     Spacer()
 
-                    // Says why these are on top, instead of a title.
                     if isPinned {
                         Image(systemName: "pin.fill")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.ds.muted)
                             .accessibilityLabel("Fijado")
                     }
                     if selectedId == id {
@@ -122,12 +132,13 @@ struct SupplierList: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
+            .listRowBackground(Color.ds.card)
             .accessibilityAddTraits(selectedId == id ? .isSelected : [])
             .swipeActions {
                 Button(isPinned ? "Quitar" : "Fijar", systemImage: isPinned ? "pin.slash" : "pin") {
                     withAnimation { pinnedIds = SupplierOrder.toggling(id, in: pins).joined(separator: ",") }
                 }
-                .tint(isPinned ? Color.ds.muted : Color.ds.sel)
+                .tint(isPinned ? .gray : .blue) // the white label must read in dark mode too
             }
         }
     }

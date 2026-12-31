@@ -611,9 +611,13 @@ struct ProductsView: View {
                     localSyncRow
                 }
             }
+            .modifier(UnclippedRow())
         }
         .listRowInsets(EdgeInsets())
         .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+        .listSectionSeparator(.hidden)
+        .modifier(WideSection())
     }
 
     private var activePills: some View {
@@ -897,4 +901,19 @@ struct ProductsView: View {
 #Preview {
     ProductsView()
         .environmentObject(AuthManager.shared)
+}
+
+// iOS 26 clips a List row to the section's big corners, which cut the search field and the pills. The section goes edge
+// to edge and the content keeps the margin, clear of the curve. Not a section header instead: the keyboard closed on
+// the first character. Before iOS 26 the corners are smaller than the field's own.
+private struct WideSection: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26, *) { content.listSectionMargins(.horizontal, 0) } else { content }
+    }
+}
+
+private struct UnclippedRow: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26, *) { content.padding(.horizontal, DS.Space.gutterList) } else { content }
+    }
 }

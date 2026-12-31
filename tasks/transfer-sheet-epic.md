@@ -106,5 +106,7 @@
 - ~~A scan loop~~ Done 2026-12-31, asked by Fredy after a real transfer: "Escanear productos" (`TransferScanSheet`)
   keeps the camera open; each code opens the quantity sheet over it, Agregar comes back for the next, "Listo" ends.
   The scan button is its own row under the search, and "Vaciar lista" moved under the list, away from both.
-- The destination store's stock in the sheet.
+- ~~The destination store's stock in the sheet.~~ Done 2026-12-31, asked by Fredy: "Aquí" and the other store side by side
+  (`StoreStock.receivingText`: "Cargando…", "Sin dato" when it can't load, never a false 0). The sheet has the app's cards
+  and bottom button, and opens tall enough for the expiry dates.
 - Tapping a row to open the sheet (the row has its own −/+; re-picking opens the sheet).

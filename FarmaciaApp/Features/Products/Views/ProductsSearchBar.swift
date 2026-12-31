@@ -50,6 +50,7 @@ struct ProductsSearchBar: View {
             }
         }
         .padding(.leading, DS.Space.s5)
+        .padding(.trailing, DS.Space.s2)
         .frame(minHeight: DS.minTapSize + 4)
         .dsCardBackground(radius: DS.Radius.card)
     }
