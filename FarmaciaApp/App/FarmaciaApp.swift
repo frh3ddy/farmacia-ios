@@ -59,6 +59,7 @@ struct RootView: View {
     @Bindable private var networkMonitor = NetworkMonitor.shared
     @Bindable private var offlineQueue = OfflineQueueManager.shared
     @State private var showSyncIssues = false
+    @AppStorage("recorrido.visto") private var tourSeen = false
     /// Who just closed the welcome: they start where it says.
     @State private var welcomedId: String?
 
@@ -112,7 +113,11 @@ struct RootView: View {
                 LoadingView()
 
             case .deviceNotActivated:
-                DeviceActivationView()
+                if tourSeen {
+                    DeviceActivationView()
+                } else {
+                    AppTourView { withAnimation { tourSeen = true } }
+                }
 
             case .needsPIN:
                 PINEntryView()
