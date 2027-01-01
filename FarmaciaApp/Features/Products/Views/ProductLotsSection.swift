@@ -7,6 +7,7 @@ import FarmaciaKit
 struct ProductLotsSection: View {
     let batches: [BatchValuation]
     let isLoading: Bool
+    let hasFailed: Bool
     let onSelectBatch: (String) -> Void
     let onEditExpiry: (BatchValuation) -> Void
     /// Owner only (`ReceivingCostFix.canFix`); nil hides it.
@@ -35,7 +36,7 @@ struct ProductLotsSection: View {
                 if batches.isEmpty && isLoading {
                     SkeletonRows(rows: 2, hasFigure: true)
                 } else if batches.isEmpty {
-                    Text("Sin lotes de inventario")
+                    Text(hasFailed ? AlertsOverview.failureText : "Sin lotes de inventario")
                         .font(.subheadline)
                         .foregroundStyle(Color.ds.muted)
                 } else {

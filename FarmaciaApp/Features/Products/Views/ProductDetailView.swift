@@ -635,6 +635,7 @@ struct ProductDetailView: View {
             ProductLotsSection(
                 batches: batchViewModel.batches,
                 isLoading: batchViewModel.isLoading,
+                hasFailed: batchViewModel.hasFailed,
                 onSelectBatch: { sheet = .batch($0) },
                 onEditExpiry: { sheet = .expiry($0) },
                 onCorrectCost: ReceivingCostFix.canFix(isOwner: authManager.isOwner) ? { correctCost(of: $0) } : nil,
