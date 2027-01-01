@@ -138,6 +138,13 @@ final class OfflineQueueManager {
         refresh()
     }
 
+    /// A live request just got through. With Wi-Fi on but its internet down, `NetworkMonitor` never sees the
+    /// connection come back: this does.
+    func serverAnswered() {
+        guard pendingCount > 0, !isFlushing else { return }
+        Task { await flush() }
+    }
+
     /// Photos of products created offline that have synced: upload each and
     /// delete its file. One that fails stays and is retried on the next flush.
     private func uploadPendingPhotos() async {
