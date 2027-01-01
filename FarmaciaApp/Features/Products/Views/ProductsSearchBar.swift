@@ -14,10 +14,14 @@ struct ProductsSearchBar: View {
     /// Nil: no filter icon.
     var onFilters: (() -> Void)?
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
         HStack(spacing: DS.Space.s4) {
             Image(systemName: "magnifyingglass").foregroundStyle(Color.ds.muted)
-            TextField(prompt, text: $text)
+            // iOS shrinks a hint that doesn't fit: with very large text, a short one stays readable.
+            TextField(typeSize.isAccessibilitySize ? "Buscar" : prompt, text: $text)
+                .accessibilityLabel(prompt)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .submitLabel(.search)

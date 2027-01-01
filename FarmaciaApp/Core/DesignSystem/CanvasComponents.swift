@@ -1,6 +1,19 @@
 import SwiftUI
 import FarmaciaKit
 
+extension View {
+    /// The square behind a row's icon or initials. It grows with the text, or a large icon spills out.
+    func iconBox(_ side: CGFloat) -> some View { modifier(IconBox(side: side)) }
+}
+
+private struct IconBox: ViewModifier {
+    @ScaledMetric private var side: CGFloat
+
+    init(side: CGFloat) { _side = ScaledMetric(wrappedValue: side, relativeTo: .footnote) }
+
+    func body(content: Content) -> some View { content.frame(width: side, height: side) }
+}
+
 // MARK: - Canvas components (S0 step 3)
 //
 // The boards' building blocks: a card with a hairline instead of a shadow, the

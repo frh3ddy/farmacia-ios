@@ -259,7 +259,7 @@ struct MovementSummary: View {
             Image(systemName: icon(row))
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(color)
-                .frame(width: 28, height: 28)
+                .iconBox(28)
                 .background(color.opacity(0.1), in: .rect(cornerRadius: DS.Radius.chip))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: DS.Space.s1) {

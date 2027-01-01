@@ -6,6 +6,7 @@ import FarmaciaKit
 struct InicioView: View {
     @EnvironmentObject private var authManager: AuthManager
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var typeSize
     @StateObject private var viewModel = InicioViewModel()
     @State private var period = DashboardPeriod.thisMonth
     @State private var label = PeriodLabel(.thisMonth)
@@ -101,7 +102,8 @@ struct InicioView: View {
         VStack(alignment: .leading, spacing: 0) {
             if let leaves = result.leaves {
                 VStack(alignment: .leading, spacing: DS.Space.s2) {
-                    HStack {
+                    let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Space.s2)) : AnyLayout(HStackLayout())
+                    layout {
                         Text("Lo que deja \(storeName)")
                             .font(.subheadline)
                             .fontWeight(.semibold)
@@ -117,7 +119,7 @@ struct InicioView: View {
             }
             ForEach(result.rows, id: \.label) { row in
                 if row != result.rows.first { CardRule().padding(.horizontal, DS.Space.s5) }
-                ResultRow(row: row)
+                ResultRow(row: row, hasShares: result.rows.contains { $0.percent != nil })
             }
             if result.leaves != nil {
                 if let month = label.unpaidMonth, let note = viewModel.unpaid?.note(storeName: storeName, monthName: month) {

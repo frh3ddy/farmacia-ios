@@ -83,7 +83,7 @@ struct InventoryHubView: View {
         return layout {
             Image(systemName: icon)
                 .font(.footnote.weight(.semibold))
-                .frame(width: 30, height: 30)
+                .iconBox(30)
                 .background(Color.ds.paper, in: .rect(cornerRadius: DS.Radius.chip))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: DS.Space.s1) {
