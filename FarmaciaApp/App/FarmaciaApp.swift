@@ -1,13 +1,16 @@
 import SwiftUI
 import SwiftData
 import FarmaciaKit
+import os
 
 @main
 struct FarmaciaApp: App {
     @StateObject private var authManager = AuthManager.shared
     @Environment(\.scenePhase) private var scenePhase
     
-    let modelContainer: ModelContainer
+    /// The offline queue's store. Nil if it couldn't open (disk full, damaged file): the app still works, and a write
+    /// without a connection says it failed instead of promising to sync.
+    private let modelContainer: ModelContainer?
     
     init() {
         // Shared URL cache for product image bytes (raw network data).
@@ -22,11 +25,13 @@ struct FarmaciaApp: App {
         do {
             let schema = Schema([CachedProduct.self, SyncMetadata.self, QueuedRequest.self])
             let config = ModelConfiguration(isStoredInMemoryOnly: false)
-            modelContainer = try ModelContainer(for: schema, configurations: config)
-            ProductCacheManager.eraseLegacyRows(in: modelContainer)
-            OfflineQueueManager.shared.configure(container: modelContainer)
+            let container = try ModelContainer(for: schema, configurations: config)
+            ProductCacheManager.eraseLegacyRows(in: container)
+            OfflineQueueManager.shared.configure(container: container)
+            modelContainer = container
         } catch {
-            fatalError("Failed to initialize SwiftData: \(error)")
+            modelContainer = nil
+            Logger.app.fault("The offline queue could not open: \(error)")
         }
     }
 
@@ -34,7 +39,6 @@ struct FarmaciaApp: App {
         WindowGroup {
             RootView()
                 .environmentObject(authManager)
-                .modelContainer(modelContainer)
         }
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {

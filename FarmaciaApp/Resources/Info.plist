@@ -18,8 +18,11 @@
             </dict>
         </dict>
     </dict>
-    <!-- Camera access for product image capture -->
+    <!-- Shown by iOS the first time the camera opens -->
     <key>NSCameraUsageDescription</key>
-    <string>Farmacia needs camera access to take photos of products.</string>
+    <string>Para leer códigos de barras y caducidades, y tomar fotos de los productos.</string>
+    <!-- Only HTTPS: App Store Connect doesn't ask about encryption on each upload -->
+    <key>ITSAppUsesNonExemptEncryption</key>
+    <false/>
 </dict>
 </plist>
