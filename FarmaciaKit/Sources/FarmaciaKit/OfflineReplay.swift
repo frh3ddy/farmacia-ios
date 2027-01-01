@@ -122,6 +122,11 @@ public enum OfflineReplay {
         "Cambios de \(spanishList(names)) se sincronizan cuando \(names.count == 1 ? "inicie" : "inicien") sesión"
     }
 
+    /// The banner for writes the server refused.
+    public static func failedText(_ count: Int) -> String {
+        "\(count) \(count == 1 ? "cambio no se pudo" : "cambios no se pudieron") sincronizar. Toca para revisar."
+    }
+
     /// "a", "a y b", "a, b y c".
     private static func spanishList(_ items: [String]) -> String {
         guard items.count > 1 else { return items.first ?? "" }

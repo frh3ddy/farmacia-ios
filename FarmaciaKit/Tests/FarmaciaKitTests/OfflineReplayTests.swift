@@ -100,6 +100,13 @@ struct OfflineReplayTests {
         #expect(OfflineReplay.othersWaitingText(names) == expected)
     }
 
+    @Test("given one or several failed writes, should word the banner in singular or plural",
+          arguments: [(1, "1 cambio no se pudo sincronizar. Toca para revisar."),
+                      (2, "2 cambios no se pudieron sincronizar. Toca para revisar.")])
+    func failedText(count: Int, expected: String) {
+        #expect(OfflineReplay.failedText(count) == expected)
+    }
+
     @Test("given failed items, should show the logged-in employee their own and ownerless ones, not another employee's")
     func failedVisibility() {
         #expect(OfflineReplay.showsFailed(itemEmployeeId: "b", currentEmployeeId: "b"))

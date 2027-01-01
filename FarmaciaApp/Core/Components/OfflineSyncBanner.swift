@@ -55,7 +55,7 @@ struct OfflineSyncBanner: View {
     }
 
     private var failedText: String {
-        "\(failedCount) cambio\(failedCount == 1 ? "" : "s") no se pudo sincronizar. Toca para revisar."
+        OfflineReplay.failedText(failedCount)
     }
 
     @ViewBuilder
