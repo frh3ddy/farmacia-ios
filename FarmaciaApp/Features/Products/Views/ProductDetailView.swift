@@ -1,5 +1,6 @@
 import SwiftUI
 import FarmaciaKit
+import os
 
 // MARK: - Product Detail View
 // This is the unified product hub — catalog info, pricing, stock,
@@ -904,7 +905,7 @@ struct ProductDetailView: View {
                 await refreshProduct()
             }
         } catch {
-            print("Failed to upload product image: \(error)")
+            Logger.app.error("Failed to upload product image: \(error)")
             showImageUploadError = true
         }
     }

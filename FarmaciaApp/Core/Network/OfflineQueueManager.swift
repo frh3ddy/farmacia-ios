@@ -1,5 +1,6 @@
 import Foundation
 import FarmaciaKit
+import os
 import SwiftData
 
 // MARK: - Offline Queue Manager
@@ -161,7 +162,7 @@ final class OfflineQueueManager {
                 )
                 OfflinePhotoStore.remove(url)
             } catch {
-                print("Offline photo upload failed for \(productId), will retry: \(error)")
+                Logger.app.error("Offline photo upload failed for \(productId), will retry: \(error)")
             }
         }
     }

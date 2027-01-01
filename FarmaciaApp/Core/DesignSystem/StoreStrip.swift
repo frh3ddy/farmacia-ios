@@ -7,14 +7,6 @@ import FarmaciaKit
 // sheet, so nobody receives or counts into the wrong store. Hidden for
 // employees with a single store (`StoreTint.showsStrip`).
 
-extension View {
-    /// Apply to the sheet's content inside its NavigationStack (the Form), so
-    /// the strip sits under the nav bar.
-    func storeStrip() -> some View {
-        safeAreaInset(edge: .top, spacing: 0) { StoreStrip() }
-    }
-}
-
 struct StoreStrip: View {
     @EnvironmentObject private var authManager: AuthManager
 

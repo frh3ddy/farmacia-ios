@@ -14,7 +14,6 @@ struct TransferProductSheet: View {
     let product: Product
     /// Receives the transfer; nil while none is chosen.
     let destination: Location?
-    let start: Int
     /// "Agregar", or "Guardar" for a product already in the list.
     let actionTitle: String
     let onSave: (Int) -> Void
@@ -32,7 +31,6 @@ struct TransferProductSheet: View {
     init(product: Product, destination: Location?, start: Int, actionTitle: String, onSave: @escaping (Int) -> Void) {
         self.product = product
         self.destination = destination
-        self.start = start
         self.actionTitle = actionTitle
         self.onSave = onSave
         _quantity = State(initialValue: start)

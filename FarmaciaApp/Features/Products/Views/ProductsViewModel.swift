@@ -1,5 +1,6 @@
 import Foundation
 import FarmaciaKit
+import os
 
 // MARK: - Products View Model (paginated, infinite scroll)
 
@@ -267,7 +268,7 @@ class ProductsViewModel: ObservableObject {
         } catch {
             // Silent fail for load-more — user can scroll again to retry
             guard load.fail(ticket) else { return }
-            if !NetworkError.isCancellation(error) { print("Failed to load more products: \(error)") }
+            if !NetworkError.isCancellation(error) { Logger.app.error("Failed to load more products: \(error)") }
         }
 
         isLoadingMore = false

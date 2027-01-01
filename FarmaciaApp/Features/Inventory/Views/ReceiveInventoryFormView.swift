@@ -1,5 +1,6 @@
 import SwiftUI
 import FarmaciaKit
+import os
 
 // MARK: - Receive Inventory Form View
 //
@@ -794,7 +795,7 @@ struct ReceiveInventoryFormView: View {
         } catch {
             suppliersFailed = true
             // Supplier loading is optional, don't block the form
-            print("Failed to load product suppliers: \(error)")
+            Logger.app.error("Failed to load product suppliers: \(error)")
         }
     }
 

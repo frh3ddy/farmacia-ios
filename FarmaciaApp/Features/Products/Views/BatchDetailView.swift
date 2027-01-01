@@ -1,5 +1,6 @@
 import SwiftUI
 import FarmaciaKit
+import os
 
 // MARK: - Batch Detail View
 // Tapped from a lot row in ProductDetailView's Lotes FIFO section.
@@ -245,7 +246,7 @@ class BatchDetailViewModel: ObservableObject {
             )
             batchDetail = response.data
         } catch {
-            print("Failed to load batch detail: \(error)")
+            Logger.app.error("Failed to load batch detail: \(error)")
             errorMessage = error.localizedDescription
             batchDetail = nil
         }

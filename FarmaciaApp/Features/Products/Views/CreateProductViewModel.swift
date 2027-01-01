@@ -1,5 +1,6 @@
 import SwiftUI
 import FarmaciaKit
+import os
 
 // MARK: - Create Product View Model
 
@@ -63,7 +64,7 @@ class CreateProductViewModel: ObservableObject {
             suppliers = response.data
         } catch {
             // Optional — the picker just shows empty if this fails.
-            print("Failed to load suppliers: \(error)")
+            Logger.app.error("Failed to load suppliers: \(error)")
         }
     }
 
@@ -244,7 +245,7 @@ class CreateProductViewModel: ObservableObject {
                         createdProduct = refreshed.data
                     }
                 } catch {
-                    print("Failed to upload product image: \(error)")
+                    Logger.app.error("Failed to upload product image: \(error)")
                     successMessage = "\"\(name)\" se creó, pero no se pudo subir la foto. Agrégala desde el producto." + infoNote
                     showSuccess = true
                     isSubmitting = false

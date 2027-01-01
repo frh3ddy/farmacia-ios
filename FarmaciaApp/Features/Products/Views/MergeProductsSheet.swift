@@ -103,7 +103,6 @@ struct MergeProductsSheet: View {
 // MARK: - Preview and confirm
 
 private struct MergePreviewView: View {
-    @Environment(\.dismiss) private var dismiss
 
     let kept: Product
     let target: MergeTarget
