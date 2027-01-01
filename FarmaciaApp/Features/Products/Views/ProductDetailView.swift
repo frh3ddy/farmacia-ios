@@ -905,7 +905,7 @@ struct ProductDetailView: View {
                 await refreshProduct()
             }
         } catch {
-            Logger.app.error("Failed to upload product image: \(error)")
+            Logger.app.failure("Failed to upload product image", error)
             showImageUploadError = true
         }
     }

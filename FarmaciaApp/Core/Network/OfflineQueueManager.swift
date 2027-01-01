@@ -24,7 +24,7 @@ final class OfflineQueueManager {
     private(set) var failedRequests: [QueuedRequest] = []
 
     private var modelContext: ModelContext?
-    private var isFlushing = false
+    private(set) var isFlushing = false
 
     private init() {}
 
@@ -162,7 +162,7 @@ final class OfflineQueueManager {
                 )
                 OfflinePhotoStore.remove(url)
             } catch {
-                Logger.app.error("Offline photo upload failed for \(productId), will retry: \(error)")
+                Logger.app.failure("Offline photo upload failed", error)
             }
         }
     }

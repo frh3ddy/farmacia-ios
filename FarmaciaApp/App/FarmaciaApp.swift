@@ -31,7 +31,7 @@ struct FarmaciaApp: App {
             modelContainer = container
         } catch {
             modelContainer = nil
-            Logger.app.fault("The offline queue could not open: \(error)")
+            Logger.app.failure("The offline queue could not open", error)
         }
     }
 
@@ -102,6 +102,7 @@ struct RootView: View {
         OfflineSyncBanner(
             isOffline: !networkMonitor.isConnected,
             pendingCount: offlineQueue.pendingCount,
+            isSending: offlineQueue.isFlushing,
             failedCount: offlineQueue.failedRequests.count,
             othersWaiting: offlineQueue.pendingForOthers,
             style: style,
@@ -163,7 +164,7 @@ struct RootView: View {
         .alert("Sin conexión", isPresented: $networkMonitor.justWentOffline) {
             Button("OK") {}
         } message: {
-            Text(OfflineReplay.offlineNotice)
+            Text(modelContainer == nil ? OfflineReplay.noQueueNotice : OfflineReplay.offlineNotice)
         }
         .sheet(isPresented: $showSyncIssues) {
             OfflineSyncIssuesView(

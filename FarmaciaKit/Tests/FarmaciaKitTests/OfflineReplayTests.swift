@@ -197,4 +197,11 @@ struct OfflineBannerVisibilityTests {
         #expect(OfflineReplay.showsSyncStatus(isOffline: false, pendingCount: 0, failedCount: 1, othersWaiting: []))
         #expect(OfflineReplay.showsSyncStatus(isOffline: false, pendingCount: 0, failedCount: 0, othersWaiting: ["Ana"]))
     }
+
+    @Test("given waiting writes, should say they're syncing only while they're being sent",
+          arguments: [(1, true, "Sincronizando 1 cambio…"), (2, true, "Sincronizando 2 cambios…"),
+                      (1, false, "1 cambio por sincronizar"), (2, false, "2 cambios por sincronizar")])
+    func pendingText(count: Int, isSending: Bool, expected: String) {
+        #expect(OfflineReplay.pendingText(count, isSending: isSending) == expected)
+    }
 }

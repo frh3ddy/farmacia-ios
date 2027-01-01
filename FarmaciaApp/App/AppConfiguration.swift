@@ -4,6 +4,12 @@ import os
 extension Logger {
     /// Console.app, subsystem com.farmacia.ios. Values are hidden in Release unless marked public.
     static let app = Logger(subsystem: Bundle.main.bundleIdentifier ?? "com.farmacia.ios", category: "app")
+
+    /// The error's type and code are readable in Release; its text may name a product or a person, so it stays hidden.
+    func failure(_ what: StaticString, _ error: Error) {
+        let code = error as NSError
+        self.error("\(String(describing: what), privacy: .public): \(code.domain, privacy: .public) \(code.code, privacy: .public) \(error)")
+    }
 }
 
 // MARK: - App Configuration

@@ -117,7 +117,7 @@ class ProductActivityViewModel: ObservableObject {
             receivingsFailed = false
         } catch {
             receivingsFailed = !Task.isCancelled
-            Logger.app.error("Failed to load product receivings: \(error)")
+            Logger.app.failure("Failed to load product receivings", error)
         }
     }
 
@@ -131,7 +131,7 @@ class ProductActivityViewModel: ObservableObject {
             adjustmentsFailed = false
         } catch {
             adjustmentsFailed = !Task.isCancelled
-            Logger.app.error("Failed to load product adjustments: \(error)")
+            Logger.app.failure("Failed to load product adjustments", error)
         }
     }
 }

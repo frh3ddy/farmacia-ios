@@ -795,7 +795,7 @@ struct ReceiveInventoryFormView: View {
         } catch {
             suppliersFailed = true
             // Supplier loading is optional, don't block the form
-            Logger.app.error("Failed to load product suppliers: \(error)")
+            Logger.app.failure("Failed to load product suppliers", error)
         }
     }
 

@@ -294,7 +294,7 @@ final class AuthManager: ObservableObject {
             try await apiClient.requestVoid(endpoint: .logout)
         } catch {
             // Ignore logout errors - clear session anyway
-            Logger.app.error("Logout API error: \(error)")
+            Logger.app.failure("Logout API error", error)
         }
     }
     
@@ -382,7 +382,7 @@ final class AuthManager: ObservableObject {
     func refreshSession() async {
         let token = apiClient.sessionToken
         do {
-            let response = try await refreshFlight.run { [apiClient] in
+            let response = try await refreshFlight.run(for: token) { [apiClient] in
                 try await apiClient.request(endpoint: .pinRefresh) as SessionRefreshResponse
             }
             
@@ -393,15 +393,12 @@ final class AuthManager: ObservableObject {
             sessionExpiresAt = response.expiresAt
             
         } catch let networkError as NetworkError {
-            Logger.app.error("Failed to refresh session: \(networkError.localizedDescription)")
-            // If refresh fails due to auth issues, clear session
-            if case .unauthorized = networkError {
-                clearSession()
-            } else if case .sessionExpired = networkError {
+            Logger.app.failure("Failed to refresh session", networkError)
+            if AuthTransition.afterRefresh(networkError, requestSessionToken: token, currentSessionToken: apiClient.sessionToken) == .endSession {
                 clearSession()
             }
         } catch {
-            Logger.app.error("Failed to refresh session: \(error.localizedDescription)")
+            Logger.app.failure("Failed to refresh session", error)
         }
     }
     

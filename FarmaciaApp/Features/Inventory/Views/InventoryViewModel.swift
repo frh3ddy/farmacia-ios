@@ -45,7 +45,7 @@ class InventoryViewModel: ObservableObject {
             } catch {
                 // Suppliers are optional for a receiving: the forms still save without one
                 suppliersFailed = true
-                Logger.app.error("Failed to load suppliers: \(error)")
+                Logger.app.failure("Failed to load suppliers", error)
             }
         }
         suppliersLoad = load

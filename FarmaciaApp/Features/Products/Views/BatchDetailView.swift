@@ -246,7 +246,7 @@ class BatchDetailViewModel: ObservableObject {
             )
             batchDetail = response.data
         } catch {
-            Logger.app.error("Failed to load batch detail: \(error)")
+            Logger.app.failure("Failed to load batch detail", error)
             errorMessage = error.localizedDescription
             batchDetail = nil
         }

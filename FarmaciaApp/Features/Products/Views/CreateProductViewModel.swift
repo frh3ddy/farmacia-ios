@@ -64,7 +64,7 @@ class CreateProductViewModel: ObservableObject {
             suppliers = response.data
         } catch {
             // Optional — the picker just shows empty if this fails.
-            Logger.app.error("Failed to load suppliers: \(error)")
+            Logger.app.failure("Failed to load suppliers", error)
         }
     }
 
@@ -245,7 +245,7 @@ class CreateProductViewModel: ObservableObject {
                         createdProduct = refreshed.data
                     }
                 } catch {
-                    Logger.app.error("Failed to upload product image: \(error)")
+                    Logger.app.failure("Failed to upload product image", error)
                     successMessage = "\"\(name)\" se creó, pero no se pudo subir la foto. Agrégala desde el producto." + infoNote
                     showSuccess = true
                     isSubmitting = false

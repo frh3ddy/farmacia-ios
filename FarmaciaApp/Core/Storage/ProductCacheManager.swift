@@ -72,7 +72,7 @@ final class ProductCacheManager {
             _ = try context.fetchCount(FetchDescriptor<SyncMetadata>())
             return context
         } catch {
-            Logger.app.error("Failed to open product cache: \(error)")
+            Logger.app.failure("Failed to open product cache", error)
             return nil
         }
     }
@@ -298,7 +298,7 @@ final class ProductCacheManager {
             try context.delete(model: SyncMetadata.self)
             try context.save()
         } catch {
-            Logger.app.error("Failed to clear product cache: \(error)")
+            Logger.app.failure("Failed to clear product cache", error)
         }
     }
 }
