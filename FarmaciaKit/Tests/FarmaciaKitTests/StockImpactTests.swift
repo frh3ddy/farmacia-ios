@@ -36,6 +36,7 @@ struct StockImpactTests {
         let impact = try #require(StockImpact(before: nil, change: -3))
         #expect(impact.after == nil)
         #expect(impact.summary == "−3 unidades")
+        #expect(StockImpact(before: nil, change: -1)?.summary == "−1 unidad")
         #expect(!impact.exceedsStock)
     }
 }

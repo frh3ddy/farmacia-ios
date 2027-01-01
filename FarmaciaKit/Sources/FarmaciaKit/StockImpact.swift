@@ -32,7 +32,7 @@ public struct StockImpact: Equatable, Sendable {
     }
 
     public var summary: String {
-        guard let before, let after else { return "\(changeText) unidades" }
+        guard let before, let after else { return "\(changeText) \(abs(change) == 1 ? "unidad" : "unidades")" }
         return "\(before) → \(after) (\(changeText))"
     }
 }

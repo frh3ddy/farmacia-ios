@@ -151,9 +151,11 @@ struct ExpenseMonthChipsTests {
         #expect(m.rows(for: .other).count == 3)
     }
 
-    @Test("given a chip with nothing, should say so with the month")
+    @Test("given a month with nothing, should say there are no expenses yet; given only a chip with nothing, should say it's that kind")
     func empty() {
-        #expect(board(general: [], expenses: []).emptyText == "Nada registrado en Noviembre 2026 con este filtro.")
+        let none = board(general: [], expenses: [])
+        #expect(none.emptyText == "Aún no hay gastos en noviembre de 2026.")
+        #expect(board().emptyText == "No hay gastos de este tipo en noviembre de 2026.")
     }
 }
 

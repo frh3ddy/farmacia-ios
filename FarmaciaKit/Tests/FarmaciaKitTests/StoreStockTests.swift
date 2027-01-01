@@ -98,6 +98,8 @@ struct StoreStockTests {
                                    currentLocationId: "o")
         #expect(rows[0].unitsText(adding: 5) == "26 → 31 uds")
         #expect(rows[0].unitsText(adding: nil) == "26 uds")
+        let none = StoreStock.rows([StoreStock(locationId: "o", locationName: "Oriente", quantity: 0)], currentLocationId: "o")
+        #expect(none[0].unitsText(adding: 1) == "0 → 1 ud")
         #expect(rows[0].unitsText(adding: 0) == "26 uds")
         #expect(rows[1].unitsText(adding: 5) == "7 uds")
     }

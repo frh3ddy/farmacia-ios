@@ -69,7 +69,7 @@ public struct ScanSession: Equatable, Sendable {
             if mode == .count {
                 return "sistema \(before ?? 0) · contado \(quantity)"
             }
-            var parts = ["\(before ?? 0) → \((before ?? 0) + quantity) uds"]
+            var parts = [Units.change(from: before ?? 0, to: (before ?? 0) + quantity)]
             if canSeeCosts, let unitCost { parts.append("\(ReportFormat.currency(unitCost)) c/u") }
             if let newPrice { parts.append("precio \(ReportFormat.currency(newPrice))") }
             return parts.joined(separator: " · ")
