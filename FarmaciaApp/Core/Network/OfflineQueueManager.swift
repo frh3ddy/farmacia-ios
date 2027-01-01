@@ -24,6 +24,10 @@ final class OfflineQueueManager {
     private(set) var failedRequests: [QueuedRequest] = []
 
     private var modelContext: ModelContext?
+    /// A context doesn't keep its container alive.
+    private var modelContainer: ModelContainer?
+    /// False if the offline store couldn't open: nothing can queue.
+    var isAvailable: Bool { modelContainer != nil }
     private(set) var isFlushing = false
 
     private init() {}
@@ -33,6 +37,7 @@ final class OfflineQueueManager {
         let context = ModelContext(container)
         context.autosaveEnabled = false
         modelContext = context
+        modelContainer = container
         refresh() // also cleans up what an older version queued
     }
 

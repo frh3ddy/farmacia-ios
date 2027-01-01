@@ -8,10 +8,6 @@ struct FarmaciaApp: App {
     @StateObject private var authManager = AuthManager.shared
     @Environment(\.scenePhase) private var scenePhase
     
-    /// The offline queue's store. Nil if it couldn't open (disk full, damaged file): the app still works, and a write
-    /// without a connection says it failed instead of promising to sync.
-    private let modelContainer: ModelContainer?
-    
     init() {
         // Shared URL cache for product image bytes (raw network data).
         // Default URLCache is small; product photos benefit from a larger
@@ -28,9 +24,8 @@ struct FarmaciaApp: App {
             let container = try ModelContainer(for: schema, configurations: config)
             ProductCacheManager.eraseLegacyRows(in: container)
             OfflineQueueManager.shared.configure(container: container)
-            modelContainer = container
         } catch {
-            modelContainer = nil
+            // Disk full or a damaged file: the app still works, and a write without a connection says it failed.
             Logger.app.failure("The offline queue could not open", error)
         }
     }
@@ -164,7 +159,7 @@ struct RootView: View {
         .alert("Sin conexión", isPresented: $networkMonitor.justWentOffline) {
             Button("OK") {}
         } message: {
-            Text(modelContainer == nil ? OfflineReplay.noQueueNotice : OfflineReplay.offlineNotice)
+            Text(offlineQueue.isAvailable ? OfflineReplay.offlineNotice : OfflineReplay.noQueueNotice)
         }
         .sheet(isPresented: $showSyncIssues) {
             OfflineSyncIssuesView(
