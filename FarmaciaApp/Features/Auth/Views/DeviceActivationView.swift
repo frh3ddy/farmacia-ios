@@ -14,6 +14,7 @@ struct DeviceActivationView: View {
     @State private var failure: SignInFailure?
     @FocusState private var focus: ActivationForm.Field?
     @State private var showsRecovery = false
+    @State private var showsTour = false
     /// What just worked elsewhere (a new password, a new account): only activating is left.
     @State private var ready: String?
     @State private var showSetup = false
@@ -66,6 +67,11 @@ struct DeviceActivationView: View {
                     .font(.subheadline)
                     .foregroundStyle(Color.ds.muted)
                     .padding(.top, DS.Space.s3)
+                Button("Ver cómo funciona") { showsTour = true }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.ds.ink)
+                    .frame(minHeight: DS.minTapSize)
+                    .sheet(isPresented: $showsTour) { AppTourView { showsTour = false } }
 
                 SectionHeader("Este teléfono")
                 VStack(spacing: 0) {

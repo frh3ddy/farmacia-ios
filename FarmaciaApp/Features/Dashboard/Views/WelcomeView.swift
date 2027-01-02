@@ -108,28 +108,16 @@ struct WelcomeView: View {
     private var actions: some View {
         VStack(spacing: DS.Space.s3) {
             if pending != nil {
-                Button { showsConfigurar = true } label: { pill("Terminar de configurar \(PayrollEntry.shortStore(storeName))", isPrimary: true) }
-                Button(action: onDone) { pill("Ir a Inicio", isPrimary: false) }
+                Button { showsConfigurar = true } label: { CapsuleLabel("Terminar de configurar \(PayrollEntry.shortStore(storeName))") }
+                Button(action: onDone) { CapsuleLabel("Ir a Inicio", isPrimary: false) }
             } else {
-                Button(action: onDone) { pill("Empezar", isPrimary: true) }
+                Button(action: onDone) { CapsuleLabel("Empezar") }
             }
         }
         .buttonStyle(.plain)
         .padding(.horizontal, DS.Space.s6)
         .padding(.vertical, DS.Space.s4)
         .background(Color.ds.paper)
-    }
-
-    private func pill(_ title: String, isPrimary: Bool) -> some View {
-        Text(title)
-            .font(.subheadline.weight(.semibold))
-            .multilineTextAlignment(.center)
-            .foregroundStyle(isPrimary ? Color.ds.card : Color.ds.ink)
-            .padding(.horizontal, DS.Space.s5)
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .background(isPrimary ? Color.ds.ink : Color.ds.card, in: .capsule)
-            .overlay { if !isPrimary { Capsule().strokeBorder(Color.ds.line) } }
-            .contentShape(.capsule)
     }
 
     /// Without it (offline) the welcome just offers "Empezar"; Inicio shows the list anyway.

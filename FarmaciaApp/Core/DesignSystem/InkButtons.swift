@@ -51,3 +51,26 @@ struct InkLinkLabel: View {
         .contentShape(.rect)
     }
 }
+
+/// The full-width pill at the bottom of a screen: `ink` for the main action, outlined for the other one.
+struct CapsuleLabel: View {
+    let title: String
+    let isPrimary: Bool
+
+    init(_ title: String, isPrimary: Bool = true) {
+        self.title = title
+        self.isPrimary = isPrimary
+    }
+
+    var body: some View {
+        Text(title)
+            .font(.subheadline.weight(.semibold))
+            .multilineTextAlignment(.center)
+            .foregroundStyle(isPrimary ? Color.ds.card : Color.ds.ink)
+            .padding(.horizontal, DS.Space.s5)
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .background(isPrimary ? Color.ds.ink : Color.ds.card, in: .capsule)
+            .overlay { if !isPrimary { Capsule().strokeBorder(Color.ds.line) } }
+            .contentShape(.capsule)
+    }
+}
