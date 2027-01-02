@@ -76,19 +76,16 @@ public struct ShiftEdit: Equatable, Sendable {
     /// The hour and minute of `picked` (store clock) on the shift's day.
     public mutating func setEntrada(_ picked: Date) { entradaMinute = Self.minuteOfDay(picked) }
 
-    /// The hour and minute of `picked`. A closed shift puts it on the day closest to its original salida, among the days
-    /// where it isn't before the entrada (a 25 h shift stays about 25 h; an overnight shift corrected to 11:30 p.m. ends
-    /// the same day). A shift that was open reads a time earlier than the entrada as the next day.
+    /// The hour and minute of `picked`, at its first time after the entrada: the same day, or the next one when it's
+    /// earlier than the entrada. Not near the original salida: Square closes a forgotten shift a day later, so that one
+    /// says nothing about when the person left. Back at the original time, it's the original salida again.
     public mutating func setSalida(_ picked: Date) {
         let minute = Self.minuteOfDay(picked)
         salidaMinute = minute
-        guard let original = shift.endAt else { salidaDays = nil; return }
-        let span = shift.day.days(until: StoreDay.today(now: original))
-        salidaDays = (0...max(span + 1, 1))
-            // ≥, not >: a salida picked at the entrada's own time stays that day and shows the error, not +24 h.
-            .filter { Self.date(shift.day.adding(days: $0), minute) >= entrada }
-            .min { abs(Self.date(shift.day.adding(days: $0), minute).timeIntervalSince(original))
-                < abs(Self.date(shift.day.adding(days: $1), minute).timeIntervalSince(original)) }
+        salidaDays = nil
+        if let original = shift.endAt.map(StoreClock.minute), minute == Self.minuteOfDay(original), original >= entrada {
+            salidaDays = shift.day.days(until: StoreDay.today(now: original))
+        }
     }
 
     public mutating func setHasSalida(_ on: Bool) {

@@ -475,3 +475,10 @@ Dolores (FIXED $1,000 home Oriente), Karla (no shifts), now = lunes 23 nov 2026 
 - The accountant's whole-business payroll (ops #19/C5) and the manager's cross-store read (#20): both waiting on Fredy.
 - Redoing `ExpenseFormView` (still uses `PayrollViewModel` to fill payroll notes).
 - The widget and local notifications (S25).
+
+## Forgotten shifts (Fredy, 2027-01-01)
+
+- [x] A shift nobody closed ends by itself 24 h later. Correcting its salida gave "+1 día" or "+2 días", because the
+  picked time went to the day closest to that automatic close. It's now the first time after the entrada.
+  (`ShiftEdit.setSalida`, `fix/forgotten-shift-close`)
+- Limit: a shift that really lasted more than 24 h can only keep its original salida or end within 24 h.
