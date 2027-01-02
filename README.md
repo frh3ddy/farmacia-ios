@@ -15,7 +15,7 @@ This iOS app provides a mobile interface for managing pharmacy inventory, includ
 
 ## Requirements
 
-- iOS 17.0+
+- iOS 17.0+ (iPhone, portrait only)
 - Xcode 15.0+
 - Swift 5.9+
 

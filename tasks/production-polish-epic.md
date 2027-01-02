@@ -34,7 +34,7 @@ Offline in the simulator: server stopped, one adjustment saved ("Sincronizando 1
 
 - [ ] If the offline store can't open, changes queued earlier are hidden without a word (rare).
 - [ ] App Store, Fredy: Apple Developer Program, privacy policy and support pages, a demo account for App Review, public or unlisted, and whether the privacy answers are right. The build number goes up with each upload.
-- [ ] iPad and landscape are enabled but were never designed or checked. Suggestion: iPhone, portrait only, for the first release.
+- [x] iPhone only, portrait only, for the first release (Fredy, 2026-12-31; branch `fix/iphone-portrait`). iPad and landscape were never designed.
 - [ ] VoiceOver: some decorative icons are read aloud; go through each screen with it on.
 - [ ] Two compiler warnings (`Answer: Decodable`, InicioViewModel and ResultsViewModel): an error in Swift 6 mode; goes with `swift-6-epic.md`.
 - [ ] Large files to split when next touched: CreateProductView, ReceiveInventoryFormView, ProductDetailView, EditProductView, ProductsView, ScanFlowSheet.
