@@ -59,3 +59,12 @@ Paid/active/PIN are one ternary each on app-side models — no kit step (YAGNI).
 - Review fixes: expense rows are `Button`s (VoiceOver), "No pagado" casing everywhere (incl. the expense summary
   report), the detail's paid tag back to subheadline size, filter bar without extra vertical padding.
 - Device check passed (owner).
+
+## Fredy's screenshots, 2026-12-31
+
+- [x] Producto's expiry notice: the text has the whole width, its buttons go under it. The Main board only has "Ver
+  lotes"; the app keeps "Registrar merma" / "Promoción" too.
+- [x] Productos' search field and filter pills: iOS 26 clipped the row to the section's corners. The section goes edge to
+  edge now. As a section header, the keyboard closed on the first character: don't move it there.
+- [x] Ajustar turno: as the Nómina board.
+- [x] "¿De quién recibes?" and the supplier picker: section titles, rounded groups, and a "Fijar" label that reads in dark.

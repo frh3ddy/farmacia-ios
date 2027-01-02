@@ -52,6 +52,13 @@ public struct StoreStock: Decodable, Equatable, Identifiable, Sendable {
         stores.first { $0.locationId == currentLocationId }?.quantity
     }
 
+    /// The receiving store's stock in Traspasar. `stores` nil: loading; without that store (failed, offline): not known,
+    /// which isn't the same as 0.
+    public static func receivingText(_ stores: [StoreStock]?, locationId: String) -> String {
+        guard let stores else { return "Cargando…" }
+        return here(stores, currentLocationId: locationId).map(Units.text) ?? "Sin dato"
+    }
+
     /// One line of receiving's stock card.
     public struct Row: Equatable, Identifiable, Sendable {
         public let id: String

@@ -3,8 +3,8 @@ import FarmaciaKit
 
 // MARK: - Transfer Product Sheet
 //
-// Opens on every pick or scan in Transferencias: the product, this store's stock and
-// expiry dates, and how many to send (the big −/+ stepper, up to the stock). A re-pick
+// Opens on every pick or scan in Transferencias: the product, both stores' stock, this
+// store's expiry dates, and how many to send (the big −/+ stepper, up to the stock). A re-pick
 // opens at its listed quantity and saves over it. Swiping it down changes nothing.
 // tasks/transfer-sheet-epic.md
 
@@ -12,6 +12,8 @@ private enum SheetField: Hashable { case quantity }
 
 struct TransferProductSheet: View {
     let product: Product
+    /// Receives the transfer; nil while none is chosen.
+    let destination: Location?
     let start: Int
     /// "Agregar", or "Guardar" for a product already in the list.
     let actionTitle: String
@@ -23,10 +25,13 @@ struct TransferProductSheet: View {
     /// This store's lots; nil while loading.
     @State private var lots: [TransferLots.Row]?
     @State private var lotsFailed = false
+    /// Every store's stock; nil while loading, empty when it couldn't load.
+    @State private var stores: [StoreStock]?
     @FocusState private var focusedField: SheetField?
 
-    init(product: Product, start: Int, actionTitle: String, onSave: @escaping (Int) -> Void) {
+    init(product: Product, destination: Location?, start: Int, actionTitle: String, onSave: @escaping (Int) -> Void) {
         self.product = product
+        self.destination = destination
         self.start = start
         self.actionTitle = actionTitle
         self.onSave = onSave
@@ -40,77 +45,117 @@ struct TransferProductSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    // Photo beside the text, so the stepper and the expiry dates fit at medium height.
-                    HStack(spacing: DS.Spacing.m) {
-                        CachedProductImage(url: product.squareImageUrl, targetSize: CGSize(width: 88, height: 88)) {
-                            Image(systemName: "shippingbox")
-                                .font(.title)
-                                .foregroundStyle(.secondary)
-                        }
-                        .frame(width: 88, height: 88)
-                        .background(.fill.tertiary, in: .rect(cornerRadius: DS.Radius.m))
-                        .clipShape(.rect(cornerRadius: DS.Radius.m))
-                        .accessibilityHidden(true)
-
-                        VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                            Text(product.displayName)
-                                .font(.headline)
-                            if let sku = product.sku, !sku.isEmpty {
-                                Text("SKU \(sku)").font(.caption).foregroundStyle(.secondary)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(spacing: DS.Space.rowGap) {
+                        DSCard {
+                            VStack(alignment: .leading, spacing: DS.Space.s4) {
+                                header
+                                CardRule()
+                                stock
                             }
-                            Text(available > 0 ? "Hay \(available) aquí" : "Sin existencias aquí")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
                         }
+                        DSCard {
+                            QuantityStepper(value: $quantity, unit: "unidades", focus: $focusedField, field: .quantity,
+                                            maximum: TransferDraft.stepRange(available: available).upperBound, board: true)
+                                .frame(maxWidth: .infinity)
+                        }
+                        .id(SheetField.quantity)
+                        SectionHeader("Caducidades aquí")
+                        DSCard { expiries }
                     }
+                    .padding(.horizontal, DS.Space.gutterDetail)
+                    .padding(.vertical, DS.Space.s3)
                 }
-
-                Section {
-                    QuantityStepper(value: $quantity, unit: "unidades", focus: $focusedField, field: .quantity,
-                                    maximum: TransferDraft.stepRange(available: available).upperBound)
-                        .frame(maxWidth: .infinity)
-                    if let issue {
-                        StatusLabel(issue, tone: .critical)
-                    }
-                }
-
-                Section("Caducidades aquí") {
-                    if lotsFailed {
-                        StatusLabel("No se pudieron cargar las caducidades.", tone: .caution)
-                    } else if let lots {
-                        if lots.isEmpty {
-                            Text("Sin existencias aquí").foregroundStyle(.secondary)
-                        }
-                        ForEach(Array(lots.enumerated()), id: \.offset) { _, row in
-                            StatusLabel(row.text, tone: row.tone)
-                        }
-                    } else {
-                        ProgressView().frame(maxWidth: .infinity)
-                    }
+                // With large text and the keyboard up, the message above the button covered the number.
+                .onChange(of: issue) {
+                    guard focusedField != nil else { return }
+                    Task { withAnimation { proxy.scrollTo(SheetField.quantity, anchor: .bottom) } } // once the bar has grown
                 }
             }
-            .scrollContentBackground(.hidden)
             .background(Color.ds.paper)
+            .safeAreaInset(edge: .bottom) {
+                PrimaryActionBar(title: actionTitle, doneTitle: actionTitle, summary: issue, summaryTone: .critical,
+                                 isSubmitting: false, isDone: false, isReady: issue == nil) {
+                    guard issue == nil else { return }
+                    onSave(quantity ?? 0)
+                    dismiss()
+                }
+            }
             .navigationTitle("Transferir")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancelar") { dismiss() }
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(actionTitle) {
-                        onSave(quantity ?? 0)
-                        dismiss()
-                    }
-                    .disabled(issue != nil)
-                }
             }
             .task { await loadLots() }
+            .task {
+                guard destination != nil else { return }
+                let loaded = await APIClient.shared.storeStock(productId: product.id)
+                if !Task.isCancelled { stores = loaded }
+            }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.fraction(0.65), .large])
         .presentationDragIndicator(.visible)
+    }
+
+    // Photo beside the text, so the stepper and the stock fit without scrolling.
+    private var header: some View {
+        HStack(spacing: DS.Space.s5) {
+            CachedProductImage(url: product.squareImageUrl, targetSize: CGSize(width: 64, height: 64)) {
+                Image(systemName: "shippingbox").font(.title2).foregroundStyle(Color.ds.muted)
+            }
+            .frame(width: 64, height: 64)
+            .background(.fill.tertiary, in: .rect(cornerRadius: DS.Radius.m))
+            .clipShape(.rect(cornerRadius: DS.Radius.m))
+            .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: DS.Space.s1) {
+                Text(product.displayName).font(.headline).foregroundStyle(Color.ds.ink)
+                if let sku = product.sku, !sku.isEmpty {
+                    Text("SKU \(sku)").font(.caption).foregroundStyle(Color.ds.muted)
+                }
+            }
+        }
+    }
+
+    /// Both stores side by side, above the fold: what this one has, and what the other already has.
+    private var stock: some View {
+        HStack(alignment: .top, spacing: DS.Space.s5) {
+            stockCell("Aquí", Units.text(available))
+            if let destination {
+                CardRule(vertical: true)
+                stockCell(PayrollEntry.shortStore(destination.name), StoreStock.receivingText(stores, locationId: destination.id))
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func stockCell(_ store: String, _ units: String) -> some View {
+        VStack(alignment: .leading, spacing: DS.Space.s1) {
+            CapLabel(store)
+            Text(units).font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(Color.ds.ink)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var expiries: some View {
+        if lotsFailed {
+            StatusLabel("No se pudieron cargar las caducidades.", tone: .caution)
+        } else if let lots {
+            VStack(alignment: .leading, spacing: DS.Space.s4) {
+                if lots.isEmpty {
+                    Text("Sin existencias aquí").font(.subheadline).foregroundStyle(Color.ds.muted)
+                }
+                ForEach(Array(lots.enumerated()), id: \.offset) { _, row in
+                    StatusLabel(row.text, tone: row.tone)
+                }
+            }
+        } else {
+            ProgressView().frame(maxWidth: .infinity)
+        }
     }
 
     private func loadLots() async {
@@ -137,6 +182,7 @@ struct TransferProductSheet: View {
 
 struct TransferScanSheet: View {
     let draft: TransferDraft
+    let destination: Location?
     let onAdd: (Product, Int) -> Void
 
     @EnvironmentObject private var authManager: AuthManager
@@ -180,6 +226,7 @@ struct TransferScanSheet: View {
             .sheet(item: $product, onDismiss: readyForNext) { product in
                 TransferProductSheet(
                     product: product,
+                    destination: destination,
                     start: draft.sheetStart(productId: product.id, available: product.totalInventory),
                     actionTitle: draft.sheetAction(productId: product.id)
                 ) { quantity in

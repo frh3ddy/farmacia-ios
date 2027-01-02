@@ -174,12 +174,13 @@ struct TransfersView: View {
         .sheet(item: $sheetProduct) { product in
             TransferProductSheet(
                 product: product,
+                destination: destination,
                 start: draft.sheetStart(productId: product.id, available: product.totalInventory),
                 actionTitle: draft.sheetAction(productId: product.id)
             ) { list(product, quantity: $0) }
         }
         .sheet(isPresented: $isScanning) {
-            TransferScanSheet(draft: draft) { list($0, quantity: $1) }
+            TransferScanSheet(draft: draft, destination: destination) { list($0, quantity: $1) }
         }
         .navigationDestination(item: $receiving) { shipment in
             ShipmentReceiveView(shipment: shipment) { Task { await loadShipments() } }

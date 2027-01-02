@@ -101,4 +101,14 @@ struct StoreStockTests {
         #expect(rows[0].unitsText(adding: 0) == "26 uds")
         #expect(rows[1].unitsText(adding: 5) == "7 uds")
     }
+
+    @Test("given the store that receives a transfer, should say its stock, that it's loading, or that it's unknown, never 0")
+    func receivingText() {
+        let stores = [StoreStock(locationId: "lol", locationName: "Lolita", quantity: 3),
+                      StoreStock(locationId: "ori", locationName: "Oriente", quantity: 0)]
+        #expect(StoreStock.receivingText(stores, locationId: "lol") == "3 uds")
+        #expect(StoreStock.receivingText(stores, locationId: "ori") == "0 uds")
+        #expect(StoreStock.receivingText(nil, locationId: "ori") == "Cargando…")
+        #expect(StoreStock.receivingText([], locationId: "ori") == "Sin dato")
+    }
 }

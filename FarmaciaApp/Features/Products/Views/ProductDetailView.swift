@@ -463,25 +463,43 @@ struct ProductDetailView: View {
 
     private func expiryBanner(_ notice: ExpiryNotice, showLots: @escaping () -> Void,
                               primary: (title: String, run: () -> Void)?) -> some View {
-        HStack(spacing: DS.Spacing.s) {
-            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(notice.tone.color)
-            VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                Text(notice.title).font(.subheadline.weight(.semibold))
-                Text(notice.subtitle).font(.caption).foregroundStyle(Color.ds.muted).monospacedDigit()
+        VStack(alignment: .leading, spacing: DS.Space.s4) {
+            HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.s) {
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(notice.tone.color)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                    Text(notice.title).font(.subheadline.weight(.semibold))
+                    Text(notice.subtitle).font(.caption).foregroundStyle(Color.ds.muted).monospacedDigit()
+                }
+                .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer(minLength: 0)
-            if let primary {
-                Button(primary.title, action: primary.run)
-                    .font(.subheadline.weight(.semibold))
-                    .frame(minHeight: DS.minTapSize)
+            .accessibilityElement(children: .combine)
+            // Under the text, which gets the whole width; one over the other when large text doesn't fit.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: DS.Space.s4) { bannerButtons(showLots: showLots, primary: primary) }
+                VStack(spacing: DS.Space.s4) { bannerButtons(showLots: showLots, primary: primary) }
             }
-            Button("Ver lotes", action: showLots)
-                .font(.subheadline.weight(.semibold))
-                .frame(minHeight: DS.minTapSize)
         }
-        .padding(.horizontal, DS.Spacing.m)
-        .background(notice.tone.color.opacity(0.1), in: .rect(cornerRadius: DS.Radius.l))
-        .accessibilityElement(children: .combine)
+        .padding(DS.Spacing.m)
+        .background(notice.tone.color.opacity(0.1), in: .rect(cornerRadius: DS.Radius.card))
+    }
+
+    @ViewBuilder private func bannerButtons(showLots: @escaping () -> Void,
+                                            primary: (title: String, run: () -> Void)?) -> some View {
+        if let primary { bannerButton(primary.title, action: primary.run) }
+        bannerButton("Ver lotes", action: showLots)
+    }
+
+    private func bannerButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.ds.ink)
+                .padding(.horizontal, DS.Space.s4)
+                .frame(maxWidth: .infinity, minHeight: DS.minTapSize)
+                .background(Color.ds.card, in: .rect(cornerRadius: DS.Radius.ctl))
+        }
+        .buttonStyle(.plain)
     }
 
     private var costRiseWarning: String? {
