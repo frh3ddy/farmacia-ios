@@ -67,10 +67,10 @@ public enum NetworkError: LocalizedError {
             return "URL inválida"
         case .noData:
             return "No se recibieron datos del servidor"
-        case .decodingError(let error):
-            return "Error al decodificar respuesta: \(error.localizedDescription)"
-        case .encodingError(let error):
-            return "Error al codificar solicitud: \(error.localizedDescription)"
+        case .decodingError:
+            return "No se pudo leer la respuesta del servidor. Intenta de nuevo."
+        case .encodingError:
+            return "No se pudo preparar la solicitud. Intenta de nuevo."
         case .httpError(let statusCode, let message):
             return message ?? "Error HTTP: \(statusCode)"
         case .unauthorized(let message):
@@ -89,9 +89,9 @@ public enum NetworkError: LocalizedError {
             }
             return "La cuenta está temporalmente bloqueada"
         case .networkUnavailable:
-            return "Conexión de red no disponible"
+            return "Sin conexión. Revisa el internet e intenta de nuevo."
         case .timeout:
-            return "La solicitud expiró"
+            return "El servidor tardó demasiado en responder. Intenta de nuevo."
         case .serverError(let message):
             return message
         case .unitCostRequired(let message):
@@ -99,7 +99,8 @@ public enum NetworkError: LocalizedError {
         case .refused(let refusal):
             return refusal.message
         case .unknown(let error):
-            return error.localizedDescription
+            // The system's own text is technical and may not be in Spanish.
+            return (error as? NetworkError)?.errorDescription ?? "No se pudo conectar con el servidor. Intenta de nuevo."
         case .queuedForSync:
             return "Sin conexión. Este cambio se guardó y se sincronizará automáticamente."
         case .cancelled:
@@ -229,6 +230,28 @@ public struct APIErrorResponse: Decodable {
 
     public var displayMessage: String {
         message ?? error ?? "Ocurrió un error desconocido"
+    }
+}
+
+extension NetworkError {
+    /// A request that got no answer. Wi-Fi with no internet behind it fails as "host not found" or "can't connect",
+    /// not as "not connected": all of them are offline to the person.
+    public init(_ error: URLError) {
+        self = switch error.code {
+        case .notConnectedToInternet, .networkConnectionLost, .cannotFindHost, .dnsLookupFailed, .cannotConnectToHost,
+             .dataNotAllowed, .internationalRoamingOff, .callIsActive: .networkUnavailable
+        case .timedOut: .timeout
+        case .cancelled: .cancelled
+        default: .unknown(error)
+        }
+    }
+
+    /// The write can wait in the offline queue.
+    public var isConnectivityFailure: Bool {
+        switch self {
+        case .networkUnavailable, .timeout: true
+        default: false
+        }
     }
 }
 

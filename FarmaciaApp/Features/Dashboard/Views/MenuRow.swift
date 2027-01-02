@@ -45,9 +45,3 @@ struct MenuRow<Trailing: View>: View {
         .accessibilityElement(children: .combine)
     }
 }
-
-extension MenuRow where Trailing == EmptyView {
-    init(title: String, detail: String, systemImage: String) {
-        self.init(title: title, detail: detail, systemImage: systemImage) { EmptyView() }
-    }
-}

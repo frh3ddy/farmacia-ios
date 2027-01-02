@@ -73,4 +73,22 @@ struct SingleFlightTests {
         await #expect(throws: Boom.self) { try await second.value }
         #expect(await server.calls == 1)
     }
+
+    @Test("given a call for another session while one runs, should start its own instead of sharing the answer")
+    func anotherKey() async throws {
+        let flight = SingleFlight<String>()
+        let (gate, open) = AsyncStream.makeStream(of: Void.self)
+        let (started, didStart) = AsyncStream.makeStream(of: Void.self)
+        async let ana = flight.run(for: "ana") {
+            didStart.finish()
+            for await _ in gate {}
+            return "ana"
+        }
+        for await _ in started {}
+        // Opens the gate by itself, so sharing the first answer fails instead of hanging.
+        Task { try? await Task.sleep(for: .milliseconds(200)); open.finish() }
+        #expect(try await flight.run(for: "beto") { "beto" } == "beto")
+        open.finish()
+        #expect(try await ana == "ana")
+    }
 }

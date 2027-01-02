@@ -110,7 +110,6 @@
 		DD0000010000F001 /* BoardMoneyField.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD0000020000F001 /* BoardMoneyField.swift */; };
 		DD00000100000004 /* AmountValue.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD00000200000004 /* AmountValue.swift */; };
 		DD00000100000001 /* DesignSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD00000200000001 /* DesignSystem.swift */; };
-		EE00000100000007 /* BackgroundTask.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE00000200000007 /* BackgroundTask.swift */; };
 		EE00000100000008 /* SubjectLifter.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE00000200000008 /* SubjectLifter.swift */; };
 		DD000001000000F9 /* ModelProductNamer.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD000002000000F9 /* ModelProductNamer.swift */; };
 		DD000001000000F8 /* ProductPhotoReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD000002000000F8 /* ProductPhotoReader.swift */; };
@@ -215,6 +214,8 @@
 		FD00000000000003 /* DueWidgetStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0ACFCE96F9C9F52525A26E0F /* DueWidgetStore.swift */; };
 		FD00000000000004 /* FarmaciaKit in Frameworks */ = {isa = PBXBuildFile; productRef = FD0000000000001E /* FarmaciaKit */; };
 		FD00000000000005 /* FarmaciaWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = FD0000000000000D /* FarmaciaWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		BB00000100000001 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = BB00000200000001 /* PrivacyInfo.xcprivacy */; };
+		BB00000100000002 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = BB00000200000002 /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -353,7 +354,6 @@
 		DD0000020000F001 /* BoardMoneyField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardMoneyField.swift; sourceTree = "<group>"; };
 		DD00000200000004 /* AmountValue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmountValue.swift; sourceTree = "<group>"; };
 		DD00000200000001 /* DesignSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignSystem.swift; sourceTree = "<group>"; };
-		EE00000200000007 /* BackgroundTask.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundTask.swift; sourceTree = "<group>"; };
 		EE00000200000008 /* SubjectLifter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubjectLifter.swift; sourceTree = "<group>"; };
 		DD000002000000F9 /* ModelProductNamer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelProductNamer.swift; sourceTree = "<group>"; };
 		DD000002000000F8 /* ProductPhotoReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductPhotoReader.swift; sourceTree = "<group>"; };
@@ -456,6 +456,8 @@
 		FD0000000000000C /* FarmaciaWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FarmaciaWidget.entitlements; sourceTree = "<group>"; };
 		FD0000000000000D /* FarmaciaWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FarmaciaWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		FD0000000000000E /* FarmaciaApp.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FarmaciaApp.entitlements; sourceTree = "<group>"; };
+		BB00000200000001 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		BB00000200000002 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -601,7 +603,6 @@
 				EE00000200000004 /* UIImage+Resize.swift */,
 				EE00000200000005 /* KeyboardHelpers.swift */,
 				EE00000200000006 /* StateViews.swift */,
-				EE00000200000007 /* BackgroundTask.swift */,
 				EE00000200000008 /* SubjectLifter.swift */,
 				DD000002000000F9 /* ModelProductNamer.swift */,
 				DD000002000000F8 /* ProductPhotoReader.swift */,
@@ -723,6 +724,7 @@
 			children = (
 				BA00000200000001 /* Assets.xcassets */,
 				F100000100000025 /* Info.plist */,
+				BB00000200000001 /* PrivacyInfo.xcprivacy */,
 				FD0000000000000E /* FarmaciaApp.entitlements */,
 			);
 			path = Resources;
@@ -920,6 +922,7 @@
 			children = (
 				FD0000000000000A /* FarmaciaWidget.swift */,
 				FD0000000000000B /* Info.plist */,
+				BB00000200000002 /* PrivacyInfo.xcprivacy */,
 				FD0000000000000C /* FarmaciaWidget.entitlements */,
 			);
 			path = FarmaciaWidget;
@@ -959,6 +962,7 @@
 			buildPhases = (
 				FD00000000000016 /* Sources */,
 				FD00000000000015 /* Frameworks */,
+				BB00000300000002 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -1017,6 +1021,15 @@
 			buildActionMask = 2147483647;
 			files = (
 				BA00000100000001 /* Assets.xcassets in Resources */,
+				BB00000100000001 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BB00000300000002 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BB00000100000002 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1208,7 +1221,6 @@
 				DD00000100000AC2 /* InventoryHubView.swift in Sources */,
 				DD00000100000AC1 /* StoreSwitcher.swift in Sources */,
 				DD00000100000AC0 /* CanvasComponents.swift in Sources */,
-				EE00000100000007 /* BackgroundTask.swift in Sources */,
 				EE00000100000008 /* SubjectLifter.swift in Sources */,
 				DD000001000000F9 /* ModelProductNamer.swift in Sources */,
 				DD000001000000F8 /* ProductPhotoReader.swift in Sources */,
@@ -1245,7 +1257,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon-Dev";
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = FarmaciaApp/Resources/FarmaciaApp.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -1275,7 +1286,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = FarmaciaApp/Resources/FarmaciaApp.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;

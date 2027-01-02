@@ -1,5 +1,6 @@
 import SwiftUI
 import FarmaciaKit
+import os
 
 // MARK: - Product Activity Item (unified timeline model)
 
@@ -116,7 +117,7 @@ class ProductActivityViewModel: ObservableObject {
             receivingsFailed = false
         } catch {
             receivingsFailed = !Task.isCancelled
-            print("Failed to load product receivings: \(error)")
+            Logger.app.failure("Failed to load product receivings", error)
         }
     }
 
@@ -130,7 +131,7 @@ class ProductActivityViewModel: ObservableObject {
             adjustmentsFailed = false
         } catch {
             adjustmentsFailed = !Task.isCancelled
-            print("Failed to load product adjustments: \(error)")
+            Logger.app.failure("Failed to load product adjustments", error)
         }
     }
 }

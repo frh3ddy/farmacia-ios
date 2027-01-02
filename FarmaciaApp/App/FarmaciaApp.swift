@@ -1,13 +1,12 @@
 import SwiftUI
 import SwiftData
 import FarmaciaKit
+import os
 
 @main
 struct FarmaciaApp: App {
     @StateObject private var authManager = AuthManager.shared
     @Environment(\.scenePhase) private var scenePhase
-    
-    let modelContainer: ModelContainer
     
     init() {
         // Shared URL cache for product image bytes (raw network data).
@@ -22,11 +21,12 @@ struct FarmaciaApp: App {
         do {
             let schema = Schema([CachedProduct.self, SyncMetadata.self, QueuedRequest.self])
             let config = ModelConfiguration(isStoredInMemoryOnly: false)
-            modelContainer = try ModelContainer(for: schema, configurations: config)
-            ProductCacheManager.eraseLegacyRows(in: modelContainer)
-            OfflineQueueManager.shared.configure(container: modelContainer)
+            let container = try ModelContainer(for: schema, configurations: config)
+            ProductCacheManager.eraseLegacyRows(in: container)
+            OfflineQueueManager.shared.configure(container: container)
         } catch {
-            fatalError("Failed to initialize SwiftData: \(error)")
+            // Disk full or a damaged file: the app still works, and a write without a connection says it failed.
+            Logger.app.failure("The offline queue could not open", error)
         }
     }
 
@@ -34,7 +34,6 @@ struct FarmaciaApp: App {
         WindowGroup {
             RootView()
                 .environmentObject(authManager)
-                .modelContainer(modelContainer)
         }
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {
@@ -98,6 +97,7 @@ struct RootView: View {
         OfflineSyncBanner(
             isOffline: !networkMonitor.isConnected,
             pendingCount: offlineQueue.pendingCount,
+            isSending: offlineQueue.isFlushing,
             failedCount: offlineQueue.failedRequests.count,
             othersWaiting: offlineQueue.pendingForOthers,
             style: style,
@@ -159,7 +159,7 @@ struct RootView: View {
         .alert("Sin conexión", isPresented: $networkMonitor.justWentOffline) {
             Button("OK") {}
         } message: {
-            Text(OfflineReplay.offlineNotice)
+            Text(offlineQueue.isAvailable ? OfflineReplay.offlineNotice : OfflineReplay.noQueueNotice)
         }
         .sheet(isPresented: $showSyncIssues) {
             OfflineSyncIssuesView(

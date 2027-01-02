@@ -101,6 +101,9 @@ public enum OfflineReplay {
         return .keep
     }
 
+    /// The same alert when the phone's offline storage couldn't open: nothing queues, so it promises nothing.
+    public static let noQueueNotice = "Este teléfono no puede guardar cambios sin conexión. Espera a tener internet para registrar."
+
     /// The "Sin conexión" alert: built from the allowlist, so it can't promise more than queues.
     public static let offlineNotice: String = {
         var kinds: [String] = []
@@ -120,6 +123,17 @@ public enum OfflineReplay {
     /// The banner for other employees' writes waiting on this device ("inicie" for one, "inicien" for several).
     public static func othersWaitingText(_ names: [String]) -> String {
         "Cambios de \(spanishList(names)) se sincronizan cuando \(names.count == 1 ? "inicie" : "inicien") sesión"
+    }
+
+    /// The banner for writes waiting on this device. On Wi-Fi without internet they wait, and nothing is being sent.
+    public static func pendingText(_ count: Int, isSending: Bool) -> String {
+        let changes = "\(count) \(count == 1 ? "cambio" : "cambios")"
+        return isSending ? "Sincronizando \(changes)…" : "\(changes) por sincronizar"
+    }
+
+    /// The banner for writes the server refused.
+    public static func failedText(_ count: Int) -> String {
+        "\(count) \(count == 1 ? "cambio no se pudo" : "cambios no se pudieron") sincronizar. Toca para revisar."
     }
 
     /// "a", "a y b", "a, b y c".

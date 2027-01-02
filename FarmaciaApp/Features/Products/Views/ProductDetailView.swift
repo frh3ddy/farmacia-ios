@@ -1,5 +1,6 @@
 import SwiftUI
 import FarmaciaKit
+import os
 
 // MARK: - Product Detail View
 // This is the unified product hub — catalog info, pricing, stock,
@@ -635,6 +636,7 @@ struct ProductDetailView: View {
             ProductLotsSection(
                 batches: batchViewModel.batches,
                 isLoading: batchViewModel.isLoading,
+                hasFailed: batchViewModel.hasFailed,
                 onSelectBatch: { sheet = .batch($0) },
                 onEditExpiry: { sheet = .expiry($0) },
                 onCorrectCost: ReceivingCostFix.canFix(isOwner: authManager.isOwner) ? { correctCost(of: $0) } : nil,
@@ -903,7 +905,7 @@ struct ProductDetailView: View {
                 await refreshProduct()
             }
         } catch {
-            print("Failed to upload product image: \(error)")
+            Logger.app.failure("Failed to upload product image", error)
             showImageUploadError = true
         }
     }

@@ -197,7 +197,7 @@ struct RecurrenteEditorSheet: View {
                 Text(row.initials)
                     .font(.caption2.weight(.bold))
                     .foregroundStyle(row.isOn ? Color.ds.card : Color.ds.muted)
-                    .frame(width: 30, height: 30)
+                    .iconBox(30)
                     .background(row.isOn ? Color.ds.ink : Color.ds.line2, in: .circle)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {

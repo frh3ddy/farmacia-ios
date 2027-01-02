@@ -41,32 +41,3 @@ struct AppEmptyStateView: View {
         }
     }
 }
-
-// MARK: - Error Alert
-//
-// Binds a standard "Error" / "OK" alert to a view model's `showError`/
-// `errorMessage` pair. Centralizes boilerplate that was previously
-// duplicated per screen — and, more importantly, sometimes silently
-// missing on a view presented as a sheet on top of the screen that
-// actually owns the alert (SwiftUI won't surface an alert whose modifier
-// lives on an obscured presenter). Attach this on every presentation layer
-// that can produce the error, not just the outermost one.
-
-struct ErrorAlertModifier: ViewModifier {
-    @Binding var isPresented: Bool
-    let message: String?
-
-    func body(content: Content) -> some View {
-        content.alert("Error", isPresented: $isPresented) {
-            Button("OK") {}
-        } message: {
-            Text(message ?? "Ocurrió un error")
-        }
-    }
-}
-
-extension View {
-    func errorAlert(isPresented: Binding<Bool>, message: String?) -> some View {
-        modifier(ErrorAlertModifier(isPresented: isPresented, message: message))
-    }
-}

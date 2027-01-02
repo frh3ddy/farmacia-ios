@@ -168,7 +168,7 @@ private struct RecurrenteRowView: View {
             Text(row.initials)
                 .font(.caption2.weight(.bold))
                 .foregroundStyle(Color.ds.ink2)
-                .frame(width: 32, height: 32)
+                .iconBox(32)
                 .background(Color.ds.line2, in: .rect(cornerRadius: 9))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {

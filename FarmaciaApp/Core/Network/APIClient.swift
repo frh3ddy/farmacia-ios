@@ -204,26 +204,19 @@ final class APIClient {
     /// as accepted and the write syncs automatically on reconnect.
     private func perform<T: Decodable>(_ request: URLRequest) async throws -> T {
         do {
-            return try await RetryPolicy.withBackoff(
+            let answer: T = try await RetryPolicy.withBackoff(
                 maxAttempts: RetryPolicy.attempts(method: request.httpMethod ?? "GET", path: request.url?.path ?? "")) {
                 try await self.executeOnce(request)
             }
+            await OfflineQueueManager.shared.serverAnswered()
+            return answer
         } catch let error as NetworkError {
             // Only replay-safe writes queue (OfflineReplay); if storing fails, the
             // caller gets the real error rather than "saved, will sync".
-            if isConnectivityFailure(error), await enqueueForSync(request) {
+            if error.isConnectivityFailure, await enqueueForSync(request) {
                 throw NetworkError.queuedForSync
             }
             throw error
-        }
-    }
-
-    private func isConnectivityFailure(_ error: NetworkError) -> Bool {
-        switch error {
-        case .networkUnavailable, .timeout:
-            return true
-        default:
-            return false
         }
     }
 
@@ -242,16 +235,7 @@ final class APIClient {
         do {
             (data, response) = try await session.data(for: request)
         } catch let error as URLError {
-            switch error.code {
-            case .notConnectedToInternet, .networkConnectionLost:
-                throw NetworkError.networkUnavailable
-            case .timedOut:
-                throw NetworkError.timeout
-            case .cancelled:
-                throw NetworkError.cancelled
-            default:
-                throw NetworkError.unknown(error)
-            }
+            throw NetworkError(error)
         } catch {
             throw NetworkError.unknown(error)
         }

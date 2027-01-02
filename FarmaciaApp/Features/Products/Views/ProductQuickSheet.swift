@@ -242,7 +242,7 @@ struct ProductQuickSheet: View {
                 CapLabel("Existencias por sucursal")
                 Spacer()
                 if rows.count > 1 {
-                    Text("Total \(rows.reduce(0) { $0 + $1.quantity }) uds")
+                    Text("Total \(Units.text(rows.reduce(0) { $0 + $1.quantity }))")
                         .font(.subheadline).foregroundStyle(Color.ds.muted)
                 }
             }

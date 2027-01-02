@@ -27,4 +27,15 @@ public enum AuthTransition: Equatable, Sendable {
             return .none
         }
     }
+
+    /// A refresh that failed: it ends only the session it was sent for, never the one of whoever signed in since.
+    public static func afterRefresh(_ error: NetworkError, requestSessionToken: String?, currentSessionToken: String?) -> AuthTransition {
+        switch error {
+        case .unauthorized, .sessionExpired:
+            guard let requestSessionToken, requestSessionToken == currentSessionToken else { return .none }
+            return .endSession
+        default:
+            return .none
+        }
+    }
 }

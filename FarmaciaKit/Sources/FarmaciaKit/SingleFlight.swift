@@ -8,18 +8,19 @@ import Foundation
 // two refreshes racing with the same old token log the user out.
 
 public actor SingleFlight<Value: Sendable> {
-    private var current: Task<Value, Error>?
+    private var current: (key: String?, task: Task<Value, Error>)?
 
     public init() {}
 
-    public func run(_ operation: @escaping @Sendable () async throws -> Value) async throws -> Value {
-        if let current { return try await current.value }
+    /// Only calls with the same `key` share a flight: another session must not get this one's answer.
+    public func run(for key: String? = nil, _ operation: @escaping @Sendable () async throws -> Value) async throws -> Value {
+        if let current, current.key == key { return try await current.task.value }
 
         let task = Task { try await operation() }
-        current = task
+        current = (key, task)
         defer {
             // Waiters resume after the task ends; only clear our own flight, not a newer one.
-            if current == task { current = nil }
+            if current?.task == task { current = nil }
         }
         return try await task.value
     }

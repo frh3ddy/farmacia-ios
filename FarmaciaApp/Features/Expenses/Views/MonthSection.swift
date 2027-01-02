@@ -89,7 +89,7 @@ private struct TotalsCard: View {
         DSCard {
             HStack(alignment: .top, spacing: DS.Space.s6) {
                 figure(label: "Gastos de \(month.shortName) pagados", value: month.paidText, caption: month.paidCountText, tone: nil)
-                figure(label: "Falta pagar del mes", value: month.owedText, caption: month.owedCountText, tone: .caution)
+                figure(label: "Falta pagar del mes", value: month.owedText, caption: month.owedCountText, tone: month.owedTotal > 0 ? .caution : nil)
             }
         }
         .accessibilityElement(children: .combine)

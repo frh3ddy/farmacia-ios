@@ -1,5 +1,6 @@
 import Foundation
 import FarmaciaKit
+import os
 import SwiftData
 
 // MARK: - ProductCacheManager
@@ -71,7 +72,7 @@ final class ProductCacheManager {
             _ = try context.fetchCount(FetchDescriptor<SyncMetadata>())
             return context
         } catch {
-            print("Failed to open product cache: \(error)")
+            Logger.app.failure("Failed to open product cache", error)
             return nil
         }
     }
@@ -157,12 +158,6 @@ final class ProductCacheManager {
     var isEmpty: Bool {
         guard let context = modelContext else { return true }
         return (try? context.fetchCount(FetchDescriptor<CachedProduct>())) == 0
-    }
-    
-    /// Total number of cached products (for warm-up progress display)
-    var cachedCount: Int {
-        guard let context = modelContext else { return 0 }
-        return (try? context.fetchCount(FetchDescriptor<CachedProduct>())) ?? 0
     }
     
     // MARK: - Write Operations
@@ -303,7 +298,7 @@ final class ProductCacheManager {
             try context.delete(model: SyncMetadata.self)
             try context.save()
         } catch {
-            print("Failed to clear product cache: \(error)")
+            Logger.app.failure("Failed to clear product cache", error)
         }
     }
 }

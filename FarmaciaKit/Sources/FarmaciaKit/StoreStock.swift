@@ -70,7 +70,7 @@ public struct StoreStock: Decodable, Equatable, Identifiable, Sendable {
         /// "26 uds", or "26 → 31 uds" on this store's row while units are being received (Recibir board).
         public func unitsText(adding units: Int?) -> String {
             guard isCurrent, let units, units > 0 else { return Units.text(quantity) }
-            return "\(quantity) → \(quantity + units) uds"
+            return Units.change(from: quantity, to: quantity + units)
         }
     }
     /// Receiving's stock card (Recibir board): this store first, then the others in order.

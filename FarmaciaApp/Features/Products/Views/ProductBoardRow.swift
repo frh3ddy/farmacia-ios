@@ -101,6 +101,7 @@ struct ProductBoardRow: View {
             }
         }
         .lineLimit(1)
+        .truncationMode(.head) // the last digits are the ones people read
     }
 
     private func trailing(alignment: HorizontalAlignment) -> some View {

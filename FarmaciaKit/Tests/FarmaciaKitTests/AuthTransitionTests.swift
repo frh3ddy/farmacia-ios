@@ -44,4 +44,17 @@ struct AuthTransitionTests {
     func noCode() {
         #expect(AuthTransition.after(nil, requestSessionToken: "st_1", currentSessionToken: "st_1") == .none)
     }
+
+    @Test("given a failed refresh, should end only the session it was sent for",
+          arguments: [NetworkError.sessionExpired, .unauthorized(message: nil)])
+    func failedRefresh(error: NetworkError) {
+        #expect(AuthTransition.afterRefresh(error, requestSessionToken: "ana", currentSessionToken: "ana") == .endSession)
+        #expect(AuthTransition.afterRefresh(error, requestSessionToken: "ana", currentSessionToken: "beto") == .none)
+        #expect(AuthTransition.afterRefresh(error, requestSessionToken: "ana", currentSessionToken: nil) == .none)
+    }
+
+    @Test("given a refresh that failed for lack of a connection, should keep the session")
+    func refreshOffline() {
+        #expect(AuthTransition.afterRefresh(.networkUnavailable, requestSessionToken: "ana", currentSessionToken: "ana") == .none)
+    }
 }

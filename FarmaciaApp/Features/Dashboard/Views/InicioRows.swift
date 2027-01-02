@@ -41,6 +41,8 @@ struct BigFigure: View {
 /// A line of "Lo que deja {sucursal}": label, amount and its share of sales.
 struct ResultRow: View {
     let row: StoreMonthResult.Row
+    /// False when no row of the card has a share (no sales yet): the amounts go to the edge.
+    var hasShares = true
     @ScaledMetric(relativeTo: .caption) private var percentWidth: CGFloat = 36
 
     var body: some View {
@@ -58,11 +60,13 @@ struct ResultRow: View {
                 .fontWeight(.medium)
                 .monospaced()
                 .foregroundStyle(row.tone == .neutral ? Color.ds.ink : row.tone.color)
-            Text(row.percent ?? "")
-                .font(.caption)
-                .monospaced()
-                .foregroundStyle(Color.ds.muted)
-                .frame(minWidth: percentWidth, alignment: .trailing)
+            if hasShares {
+                Text(row.percent ?? "")
+                    .font(.caption)
+                    .monospaced()
+                    .foregroundStyle(Color.ds.muted)
+                    .frame(minWidth: percentWidth, alignment: .trailing)
+            }
         }
         .font(.subheadline)
         .padding(DS.Space.s5)

@@ -14,6 +14,7 @@ struct InventoryHubView: View {
     @State private var productAfterScan: Product?
     @State private var openedShipment: Shipment?
     @State private var pending = Pending()
+    @State private var offlineQueue = OfflineQueueManager.shared
 
     /// What waits at `locationId`: a store switch clears it.
     private struct Pending {
@@ -39,6 +40,10 @@ struct InventoryHubView: View {
             .storeSwitcherToolbar()
             // Each time it shows: back from any of its screens, all of this may have changed.
             .task(id: locationId) { await load() }
+            // A write that waited for a connection was just sent.
+            .onChange(of: offlineQueue.pendingCount) { old, new in
+                if new < old { Task { await load() } }
+            }
             .fullScreenCover(item: $scanEntry, onDismiss: {
                 openedProduct = productAfterScan
                 productAfterScan = nil
@@ -83,7 +88,7 @@ struct InventoryHubView: View {
         return layout {
             Image(systemName: icon)
                 .font(.footnote.weight(.semibold))
-                .frame(width: 30, height: 30)
+                .iconBox(30)
                 .background(Color.ds.paper, in: .rect(cornerRadius: DS.Radius.chip))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: DS.Space.s1) {

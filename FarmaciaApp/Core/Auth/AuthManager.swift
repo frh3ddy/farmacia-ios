@@ -1,9 +1,7 @@
 import Foundation
 import FarmaciaKit
+import os
 import Combine
-#if canImport(UIKit)
-import UIKit
-#endif
 
 // MARK: - Auth State
 
@@ -22,25 +20,11 @@ struct SessionEmployee: Equatable {
     let role: StaffRole
 }
 
-extension SessionEmployee {
-    var initials: String {
-        let components = name.split(separator: " ", omittingEmptySubsequences: true)
-        let first = components.first?.first.map { String($0).uppercased() } ?? ""
-        let second = components.dropFirst().first?.first.map { String($0).uppercased() } ?? ""
-        return first + second
-    }
-}
-
 struct SessionLocation: Equatable, Identifiable {
     let id: String
     let name: String
     let role: StaffRole
     
-    init(id: String, name: String, role: StaffRole) {
-        self.id = id
-        self.name = name
-        self.role = role
-    }
     
     init(from pinLocation: PINLoginLocation) {
         self.id = pinLocation.locationId
@@ -310,7 +294,7 @@ final class AuthManager: ObservableObject {
             try await apiClient.requestVoid(endpoint: .logout)
         } catch {
             // Ignore logout errors - clear session anyway
-            print("Logout API error: \(error)")
+            Logger.app.failure("Logout API error", error)
         }
     }
     
@@ -388,7 +372,6 @@ final class AuthManager: ObservableObject {
             clearSession()
         } else if timeRemaining <= AppConfiguration.sessionRefreshThresholdSeconds {
             // Session expiring soon - refresh automatically
-            print("Session expiring in \(Int(timeRemaining)) seconds - refreshing...")
             Task {
                 await refreshSession()
             }
@@ -397,39 +380,26 @@ final class AuthManager: ObservableObject {
     
     /// Refresh the current session to extend expiry
     func refreshSession() async {
+        let token = apiClient.sessionToken
         do {
-            let response = try await refreshFlight.run { [apiClient] in
+            let response = try await refreshFlight.run(for: token) { [apiClient] in
                 try await apiClient.request(endpoint: .pinRefresh) as SessionRefreshResponse
             }
             
+            // Someone else signed in while this was in flight: it isn't their session.
+            guard token == apiClient.sessionToken else { return }
             // Update session token and expiry
             apiClient.sessionToken = response.sessionToken
             sessionExpiresAt = response.expiresAt
             
-            print("Session refreshed, new expiry: \(response.expiresAt)")
         } catch let networkError as NetworkError {
-            print("Failed to refresh session: \(networkError.localizedDescription)")
-            // If refresh fails due to auth issues, clear session
-            if case .unauthorized = networkError {
-                clearSession()
-            } else if case .sessionExpired = networkError {
+            Logger.app.failure("Failed to refresh session", networkError)
+            if AuthTransition.afterRefresh(networkError, requestSessionToken: token, currentSessionToken: apiClient.sessionToken) == .endSession {
                 clearSession()
             }
         } catch {
-            print("Failed to refresh session: \(error.localizedDescription)")
+            Logger.app.failure("Failed to refresh session", error)
         }
-    }
-    
-    // MARK: - Helpers
-    
-    private func getOSVersion() -> String {
-        #if os(iOS)
-        return "iOS \(UIDevice.current.systemVersion)"
-        #elseif os(macOS)
-        return "macOS \(ProcessInfo.processInfo.operatingSystemVersionString)"
-        #else
-        return "Desconocido"
-        #endif
     }
     
     // MARK: - Role Checking

@@ -91,9 +91,8 @@ struct WelcomeView: View {
         HStack(alignment: .top, spacing: DS.Space.s5) {
             Image(systemName: item.icon)
                 .font(.footnote.weight(.semibold))
-                .dynamicTypeSize(...DynamicTypeSize.xxLarge) // the box doesn't grow
                 .foregroundStyle(Color.ds.ink2)
-                .frame(width: 32, height: 32)
+                .iconBox(32)
                 .background(Color.ds.line2, in: .rect(cornerRadius: 9))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {

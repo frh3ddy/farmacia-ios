@@ -1,5 +1,6 @@
 import Foundation
 import FarmaciaKit
+import os
 import SwiftData
 
 // MARK: - Offline Queue Manager
@@ -23,7 +24,11 @@ final class OfflineQueueManager {
     private(set) var failedRequests: [QueuedRequest] = []
 
     private var modelContext: ModelContext?
-    private var isFlushing = false
+    /// A context doesn't keep its container alive.
+    private var modelContainer: ModelContainer?
+    /// False if the offline store couldn't open: nothing can queue.
+    var isAvailable: Bool { modelContainer != nil }
+    private(set) var isFlushing = false
 
     private init() {}
 
@@ -32,6 +37,7 @@ final class OfflineQueueManager {
         let context = ModelContext(container)
         context.autosaveEnabled = false
         modelContext = context
+        modelContainer = container
         refresh() // also cleans up what an older version queued
     }
 
@@ -138,6 +144,13 @@ final class OfflineQueueManager {
         refresh()
     }
 
+    /// A live request just got through. With Wi-Fi on but its internet down, `NetworkMonitor` never sees the
+    /// connection come back: this does.
+    func serverAnswered() {
+        guard pendingCount > 0, !isFlushing else { return }
+        Task { await flush() }
+    }
+
     /// Photos of products created offline that have synced: upload each and
     /// delete its file. One that fails stays and is retried on the next flush.
     private func uploadPendingPhotos() async {
@@ -154,7 +167,7 @@ final class OfflineQueueManager {
                 )
                 OfflinePhotoStore.remove(url)
             } catch {
-                print("Offline photo upload failed for \(productId), will retry: \(error)")
+                Logger.app.failure("Offline photo upload failed", error)
             }
         }
     }

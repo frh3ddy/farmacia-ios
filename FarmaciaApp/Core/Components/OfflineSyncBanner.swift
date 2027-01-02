@@ -13,6 +13,7 @@ import FarmaciaKit
 struct OfflineSyncBanner: View {
     let isOffline: Bool
     let pendingCount: Int
+    let isSending: Bool
     let failedCount: Int
     var othersWaiting: [String] = []
     var style: Style = .bar
@@ -38,7 +39,7 @@ struct OfflineSyncBanner: View {
         } else if isOffline {
             row(systemImage: "wifi.slash", text: offlineText, tint: Tone.caution.color)
         } else if pendingCount > 0 {
-            row(systemImage: "arrow.triangle.2.circlepath", text: syncingText, tint: Tone.info.color)
+            row(systemImage: "arrow.triangle.2.circlepath", text: OfflineReplay.pendingText(pendingCount, isSending: isSending), tint: Tone.info.color)
         } else if !othersWaiting.isEmpty {
             row(systemImage: "person.crop.circle.badge.clock", text: OfflineReplay.othersWaitingText(othersWaiting), tint: Tone.neutral.color)
         }
@@ -50,12 +51,8 @@ struct OfflineSyncBanner: View {
             : "Sin conexión"
     }
 
-    private var syncingText: String {
-        "Sincronizando \(pendingCount) cambio\(pendingCount == 1 ? "" : "s")…"
-    }
-
     private var failedText: String {
-        "\(failedCount) cambio\(failedCount == 1 ? "" : "s") no se pudo sincronizar. Toca para revisar."
+        OfflineReplay.failedText(failedCount)
     }
 
     @ViewBuilder

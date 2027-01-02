@@ -1,0 +1,3 @@
+# Only rules that catch bugs, all passing today: a new finding is worth a look. Run by ~/dev/toolbox/ios/ios-check.
+included: [FarmaciaApp, FarmaciaKit/Sources, FarmaciaWidget]
+only_rules: [fatal_error_message, weak_delegate, class_delegate_protocol, unowned_variable_capture, unused_closure_parameter, unused_optional_binding, discarded_notification_center_observer, notification_center_detachment, duplicate_conditions, duplicate_imports, identical_operands, contains_over_filter_count, first_where, last_where, sorted_first_last, legacy_random, unhandled_throwing_task, overridden_super_call, empty_string, reduce_into, yoda_condition, todo]

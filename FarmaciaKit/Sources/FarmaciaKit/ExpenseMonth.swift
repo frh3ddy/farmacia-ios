@@ -116,7 +116,8 @@ public struct ExpenseMonth: Sendable {
             generalSentence: sentence, showsReportsLink: link,
             canGoNext: month < MonthYear(year: today.year, month: today.month),
             title: title, shortName: MonthYear.monthNames[month.month - 1].lowercased(),
-            emptyText: "Nada registrado en \(title) con este filtro.",
+            emptyText: (rows.isEmpty ? "Aún no hay gastos en " : "No hay gastos de este tipo en ")
+                + "\(MonthYear.monthNames[month.month - 1].lowercased()) de \(month.year).",
             previous: month.adding(months: -1), next: month.adding(months: 1))
     }
 

@@ -173,7 +173,7 @@ struct BadgeIcon: View {
         Text(text)
             .font(.caption2.weight(.bold))
             .foregroundStyle(general ? Color.ds.sel : Color.ds.ink2)
-            .frame(width: 32, height: 32)
+            .iconBox(32)
             .background(general ? Color.ds.sel.opacity(0.15) : Color.ds.line2, in: .rect(cornerRadius: 9))
             .accessibilityHidden(true)
     }

@@ -100,6 +100,13 @@ struct OfflineReplayTests {
         #expect(OfflineReplay.othersWaitingText(names) == expected)
     }
 
+    @Test("given one or several failed writes, should word the banner in singular or plural",
+          arguments: [(1, "1 cambio no se pudo sincronizar. Toca para revisar."),
+                      (2, "2 cambios no se pudieron sincronizar. Toca para revisar.")])
+    func failedText(count: Int, expected: String) {
+        #expect(OfflineReplay.failedText(count) == expected)
+    }
+
     @Test("given failed items, should show the logged-in employee their own and ownerless ones, not another employee's")
     func failedVisibility() {
         #expect(OfflineReplay.showsFailed(itemEmployeeId: "b", currentEmployeeId: "b"))
@@ -189,5 +196,12 @@ struct OfflineBannerVisibilityTests {
         #expect(OfflineReplay.showsSyncStatus(isOffline: false, pendingCount: 2, failedCount: 0, othersWaiting: []))
         #expect(OfflineReplay.showsSyncStatus(isOffline: false, pendingCount: 0, failedCount: 1, othersWaiting: []))
         #expect(OfflineReplay.showsSyncStatus(isOffline: false, pendingCount: 0, failedCount: 0, othersWaiting: ["Ana"]))
+    }
+
+    @Test("given waiting writes, should say they're syncing only while they're being sent",
+          arguments: [(1, true, "Sincronizando 1 cambio…"), (2, true, "Sincronizando 2 cambios…"),
+                      (1, false, "1 cambio por sincronizar"), (2, false, "2 cambios por sincronizar")])
+    func pendingText(count: Int, isSending: Bool, expected: String) {
+        #expect(OfflineReplay.pendingText(count, isSending: isSending) == expected)
     }
 }

@@ -160,7 +160,7 @@ public struct MergeSummary: Equatable, Sendable {
 
         var foot = lots.byStore.isEmpty
             ? ["Las existencias no cambian."]
-            : lots.byStore.map { "\($0.name) pasa de \($0.keptBefore) a \($0.keptAfter) uds." }
+            : lots.byStore.map { "\($0.name) pasa de \($0.keptBefore) a \(Units.text($0.keptAfter))." }
         foot.append(preview.squareLinks > 0
             ? "El producto archivado sale de Square; sus ventas pasadas se quedan en el historial de este."
             : "Sus ventas pasadas se quedan en el historial de este.")
