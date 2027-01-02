@@ -157,14 +157,32 @@ struct ShiftEditTests {
         #expect(!e.isChanged)
     }
 
-    // L7 (review): picking a salida on a shift that already spans days keeps its day offset.
-    @Test("given a 25 h shift with 9:30 p.m. picked, 25:30 h, not 1:30")
+    // Square closes a forgotten shift 24 h after its entrada: the picked salida is when the person really left.
+    @Test("given a 2 p.m. shift closed by itself 24 h later, the salida picked is the first one after the entrada", arguments: [
+        ("22:00", 16, "", "24:00 → 8:00"), ("23:30", 16, "", "24:00 → 9:30"), ("15:00", 16, "", "24:00 → 1:00"),
+        ("01:00", 17, " +1 día", "24:00 → 11:00"),
+    ])
+    func forgotten(time: String, day: Int, dayText: String, duration: String) {
+        let shift = PayrollSummaryRecord.Shift(id: "f", day: StoreDay(year: 2026, month: 11, day: 16),
+                                               startAt: F.at(16, "14:00"), endAt: F.at(17, "14:00"), workedMinutes: 1440,
+                                               hourlyRate: 25, cost: 600, locationId: "ori", locationName: "Oriente")
+        var e = edit(shift)
+        // The wheel passes through other times, and always hands over the day it shows.
+        e.setSalida(F.at(17, "01:00"))
+        e.setSalida(F.at(17, time))
+        #expect(e.salida == F.at(day, time))
+        #expect(e.salidaDayText == dayText)
+        #expect(e.diff.contains(.init(label: "Duración", value: duration)))
+        #expect(e.error == nil)
+    }
+
+    @Test("given a 25 h shift with 9:30 p.m. picked, 1:30 h, not 25:30")
     func longSalidaPicked() {
         var e = edit(Self.long)
         e.setSalida(F.at(16, "21:30"))
-        #expect(e.salida == F.at(17, "21:30"))
-        #expect(e.diff.contains(.init(label: "Duración", value: "25:00 → 25:30")))
-        #expect(e.body == ShiftUpdateBody(startAt: nil, endAt: "2026-11-17T21:30:00-06:00"))
+        #expect(e.salida == F.at(16, "21:30"))
+        #expect(e.diff.contains(.init(label: "Duración", value: "25:00 → 1:30")))
+        #expect(e.body == ShiftUpdateBody(startAt: nil, endAt: "2026-11-16T21:30:00-06:00"))
     }
 
     @Test("given a 25 h shift with the picker scrolled away and back to 9:00 p.m., unchanged and not isChanged")
@@ -177,15 +195,15 @@ struct ShiftEditTests {
         #expect(e.body == nil)
     }
 
-    @Test("given a 73 h shift with a time picked, it keeps its 3 days")
+    @Test("given a 73 h shift with a time picked, it ends the day it started")
     func threeDays() {
         let long = PayrollSummaryRecord.Shift(id: "l", day: StoreDay(year: 2026, month: 11, day: 16),
                                               startAt: F.at(16, "20:00"), endAt: F.at(19, "21:00"), workedMinutes: 4380,
                                               hourlyRate: 25, cost: 1825, locationId: "ori", locationName: "Oriente")
         var e = edit(long)
         e.setSalida(F.at(16, "22:00"))
-        #expect(e.salida == F.at(19, "22:00"))
-        #expect(e.salidaDayText == " +3 días")
+        #expect(e.salida == F.at(16, "22:00"))
+        #expect(e.salidaDayText == "")
     }
 
     // Review of 16b0e40: an ordinary overnight shift must not gain a day when its salida is corrected.
