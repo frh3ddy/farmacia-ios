@@ -406,7 +406,7 @@ Dolores (FIXED $1,000 home Oriente), Karla (no shifts), now = lunes 23 nov 2026 
     disabled while saving.
 
 - **Board sync (canvas 59de776, design review), 2026-12-02:**
-  - **L7 (review), revised after 16b0e40:** on a closed shift a picked salida goes on the day closest to the shift's
+  - **L7 (review), revised after 16b0e40** (replaced 2027-01-01, see "Forgotten shifts"): on a closed shift a picked salida goes on the day closest to the shift's
     original salida, among the days where it isn't before the entrada. A 25 h shift with 9:30 p.m. picked is 25:30 h, a
     73 h shift keeps its 3 days, scrolling the picker away and back leaves it unchanged, and an ordinary overnight shift
     (10 p.m. – 6 a.m.) corrected to 11:30 p.m. ends the same day (1:30, not 25:30) or to 7:00 a.m. the next (9:00). A
